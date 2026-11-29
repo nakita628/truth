@@ -10,7 +10,7 @@
 import { spawnSync } from 'node:child_process'
 
 // Tracked by Renovate (the customManagers entry in renovate.json reads this line).
-const ZIZMOR_VERSION = '1.32.0'
+const ZIZMOR_VERSION = '1.33.1'
 
 const ARGS = ['--persona', 'pedantic', '.']
 
