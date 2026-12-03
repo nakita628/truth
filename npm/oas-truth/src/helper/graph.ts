@@ -69,19 +69,24 @@ function makeTypeString(
 ): string {
   const recurse = (s: Schema) => makeTypeString(s, self, infer, readonly, style)
   const ro = readonly ? 'readonly ' : ''
-  if (schema.$ref) {
-    const name = schemaRefToName(schema.$ref)
-    return name === self.name ? self.typeName : infer(name)
-  }
-  const union = schema.oneOf ?? schema.anyOf
-  if (union && union.length > 0) return `(${union.map(recurse).join('|')})`
-  if (schema.allOf && schema.allOf.length > 0) return `(${schema.allOf.map(recurse).join('&')})`
-  if (schema.enum && schema.enum.length > 0) {
-    return schema.enum.map((v) => JSON.stringify(v)).join('|')
-  }
-  if (schema.const !== undefined) return JSON.stringify(schema.const)
   const types = schema.type === undefined ? ['object'] : [schema.type].flat()
   const nullable = schema.nullable === true || types.includes('null')
+  const withNull = (base: string) =>
+    nullable ? (base && base !== 'null' ? `(${base}|null)` : 'null') : base || 'unknown'
+  if (schema.$ref) {
+    const name = schemaRefToName(schema.$ref)
+    return withNull(name === self.name ? self.typeName : infer(name))
+  }
+  const union = schema.oneOf ?? schema.anyOf
+  if (union && union.length > 0) return withNull(`(${union.map(recurse).join('|')})`)
+  if (schema.allOf && schema.allOf.length > 0) {
+    return withNull(`(${schema.allOf.map(recurse).join('&')})`)
+  }
+  if (schema.enum && schema.enum.length > 0) {
+    const values = schema.enum.map((v) => JSON.stringify(v)).join('|')
+    return schema.enum.includes(null) ? values : withNull(values)
+  }
+  if (schema.const !== undefined) return withNull(JSON.stringify(schema.const))
   const arrayRo = readonly || style.readonlyArrays === true ? 'readonly ' : ''
   const optionalUndef = style.optionalUndefined === true ? '|undefined' : ''
   const base = types
@@ -110,8 +115,7 @@ function makeTypeString(
       return 'unknown'
     })
     .join('|')
-  if (!nullable) return base || 'unknown'
-  return base ? `(${base}|null)` : 'null'
+  return withNull(base)
 }
 
 /**

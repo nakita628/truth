@@ -913,6 +913,38 @@ describe('declarations that carry more than the default import', () => {
   )
 })
 
+describe('recursive nullable property types (#204)', () => {
+  const schemas = {
+    Node: {
+      type: 'object',
+      properties: {
+        en: { type: 'string', nullable: true, enum: ['a', 'b'] },
+        one: { nullable: true, oneOf: [{ type: 'string', enum: ['a'] }, { type: 'integer' }] },
+        any: { nullable: true, anyOf: [{ type: 'string' }, { type: 'integer' }] },
+        all: { nullable: true, allOf: [{ type: 'object', properties: { x: { type: 'string' } } }] },
+        plain: { type: 'string', enum: ['a', 'b'] },
+        literal: { type: ['string', 'null'], const: 'a' },
+        ref: { nullable: true, $ref: '#/components/schemas/Node' },
+        child: { $ref: '#/components/schemas/Node' },
+      },
+    },
+  } satisfies { [key: string]: Schema }
+  it.each(['zod', 'valibot', 'effect'] as const)(
+    '%s: the helper matches the nullable schema',
+    { timeout: 30_000 },
+    (lib) => {
+      const code = makeSchemasCode({ schemas }, makeAdapter(lib))
+      const source = [
+        code,
+        'const valid: NodeType = { en: null, one: null, any: null, all: null, literal: null, ref: null, child: { en: null } }',
+        '// @ts-expect-error a non-nullable enum still excludes null',
+        'const invalid: NodeType = { plain: null }',
+      ].join('\n')
+      expect(typecheck(`nullable-cycle-${lib}.ts`, source, exactOptional)).toBe('')
+    },
+  )
+})
+
 describe('discriminators across collision renames and cycles (#103)', () => {
   const renamed = {
     'Foo-Bar': { type: 'object', properties: { type: { type: 'string' } } },
