@@ -11,6 +11,7 @@ import { Combined as AllofCombined } from '../allof/output.ts'
 import { Merged as AllofMessageMerged } from '../allof-message/output.ts'
 import { StringOrNumber as AnyofStringOrNumber } from '../anyof/output.ts'
 import { BrandedTypes } from '../brand/output.ts'
+import { Upload } from '../binary-upload/output.ts'
 import { A as CircularA } from '../circular/output.ts'
 import { IntList } from '../contains-min-max/output.ts'
 import { ImageBag } from '../content-encoding-base64/output.ts'
@@ -61,6 +62,15 @@ const issues = (result: unknown) => {
   }
   return [...result].map((e) => ({ path: [...e.path], code: e.code, message: e.message }))
 }
+
+describe('binary upload', () => {
+  it('validates the File instance without applying character limits to its bytes', () => {
+    expect(Upload.allows({ file: new File([], 'empty.txt') })).toBe(true)
+    expect(Upload.allows({ file: new File(['large file'], 'large.txt') })).toBe(true)
+    expect(Upload.allows({ file: 'text' })).toBe(false)
+    expect(Upload.allows({ file: new Blob(['text']) })).toBe(false)
+  })
+})
 
 describe('simple', () => {
   it('valid', () => {

@@ -1,0 +1,8 @@
+{
+  "title": "Upload",
+  "type": "object",
+  "properties": {
+    "file": { "type": "string", "format": "binary", "minLength": 1, "maxLength": 5 }
+  },
+  "required": ["file"]
+}

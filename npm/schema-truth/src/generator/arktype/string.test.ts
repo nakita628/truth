@@ -6,6 +6,19 @@ import { string } from './string.js'
 describe('arktype string', () => {
   it.concurrent.each<[JSONSchema, string]>([
     [{ type: 'string' }, '"string"'],
+    [{ type: 'string', format: 'binary', minLength: 1 }, '"File"'],
+    [{ type: 'string', format: 'binary', maxLength: 255 }, '"File"'],
+    [{ type: 'string', format: 'binary', minLength: 1, maxLength: 1 }, '"File"'],
+    [
+      {
+        type: 'string',
+        format: 'binary',
+        pattern: '^x',
+        'x-trim': true,
+        'x-error-message': 'Upload a file',
+      },
+      'type("File").describe("Upload a file")',
+    ],
     [{ type: 'string', format: 'email' }, '"string.email"'],
     [{ type: 'string', format: 'uuid' }, '"string.uuid"'],
     [

@@ -34,7 +34,6 @@ const HTTP_URL_PATTERN = String.raw`/^https?:\/\//`
 /** The definition checking a string `format`: a keyword, a pattern, or `"string"` for none. */
 function formatDefinition(schema: JSONSchema, format: string | undefined) {
   if (format === undefined) return '"string"'
-  if (format === 'binary') return '"File"'
   if (format === 'httpurl') return `type("string.url").and(${HTTP_URL_PATTERN})`
   if (format === 'uuid' && typeof schema['x-uuidVersion'] === 'string') {
     return `"string.uuid.${schema['x-uuidVersion']}"`
@@ -65,12 +64,14 @@ function validateWith(expr: string, definition: string) {
 export function string(schema: JSONSchema) {
   const errorMessage = schema['x-error-message'] ?? schema['x-required-message']
   const describe = errorMessage ? `.describe(${JSON.stringify(errorMessage)})` : ''
+  const formatName = schema.format?.toLowerCase()
+  // A binary upload is a File, not text to transform or count code points in.
+  if (formatName === 'binary') return describe ? `type("File")${describe}` : '"File"'
   const lengthMessage = schema['x-minLength-message'] ?? schema['x-maxLength-message']
   const minLengthMessage = schema['x-minLength-message']
   const maxLengthMessage = schema['x-maxLength-message']
   const patternMessage = schema['x-pattern-message']
 
-  const formatName = schema.format?.toLowerCase()
   const transformFormat = formatName === undefined ? undefined : TRANSFORM_KEYWORD[formatName]
   const transforms = [
     schema['x-trim'] === true || transformFormat === 'string.trim' ? 'string.trim' : undefined,
