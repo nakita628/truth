@@ -2,6 +2,8 @@ import { Result, Schema } from 'effect'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { Config as AdditionalPropsConfig } from '../additional-properties/output.ts'
+import { Closed } from '../additional-beside-allof/output.ts'
+
 import { Bounded } from '../allof-keyword/output.ts'
 import { Messaged } from '../allof-keyword-messages/output.ts'
 import { Amount } from '../not-int64/output.ts'
@@ -43,6 +45,26 @@ import { KeyChecks } from '../object-key-keywords/output.ts'
 
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownResult(schema)(value)
+
+describe('additional properties beside a combinator', () => {
+  const decode = Schema.decodeUnknownSync(Closed)
+  it.each([{ box: {} }, { box: { a: 'x', b: 'y' } }, { either: 'x' }, { either: { a: 1 } }, {}])(
+    'accepts %j', (input) => {
+      expect(() => decode(input)).not.toThrow()
+    },
+  )
+  it.each([{ box: { c: 1 } }, { either: { c: 1 } }, { filled: { c: 1 } }, { typed: { branch: 'x' } }])(
+    'rejects %j', (input) => {
+      expect(() => decode(input)).toThrow()
+    },
+  )
+  it('applies the sibling schema only to keys not covered by sibling properties or patterns', () => {
+    expect(() => decode({ typed: { named: 'x', prefix1: 'x', branch: 1 } })).not.toThrow()
+    expect(() => decode({ typed: 'x' })).not.toThrow()
+    expect(() => decode({ typed: { extra: '9223372036854775807' } })).not.toThrow()
+    expect(() => decode({ typed: { extra: '9223372036854775808' } })).toThrow()
+  })
+})
 
 describe('error-messages runtime', () => {
   it('valid', () => {

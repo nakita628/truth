@@ -118,7 +118,7 @@ export function wholeValueMessage(inner: string, message: string) {
 }
 
 /**
- * An `allOf` with `patternProperties` or `unevaluatedProperties` beside it: the members'
+ * A combinator with object key constraints beside it: the members'
  * structs strip what they do not declare, so the keys are checked on the input before it is
  * decoded — a key a pattern matches against that pattern's schema, a key no member
  * evaluates against `unevaluatedProperties`. `inner` as given when there is nothing to check.
@@ -131,26 +131,42 @@ function objectKeysCheck(
   options: EmitOptions | undefined,
 ) {
   const patterns = Object.entries(schema.patternProperties ?? {})
-  const unevaluated = schema.unevaluatedProperties
-  const unevaluatedSchema = typeof unevaluated === 'object' ? unevaluated : undefined
+  const additional = schema.additionalProperties
+  // `additionalProperties` only exempts names and patterns on this node; keys
+  // declared inside a member are not exempt. It also shadows `unevaluatedProperties`.
+  const remainder = additional ?? schema.unevaluatedProperties
+  const remainderSchema = typeof remainder === 'object' ? remainder : undefined
   const evaluated =
-    unevaluated === false || unevaluatedSchema !== undefined
-      ? evaluatedProperties(schema, options?.definitions)
+    remainder === false ||
+    (remainderSchema !== undefined &&
+      (additional === undefined || Object.keys(remainderSchema).length > 0))
+      ? additional === undefined
+        ? evaluatedProperties(schema, options?.definitions)
+        : {
+            names: Object.keys(schema.properties ?? {}),
+            patterns: patterns.map(([pattern]) => pattern),
+          }
       : undefined
   // The input is checked against each schema's encoded side, the side it is read from.
   const accepts = (s: JSONSchema) =>
     `Schema.is(Schema.toEncoded(${effect(s, rootName, isEffect, options)}))(v)`
   // Every key is evaluated or its value is held to `unevaluatedProperties`; with no key
   // evaluated, the keys are not read at all.
-  const unevaluatedEvery = (isEvaluated: string | undefined) => {
-    if (unevaluatedSchema === undefined) {
+  const remainderEvery = (isEvaluated: string | undefined) => {
+    if (remainderSchema === undefined) {
       return isEvaluated === undefined
         ? 'Object.keys(input).length===0'
         : `Object.keys(input).every((k)=>${isEvaluated})`
     }
+    // A transformation can reject an encoded value during decoding (e.g. an
+    // out-of-range int64 string). Checking the encoded type alone misses that.
+    const acceptsValue =
+      additional === undefined
+        ? accepts(remainderSchema)
+        : `Schema.decodeUnknownOption(${effect(remainderSchema, rootName, isEffect, options)})(v)._tag==="Some"`
     return isEvaluated === undefined
-      ? `Object.values(input).every((v)=>${accepts(unevaluatedSchema)})`
-      : `Object.entries(input).every(([k,v])=>${isEvaluated}||${accepts(unevaluatedSchema)})`
+      ? `Object.values(input).every((v)=>${acceptsValue})`
+      : `Object.entries(input).every(([k,v])=>${isEvaluated}||${acceptsValue})`
   }
   const filters = [
     ...patterns.map(
@@ -160,7 +176,7 @@ function objectKeysCheck(
     ...(evaluated === undefined
       ? []
       : [
-          `Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||${unevaluatedEvery(isEvaluatedKeyExpression(evaluated, 'k'))}${effectErrorPart(schema['x-unevaluatedProperties-message'])})`,
+          `Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||${remainderEvery(isEvaluatedKeyExpression(evaluated, 'k'))}${effectErrorPart(additional === undefined ? schema['x-unevaluatedProperties-message'] : schema['x-additionalProperties-message'])})`,
         ]),
   ]
   if (filters.length === 0) return inner
@@ -228,6 +244,10 @@ function node(
     })
   const wireArray = (v: string) =>
     isStringWireParam ? effectPreprocess([wireArrayOnce('input')], v) : v
+  const withAdditionalKeys = (inner: string) =>
+    schema.additionalProperties === undefined
+      ? inner
+      : objectKeysCheck(inner, schema, rootName, isEffect, options)
   // What reads a literal's input into the literal's type: on the wire the text is coerced,
   // and a 64-bit integer is a bigint wherever it comes from.
   const literalInput = (values: readonly unknown[]) => {
@@ -263,7 +283,7 @@ function node(
   }
 
   if (schema.oneOf) {
-    if (schema.oneOf.length === 0) return effectWrap('Schema.Unknown', schema)
+    if (schema.oneOf.length === 0) return effectWrap(withAdditionalKeys('Schema.Unknown'), schema)
     // A referenced member is held to the discriminator values that select it, so members
     // that overlap (subtypes of one base) do not both match.
     const discriminated = discriminatedMembers(schema, schema.oneOf, options?.definitions)
@@ -283,24 +303,24 @@ function node(
     const oneOfMessage = schema['x-oneOf-message']
     const expr = `Schema.Union([${schemas.join(',')}])`
     return effectWrap(
-      oneOfMessage ? `${expr}.annotate(${effectError(oneOfMessage)})` : expr,
+      withAdditionalKeys(oneOfMessage ? `${expr}.annotate(${effectError(oneOfMessage)})` : expr),
       schema,
     )
   }
 
   if (schema.anyOf) {
-    if (schema.anyOf.length === 0) return effectWrap('Schema.Unknown', schema)
+    if (schema.anyOf.length === 0) return effectWrap(withAdditionalKeys('Schema.Unknown'), schema)
     const schemas = schema.anyOf.map((s) => effect(s, rootName, isEffect, options))
     const anyOfMessage = schema['x-implication-message'] ?? schema['x-anyOf-message']
     const expr = `Schema.Union([${schemas.join(',')}])`
     return effectWrap(
-      anyOfMessage ? `${expr}.annotate(${effectError(anyOfMessage)})` : expr,
+      withAdditionalKeys(anyOfMessage ? `${expr}.annotate(${effectError(anyOfMessage)})` : expr),
       schema,
     )
   }
 
   if (schema.allOf) {
-    if (schema.allOf.length === 0) return effectWrap('Schema.Unknown', schema)
+    if (schema.allOf.length === 0) return effectWrap(withAdditionalKeys('Schema.Unknown'), schema)
     const nullable = isNullable(schema) || schema.allOf.some(isNullTypeMember)
     const defaultValue = schema.allOf.find(isDefaultOnlyMember)?.default
     const schemas = foldAllOfMembers(
@@ -309,7 +329,9 @@ function node(
     ).map((s) =>
       isKeywordOnlyMember(s) ? keywordConstraint(s) : effect(s, rootName, isEffect, options),
     )
-    if (schemas.length === 0) return effectWrap('Schema.Unknown', { ...schema, nullable })
+    if (schemas.length === 0) {
+      return effectWrap(withAdditionalKeys('Schema.Unknown'), { ...schema, nullable })
+    }
     const intersected =
       schemas.length === 1 && schemas[0] !== undefined ? schemas[0] : intersect(schemas)
     const allOfMessage = schema['x-allOf-message']
