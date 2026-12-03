@@ -13,6 +13,15 @@ describe('object', () => {
     [
       {
         type: 'object',
+        properties: { foo: { type: 'string' } },
+        required: ['foo'],
+        additionalProperties: true,
+      },
+      'Schema.StructWithRest(Schema.Struct({foo:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)])',
+    ],
+    [
+      {
+        type: 'object',
         properties: { foo: { type: 'string' }, bar: { type: 'number' } },
         required: ['foo'],
       },

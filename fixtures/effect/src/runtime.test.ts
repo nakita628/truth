@@ -40,9 +40,21 @@ import { Payload as ParamJsonContentPayload } from '../param-json-content/output
 import { Shadowed as UnevaluatedShadowed } from '../unevaluated-shadowed/output.ts'
 import { OwnKeys as DependentOwnKeys } from '../dependent-own-keys/output.ts'
 import { KeyChecks } from '../object-key-keywords/output.ts'
+import { Payload as OpenPayload } from '../open-properties/output.ts'
 
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownResult(schema)(value)
+
+describe('open-properties runtime', () => {
+  it('preserves extension fields', () => {
+    const payload = { id: 'a', extension: { enabled: true } }
+    expect(Schema.decodeUnknownSync(OpenPayload)(payload)).toStrictEqual(payload)
+  })
+
+  it('still validates declared properties', () => {
+    expect(Result.isFailure(decode(OpenPayload, { id: 7, extension: true }))).toBe(true)
+  })
+})
 
 describe('error-messages runtime', () => {
   it('valid', () => {

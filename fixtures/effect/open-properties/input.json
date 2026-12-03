@@ -1,0 +1,7 @@
+{
+  "title": "Payload",
+  "type": "object",
+  "properties": { "id": { "type": "string" } },
+  "required": ["id"],
+  "additionalProperties": true
+}

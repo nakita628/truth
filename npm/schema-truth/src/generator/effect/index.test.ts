@@ -970,7 +970,7 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Loose = Schema.Struct({name:Schema.String})
+export const Loose = Schema.StructWithRest(Schema.Struct({name:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)])
 
 export type Loose = typeof Loose.Type`
     expect(result).toBe(expected)
