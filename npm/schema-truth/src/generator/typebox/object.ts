@@ -42,7 +42,7 @@ export function object(
       ...typeboxRefOpt(options?.ref),
       ...buildAdvancedOpts(schema, rootName, isTypebox, childOptions),
       ...typeboxMetaOpts(schema),
-      ...typeboxDefaultOpt(schema),
+      ...typeboxDefaultOpt(schema, false, options?.definitions),
     ].filter((v) => v !== undefined)
     return recordOpts.length === 0
       ? `Type.Record(Type.String(),${value})`
@@ -54,7 +54,7 @@ export function object(
       const anyOpts = [
         ...typeboxRefOpt(options?.ref),
         ...typeboxMetaOpts(schema),
-        ...typeboxDefaultOpt(schema),
+        ...typeboxDefaultOpt(schema, false, options?.definitions),
       ]
       return anyOpts.length === 0 ? 'Type.Any()' : `Type.Any({${anyOpts.join(',')}})`
     }
@@ -67,7 +67,7 @@ export function object(
           : undefined,
       ...buildAdvancedOpts(schema, rootName, isTypebox, childOptions),
       ...typeboxMetaOpts(schema),
-      ...typeboxDefaultOpt(schema),
+      ...typeboxDefaultOpt(schema, false, options?.definitions),
     ].filter((v) => v !== undefined)
     return emptyOpts.length === 0 ? 'Type.Object({})' : `Type.Object({},{${emptyOpts.join(',')}})`
   }
@@ -169,7 +169,7 @@ export function object(
     ...buildAdvancedOpts(schema, rootName, isTypebox, childOptions),
     objectErrorMessageField,
     ...typeboxMetaOpts(schema),
-    ...typeboxDefaultOpt(schema),
+    ...typeboxDefaultOpt(schema, false, options?.definitions),
   ].filter((v) => v !== undefined)
   const opts = optParts.length > 0 ? `,{${optParts.join(',')}}` : ''
   return `Type.Object({${props.join(',')}}${opts})`

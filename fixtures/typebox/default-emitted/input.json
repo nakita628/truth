@@ -1,7 +1,13 @@
 {
   "title": "Defaults",
   "type": "object",
+  "required": ["requiredFlags"],
+  "$defs": { "Text": { "type": ["integer", "string"] }, "Flag": { "type": "boolean" } },
   "properties": {
+    "refBox": { "type": "object", "properties": { "v": { "$ref": "#/$defs/Text", "type": "integer" } }, "default": { "v": 5 } },
+    "kept": { "type": "array", "items": { "$ref": "#/$defs/Text", "type": "integer" }, "default": ["kept"] },
+    "refList": { "type": "array", "items": { "$ref": "#/$defs/Flag" }, "default": ["false"] },
+    "requiredFlags": { "type": "array", "items": { "$ref": "#/$defs/Flag" }, "default": ["bad"] },
     "box": {
       "type": "object",
       "properties": { "n": { "type": ["integer", "string"] } },

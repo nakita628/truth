@@ -1,10 +1,10 @@
 import { INTEGER_TEXT_PATTERN, NUMBER_RANGES } from '../constants/index.js'
-import { isSchemaObject } from '../guard/index.js'
+import { isNullable, isSchemaObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { coerceDefault, definitionOf, makeSafeKey, normalizeTypes } from '../utils/index.js'
 import type { DefaultSchema } from '../utils/index.js'
 import { bigintFormatOf, bigintWireText, isBigintSchema, isBigintWire } from './bigint.js'
-import { examplesOf } from './schema.js'
+import { examplesOf, itemsSchemaOf } from './schema.js'
 import type { SchemaDefinitions } from './schema.js'
 
 /**
@@ -87,6 +87,20 @@ const TYPEBOX_TYPE_ORDER = [
   'date',
 ] as const
 
+/** A TypeBox reference reads the target, not sibling constraints. The array shortcut
+ * instead emits an array of the item reference. Both keep the referenced node's wrap. */
+function typeboxDefaultReference(schema: JSONSchema): JSONSchema | undefined {
+  if (schema.$ref === undefined) return undefined
+  const items = itemsSchemaOf(schema.items)
+  if (schema.type === 'array' && items?.$ref !== undefined) {
+    return {
+      type: 'array',
+      items: { $ref: items.$ref, ...(isNullable(items) && { nullable: true }) },
+    }
+  }
+  return { $ref: schema.$ref, ...(isNullable(schema) && { nullable: true }) }
+}
+
 /**
  * The schema as the TypeBox node it is emitted as, for reading its default. A node of
  * several types is the first one `typebox()` reads (`['integer', 'string']` is a
@@ -108,12 +122,14 @@ function typeboxEmitted(
   const emitted = (node: JSONSchema) => typeboxEmitted(node, definitions, reading)
   // A property or item that is a `$ref` stays one: `coerceDefault` resolves it to the
   // emitted definition (`emittedDefinitions`), at whatever depth the default reaches.
-  const emittedChild = (node: JSONSchema) => (node.$ref === undefined ? emitted(node) : node)
+  const emittedChild = (node: JSONSchema) => typeboxDefaultReference(node) ?? emitted(node)
   const types = normalizeTypes(schema.type)
-  if (schema.$ref !== undefined) {
-    const { $ref, nullable } = schema
+  const reference = typeboxDefaultReference(schema)
+  if (reference !== undefined) {
+    const { $ref, nullable } = reference
+    if ($ref === undefined) return reference
     const target = reading.has($ref) ? undefined : definitionOf($ref, definitions)
-    if (target === undefined) return schema
+    if (target === undefined) return reference
     // The node is the target's; of the keywords beside it, `typebox()` emits only the wrap.
     return typeboxEmitted(
       nullable === undefined ? target : { ...target, nullable },

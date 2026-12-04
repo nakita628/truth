@@ -981,9 +981,15 @@ describe('fixed-width-range (#121)', () => {
 
 describe('default-emitted (#127)', () => {
   it('fills defaults the emitted properties and items accept', () => {
-    const value = Value.Default(Defaults, {})
-    expect(value).toStrictEqual({ box: { n: '5' }, list: ['5', '6'] })
+    const value = Value.Default(Defaults, { requiredFlags: [true] })
+    expect(value).toStrictEqual({ box: { n: '5' }, list: ['5', '6'], refBox: { v: '5' }, refList: [false], kept: ['kept'], requiredFlags: [true] })
     expect(Value.Check(Defaults, value)).toBe(true)
+  })
+
+  it('does not fill or make optional a required array with an invalid referenced item default', () => {
+    const value = Value.Default(Defaults, {})
+    expect(value).not.toHaveProperty('requiredFlags')
+    expect(Value.Check(Defaults, value)).toBe(false)
   })
 })
 
