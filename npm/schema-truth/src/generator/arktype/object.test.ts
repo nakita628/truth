@@ -446,14 +446,14 @@ describe('object dependent / unevaluated / conditional keywords', () => {
 })
 
 describe('an open object keeps its undeclared keys for a check that reads them (#131)', () => {
-  it('drops undeclared keys only when no keyword reads them', () => {
+  it('preserves undeclared keys with and without a key constraint', () => {
     expect(
       arktype({
         type: 'object',
         properties: { a: { type: 'string' } },
         additionalProperties: true,
       }),
-    ).toBe('type({"a?":"string","+":"delete"})')
+    ).toBe('type({"a?":"string","+":"ignore"})')
     expect(
       arktype({
         type: 'object',
@@ -461,7 +461,7 @@ describe('an open object keeps its undeclared keys for a check that reads them (
         additionalProperties: true,
         minProperties: 2,
       }),
-    ).not.toContain('"+":"delete"')
+    ).toBe('type({"a?":"string","+":"ignore"}).narrow((data) => Object.keys(data).length >= 2)')
   })
 
   it('reads minProperties on an object with no properties', () => {

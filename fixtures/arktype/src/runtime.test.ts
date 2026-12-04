@@ -1139,6 +1139,11 @@ describe('discriminator-own-values', () => {
 })
 
 describe('unevaluated-shadowed (#93)', () => {
+  it('preserves undeclared values when decoding an explicitly open object', () => {
+    const value = { open: { a: 'x', extra: [1, { nested: false }] } }
+    expect(UnevaluatedShadowed(structuredClone(value))).toStrictEqual(value)
+  })
+
   it.each([{ typed: { a: 'x', b: 's' } }, { open: { a: 'x', b: 1 } }])('accepts %j, whose extra keys additionalProperties evaluates', (value) => {
     expect(UnevaluatedShadowed(value)).not.toBeInstanceOf(type.errors)
   })

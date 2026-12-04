@@ -486,7 +486,7 @@ export type Name = typeof Name.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Loose = type({name:"string","+":"delete"})
+export const Loose = type({name:"string","+":"ignore"})
 
 export type Loose = typeof Loose.infer`
     expect(result).toBe(expected)

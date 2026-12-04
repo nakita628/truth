@@ -136,11 +136,11 @@ export function object(
   )
   // `"+": "reject"` refuses every undeclared key, a key a pattern allows included: with
   // patterns, the narrow below refuses the keys neither covers instead.
-  // `"delete"` drops the undeclared keys before a narrow reads them, so an object a keyword
-  // reads the keys of keeps them (ArkType's default) for the narrow to see every key.
+  // An explicitly open object keeps its keys even when the caller configured ArkType
+  // to delete or reject undeclared keys. An omitted keyword keeps the caller's default.
   const additionalMode =
-    schema.additionalProperties === true && !readsObjectKeys(schema)
-      ? 'delete'
+    schema.additionalProperties === true && schema.properties !== undefined
+      ? 'ignore'
       : schema.additionalProperties === false && schema.patternProperties === undefined
         ? 'reject'
         : undefined

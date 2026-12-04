@@ -6,7 +6,7 @@ export const Shadowed = type({
       ([key, value]) => ['a'].includes(key) || type('string').allows(value),
     ),
   ),
-  'open?': type({ 'a?': 'string', '+': 'delete' }),
+  'open?': type({ 'a?': 'string', '+': 'ignore' }),
 })
 
 export type Shadowed = typeof Shadowed.infer
