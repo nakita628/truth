@@ -100,8 +100,12 @@ function makeTypeString(
           const required = schema.required?.includes(key) === true
           return `${ro}${JSON.stringify(key)}${required ? '' : '?'}:${recurse(prop)}${required ? '' : optionalUndef}`
         })
+        // A record infers its value type. Beside named properties the validators infer
+        // an unknown index and check the additional values with a runtime predicate.
         const extra = isRecord(schema.additionalProperties)
-          ? [`${ro}[key:string]:${recurse(schema.additionalProperties)}`]
+          ? [
+              `${ro}[key:string]:${schema.properties === undefined ? recurse(schema.additionalProperties) : 'unknown'}`,
+            ]
           : props.length === 0
             ? [`${ro}[key:string]:unknown`]
             : []
