@@ -37,6 +37,7 @@ import { Schema as SimpleSchema } from '../simple/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
 import { Filter as DiscriminatorOwnValuesFilter } from '../discriminator-own-values/output.ts'
 import { Node as ScopeArraysNode } from '../scope-arrays/output.ts'
+import { Entry as ScopeEntry } from '../scope-operands/output.ts'
 import { Schema as UnionOperandSchema } from '../union-operand/output.ts'
 import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
 import { Schema as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
@@ -1092,6 +1093,22 @@ describe('unevaluated-branches', () => {
     { c2: 1 },
   ])('rejects %j, which has a key nothing declares', (value) => {
     expect(UnevaluatedBranchesSchema(value)).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('scope-operands (#201)', () => {
+  it.each([
+    [{ file: '😀😀' }, true],
+    [{ file: '😀😀a' }, false],
+    [{ file: { id: 'file' } }, true],
+    [{ file: { id: 1 } }, false],
+    [{ nested: { doc: { id: 'file' } } }, true],
+    [{ nested: { doc: {} } }, false],
+    [{ name: 'Abc' }, true],
+    [{ name: 'Ab' }, false],
+    [{ name: 'bcd' }, false],
+  ] as const)('checks %j', (input, accepted) => {
+    expect(ScopeEntry.allows(input)).toBe(accepted)
   })
 })
 

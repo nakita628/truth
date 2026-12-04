@@ -70,7 +70,7 @@ import { string } from './string.js'
  */
 function combine(op: '&' | '|', inScope: boolean) {
   return (acc: string, s: string) =>
-    inScope && isArktypeDefinition(acc)
+    inScope && (isArktypeDefinition(acc) || isArktypeDefinition(s))
       ? `[${acc},"${op}",${s}]`
       : `type(${acc}).${op === '&' ? 'and' : 'or'}(${s})`
 }
