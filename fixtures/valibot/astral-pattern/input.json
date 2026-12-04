@@ -1,0 +1,8 @@
+{
+  "title": "Astral",
+  "type": "object",
+  "properties": {
+    "text": { "type": "string", "pattern": "^[😀-😂]+$" },
+    "keys": { "type": "object", "propertyNames": { "pattern": "^[😀-😂]+$" } }
+  }
+}

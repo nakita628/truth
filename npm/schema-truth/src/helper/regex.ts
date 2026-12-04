@@ -1,5 +1,12 @@
 import { UNICODE_ESCAPE_PATTERN } from '../constants/index.js'
 
+const ASTRAL_LITERAL_PATTERN = /[\u{10000}-\u{10FFFF}]/u
+
+/** Keep legacy-only patterns as written; otherwise match literal astral characters as code points. */
+function needsUnicodeForAstralLiteral(pattern: string) {
+  return ASTRAL_LITERAL_PATTERN.test(pattern) && compiles(pattern, 'u')
+}
+
 /**
  * Build a JavaScript regular-expression literal from a JSON Schema `pattern`.
  *
@@ -22,7 +29,12 @@ import { UNICODE_ESCAPE_PATTERN } from '../constants/index.js'
 export function regexLiteral(pattern: string) {
   const rewritten = rewriteBracedHex(pattern)
   const body = rewritten.pattern.replaceAll(/(?<!\\)\//gu, '\\/')
-  const unicodeFlag = rewritten.unicode || UNICODE_ESCAPE_PATTERN.test(rewritten.pattern) ? 'u' : ''
+  const unicodeFlag =
+    rewritten.unicode ||
+    UNICODE_ESCAPE_PATTERN.test(rewritten.pattern) ||
+    needsUnicodeForAstralLiteral(rewritten.pattern)
+      ? 'u'
+      : ''
   return `/${body}/${unicodeFlag}`
 }
 
@@ -45,7 +57,8 @@ export function regexConstructor(pattern: string) {
   const rewritten = rewriteBracedHex(pattern)
   const wantsUnicode = rewritten.unicode || hasUnicodeEscape(rewritten.pattern)
   const unicode =
-    wantsUnicode && (compiles(rewritten.pattern, 'u') || !compiles(rewritten.pattern, ''))
+    (wantsUnicode && (compiles(rewritten.pattern, 'u') || !compiles(rewritten.pattern, ''))) ||
+    needsUnicodeForAstralLiteral(rewritten.pattern)
   return `new RegExp(${JSON.stringify(rewritten.pattern)}${unicode ? ',"u"' : ''})`
 }
 

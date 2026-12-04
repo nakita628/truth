@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { regexLiteral } from './regex.js'
+import { regexConstructor, regexLiteral } from './regex.js'
 
 describe('regexLiteral', () => {
   it.concurrent.each<[string, string]>([
     ['^[a-z]+$', '/^[a-z]+$/'],
+    ['^[😀-😂]+$', '/^[😀-😂]+$/u'],
+    ['😀\\_', '/😀\\_/'],
     ['^\\p{L}+$', '/^\\p{L}+$/u'],
     ['^\\P{N}$', '/^\\P{N}$/u'],
     ['\\u{1F600}', '/\\u{1F600}/u'],
@@ -17,5 +19,15 @@ describe('regexLiteral', () => {
     ['\\\\x{FFFF}', '/\\\\x{FFFF}/'],
   ])('regexLiteral(%j) → %j', (pattern, expected) => {
     expect(regexLiteral(pattern)).toBe(expected)
+  })
+})
+
+describe('regexConstructor', () => {
+  it.concurrent.each([
+    ['^[😀-😂]+$', 'new RegExp("^[😀-😂]+$","u")'],
+    ['^[α-γ]+$', 'new RegExp("^[α-γ]+$")'],
+    ['😀\\_', 'new RegExp("😀\\\\_")'],
+  ])('regexConstructor(%j) → %j', (pattern, expected) => {
+    expect(regexConstructor(pattern)).toBe(expected)
   })
 })

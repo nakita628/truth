@@ -7,6 +7,7 @@ import { Messaged } from '../allof-keyword-messages/output.ts'
 import { Amount } from '../not-int64/output.ts'
 import { Headers } from '../param-header-array/output.ts'
 import { Metadata } from '../pattern-hex/output.ts'
+import { Astral } from '../astral-pattern/output.ts'
 import { Combined as AllofCombined } from '../allof/output.ts'
 import { Merged as AllofMessageMerged } from '../allof-message/output.ts'
 import { StringOrNumber as AnyofStringOrNumber } from '../anyof/output.ts'
@@ -61,6 +62,17 @@ const issues = (result: unknown) => {
   }
   return [...result].map((e) => ({ path: [...e.path], code: e.code, message: e.message }))
 }
+
+describe('literal astral ranges in string and key patterns', () => {
+  it.each(['😀', '😁', '😂', '😀😂'])('accepts %s', (value) => {
+    expect(Astral({ text: value, keys: { [value]: 1 } })).not.toBeInstanceOf(type.errors)
+  })
+
+  it.each(['😃', 'x'])('rejects %s as a value and as a key', (value) => {
+    expect(Astral({ text: value })).toBeInstanceOf(type.errors)
+    expect(Astral({ keys: { [value]: 1 } })).toBeInstanceOf(type.errors)
+  })
+})
 
 describe('simple', () => {
   it('valid', () => {
