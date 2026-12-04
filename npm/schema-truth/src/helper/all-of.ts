@@ -1,7 +1,8 @@
 import { NUMERIC_KEYWORDS, STRING_KEYWORDS } from '../constants/index.js'
 import { hasCombinator, hasNumericKeyword, hasStringKeyword } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { regexLiteral } from './regex.js'
+import { bigintDivisor, bigintLiteral } from './bigint.js'
+import { regexConstructor } from './regex.js'
 
 /**
  * An `allOf` member that only carries keywords (`{ minimum: 5 }`, `{ maxLength: 10 }`).
@@ -44,6 +45,17 @@ export function isKeywordOnlyMember(schema: JSONSchema) {
 /** One check of a keyword-only member: the predicate and the message it reports. */
 export type ConstraintCheck = { readonly predicate: string; readonly message: string | undefined }
 
+/** A decimal is an integer coefficient times a power of ten. Compare those integers:
+ * binary remainder rejects 0.3 for a step of 0.1, while a tolerance admits nearby invalid values.
+ */
+function numberMultiple(param: string, step: number) {
+  if (Number.isInteger(step)) return `${param} % ${step} === 0`
+  const [mantissa = '', exponent = '0'] = step.toExponential().split('e')
+  const digits = mantissa.replace('.', '')
+  const power = Number(exponent) - digits.length + 1
+  return `(Number.isFinite(${param}) && (()=>{const [mantissa="",exponent="0"]=Math.abs(${param}).toExponential().split("e");const digits=mantissa.replace(".","");const scale=Number(exponent)-digits.length+1-(${power});return scale>=0?BigInt(digits)*10n**BigInt(scale)%${digits}n===0n:BigInt(digits)%(${digits}n*10n**BigInt(-scale))===0n})())`
+}
+
 /**
  * The checks that keep a keyword-only member's constraints without forcing a type: one for
  * each message its keywords report (their own, else `x-error-message`), so a value that
@@ -57,7 +69,10 @@ export type ConstraintCheck = { readonly predicate: string; readonly message: st
 export function constraintChecks(schema: JSONSchema, param: string): readonly ConstraintCheck[] {
   const errorMessage = schema['x-error-message']
   const check = (type: 'number' | 'string', condition: string, message: string | undefined) => ({
-    predicate: `(typeof ${param} !== '${type}' || ${condition})`,
+    predicate:
+      type === 'number'
+        ? `((typeof ${param} !== 'number' && typeof ${param} !== 'bigint') || ${condition})`
+        : `(typeof ${param} !== 'string' || ${condition})`,
     message: message ?? errorMessage,
   })
   const checks: ConstraintCheck[] = []
@@ -103,26 +118,31 @@ export function constraintChecks(schema: JSONSchema, param: string): readonly Co
       ),
     )
   }
-  if (typeof schema.multipleOf === 'number') {
+  const divisor = bigintDivisor(schema.multipleOf)
+  if (typeof schema.multipleOf === 'number' && divisor !== undefined) {
     checks.push(
-      check('number', `${param} % ${schema.multipleOf} === 0`, schema['x-multipleOf-message']),
+      check(
+        'number',
+        `(typeof ${param} === 'bigint' ? ${param} % ${bigintLiteral(divisor)} === 0n : ${numberMultiple(param, Math.abs(schema.multipleOf))})`,
+        schema['x-multipleOf-message'],
+      ),
     )
   }
   if (typeof schema.minLength === 'number') {
     checks.push(
-      check('string', `${param}.length >= ${schema.minLength}`, schema['x-minLength-message']),
+      check('string', `[...${param}].length >= ${schema.minLength}`, schema['x-minLength-message']),
     )
   }
   if (typeof schema.maxLength === 'number') {
     checks.push(
-      check('string', `${param}.length <= ${schema.maxLength}`, schema['x-maxLength-message']),
+      check('string', `[...${param}].length <= ${schema.maxLength}`, schema['x-maxLength-message']),
     )
   }
   if (typeof schema.pattern === 'string') {
     checks.push(
       check(
         'string',
-        `${regexLiteral(schema.pattern)}.test(${param})`,
+        `${regexConstructor(schema.pattern)}.test(${param})`,
         schema['x-pattern-message'],
       ),
     )

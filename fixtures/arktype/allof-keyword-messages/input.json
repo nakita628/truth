@@ -12,6 +12,8 @@
         }
       ]
     },
+    "decimal": { "allOf": [{ "multipleOf": 0.35 }] },
+    "line": { "allOf": [{ "pattern": "^a\nb$" }] },
     "s": {
       "allOf": [
         {

@@ -974,7 +974,7 @@ describe('allOf keyword members', () => {
     [
       { allOf: [{ minimum: 5 }] },
       undefined,
-      'type("unknown").narrow((data) => (typeof data !== \'number\' || data >= 5))',
+      "type(\"unknown\").narrow((data) => ((typeof data !== 'number' && typeof data !== 'bigint') || data >= 5))",
     ],
     [
       {
@@ -983,7 +983,7 @@ describe('allOf keyword members', () => {
         ],
       },
       undefined,
-      'type("unknown").narrow((data, ctx) => (typeof data !== \'number\' || data >= 5) || ctx.mustBe("low")).narrow((data, ctx) => (typeof data !== \'number\' || data <= 9) || ctx.mustBe("high"))',
+      "type(\"unknown\").narrow((data, ctx) => ((typeof data !== 'number' && typeof data !== 'bigint') || data >= 5) || ctx.mustBe(\"low\")).narrow((data, ctx) => ((typeof data !== 'number' && typeof data !== 'bigint') || data <= 9) || ctx.mustBe(\"high\"))",
     ],
     [
       { allOf: [{ type: 'integer' }, { minimum: 5 }] },

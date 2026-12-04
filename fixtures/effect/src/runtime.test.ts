@@ -815,6 +815,19 @@ describe('object-key-keywords (#131)', () => {
   })
 })
 
+describe('keyword-only allOf predicates (#186)', () => {
+  const accepts = (value: unknown) => Result.isSuccess(decode(Messaged, value))
+  it.each([
+    [{ s: 'a😀' }, false], [{ s: 'a😀b' }, true],
+    [{ line: 'a\nb' }, true], [{ line: 'ab' }, false],
+    [{ decimal: 0.7 }, true], [{ decimal: 0.35000000000000003 }, false],
+    [{ decimal: 7n }, true], [{ decimal: 1n }, false],
+    [{ n: 4n }, false], [{ n: 5n }, true], [{ n: 10n }, false],
+  ] as const)('checks %s', (value, expected) => {
+    expect(accepts(value)).toBe(expected)
+  })
+})
+
 describe('allof-keyword-messages (#145)', () => {
   const message = (n: unknown) => {
     const result = decode(Messaged, { n })
