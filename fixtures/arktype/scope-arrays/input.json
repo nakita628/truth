@@ -2,6 +2,11 @@
   "title": "Node",
   "type": "object",
   "properties": {
+    "empty": { "type": "array", "items": false },
+    "conditional": { "type": "array", "if": { "contains": { "const": "a" } }, "then": { "items": { "type": "string" } }, "unevaluatedItems": false },
+    "nonemptyClosed": { "type": "array", "items": false, "minItems": 1 },
+    "leavesOnly": { "type": "array", "unevaluatedItems": { "$ref": "#/$defs/Leaf" } },
+    "markedOrString": { "type": "array", "contains": { "const": 1 }, "unevaluatedItems": { "type": "string" } },
     "ids": {
       "type": "array",
       "items": {

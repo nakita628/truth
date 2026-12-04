@@ -563,12 +563,23 @@ function node(
     // `unevaluatedItems` holds them only without it (§11.2).
     const isItemsRest = typeof schema.items === 'boolean' || isSchemaObject(schema.items)
     const restSchema = isItemsRest ? schema.items : schema.unevaluatedItems
+    // With no prefix the rest starts at index zero. Only apply unevaluatedItems here
+    // when the evaluated indices are known: a conditional or dynamic reference can
+    // evaluate more indices. Explicit items still applies regardless.
+    const hasTupleRest =
+      prefixItems.length > 0 ||
+      schema.items === false ||
+      (schema.items === undefined &&
+        schema.if === undefined &&
+        schema.$dynamicRef === undefined &&
+        (schema.contains === undefined || isSchemaObject(schema.contains)) &&
+        (restSchema === false || isSchemaObject(restSchema)))
     // `contains` evaluates the elements it matches too, so beside it an `unevaluatedItems`
     // schema or `false` holds the elements after the prefix to `contains` or to itself: a
     // union rest, unless one side transforms its input, which ArkType cannot union with an
     // overlapping type. Then the rest stays open and a narrow checks it.
     const containsRestMembers =
-      prefixItems.length > 0 &&
+      hasTupleRest &&
       !isItemsRest &&
       schema.contains !== undefined &&
       (restSchema === false || isSchemaObject(restSchema))
@@ -583,9 +594,8 @@ function node(
         : isContainsRestNarrowed
           ? undefined
           : { anyOf: containsRestMembers }
-    const base = prefixItems.length > 0 ? prefixTuple(prefixItems, restOfTuple) : itemsArray()
-    const isClosedTuple =
-      prefixItems.length > 0 && restSchema === false && containsRestMembers === undefined
+    const base = hasTupleRest ? prefixTuple(prefixItems, restOfTuple) : itemsArray()
+    const isClosedTuple = hasTupleRest && restSchema === false && containsRestMembers === undefined
     const { minItems, maxItems } = schema
     const isFixedLength = hasFixedItemCount(schema)
     // Per-keyword array messages via .narrow() with ctx.mustBe.
@@ -707,8 +717,6 @@ function node(
           : undefined
       return [minNarrow, maxNarrow].filter((v): v is string => v !== undefined)
     })()
-    // unevaluatedItems is read by the prefixItems tuple; with `items` alone,
-    // JSON Schema 2020-12 §11.3 makes the keyword redundant.
     const arrayExpr = [...containsNarrows, ...unevaluatedNarrows].reduce(
       // Inside a scope a definition keeps its narrows in definition syntax, which the
       // scope resolves.

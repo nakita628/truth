@@ -4,6 +4,21 @@ const $ = scope({
   Leaf: { id: 'string' },
   Leaves: 'Leaf[]',
   Node: {
+    'empty?': [],
+    'conditional?': 'unknown[]',
+    'nonemptyClosed?': [
+      [],
+      ':',
+      (data: unknown[], ctx) => data.length >= 1 || ctx.mustBe('must contain at least 1 items'),
+    ],
+    'leavesOnly?': ['...', 'Leaf[]'],
+    'markedOrString?': [
+      ['...', ['1 | string', '[]']],
+      ':',
+      (data: unknown[], ctx): boolean =>
+        data.some((item) => $.type('1').allows(item)) ||
+        ctx.mustBe('must contain at least one matching item'),
+    ],
     'ids?': 'Leaf[]',
     'children?': 'Node[]',
     'pair?': [['Leaf', '?'], '...', 'unknown[]'],

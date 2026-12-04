@@ -1097,6 +1097,10 @@ describe('unevaluated-branches', () => {
 
 describe('scope-arrays', () => {
   it.each([
+    { empty: [] },
+    { conditional: ['a'] },
+    { leavesOnly: [{ id: 'a' }] },
+    { markedOrString: [1, 'x'] },
     { ids: [{ id: 'a' }] },
     { children: [{ ids: [] }] },
     { pair: [{ id: 'a' }] },
@@ -1114,6 +1118,12 @@ describe('scope-arrays', () => {
 
   it.each([
     { ids: [{ id: 1 }] },
+    { empty: [1] },
+    { nonemptyClosed: [] },
+    { nonemptyClosed: [1] },
+    { leavesOnly: [{ id: 1 }] },
+    { markedOrString: [1, 2] },
+    { markedOrString: ['x'] },
     { children: [{ ids: 'x' }] },
     { pair: [{ id: 1 }] },
     { path: [{ id: 'a' }, { ids: 'x' }] },
