@@ -65,7 +65,14 @@ export function listOf(value: unknown): readonly unknown[] {
 }
 
 /** The string values a schema's own `propertyName` property is held to (`const` / `enum`). */
-function ownDiscriminatorValues(schema: Schema, propertyName: string) {
+function ownDiscriminatorValues(
+  schema: Schema,
+  propertyName: string,
+  schemas: { readonly [k: string]: Schema },
+  visited = new Set<Schema>(),
+): readonly string[] | undefined {
+  if (visited.has(schema)) return undefined
+  visited.add(schema)
   // The document is not sanitized yet, so a keyword may hold the wrong kind of value.
   const holders = [schema, ...listOf(schema.allOf)]
   for (const holder of holders) {
@@ -77,6 +84,16 @@ function ownDiscriminatorValues(schema: Schema, propertyName: string) {
       (value): value is string => typeof value === 'string',
     )
     if (values.length > 0) return values
+  }
+  // Keep direct constraints first, then follow aliases to whole local components only.
+  for (const holder of holders) {
+    if (!isSchema(holder) || typeof holder.$ref !== 'string') continue
+    if (!/^#\/components\/schemas\/[^/]+$/u.test(holder.$ref)) continue
+    const key = schemaRefToName(holder.$ref)
+    const target = Object.hasOwn(schemas, key) ? schemas[key] : undefined
+    if (!isSchema(target)) continue
+    const values = ownDiscriminatorValues(target, propertyName, schemas, visited)
+    if (values !== undefined) return values
   }
   return undefined
 }
@@ -143,7 +160,8 @@ export function pinOwnDiscriminatorValues(node: Schema, schemas: { readonly [k: 
     const key = componentSchemaKey(ref)
     if (key === undefined || mapped.has(key)) return []
     const target = Object.hasOwn(schemas, key) ? schemas[key] : undefined
-    const own = target === undefined ? undefined : ownDiscriminatorValues(target, propertyName)
+    const own =
+      target === undefined ? undefined : ownDiscriminatorValues(target, propertyName, schemas)
     return [{ ref, name: key, own }]
   })
   const chosen = distinctOwnValues(
