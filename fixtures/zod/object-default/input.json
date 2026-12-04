@@ -5,6 +5,12 @@
     "active": {
       "type": "boolean"
     },
+    "page": {
+      "type": "string",
+      "properties": { "link": { "type": "string" } },
+      "required": ["page"],
+      "default": "0"
+    },
     "fetch_connection_secrets": {
       "type": "boolean"
     }

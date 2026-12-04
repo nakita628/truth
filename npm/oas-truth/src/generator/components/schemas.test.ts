@@ -50,6 +50,22 @@ const colliding = {
 } as const
 
 describe('makeSchemasCode', () => {
+  it('checks defaults against the referenced component after collision renaming', () => {
+    const schemas = {
+      ...colliding,
+      Fields: {
+        type: 'object',
+        properties: {
+          count: { allOf: [{ $ref: '#/components/schemas/User' }], default: [] },
+          label: { allOf: [{ $ref: '#/components/schemas/user' }], default: 'label' },
+        },
+      },
+    } as const
+    const code = makeSchemasCode({ schemas }, zod)
+    expect(code).toContain('count:User2Schema.exactOptional()')
+    expect(code).toContain('label:UserSchema.default("label").exactOptional()')
+  })
+
   it('returns an empty string when schemas is missing', () => {
     expect(makeSchemasCode({}, zod)).toBe('')
   })

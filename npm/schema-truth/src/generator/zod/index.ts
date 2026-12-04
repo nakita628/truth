@@ -32,7 +32,16 @@ export function schemaToZod(input: JSONSchema, options?: GenerateOptions) {
   const toName = schemaNamer(baseOptions.openapi)
   const plan = planDocument(schema, rootNameOf(schema, toName))
   const definitions = definitionsOf(baseOptions, plan.definitions)
-  const emitOptions = definitions === undefined ? baseOptions : { ...baseOptions, definitions }
+  const emitOptions = {
+    ...baseOptions,
+    ...(definitions !== undefined && { definitions }),
+    ...(options?.defaultDefinitions !== undefined && {
+      defaultDefinitions:
+        definitions === undefined
+          ? options.defaultDefinitions
+          : { ...options.defaultDefinitions, ...definitions },
+    }),
+  }
   const { rootName } = plan
   const needsTypeDef = plan.hasDefinitions || hasRootSelfReference(schema)
 

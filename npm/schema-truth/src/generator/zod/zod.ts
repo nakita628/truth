@@ -208,11 +208,12 @@ function node(
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
   const codeExtOpts: CodeExtensionOptions =
     options?.unsafeCodeExtensions === true ? { unsafeCodeExtensions: true } : {}
+  const defaultDefinitions = options?.defaultDefinitions ?? options?.definitions
   const zodWrap = (zodStr: string, s: JSONSchema, extra?: { readonly nullSchema?: boolean }) =>
     _zodWrap(zodStr, s, {
       ...extra,
       ...codeExtOpts,
-      ...(options?.definitions !== undefined && { definitions: options.definitions }),
+      ...(defaultDefinitions !== undefined && { definitions: defaultDefinitions }),
     })
   const readonly = (v: string) => (options?.readonly ? `${v}.readonly()` : v)
   const wireArray = (v: string) =>

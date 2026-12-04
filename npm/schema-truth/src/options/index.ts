@@ -57,6 +57,8 @@ export type GenerateOptions = {
    * Effect Schema and TypeBox.
    */
   readonly definitions?: SchemaDefinitions
+  /** External targets used only to check Zod defaults. Local definitions take precedence. */
+  readonly defaultDefinitions?: SchemaDefinitions
 }
 
 /** The options threaded through every node emitter: `GenerateOptions` without `exportType`. */

@@ -182,6 +182,12 @@ describe('zod fixtures: pattern, bigint not, defaults and header arrays', () => 
     expect(Filters.parse(undefined)).toStrictEqual({ fetch_connection_secrets: false })
   })
 
+  it('does not supply a scalar default for a property emitted as an object', () => {
+    expect(Filters.parse({})).toStrictEqual({})
+    expect(Filters.parse({ page: { page: '1' } })).toStrictEqual({ page: { page: '1' } })
+    expect(Filters.safeParse({ page: '0' }).success).toBe(false)
+  })
+
   it('splits a header array on commas before reading integers', () => {
     expect(Headers.parse({ 'x-ids': '1,2,3' })).toStrictEqual({ 'x-ids': [1, 2, 3] })
     expect(Headers.safeParse({ 'x-ids': '007' }).success).toBe(false)

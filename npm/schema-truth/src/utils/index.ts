@@ -211,12 +211,12 @@ function conformDefault(
       asIs,
     )
   }
+  // The generators emit an object for `properties`, even beside a scalar `type`.
+  if (schema.properties !== undefined) return readObject(schema, value, conform) ?? drop
   const valueTypes = types.filter((valueType) => valueType !== 'null')
   // `type: 'null'` takes nothing but the `null` read above.
   if (types.length > 0 && valueTypes.length === 0) return drop
-  if (valueTypes.length === 0) {
-    return schema.properties !== undefined ? (readObject(schema, value, conform) ?? drop) : asIs
-  }
+  if (valueTypes.length === 0) return asIs
   const read = (type: string) => {
     if (type === 'boolean') {
       if (typeof value === 'boolean') return asIs
@@ -277,15 +277,19 @@ function readObject(
   }
   const declared = schema.properties
   if ((schema.required ?? []).some((key) => !Object.hasOwn(value, key))) return undefined
-  const kept: { [key: string]: unknown } = {}
+  const kept: [string, unknown][] = []
   for (const [key, item] of Object.entries(value)) {
     const property = Object.hasOwn(declared, key) ? declared[key] : undefined
-    if (property === undefined) continue
+    if (property === undefined) {
+      // A required key without a declared property still has to survive in the default.
+      if (schema.required?.includes(key)) kept.push([key, item])
+      continue
+    }
     const result = conform(property, item)
     if (!result.keep) return undefined
-    kept[key] = result.value
+    kept.push([key, result.value])
   }
-  return { keep: true, value: kept }
+  return { keep: true, value: Object.fromEntries(kept) }
 }
 
 /** The definition a local `$ref` names, when `definitions` has it. */

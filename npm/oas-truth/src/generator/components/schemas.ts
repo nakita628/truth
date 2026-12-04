@@ -1,4 +1,4 @@
-import type { ComponentAdapter } from '../../adapter/index.js'
+import type { ComponentAdapter, ToExpressionOptions } from '../../adapter/index.js'
 import {
   componentSchemaKey,
   isSchema,
@@ -283,7 +283,7 @@ function makeCyclicContainer(
 function expressionParts(
   adapter: ComponentAdapter,
   schema: Schema,
-  options: { readonly ref: string } | undefined,
+  options: ToExpressionOptions | undefined,
 ) {
   return (
     adapter.toExpressionParts?.(schema, undefined, options) ?? {
@@ -361,11 +361,19 @@ export function makeSchemaDeclarations(
     adapter.renderTypeInfer(varName).replace(`export type ${varName}=`, '')
   const style = options?.cyclicTypeStyle === 'literal' ? {} : (adapter.cyclicTypeStyle ?? {})
   const declarationRef = options?.ref === true
+  // A reference in a declaration may have been renamed to avoid an identifier collision.
+  // Resolve defaults against the same names and rewritten nodes the adapter receives.
+  const definitions = Object.fromEntries(
+    Object.entries(prepared).map(([name, schema]) => [
+      renamedIdentifier(name, identifiers) ?? name,
+      mapSchema(schema, (node) => rewriteCollisionRef(node, identifiers)),
+    ]),
+  )
   return order.map((name) => {
     const original = prepared[name] ?? {}
     // The cyclic type reads each `$ref` by its component key (a self reference against
     // `name`, a peer through `identifiers`), so it takes the schema before the rename (#149).
-    const schema = mapSchema(original, (node) => rewriteCollisionRef(node, identifiers))
+    const schema = definitions[renamedIdentifier(name, identifiers) ?? name] ?? original
     const ident = identifiers.get(name) ?? toIdentifierPascalCase(name)
     const varName = `${ident}Schema`
     const group = cycles.get(name)
@@ -402,7 +410,10 @@ export function makeSchemaDeclarations(
         ? expressionParts(
             adapter,
             { ...schema, title: varName },
-            adapter.withRef === undefined && hostRef !== undefined ? { ref: hostRef } : undefined,
+            {
+              defaultDefinitions: definitions,
+              ...(adapter.withRef === undefined && hostRef !== undefined && { ref: hostRef }),
+            },
           )
         : undefined
     const expression = member ?? parts?.expression ?? ''

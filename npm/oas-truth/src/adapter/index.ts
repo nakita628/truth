@@ -60,6 +60,8 @@ export type SchemaSlot =
  * Valibot, Effect and Arktype read them, TypeBox ignores them.
  */
 export type ToExpressionOptions = {
+  /** Local targets for reconciling a Zod default beside a component reference. */
+  readonly defaultDefinitions?: { readonly [name: string]: { readonly [key: string]: unknown } }
   readonly ref?: string
   readonly style?: ParamStyle
   readonly explode?: boolean
@@ -278,6 +280,9 @@ function makeZodAdapter(): ComponentAdapter {
           exportType: false,
           openapi: true,
           readonly: false,
+          ...(options?.defaultDefinitions !== undefined && {
+            defaultDefinitions: options.defaultDefinitions,
+          }),
           ...wireOptions(paramIn, options),
         }),
       stripZodLazy,
