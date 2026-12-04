@@ -234,8 +234,8 @@ function node(
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
   const codeExtOpts: ValibotWrapOptions =
     options?.unsafeCodeExtensions === true ? { unsafeCodeExtensions: true } : {}
-  // On the wire every node's input is text, so its default is spelled as text, and the
-  // text `null` is read ahead of a node that takes `null` but no string.
+  // A wire reader takes its default as text. Read the text `null` ahead of a node
+  // that takes `null` but no string.
   const wireOptions = (s: JSONSchema) => {
     if (!isStringWireParam || s['x-coerce'] === false) return {}
     return { stringWire: true, ...(isNullTextRead(s) && { nullText: true }) }
@@ -243,10 +243,15 @@ function node(
   const valibotWrap = (
     valibotStr: string,
     s: JSONSchema,
-    extra?: { readonly nullSchema?: boolean; readonly documented?: boolean },
+    extra?: {
+      readonly nullSchema?: boolean
+      readonly documented?: boolean
+      readonly literalDefault?: boolean
+    },
   ) =>
     _valibotWrap(valibotStr, s, {
       ...(extra?.nullSchema === true && { nullSchema: true }),
+      ...(extra?.literalDefault === true && { literalDefault: true }),
       ...codeExtOpts,
       ...wireOptions(s),
       ...(isWireCoerced &&
@@ -417,7 +422,9 @@ function node(
   if (schema.enum) {
     const values = schema.enum.filter((value) => value !== null)
     const input = values.length > 0 ? literalInput(values) : undefined
-    if (input === undefined) return valibotWrap(_enum(enumWithoutWrappedNull(schema)), schema)
+    if (input === undefined) {
+      return valibotWrap(_enum(enumWithoutWrappedNull(schema)), schema, { literalDefault: true })
+    }
     // `null` is matched ahead of the coercion, which would read it as `0` or `false`.
     const hasNull = values.length < schema.enum.length
     const piped = prependPipe(input, _enum({ ...schema, enum: values }))

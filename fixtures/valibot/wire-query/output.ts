@@ -9,6 +9,14 @@ export const Query = v.pipe(
       page: { type: 'integer', minimum: 1, default: 1 },
       ids: { type: 'array', items: { type: 'integer' } },
       sort: { type: 'integer', enum: [1, -1] },
+      settings: {
+        type: 'object',
+        properties: {
+          level: { type: 'string', enum: ['none', 1, 2, 'latest'], default: 1 },
+          both: { enum: ['1', 1], default: 1 },
+          numeric: { type: 'integer', enum: [1, 2], default: 1 },
+        },
+      },
       active: { type: 'boolean', enum: [true] },
       limit: { type: ['integer', 'null'] },
       cursor: { type: 'integer', format: 'uint64' },
@@ -65,6 +73,34 @@ export const Query = v.pipe(
         v.transform((input) => Number(input)),
         v.union([v.literal(1), v.literal(-1)]),
       ),
+    ),
+    settings: v.optional(
+      v.object({
+        level: v.pipe(
+          v.optional(
+            v.union([v.literal('none'), v.literal(1), v.literal(2), v.literal('latest')]),
+            1,
+          ),
+          v.metadata({ default: 1 }),
+        ),
+        both: v.pipe(
+          v.optional(v.union([v.literal('1'), v.literal(1)]), 1),
+          v.metadata({ default: 1 }),
+        ),
+        numeric: v.pipe(
+          v.optional(
+            v.pipe(
+              v.string(),
+              v.regex(/^-?(?:0|[1-9]\d*)$/),
+              v.metadata({ type: 'integer', enum: [1, 2] }),
+              v.transform((input) => Number(input)),
+              v.union([v.literal(1), v.literal(2)]),
+            ),
+            '1',
+          ),
+          v.metadata({ default: 1 }),
+        ),
+      }),
     ),
     active: v.optional(
       v.pipe(

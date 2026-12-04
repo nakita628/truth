@@ -1151,6 +1151,14 @@ describe('valibot', () => {
       )
     })
 
+    it('query: a mixed enum without a wire reader takes the literal default', () => {
+      expect(
+        valibot({ enum: [false, 'none'], default: false }, 'Schema', false, { paramIn: 'query' }),
+      ).toBe(
+        "v.pipe(v.optional(v.union([v.literal(false),v.literal('none')]),false),v.metadata({default:false}))",
+      )
+    })
+
     it('query: number with default → default emitted as string-wire literal', () => {
       expect(valibot({ type: 'number', default: 2.5 }, 'Schema', false, { paramIn: 'query' })).toBe(
         'v.pipe(v.optional(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/),v.metadata({type:\'number\'}),v.transform((input)=>Number(input)),v.number(),v.finite()),"2.5"),v.metadata({default:2.5}))',

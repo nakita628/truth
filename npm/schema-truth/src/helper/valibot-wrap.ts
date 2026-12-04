@@ -27,6 +27,8 @@ export type ValibotWrapOptions = CodeExtensionOptions & {
    * in its text form (`'1'`, `'true'`), which the pipe coerces back.
    */
   readonly stringWire?: boolean
+  /** The enum has no wire reader: its input default is the literal member itself. */
+  readonly literalDefault?: boolean
   /**
    * The text `null` is read as `null` ahead of the schema, which takes `null` but no
    * string. A combinator's members would coerce the text to `0` or `false` first, so
@@ -259,7 +261,7 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
   const hasDefault =
     defaultResult?.keep === true && isWritableBigintDefault(defaultResult.value, defaultFormat)
   const withDefault = hasDefault
-    ? `v.optional(${withNullText},${defaultLiteral(defaultFormat, defaultResult.value, options?.stringWire === true)})`
+    ? `v.optional(${withNullText},${defaultLiteral(defaultFormat, defaultResult.value, options?.stringWire === true && options.literalDefault !== true)})`
     : withNullText
 
   const examples = examplesOf(schema)

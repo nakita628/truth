@@ -1295,6 +1295,12 @@ describe('if-then-else', () => {
 })
 
 describe('valibot fixtures: wire-query runtime', () => {
+  it('defaults an enum to the input its literal or wire reader accepts (#217)', () => {
+    expect(v.parse(WireQuery, { settings: {} }).settings).toStrictEqual({ level: 1, both: 1, numeric: 1 })
+    expect(v.parse(WireQuery, { settings: { level: 'latest', both: '1', numeric: '2' } }).settings).toStrictEqual({ level: 'latest', both: '1', numeric: 2 })
+    expect(v.safeParse(WireQuery, { settings: { level: '1' } }).success).toBe(false)
+  })
+
   it('coerces every parameter from its text', () => {
     expect(
       v.parse(WireQuery, {

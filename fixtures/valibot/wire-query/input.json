@@ -5,6 +5,14 @@
     "page": { "type": "integer", "minimum": 1, "default": 1 },
     "ids": { "type": "array", "items": { "type": "integer" } },
     "sort": { "type": "integer", "enum": [1, -1] },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "level": { "type": "string", "enum": ["none", 1, 2, "latest"], "default": 1 },
+        "both": { "enum": ["1", 1], "default": 1 },
+        "numeric": { "type": "integer", "enum": [1, 2], "default": 1 }
+      }
+    },
     "active": { "type": "boolean", "enum": [true] },
     "limit": { "type": ["integer", "null"] },
     "cursor": { "type": "integer", "format": "uint64" },
