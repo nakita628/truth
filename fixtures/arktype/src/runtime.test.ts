@@ -52,6 +52,7 @@ import { Account } from '../write-only-password/output.ts'
 import { Shadowed as UnevaluatedShadowed } from '../unevaluated-shadowed/output.ts'
 import { OwnKeys as DependentOwnKeys } from '../dependent-own-keys/output.ts'
 import { KeyChecks } from '../object-key-keywords/output.ts'
+import { Packet } from '../typeless-object-keys/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
 import { Inherited } from '../required-inherited-key/output.ts'
 
@@ -1161,6 +1162,26 @@ describe('dependent-own-keys (#94)', () => {
   // `{ req: {} }` is left out: ArkType reads an inherited `toString` as present (#140).
   it.each([{ dep: { "it's": 1 } }, { dep: { toString: 1 } }])('rejects %j, whose own key needs another', (value) => {
     expect(DependentOwnKeys(value)).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('typeless object keys (#183)', () => {
+  it.each([
+    [{ conditional: { a: 'x' } }, false],
+    [{ conditional: { a: 'x', b: null } }, true],
+    [{ conditional: { a: 'y', b: 1 } }, false],
+    [{ conditional: { a: 'y', c: 0 } }, true],
+    [{ dependent: { a: false } }, false],
+    [{ dependent: { a: false, b: 0 } }, true],
+    [{ combined: {} }, false],
+    [{ combined: { b: null } }, true],
+    [{ bounded: {} }, false],
+    [{ bounded: { x: 0 } }, true],
+    [{ bounded: { x: 0, y: 1, z: 2 } }, false],
+    [{ bounded: [], dependent: null }, true],
+    [{ bounded: 'text', dependent: 3 }, true],
+  ] as const)('checks %j', (value, accepted) => {
+    expect(Packet.allows(value)).toBe(accepted)
   })
 })
 

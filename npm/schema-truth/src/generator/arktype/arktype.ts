@@ -15,6 +15,7 @@ import {
   isSchemaObject,
   isShapelessMember,
   isStringWireLocation,
+  readsObjectKeys,
 } from '../../guard/index.js'
 import { bigintValueLiteral } from '../../helper/bigint.js'
 import {
@@ -743,6 +744,16 @@ function node(
   // An `allOf` member that is only `additionalProperties` still constrains every value.
   if (typeof schema.additionalProperties === 'object') {
     return readonly(arktypeWrap(object(schema, rootName, isArktype, options), schema))
+  }
+
+  // Without an object type, key constraints apply to objects but do not reject other values.
+  if (schema.type === undefined && readsObjectKeys(schema)) {
+    const target = callbackType(object(schema, rootName, isArktype, options), isArktype)
+    const check = callbackReturn(
+      '(data)',
+      `data === null || typeof data !== "object" || Array.isArray(data) || ${target}.allows(data)`,
+    )
+    return arktypeWrap(`type("unknown").narrow(${check})`, schema)
   }
 
   return arktypeWrap('"unknown"', schema)

@@ -1,0 +1,17 @@
+{
+  "title": "Packet",
+  "$defs": { "RequiredB": { "required": ["b"] } },
+  "type": "object",
+  "properties": {
+    "conditional": {
+      "type": "object",
+      "properties": { "a": { "type": "string" } },
+      "if": { "properties": { "a": { "const": "x" } } },
+      "then": { "required": ["b"] },
+      "else": { "required": ["c"] }
+    },
+    "dependent": { "dependentSchemas": { "a": { "$ref": "#/$defs/RequiredB" } } },
+    "combined": { "allOf": [{ "type": "object" }, { "required": ["b"] }] },
+    "bounded": { "minProperties": 1, "maxProperties": 2 }
+  }
+}
