@@ -57,6 +57,7 @@ import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
 import { Inherited } from '../required-inherited-key/output.ts'
 import { Proto } from '../proto-key/output.ts'
+import { Optional as OptionalInherited } from '../optional-inherited-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Keys as AllofUnicodeKeys } from '../allof-unicode-keys/output.ts'
 
@@ -1307,5 +1308,16 @@ describe('allof-unicode-keys (#175)', () => {
 
   it.each([{ abc: 'x' }, { '1': 1 }, { 'a/b': 1 }])('rejects %j', (value) => {
     expect(AllofUnicodeKeys(value)).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('optional-inherited-key (#182)', () => {
+  const passes = (value: unknown) => !(OptionalInherited(value) instanceof type.errors)
+  it.each([{}, { name: 'a' }, { toString: 'x', valueOf: 1 }])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([{ toString: 1 }, { valueOf: 'x' }, { name: 1 }])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
   })
 })

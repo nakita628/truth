@@ -143,6 +143,10 @@ export function object(
       ? 'reject'
       : undefined
   const required = new Set(schema.required)
+  // A parameter object is copied onto a null-prototype object first (below), so its keys
+  // are own already.
+  const isInheritedOptional = (key: string) =>
+    !required.has(key) && isObjectPrototypeProperty(key) && !isStringWireLocation(options?.paramIn)
   const props = [
     ...Object.entries(properties)
       .map(([key, propSchema]) => {
@@ -160,6 +164,9 @@ export function object(
           : baseSafeKey.startsWith('"')
             ? JSON.stringify(`${key}?`)
             : `"${key}?"`
+        // An optional key named like an `Object.prototype` member is checked in a narrow
+        // below, as an own key (#182).
+        if (isInheritedOptional(key)) return `${safeKey}:"unknown"`
         return `${safeKey}:${parsed}`
       })
       .filter((p) => p !== null),
@@ -189,6 +196,26 @@ export function object(
           errorMessage,
         )
       : ''
+  // An optional key of that kind finds the inherited member when it is absent, which its
+  // schema refuses (`toString?: string` against `{}`), so it is read only when it is own.
+  const inheritedOptionalNarrows = Object.entries(properties)
+    .filter(([key]) => isInheritedOptional(key))
+    .flatMap(([key, propSchema]) => {
+      const parsed = arktype(
+        propSchema,
+        rootName,
+        isArktype,
+        propertyEmitOptions(key, propSchema, options) ?? options,
+      )
+      if (!parsed) return []
+      const name = JSON.stringify(key)
+      return [
+        narrowPredicate(
+          `!Object.hasOwn(data,${name}) || ${callbackType(parsed, isArktype)}.allows(data[${name}])`,
+          errorMessage,
+        ),
+      ]
+    })
   const dependentRequiredNarrows: readonly string[] = schema.dependentRequired
     ? Object.entries(schema.dependentRequired)
         // An empty list always holds.
@@ -275,6 +302,7 @@ export function object(
     minPropertiesNarrow,
     maxPropertiesNarrow,
     inheritedRequiredNarrow,
+    ...inheritedOptionalNarrows,
     propertyNamesNarrow(),
     ...patternPropertiesNarrows(),
     ...dependentRequiredNarrows,

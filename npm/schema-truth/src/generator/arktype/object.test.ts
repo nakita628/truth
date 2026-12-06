@@ -489,3 +489,22 @@ describe('required key named like an Object.prototype member (#140)', () => {
     expect(object(input, 'Schema', false)).toBe(expected)
   })
 })
+
+describe('optional key named like an Object.prototype member (#182)', () => {
+  it.concurrent.each<[JSONSchema, string]>([
+    [
+      // Parsed, as a literal `toString` key does not meet `Object.prototype.toString`'s type.
+      JSON.parse('{"type":"object","properties":{"toString":{"type":"string"}}}'),
+      'type({"toString?":"unknown"}).narrow((data) => !Object.hasOwn(data,"toString") || type("string").allows(data["toString"]))',
+    ],
+    [
+      JSON.parse(
+        '{"type":"object","properties":{"valueOf":{"type":"number"}},"required":["valueOf"]}',
+      ),
+      'type({valueOf:"number"}).narrow((data) => Object.hasOwn(data,"valueOf"))',
+    ],
+    [{ type: 'object', properties: { name: { type: 'string' } } }, 'type({"name?":"string"})'],
+  ])('object(%o) → %s', (input, expected) => {
+    expect(object(input, 'Schema', false)).toBe(expected)
+  })
+})
