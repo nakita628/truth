@@ -72,16 +72,17 @@ function listOf(value: unknown): readonly unknown[] {
 /**
  * The string values a schema's own `propertyName` property is held to (`const` / `enum`).
  * A component alias (`Eq: { $ref: EqImpl }`), or an `allOf` entry that is one, is followed
- * to the schema it names; `visited` stops a cycle of aliases.
+ * to the schema it names. `visited` is shared by the whole walk: it stops a cycle of
+ * aliases, and a schema reached by a second route gave no value on the first.
  */
 function ownDiscriminatorValues(
   schema: Schema,
   propertyName: string,
   schemas: { readonly [k: string]: Schema },
-  visited: ReadonlySet<Schema> = new Set(),
+  visited = new Set<Schema>(),
 ): readonly string[] | undefined {
   if (visited.has(schema)) return undefined
-  const seen = new Set([...visited, schema])
+  visited.add(schema)
   // The document is not sanitized yet, so a keyword may hold the wrong kind of value.
   const holders = [schema, ...listOf(schema.allOf)].filter(isSchema)
   // A schema's own `properties` win: a subtype (`allOf: [{ $ref: Pet }, { ... const: cat }]`)
@@ -99,7 +100,9 @@ function ownDiscriminatorValues(
     const key = typeof holder.$ref === 'string' ? componentSchemaKey(holder.$ref) : undefined
     const target = key !== undefined && Object.hasOwn(schemas, key) ? schemas[key] : undefined
     const followed =
-      target === undefined ? undefined : ownDiscriminatorValues(target, propertyName, schemas, seen)
+      target === undefined
+        ? undefined
+        : ownDiscriminatorValues(target, propertyName, schemas, visited)
     if (followed !== undefined) return followed
   }
   return undefined
@@ -107,7 +110,8 @@ function ownDiscriminatorValues(
 
 /**
  * The own values each unmapped member keeps: those no other member, mapping key or
- * fallback name also claims, as schema-truth's `discriminatedMembers` decides. A member
+ * fallback name also claims, as schema-truth's `discriminatedMembers` decides (oas-truth also
+ * follows a component alias to its values, which schema-truth does not). A member
  * left with none keeps its schema name (`undefined` here), which is then claimed too,
  * unless that name is a mapping key whose target resolves to another schema (#74).
  */
@@ -201,11 +205,15 @@ export function prepareInlineSchema(
   schemas: { readonly [k: string]: Schema } | undefined,
   identifiers?: ReadonlyMap<string, string>,
 ) {
-  if (schemas === undefined) return schema
-  const names = identifiers ?? makeSchemaIdentifiers(schemas)
-  const pinned = mapSchema(schema, (node) =>
-    pinRenamedMemberValues(pinOwnDiscriminatorValues(node, schemas), names),
-  )
+  const names = identifiers ?? (schemas === undefined ? undefined : makeSchemaIdentifiers(schemas))
+  if (names === undefined) return schema
+  // Pinning reads the members' schemas; the rename needs only the map.
+  const pinned =
+    schemas === undefined
+      ? schema
+      : mapSchema(schema, (node) =>
+          pinRenamedMemberValues(pinOwnDiscriminatorValues(node, schemas), names),
+        )
   return mapSchema(pinned, (node) => rewriteCollisionRef(node, names))
 }
 

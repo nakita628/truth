@@ -197,7 +197,7 @@ describe('inline schemas left over from the #157 review (#158)', () => {
     expect(makeHeadersDeclarations(components, zod)[0]?.code).toContain('z.literal("A")')
   })
 
-  it('declares a header given by content with the schema of its media type', () => {
+  it('declares a header given by content with the schema of its media type, its text read as JSON', () => {
     const components = {
       headers: {
         Meta: {
@@ -209,9 +209,11 @@ describe('inline schemas left over from the #157 review (#158)', () => {
         },
       },
     } as unknown as Components
-    expect(makeHeadersDeclarations(components, zod)[0]?.code).toBe(
-      'export const MetaHeaderSchema=z.object({a:z.string().exactOptional()})',
-    )
+    const code = makeHeadersDeclarations(components, zod)[0]?.code ?? ''
+    expect(code.startsWith('export const MetaHeaderSchema=')).toBe(true)
+    // The header's text is JSON, parsed before the object check.
+    expect(code).toContain('JSON.parse')
+    expect(code).toContain('z.object({a:z.string().exactOptional()})')
   })
 })
 
@@ -246,5 +248,18 @@ describe('a subtype narrows the values of the base it extends (#158 review)', ()
     expect(code).toContain('z.literal("cat")')
     expect(code).toContain('z.literal("dog")')
     expect(code).not.toContain('"Cat"')
+  })
+})
+
+describe("a caller's collision map (#158 review)", () => {
+  it('renames a nested $ref by the identifiers the caller passes', () => {
+    const components = {
+      schemas: { A: { type: 'string' } },
+      headers: { H: { schema: { type: 'array', items: { $ref: '#/components/schemas/A' } } } },
+    } as unknown as Components
+    const code = makeHeadersDeclarations(components, zod, {
+      identifiers: new Map([['A', 'Renamed']]),
+    })[0]?.code
+    expect(code).toContain('RenamedSchema')
   })
 })

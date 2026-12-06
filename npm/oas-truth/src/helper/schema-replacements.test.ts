@@ -284,4 +284,22 @@ describe('makeSchemaReplacements discriminator values (#109)', () => {
     })
     expect(seen).toStrictEqual([{ type: 'array', items: { $ref: '#/components/schemas/FooBar2' } }])
   })
+
+  it('names a $ref slot by the collision rename of components.schemas (#158 review)', () => {
+    const adapter = {
+      renderImport: () => '',
+      toExpression: () => 'EXPR',
+      renderTypeInfer: () => '',
+    }
+    const ref = { $ref: '#/components/schemas/FooBar' }
+    const schemas = { 'foo-bar': { type: 'string' }, FooBar: { type: 'number' } } as const
+    const map = makeSchemaReplacements(
+      { content: { 'application/json': { schema: ref } } },
+      adapter,
+      {
+        schemas,
+      },
+    )
+    expect(map.get(ref)).toBe('FooBar2Schema')
+  })
 })
