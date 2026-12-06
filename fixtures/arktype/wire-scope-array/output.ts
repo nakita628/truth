@@ -6,13 +6,17 @@ const types = scope({
   ),
   Tags: [
     [
-      'unknown',
-      '=>',
-      (data) => {
-        if (typeof data !== 'string') return data
-        const text = data
-        return text === '' ? [] : text.split(',')
-      },
+      ['unknown', '=>', (data) => (data === 'null' ? null : data)],
+      '|>',
+      [
+        'unknown',
+        '=>',
+        (data) => {
+          if (typeof data !== 'string') return data
+          const text = data
+          return text === '' ? [] : text.split(',')
+        },
+      ],
     ],
     '|>',
     [

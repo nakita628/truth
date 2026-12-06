@@ -12,6 +12,7 @@ import {
   isNullTypeMember,
   isQuoted,
   isRootRef,
+  isSchemaList,
   isSchemaObject,
   isShapelessMember,
   isStringWireLocation,
@@ -257,8 +258,18 @@ export function arktype(
 ): string {
   // The parameter's serialization reads the root's text; the nodes under it see none.
   if (hasParameterSerialization(options)) {
-    const inner = arktype(schema, rootName, isArktype, withoutParameterSerialization(options))
-    return arktypePreprocess(parameterReaders(schema, options, 'data'), inner, 'unknown', isArktype)
+    const innerOptions = withoutParameterSerialization(options)
+    const inner = arktype(schema, rootName, isArktype, innerOptions)
+    // The text `null` is read before the serialization splits it (`'null'` → `['null']`).
+    const isNullTextFirst =
+      isStringWireLocation(innerOptions.paramIn) &&
+      schema['x-coerce'] !== false &&
+      isNullTextRead(schema)
+    const readers = [
+      ...(isNullTextFirst ? [wireNullText('data')] : []),
+      ...parameterReaders(schema, options, 'data'),
+    ]
+    return arktypePreprocess(readers, inner, 'unknown', isArktype)
   }
   const expression = node(schema, rootName, isArktype, options)
   const isWireCoerced = isStringWireLocation(options?.paramIn) && schema['x-coerce'] !== false
@@ -571,6 +582,9 @@ function node(
     // `items` evaluates every element after the prefix (`true` leaves them open), so
     // `unevaluatedItems` holds them only without it (§11.2).
     const isItemsRest = typeof schema.items === 'boolean' || isSchemaObject(schema.items)
+    // A draft 2019-09 `items` list holds positions of its own: the elements are not all
+    // after a prefix, so the rest keywords below leave it as it was.
+    const isItemsList = isSchemaList(schema.items)
     const restSchema = isItemsRest ? schema.items : schema.unevaluatedItems
     // `contains` evaluates the elements it matches too, so beside it an `unevaluatedItems`
     // schema or `false` holds the elements after the prefix to `contains` or to itself: a
@@ -578,6 +592,7 @@ function node(
     // overlapping type. Then the rest stays open and a narrow checks it.
     const containsRestMembers =
       !isItemsRest &&
+      !isItemsList &&
       schema.contains !== undefined &&
       (restSchema === false || isSchemaObject(restSchema))
         ? [schema.contains, ...(isSchemaObject(restSchema) ? [restSchema] : [])]
@@ -593,10 +608,12 @@ function node(
           : { anyOf: containsRestMembers }
     // Without a prefix the rest is every element: `false` allows only the empty array.
     const base =
-      prefixItems.length > 0 || restOfTuple === false
+      prefixItems.length > 0 || (restOfTuple === false && !isItemsList)
         ? prefixTuple(prefixItems, restOfTuple)
-        : arrayOf(isSchemaObject(restOfTuple) ? restOfTuple : itemsSchemaOf(schema.items))
-    const isClosedTuple = restSchema === false && containsRestMembers === undefined
+        : arrayOf(
+            isSchemaObject(restOfTuple) && !isItemsList ? restOfTuple : itemsSchemaOf(schema.items),
+          )
+    const isClosedTuple = restSchema === false && containsRestMembers === undefined && !isItemsList
     const { minItems, maxItems } = schema
     const isFixedLength = hasFixedItemCount(schema)
     // Per-keyword array messages via .narrow() with ctx.mustBe.

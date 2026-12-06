@@ -1116,6 +1116,7 @@ describe('wire-scope-array (#155)', () => {
   it.each([
     ['a,b', ['a', 'b']],
     [['a'], ['a']],
+    ['null', null],
     [null, null],
   ])('reads %j as %j through the scope', (value, expected) => {
     expect(WireScopeArrayTags(value)).toStrictEqual(expected)
@@ -1134,7 +1135,7 @@ describe('wire-scope-union (#155)', () => {
     [{ pick: ['a', 'b'] }, { pick: ['a', 'b'] }],
   ])('reads %j as %j', (value, expected) => {
     expect(WireScopeUnionQuery(value)).toStrictEqual(expected)
-    // The branches built on the first read are reused on the next one.
+    // A second read goes through the branches the first one built.
     expect(WireScopeUnionQuery(value)).toStrictEqual(expected)
   })
 

@@ -133,8 +133,10 @@ export function arktypePreprocess(
   const [first, ...rest] = readers
   if (first === undefined) return inner
   if (scopeMode && isArktypeDefinition(inner)) {
+    // Each later reader is its own `unknown` morph, so TypeScript reads its input as
+    // `unknown` rather than narrowing it from the reader before.
     const morph = rest.reduce(
-      (acc, reader) => `[${acc},"=>",${reader}]`,
+      (acc, reader) => `[${acc},"|>",["unknown","=>",${reader}]]`,
       `["${input}","=>",${first}]`,
     )
     return `[${morph},"|>",${inner}]`

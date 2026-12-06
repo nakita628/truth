@@ -1319,6 +1319,22 @@ describe('arktype wire arrays and item keywords (#155)', () => {
     [{ type: 'array', unevaluatedItems: { type: 'string' } }, false, '"string[]"'],
     [{ type: 'array', unevaluatedItems: { $ref: '#/$defs/A' } }, true, '"A[]"'],
     [{ type: 'array', unevaluatedItems: false }, false, 'type([])'],
+    [{ type: 'array', items: [{ type: 'string' }], unevaluatedItems: false }, false, '"string[]"'],
+    [
+      { type: 'array', items: [{ type: 'string' }], unevaluatedItems: { type: 'number' } },
+      false,
+      '"string[]"',
+    ],
+    [
+      {
+        type: 'array',
+        items: [{ type: 'string' }],
+        contains: { const: 1 },
+        unevaluatedItems: false,
+      },
+      false,
+      'type("string[]").narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("must contain at least one matching item"))',
+    ],
   ])('%o (in a scope: %s) → %s', (schema, isArktype, expected) => {
     expect(arktype(schema, 'Schema', isArktype)).toBe(expected)
   })
@@ -1340,7 +1356,7 @@ describe('arktype wire arrays and item keywords (#155)', () => {
         explode: false,
       }),
     ).toBe(
-      '[["unknown","=>",(data)=>{if(typeof data!==\'string\')return data;const text=data;return (text===\'\'?[]:text.split(","))}],"|>",[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",[["unknown","=>",(data)=>(data===undefined||data===null||Array.isArray(data)?data:[data])],"|>","A[] | null"]]]',
+      '[[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",["unknown","=>",(data)=>{if(typeof data!==\'string\')return data;const text=data;return (text===\'\'?[]:text.split(","))}]],"|>",[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",[["unknown","=>",(data)=>(data===undefined||data===null||Array.isArray(data)?data:[data])],"|>","A[] | null"]]]',
     )
   })
 })
