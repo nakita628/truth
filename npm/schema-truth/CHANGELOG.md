@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.9
+
+### Patch Changes
+
+- [#266](https://github.com/nakita628/truth/pull/266) [`c64b6e0`](https://github.com/nakita628/truth/commit/c64b6e04bd8618836b3da7e20464f7ce954c1947) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: a key check beside an `allOf` that runs in a narrow now names the key it refuses (`zz must be removed`) instead of reporting an anonymous predicate. Evaluated patterns that refer back to a numbered group or name one are checked one by one, so joining them no longer renumbers their groups or repeats a group name.
+
 ## 0.15.8
 
 ### Patch Changes
