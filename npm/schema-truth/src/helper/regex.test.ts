@@ -57,7 +57,37 @@ describe('regex flags and literals (#175)', () => {
   })
 
   it('drops u when only a literal astral character asked for it and u still refuses', () => {
-    expect(regexParts('^😀{').flags).toBe('')
+    // A backreference to no group is an octal escape without `u` only.
+    expect(regexParts('^😀\\2').flags).toBe('')
+  })
+
+  it.each([
+    ['^\\p{L}]$', '/^\\p{L}\\]$/u'],
+    ['^\\p{L}{$', '/^\\p{L}\\{$/u'],
+    ['^\\p{L}{2}$', '/^\\p{L}{2}$/u'],
+    ['^\\p{L}\\01$', '/^\\p{L}\\x01$/u'],
+    ['^[\\p{L}\\B]$', '/^[\\p{L}B]$/u'],
+    ['^\\p{L}\\8$', '/^\\p{L}8$/u'],
+    ['^\\p{L}\\c$', '/^\\p{L}\\\\c$/u'],
+    ['^😀{', '/^😀\\{/u'],
+  ])('regexLiteral(%j) → %s, the Annex B reading written for u', (pattern, expected) => {
+    expect(regexLiteral(pattern)).toBe(expected)
+    // oxlint-disable-next-line eslint/no-new-func, typescript/no-implied-eval -- the emitted code is what is under test
+    expect(() => new Function(`return ${regexLiteral(pattern)}`)()).not.toThrow()
+  })
+
+  it('reads an escaped surrogate pair as asking for u', () => {
+    expect(regexLiteral('^[\\uD83D\\uDE00-\\uD83D\\uDE4F]+$')).toBe(
+      '/^[\\uD83D\\uDE00-\\uD83D\\uDE4F]+$/u',
+    )
+  })
+
+  it.each([
+    ['', '/(?:)/'],
+    ['a\\', '/a\\\\/'],
+    ['*a', 'new RegExp("*a")'],
+  ])('regexLiteral(%j) → %s, one token', (pattern, expected) => {
+    expect(regexLiteral(pattern)).toBe(expected)
   })
 
   it.each<[string, string]>([

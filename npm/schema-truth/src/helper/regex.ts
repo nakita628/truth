@@ -1,6 +1,10 @@
 /** A character above U+FFFF (a surrogate pair). */
 const ASTRAL = /[\u{10000}-\u{10FFFF}]/u
 
+/** An escaped surrogate pair (`\\uD83D\\uDE00`), which only `u` reads as one code point. */
+const ESCAPED_SURROGATE_PAIR =
+  /(?<!\\)(?:\\\\)*\\u[Dd][89ABab][0-9A-Fa-f]{2}\\u[Dd][C-Fc-f][0-9A-Fa-f]{2}/u
+
 /**
  * The source and flags a JSON Schema `pattern` compiles with in JavaScript. A Perl hex
  * escape `\x{HHHH}` is rewritten to `\uHHHH` (or `\u{HHHHH}` above U+FFFF): TypeScript
@@ -16,7 +20,8 @@ const ASTRAL = /[\u{10000}-\u{10FFFF}]/u
 export function regexParts(pattern: string) {
   const rewritten = rewriteBracedHex(pattern)
   const isUnicodeEscape = rewritten.unicode || hasUnicodeEscape(rewritten.pattern)
-  if (!isUnicodeEscape && !ASTRAL.test(rewritten.pattern)) {
+  const isAstral = ASTRAL.test(rewritten.pattern) || ESCAPED_SURROGATE_PAIR.test(rewritten.pattern)
+  if (!isUnicodeEscape && !isAstral) {
     return { source: rewritten.pattern, flags: '' }
   }
   const source = withoutIdentityEscapes(rewritten.pattern)
@@ -32,9 +37,11 @@ const UNICODE_ESCAPES: ReadonlySet<string> = new Set(
 )
 
 /**
- * The source with each identity escape `u` refuses written as the character it stands for
- * without `u` (`\_` is `_`): `u` reads only syntax characters, `-` in a class and the
- * escapes with a meaning after a backslash.
+ * The source rewritten so `u` reads it as the pattern meant without `u` (Annex B): an
+ * identity escape `u` refuses is the character it stands for (`\\_` is `_`), `\\8` / `\\9`
+ * are digits, a `\\c` with no letter after it is the text `\\c`, `\\B` in a class is `B`, an
+ * octal escape is a hex one, and a `]`, `{` or `}` that closes or opens nothing is escaped.
+ * A pattern `u` still refuses (a backreference to no group) keeps its text and throws.
  */
 function withoutIdentityEscapes(source: string) {
   let out = ''
@@ -43,14 +50,46 @@ function withoutIdentityEscapes(source: string) {
     const char = source.charAt(index)
     if (char === '\\') {
       const next = source.charAt(index + 1)
-      const isKept = UNICODE_ESCAPES.has(next) || (next === '-' && isInClass) || next === ''
-      out += isKept ? `\\${next}` : next
+      // `\p{...}`, `\P{...}` and `\u{...}` are copied through their closing brace.
+      const close = source.indexOf('}', index + 2)
+      if ('pPu'.includes(next) && source.charAt(index + 2) === '{' && close !== -1) {
+        out += source.slice(index, close + 1)
+        index = close
+        continue
+      }
+      const octal = /^0[0-7]{1,2}/u.exec(source.slice(index + 1))?.[0]
+      if (octal !== undefined && octal.length > 1) {
+        out += `\\x${Number.parseInt(octal, 8).toString(16).padStart(2, '0')}`
+        index += octal.length
+        continue
+      }
+      const isControl = next === 'c' && /[A-Za-z]/u.test(source.charAt(index + 2))
+      if (next === 'c' && !isControl) out += '\\\\c'
+      else if (next === '8' || next === '9') out += next
+      else if (next === 'B' && isInClass) out += 'B'
+      else if (UNICODE_ESCAPES.has(next) || (next === '-' && isInClass) || next === '') {
+        out += `\\${next}`
+      } else out += next
       index += 1
       continue
     }
-    if (char === '[') isInClass = true
-    else if (char === ']') isInClass = false
-    out += char
+    if (isInClass) {
+      if (char === ']') isInClass = false
+      out += char
+    } else if (char === '[') {
+      isInClass = true
+      out += char
+    } else if (char === '{') {
+      // A quantifier `{n}`, `{n,}` or `{n,m}` stays; any other brace is the character.
+      const quantifier = /^\{\d+(?:,\d*)?\}/u.exec(source.slice(index))?.[0]
+      if (quantifier === undefined) out += '\\{'
+      else {
+        out += quantifier
+        index += quantifier.length - 1
+      }
+    } else if (char === '}' || char === ']') {
+      out += `\\${char}`
+    } else out += char
   }
   return out
 }
@@ -71,7 +110,10 @@ function withoutIdentityEscapes(source: string) {
  */
 export function regexLiteral(pattern: string) {
   const { source, flags } = regexParts(pattern)
-  return `/${literalBody(source)}/${flags}`
+  // A leading `*` would open a block comment (`/*`): the engine refuses such a source
+  // anyway, so it is written as a constructor, which reports it.
+  if (source.startsWith('*')) return regexConstructor(pattern)
+  return `/${source === '' ? '(?:)' : literalBody(source)}/${flags}`
 }
 
 /** A regex source as a literal body: an unescaped `/` and each line terminator escaped. */
@@ -86,7 +128,8 @@ export function literalBody(source: string) {
   for (let index = 0; index < source.length; index++) {
     const char = source.charAt(index)
     if (char === '\\') {
-      const next = source.charAt(index + 1)
+      // A trailing backslash would escape the closing `/`: it is written as a backslash.
+      const next = source.charAt(index + 1) || '\\'
       out += `\\${terminators[next] ?? next}`
       index += 1
     } else if (char === '/') {

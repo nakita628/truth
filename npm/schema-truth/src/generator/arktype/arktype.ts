@@ -230,8 +230,13 @@ function objectNarrow(check: string) {
  * The members an `allOf` gains from `patternProperties` and `unevaluatedProperties` beside
  * it: a regex index signature per pattern, holding the keys it matches to its schema, and
  * one matching every key no member evaluates (no listed name, no pattern matching anywhere
- * in it), holding it to `unevaluatedProperties`. An index signature can name a scope alias,
- * which a `.narrow()` callback cannot.
+ * in it), holding it to `unevaluatedProperties`. An index signature names a scope alias
+ * directly and applies the value's morphs, and a failure names the key.
+ *
+ * ArkType compiles a regex key with no flags, so a pattern that needs `u` (or a rewritten
+ * escape) is a `type("object").narrow(...)` member instead, and so is the unevaluated member
+ * when such a pattern is evaluated. It reaches a scope alias through `$.type`, checks a
+ * value with `.allows` (no morphs, no defaults) and reports the whole object (#259).
  */
 function objectKeysMembers(
   schema: JSONSchema,
