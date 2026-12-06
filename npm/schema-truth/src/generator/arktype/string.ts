@@ -1,4 +1,4 @@
-import { hasFixedLength, isQuoted } from '../../guard/index.js'
+import { hasFixedLength, isArktypeDefinition, isQuoted } from '../../guard/index.js'
 import { formatPattern } from '../../helper/format.js'
 import { regexConstructor, regexLiteral } from '../../helper/regex.js'
 import type { JSONSchema } from '../../parser/index.js'
@@ -52,7 +52,9 @@ function characters(count: number | undefined) {
 
 /** `expr` validated against `definition` after its morphs: `.to()` for a definition, `.pipe()` for a type. */
 function validateWith(expr: string, definition: string) {
-  return isQuoted(definition) ? `${expr}.to(${definition})` : `${expr}.pipe(${definition})`
+  return isArktypeDefinition(definition)
+    ? `${expr}.to(${definition})`
+    : `${expr}.pipe(${definition})`
 }
 
 /**

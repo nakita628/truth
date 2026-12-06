@@ -175,7 +175,9 @@ function wireUnion(schemas: readonly string[], message: string | undefined, inSc
 /** `morph` validated against `inner` after it, unless `inner` is the bare keyword the morph already reads. */
 function wireNumeric(morph: string, inner: string) {
   if (inner === '"number"' || inner === '"number.integer"') return morph
-  return isQuoted(inner) ? `${morph}.to(${inner})` : `${morph}.pipe(${inner})`
+  // A definition (a scope tuple from `combine` included) is parsed by `.to`; `.pipe` would
+  // run it as a morph.
+  return isArktypeDefinition(inner) ? `${morph}.to(${inner})` : `${morph}.pipe(${inner})`
 }
 
 /** The boolean spellings of the wire, read into a boolean as `z.stringbool()` reads them. */
