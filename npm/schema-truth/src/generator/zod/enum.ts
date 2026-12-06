@@ -1,7 +1,7 @@
 import { hasType, isComposite, isPlainObject } from '../../guard/index.js'
 import { bigintValueLiteral } from '../../helper/bigint.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { makeSafeKey, zodErrorPart } from '../../utils/index.js'
+import { makeOwnKey, zodErrorPart } from '../../utils/index.js'
 import { isInt64 } from './integer.js'
 
 /**
@@ -48,7 +48,7 @@ export function _enum(schema: JSONSchema) {
     if (Array.isArray(v)) return `z.tuple([${v.map(valueSchema).join(',')}])`
     if (isPlainObject(v)) {
       const entries = Object.entries(v)
-      return `z.strictObject({${entries.map(([k, member]) => `${makeSafeKey(k)}:${valueSchema(member)}`).join(',')}})`
+      return `z.strictObject({${entries.map(([k, member]) => `${makeOwnKey(k)}:${valueSchema(member)}`).join(',')}})`
     }
     return `z.literal(${lit(v, isBigint)})`
   }

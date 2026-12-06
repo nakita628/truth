@@ -837,4 +837,10 @@ describe('proto-key (#161)', () => {
     const out = Schema.decodeUnknownSync(Proto)(JSON.parse('{"__proto__":{"a":"x"}}'))
     expect(Object.hasOwn(out.opts, '__proto__')).toBe(true)
   })
+
+  it('keeps __proto__ an own key of the output, its prototype untouched', () => {
+    const out: object = Object(Schema.decodeUnknownSync(Proto)(JSON.parse('{"__proto__":{"a":"x"}}')))
+    expect(Object.hasOwn(out, '__proto__')).toBe(true)
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype)
+  })
 })

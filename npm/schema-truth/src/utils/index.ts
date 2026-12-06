@@ -483,6 +483,21 @@ export function makeOwnKey(key: string) {
   return key === '__proto__' ? '["__proto__"]' : makeSafeKey(key)
 }
 
+/** Whether `JSON.stringify` writes nothing for `value` (and `null` for it in an array). */
+function isUnwritable(value: unknown) {
+  return value === undefined || typeof value === 'function' || typeof value === 'symbol'
+}
+
+/** Whether `value` is an object `JSON.stringify` reads through its `toJSON`. */
+function hasToJSON(value: unknown): value is { readonly toJSON: () => unknown } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'toJSON' in value &&
+    typeof value.toJSON === 'function'
+  )
+}
+
 /** A quoted key in an object literal in value position, `__proto__` computed (`makeOwnKey`). */
 export function quotedOwnKey(key: string) {
   return key === '__proto__' ? '["__proto__"]' : JSON.stringify(key)
@@ -493,7 +508,12 @@ export function quotedOwnKey(key: string) {
  * `__proto__` key is computed, so the value keeps it as an own property.
  */
 export function jsonLiteral(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(jsonLiteral).join(',')}]`
+  // As `JSON.stringify` reads them: a `Date` (a YAML timestamp) through its `toJSON`, and an
+  // array item it cannot write as `null`.
+  if (hasToJSON(value)) return jsonLiteral(value.toJSON())
+  if (Array.isArray(value)) {
+    return `[${value.map((item: unknown) => (isUnwritable(item) ? 'null' : jsonLiteral(item))).join(',')}]`
+  }
   if (typeof value !== 'object' || value === null) return JSON.stringify(value)
   const members = Object.entries(value).flatMap(([key, item]) =>
     item === undefined ? [] : [`${quotedOwnKey(key)}:${jsonLiteral(item)}`],

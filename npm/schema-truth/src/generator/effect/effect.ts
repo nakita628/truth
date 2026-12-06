@@ -42,7 +42,7 @@ import type { EffectWrapOptions } from '../../helper/index.js'
 import { regexConstructor } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { effectError, effectErrorPart, makeSafeKey, normalizeTypes } from '../../utils/index.js'
+import { effectError, effectErrorPart, makeOwnKey, normalizeTypes } from '../../utils/index.js'
 import { _enum, deepEqualSchema } from './enum.js'
 import { int64Input, integer, isInt64 } from './integer.js'
 import { number, wireNumericInput } from './number.js'
@@ -277,7 +277,7 @@ function node(
           : `Schema.Literals(${JSON.stringify(values)})`
       return intersect([
         member,
-        `Schema.Struct({${makeSafeKey(discriminated.propertyName)}:${literal}})`,
+        `Schema.Struct({${makeOwnKey(discriminated.propertyName)}:${literal}})`,
       ])
     })
     const oneOfMessage = schema['x-oneOf-message']

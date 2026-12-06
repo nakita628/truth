@@ -32,10 +32,28 @@ describe('a __proto__ key is written as a computed key (#161)', () => {
     '{"title":"P","type":"object","properties":{"__proto__":{"type":"string"}},"required":["__proto__"]}',
   )
 
-  it.each(Object.entries(GENERATORS))('%s: a property named __proto__', (_, generate) => {
+  const { valibot: _valibot, ...ownKeyGenerators } = GENERATORS
+
+  it.each(Object.entries(ownKeyGenerators))('%s: a property named __proto__', (_, generate) => {
     const code = generate(property)
     expect(code).toContain('["__proto__"]:')
     expect(code).not.toMatch(/[{,]"?__proto__"?:/u)
+  })
+
+  it('valibot: leaves a property named __proto__ out, since v.object would set the prototype', () => {
+    const code = schemaToValibot(property)
+    expect(code).not.toContain('__proto__')
+  })
+
+  it.each([
+    ['zod', '{"enum":[{"__proto__":1},"a"]}', 'z.strictObject({["__proto__"]:'],
+    [
+      'zod',
+      '{"oneOf":[{"$ref":"#/$defs/A"}],"discriminator":{"propertyName":"__proto__"},"$defs":{"A":{"type":"object"}}}',
+      'z.object({["__proto__"]:',
+    ],
+  ] as const)('%s: %s', (_, text, expected) => {
+    expect(schemaToZod(parsed(text))).toContain(expected)
   })
 
   const defaulted = parsed(

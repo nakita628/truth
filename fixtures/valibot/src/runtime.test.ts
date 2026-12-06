@@ -1591,9 +1591,10 @@ describe('allof-keyword-messages shared message (#145)', () => {
 })
 
 describe('proto-key (#161)', () => {
-  it('checks a __proto__ property as an own property', () => {
-    expect(v.safeParse(Proto, JSON.parse('{"__proto__":{"a":"x"}}')).success).toBe(true)
-    expect(v.safeParse(Proto, JSON.parse('{"__proto__":{"a":1}}')).success).toBe(false)
-    expect(v.safeParse(Proto, {}).success).toBe(false)
+  it('leaves __proto__ out, so the input cannot set the prototype of the output', () => {
+    const result = v.safeParse(Proto, JSON.parse('{"__proto__":{"a":"x","isAdmin":true}}'))
+    expect(result.success).toBe(true)
+    expect(Object.getPrototypeOf(result.output)).toBe(Object.prototype)
+    expect(Reflect.get(Object(result.output), 'isAdmin')).toBeUndefined()
   })
 })

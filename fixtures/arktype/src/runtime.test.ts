@@ -1275,4 +1275,10 @@ describe('proto-key (#161)', () => {
     expect(Proto(JSON.parse('{"__proto__":{"a":1}}'))).toBeInstanceOf(type.errors)
     expect(Proto({})).toBeInstanceOf(type.errors)
   })
+
+  it('keeps __proto__ an own key of the output, its prototype untouched', () => {
+    const out: object = Object(Proto(JSON.parse('{"__proto__":{"a":"x"}}')))
+    expect(Object.hasOwn(out, '__proto__')).toBe(true)
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype)
+  })
 })

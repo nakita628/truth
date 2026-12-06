@@ -41,7 +41,7 @@ import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import {
   issueMessageExpression,
-  makeSafeKey,
+  makeOwnKey,
   normalizeTypes,
   zodError,
   zodErrorPart,
@@ -273,7 +273,7 @@ function node(
         values.length === 1
           ? `z.literal(${JSON.stringify(values[0])})`
           : `z.enum(${JSON.stringify(values)})`
-      return `z.intersection(${member},z.object({${makeSafeKey(discriminated.propertyName)}:${literal}}))`
+      return `z.intersection(${member},z.object({${makeOwnKey(discriminated.propertyName)}:${literal}}))`
     })
     const oneOfMessage = schema['x-oneOf-message']
     const errorPart = zodErrorPart(oneOfMessage)

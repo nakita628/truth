@@ -3,7 +3,8 @@ import { jsonLiteral } from '../utils/index.js'
 /**
  * A JSON value as the TypeScript literal that reproduces it.
  *
- * `JSON.stringify` already answers for strings, arrays and objects; booleans and numbers
+ * `jsonLiteral` (`JSON.stringify`, with a `__proto__` key kept as an own property) answers
+ * for strings, arrays and objects; booleans and numbers
  * go through template interpolation so `-0`, `1e21` and friends keep the spelling the
  * source had rather than picking up quotes.
  */
