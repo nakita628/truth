@@ -1,5 +1,13 @@
 # schema-truth
 
+## 0.15.4
+
+### Patch Changes
+
+- [#249](https://github.com/nakita628/truth/pull/249) [`532c6b5`](https://github.com/nakita628/truth/commit/532c6b533e10b837f3b7277bb3a0d77342b3678f) Thanks [@nakita628](https://github.com/nakita628)! - A `__proto__` key is written as a computed key (`["__proto__"]:`) in the emitted object literals: object defaults (Zod `.default` / `.prefault` / `.catch`, Valibot, Effect and TypeBox), property maps, object `enum` members, Zod, Effect and TypeBox discriminator branches, and TypeBox `dependentRequired` / `patternProperties`. Conforming an object default keeps a declared `__proto__` key. So ArkType, Effect and TypeBox check a property named `__proto__` as an own property.
+
+  Valibot, Zod, Yup and Ajv do not check such a property, even when it is required. Valibot leaves it out of the object, which before threw on every input, because `v.object` would let the input set the output's prototype. Zod skips a declared `__proto__`, and Yup and Ajv read the inherited `Object.prototype`. A Zod object `enum` member or discriminator branch on `__proto__` therefore does not narrow. How these libraries should check it is an open question ([#248](https://github.com/nakita628/truth/issues/248)).
+
 ## 0.15.3
 
 ### Patch Changes
