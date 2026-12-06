@@ -1349,3 +1349,13 @@ describe('allof-backreference-keys (#259)', () => {
     expect(issues(AllofBackreferenceKeys({ foo: { zz: 1 } })).map((issue) => issue.path)).toContainEqual(['foo', 'zz'])
   })
 })
+
+describe('an object with no required key refuses arrays and functions (#168)', () => {
+  it.each([[[]], [['hello']], [() => 1]])('refuses %j', (value) => {
+    expect(AdditionalConfig(value)).toBeInstanceOf(type.errors)
+  })
+
+  it('accepts a plain object', () => {
+    expect(AdditionalConfig({ a: 'x' })).not.toBeInstanceOf(type.errors)
+  })
+})

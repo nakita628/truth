@@ -133,7 +133,7 @@ describe('makeSchemaDeclarations', () => {
     [
       'arktype',
       'export const PetSchema=type({name:"string","tag?":TagSchema}).describe("A pet")',
-      'export const NodeSchema=scope({NodeSchema:{"children?":"NodeSchema[]"}}).export().NodeSchema',
+      'export const NodeSchema=scope({NodeSchema:[{"children?":"NodeSchema[]"},":",(data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]}).export().NodeSchema',
     ],
     [
       'effect',
@@ -207,8 +207,8 @@ describe('makeSchemaDeclarations', () => {
       'arktype',
       [
         'export const TagSchema=type("string")',
-        'export const ASchema=scope({TagSchema:TagSchema,BSchema:{"a?":"ASchema","tag?":"TagSchema"},ASchema:{"b?":"BSchema"}}).export().ASchema',
-        'export const BSchema=scope({TagSchema:TagSchema,BSchema:{"a?":"ASchema","tag?":"TagSchema"},ASchema:{"b?":"BSchema"}}).export().BSchema',
+        'export const ASchema=scope({TagSchema:TagSchema,BSchema:[{"a?":"ASchema","tag?":"TagSchema"},":",(data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")],ASchema:[{"b?":"BSchema"},":",(data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]}).export().ASchema',
+        'export const BSchema=scope({TagSchema:TagSchema,BSchema:[{"a?":"ASchema","tag?":"TagSchema"},":",(data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")],ASchema:[{"b?":"BSchema"},":",(data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]}).export().BSchema',
       ],
     ],
     [
@@ -499,7 +499,7 @@ describe('makeSchemaDeclarations', () => {
 
   it('imports scope when arktype needs a cyclic container', () => {
     expect(makeSchemasCode({ schemas: selfCycle }, arktype)).toBe(
-      'import { scope } from \'arktype\'\n\nexport const NodeSchema=scope({NodeSchema:{"children?":"NodeSchema[]"}}).export().NodeSchema\n',
+      'import { scope } from \'arktype\'\n\nexport const NodeSchema=scope({NodeSchema:[{"children?":"NodeSchema[]"},":",(data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]}).export().NodeSchema\n',
     )
   })
 

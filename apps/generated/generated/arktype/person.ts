@@ -6,13 +6,18 @@ const types = scope({
   Folder: { name: 'string', 'children?': 'Folder[]', '+': 'reject' },
   Person: { name: 'string', position: 'string', 'subordinates?': 'Person[]', '+': 'reject' },
   SelfReferencingEntities: [
-    {
-      'animal?': 'Animal',
-      'person?': 'Person',
-      'folder?': 'Folder',
-      'comment?': 'Comment',
-      '+': 'reject',
-    },
+    [
+      {
+        'animal?': 'Animal',
+        'person?': 'Person',
+        'folder?': 'Folder',
+        'comment?': 'Comment',
+        '+': 'reject',
+      },
+      ':',
+      (data, ctx) =>
+        (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ],
     '@',
     'Examples of animal, person, folder, and comment structures with self-references.',
   ],

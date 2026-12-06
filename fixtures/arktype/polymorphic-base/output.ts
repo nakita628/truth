@@ -1,8 +1,21 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  ConnectionBase: { 'name?': 'string', 'type?': "'Sample' | 'Kafka'" },
-  KafkaConnection: ['ConnectionBase', '&', { 'bootstrapServers?': 'string' }],
+  ConnectionBase: [
+    { 'name?': 'string', 'type?': "'Sample' | 'Kafka'" },
+    ':',
+    (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  ],
+  KafkaConnection: [
+    'ConnectionBase',
+    '&',
+    [
+      { 'bootstrapServers?': 'string' },
+      ':',
+      (data, ctx) =>
+        (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ],
+  ],
   SampleConnection: 'ConnectionBase',
   Connection: [
     ['SampleConnection', '&', { type: "'Sample'" }],

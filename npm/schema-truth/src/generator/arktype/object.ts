@@ -60,7 +60,24 @@ export function object(
 ) {
   const schema = withoutShadowedUnevaluated(input)
   if (hasCombinator(schema)) return arktype(schema, rootName, isArktype, options)
+  const body = objectBody(schema, rootName, isArktype, options)
+  // ArkType's object domain holds arrays and functions, which only a required key (an own
+  // key they lack) rules out; a parameter object is built from text, never one (#168).
+  if ((schema.required?.length ?? 0) > 0 || isStringWireLocation(options?.paramIn)) return body
+  const guard = narrowPredicate(
+    '!Array.isArray(data) && typeof data !== "function"',
+    schema['x-error-message'] ?? 'an object',
+  )
+  if (!isArktypeDefinition(body)) return `${body}.narrow(${guard})`
+  return isArktype ? `[${body},":",${guard}]` : `type(${body}).narrow(${guard})`
+}
 
+function objectBody(
+  schema: JSONSchema,
+  rootName: string,
+  isArktype: boolean,
+  options: EmitOptions | undefined,
+) {
   const errorMessage = schema['x-error-message']
   const minimumMessage = schema['x-minProperties-message']
   const maximumMessage = schema['x-maxProperties-message']

@@ -1,5 +1,7 @@
 import { type } from 'arktype'
 
-export const Schema = type({ 'children?': 'Schema[]' })
+export const Schema = type({ 'children?': 'Schema[]' }).narrow(
+  (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+)
 
 export type Schema = typeof Schema.infer

@@ -13,5 +13,8 @@ export const Optional = type({ 'toString?': 'unknown', 'valueOf?': 'unknown', 'n
       type('number').allows(data['valueOf']) ||
       ctx.reject({ relativePath: ['valueOf'], expected: type('number').description, actual: '' }),
   )
+  .narrow(
+    (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  )
 
 export type Optional = typeof Optional.infer

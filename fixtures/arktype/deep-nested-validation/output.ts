@@ -5,7 +5,9 @@ export const User = type({
     (data, ctx) => [...data].length >= 1 || ctx.mustBe('at least 1 character'),
   ),
   email: 'string.email',
-  'address?': type({ 'city?': 'string', 'zip?': type('string').and(/^\d{3}-\d{4}$/) }),
+  'address?': type({ 'city?': 'string', 'zip?': type('string').and(/^\d{3}-\d{4}$/) }).narrow(
+    (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  ),
 })
 
 export type User = typeof User.infer

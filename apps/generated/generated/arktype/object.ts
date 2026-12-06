@@ -11,5 +11,9 @@ export const Schema = type({
     'city?': 'string',
     'state?': 'string',
     'country?': 'string',
-  }),
-})
+  }).narrow(
+    (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  ),
+}).narrow(
+  (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+)

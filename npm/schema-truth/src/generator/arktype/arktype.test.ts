@@ -337,7 +337,10 @@ describe('arktype', () => {
 
   describe('object', () => {
     it.concurrent.each<[JSONSchema, string]>([
-      [{ type: 'object' }, 'type({})'],
+      [
+        { type: 'object' },
+        'type({}).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      ],
       [
         {
           type: 'object',
@@ -351,7 +354,7 @@ describe('arktype', () => {
           type: 'object',
           properties: { name: { type: 'string' } },
         },
-        'type({"name?":"string"})',
+        'type({"name?":"string"}).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
       ],
       [
         {
@@ -943,7 +946,7 @@ describe('arktype', () => {
       [
         { type: 'object', properties: { id: { type: 'integer' } } },
         { paramIn: 'query', contentType: 'application/json' },
-        'type("unknown").pipe((data)=>{if(typeof data!==\'string\')return data;try{return JSON.parse(data)}catch{return data}},type({"id?":"number.integer"}))',
+        'type("unknown").pipe((data)=>{if(typeof data!==\'string\')return data;try{return JSON.parse(data)}catch{return data}},type({"id?":"number.integer"}).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       ],
     ])('arktype(%o, %o) → %s', (schema, options, expected) => {
       expect(arktype(schema, 'Schema', false, options)).toBe(expected)

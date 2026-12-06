@@ -16,7 +16,16 @@ const types = scope({
         .describe('The organization name.'),
       'members?': [['Member[]', '&', 'unknown[] >= 1'], '@', 'The members of the organization.'],
       'parent?': ['Organization', '@', 'An optional parent organization.'],
-      'audited?': ['Member', '&', { 'note?': 'string' }],
+      'audited?': [
+        'Member',
+        '&',
+        [
+          { 'note?': 'string' },
+          ':',
+          (data, ctx) =>
+            (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+        ],
+      ],
     },
     '@',
     'An organization and its members.',

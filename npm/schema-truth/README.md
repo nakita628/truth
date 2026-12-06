@@ -73,6 +73,8 @@ export const User = v.object({
 })
 ```
 
+Valibot's `v.object` / `v.looseObject` / `v.record` accept an array when no required key rules it out (`{ type: 'object' }` takes `[]`), and return a plain object, so only a check ahead of the object could refuse it. That would widen the schema's inferred input type to `unknown`, so it is left as Valibot defines it (#168).
+
 ### [Effect Schema](https://effect.website/docs/v4/schema/introduction)
 
 ```ts

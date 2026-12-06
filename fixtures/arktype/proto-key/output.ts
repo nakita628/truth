@@ -1,7 +1,10 @@
 import { type } from 'arktype'
 
-export const Proto = type({ ['__proto__']: type({ a: 'string' }), 'opts?': type({}) }).narrow(
-  (data) => Object.hasOwn(data, '__proto__'),
-)
+export const Proto = type({
+  ['__proto__']: type({ a: 'string' }),
+  'opts?': type({}).narrow(
+    (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  ),
+}).narrow((data) => Object.hasOwn(data, '__proto__'))
 
 export type Proto = typeof Proto.infer

@@ -1,7 +1,11 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  Base: { 'meta?': 'string' },
+  Base: [
+    { 'meta?': 'string' },
+    ':',
+    (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  ],
   Bucket: [
     ['Base', '&', { doc_count: 'number.integer' }],
     '&',
