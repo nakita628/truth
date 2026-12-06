@@ -1,0 +1,46 @@
+{
+  "title": "Defaults",
+  "type": "object",
+  "properties": {
+    "loose": {
+      "type": "object",
+      "properties": { "n": { "type": ["integer", "string"] } },
+      "additionalProperties": true,
+      "default": { "n": 5, "extra": "x" }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": { "type": "integer" },
+      "default": { "a": "1" }
+    },
+    "pattern": {
+      "type": "object",
+      "properties": { "id": { "type": "string" } },
+      "patternProperties": { "^n": { "type": "integer" } },
+      "default": { "id": "a", "n1": "2" }
+    },
+    "tuple": {
+      "type": "array",
+      "prefixItems": [{ "type": "integer" }, { "type": "string" }],
+      "default": ["3", 4]
+    },
+    "list": {
+      "type": "array",
+      "items": [{ "type": "integer" }],
+      "default": ["4"]
+    },
+    "ref": {
+      "type": "object",
+      "properties": { "count": { "$ref": "#/$defs/Count" } },
+      "default": { "count": "5" }
+    },
+    "big": {
+      "type": "object",
+      "properties": { "b": { "type": "integer", "format": "bigint" } },
+      "default": { "b": 1 }
+    }
+  },
+  "$defs": {
+    "Count": { "type": "integer" }
+  }
+}

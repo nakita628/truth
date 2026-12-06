@@ -99,10 +99,11 @@ export type DefaultSchema = {
   readonly enum?: readonly unknown[]
   readonly const?: unknown
   readonly items?: DefaultSchema | readonly DefaultSchema[] | boolean
+  readonly prefixItems?: readonly DefaultSchema[]
   readonly properties?: { readonly [key: string]: DefaultSchema }
   readonly required?: readonly string[]
-  readonly additionalProperties?: boolean | object
-  readonly patternProperties?: object
+  readonly additionalProperties?: boolean | DefaultSchema
+  readonly patternProperties?: { readonly [pattern: string]: DefaultSchema }
   readonly unevaluatedProperties?: boolean | object
   readonly allOf?: readonly DefaultSchema[]
   readonly oneOf?: readonly DefaultSchema[]
@@ -122,11 +123,13 @@ type DefaultResult = { readonly keep: boolean; readonly value: unknown }
  *   for a boolean, `'7'` for a number or an integer; a number or a boolean for a
  *   string is written as text. Any other scalar of the wrong type is dropped
  *   (`'null'` for an integer, `'strict'` with the quotes for an enum).
- * - an array keeps its items when every one is a value of `items`.
- * - an object default drops keys the schema does not declare, when the emitted
- *   object has no index signature (`additionalProperties` is not `true` or a
- *   schema, and there are no `patternProperties`), and needs every `required`
- *   key. A loose or record schema keeps every key.
+ * - an array keeps its items when every one is a value of its position: a
+ *   `prefixItems` schema, then `items` (`items: false` takes no more).
+ * - an object default needs every `required` key, and reads each declared key by
+ *   its property. An undeclared key is read by the `patternProperties` it matches,
+ *   else by an `additionalProperties` schema, and kept as written when the emitted
+ *   object has an index signature for it (`additionalProperties: true`,
+ *   `unevaluatedProperties`); otherwise it is dropped.
  * - a `$ref`, or an `allOf` the node has no type of its own beside, is read as
  *   the definition it names when `definitions` has it; a `oneOf` / `anyOf` keeps
  *   the default when a member takes it, whatever `type` sits beside it.
@@ -243,9 +246,15 @@ function conformDefault(
     }
     if (type === 'array') {
       if (!Array.isArray(value)) return undefined
-      const items = schema.items
-      if (!isDefaultSchemaObject(items)) return asIs
-      const readItems = value.map((item) => conform(items, item))
+      const prefix = schema.prefixItems ?? []
+      const { items } = schema
+      if (items === false && value.length > prefix.length) return undefined
+      const readItems = value.map((item: unknown, index): DefaultResult => {
+        const position = index < prefix.length ? prefix[index] : items
+        return isDefaultSchemaObject(position)
+          ? conform(position, item)
+          : { keep: true, value: item }
+      })
       return readItems.every((item) => item.keep)
         ? { keep: true, value: readItems.map((item) => item.value) }
         : undefined
@@ -272,16 +281,33 @@ function readObject(
   conform: (schema: DefaultSchema, value: unknown) => DefaultResult,
 ) {
   if (!isDeclaredObject(value)) return undefined
-  if (schema.properties === undefined || canHoldUndeclaredKeys(schema)) {
-    return { keep: true, value }
-  }
-  const declared = schema.properties
+  const declared = schema.properties ?? {}
   if ((schema.required ?? []).some((key) => !Object.hasOwn(value, key))) return undefined
+  const patterns = Object.entries(schema.patternProperties ?? {})
+  const { additionalProperties } = schema
+  // An object with no `properties` keeps its keys as written, as before any were read.
+  const isOpen = schema.properties === undefined || canHoldUndeclaredKeys(schema)
   const kept: { [key: string]: unknown } = {}
   for (const [key, item] of Object.entries(value)) {
     const property = Object.hasOwn(declared, key) ? declared[key] : undefined
-    if (property === undefined) continue
-    const result = conform(property, item)
+    const matching = patterns.flatMap(([pattern, patternSchema]) =>
+      matchesPattern(pattern, key) ? [patternSchema] : [],
+    )
+    // The schemas that read the key, as the emitted object checks it: its property, else
+    // each pattern it matches, else an `additionalProperties` schema.
+    const readers =
+      property !== undefined
+        ? [property]
+        : matching.length > 0
+          ? matching
+          : typeof additionalProperties === 'object'
+            ? [additionalProperties]
+            : []
+    if (readers.length === 0 && !isOpen) continue
+    const result = readers.reduce<DefaultResult>(
+      (read, reader) => (read.keep ? conform(reader, read.value) : read),
+      { keep: true, value: item },
+    )
     if (!result.keep) return undefined
     // A plain assignment of `__proto__` would set the prototype and drop the key.
     Object.defineProperty(kept, key, {
@@ -327,6 +353,15 @@ function isDefaultSchemaObject(
 
 function isDeclaredObject(value: unknown): value is { readonly [key: string]: unknown } {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** Whether `key` matches a `patternProperties` pattern; a pattern RegExp cannot read matches none. */
+function matchesPattern(pattern: string, key: string) {
+  try {
+    return new RegExp(pattern, 'u').test(key)
+  } catch {
+    return false
+  }
 }
 
 /** Whether a generated object type accepts keys the schema does not name. */

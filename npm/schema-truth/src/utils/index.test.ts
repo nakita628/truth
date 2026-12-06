@@ -344,3 +344,59 @@ describe('__proto__ keys (#161)', () => {
     expect(result.keep && isRecordWithOwnProto(result.value)).toBe(true)
   })
 })
+
+describe('coerceDefault at every depth (#166)', () => {
+  it.each<[string, Parameters<typeof coerceDefault>[0], unknown, unknown]>([
+    [
+      'reads the declared keys of a loose object and keeps the others',
+      { type: 'object', properties: { n: { type: 'string' } }, additionalProperties: true },
+      { n: 5, extra: 'x' },
+      { n: '5', extra: 'x' },
+    ],
+    [
+      'reads a record value by additionalProperties',
+      { type: 'object', additionalProperties: { type: 'integer' } },
+      { a: '1' },
+      { a: 1 },
+    ],
+    [
+      'reads a key by the pattern it matches and keeps the others',
+      { type: 'object', properties: {}, patternProperties: { '^n': { type: 'integer' } } },
+      { n1: '2', other: 'x' },
+      { n1: 2, other: 'x' },
+    ],
+    [
+      'reads a tuple by its positions',
+      { type: 'array', prefixItems: [{ type: 'integer' }, { type: 'string' }] },
+      ['3', 4, true],
+      [3, '4', true],
+    ],
+  ])('%s', (_, schema, value, expected) => {
+    expect(coerceDefault(schema, value)).toStrictEqual({ keep: true, value: expected })
+  })
+
+  it.each<[string, Parameters<typeof coerceDefault>[0], unknown]>([
+    [
+      'drops a default whose record value is not one',
+      { type: 'object', additionalProperties: { type: 'integer' } },
+      { a: 'x' },
+    ],
+    [
+      'drops a tuple longer than items: false allows',
+      { type: 'array', prefixItems: [{ type: 'integer' }], items: false },
+      [1, 2],
+    ],
+    [
+      'drops a loose object missing a required key',
+      {
+        type: 'object',
+        properties: { n: { type: 'string' } },
+        required: ['n'],
+        additionalProperties: true,
+      },
+      { extra: 1 },
+    ],
+  ])('%s', (_, schema, value) => {
+    expect(coerceDefault(schema, value).keep).toBe(false)
+  })
+})

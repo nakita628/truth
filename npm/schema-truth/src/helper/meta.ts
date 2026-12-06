@@ -10,7 +10,7 @@ import {
 } from '../utils/index.js'
 import type { DefaultSchema } from '../utils/index.js'
 import { bigintFormatOf, bigintWireText, isBigintSchema, isBigintWire } from './bigint.js'
-import { examplesOf } from './schema.js'
+import { examplesOf, itemsSchemaOf } from './schema.js'
 import type { SchemaDefinitions } from './schema.js'
 
 /**
@@ -110,12 +110,23 @@ function typeboxEmitted(
   schema: JSONSchema,
   definitions?: SchemaDefinitions,
   reading: ReadonlySet<string> = new Set(),
+  // A node under the one the default is written on: a property, an item, a definition.
+  isNested = false,
 ): JSONSchema {
-  const emitted = (node: JSONSchema) => typeboxEmitted(node, definitions, reading)
+  const emitted = (node: JSONSchema) => typeboxEmitted(node, definitions, reading, isNested)
   // A property or item that is a `$ref` stays one: `coerceDefault` resolves it to the
   // emitted definition (`emittedDefinitions`), at whatever depth the default reaches.
-  const emittedChild = (node: JSONSchema) => (node.$ref === undefined ? emitted(node) : node)
+  const emittedChild = (node: JSONSchema) =>
+    node.$ref === undefined ? typeboxEmitted(node, definitions, reading, true) : node
   const types = normalizeTypes(schema.type)
+  // A nested `Type.BigInt` takes no JSON value (a number is what `Value.Default` would put
+  // in and it rejects), so a default reaching one is dropped; only the `null` of a nullable
+  // one is kept. The node the default is written on is checked by `typeboxDefaultOpt`.
+  if (isNested && isTypeboxBigint(schema)) {
+    return schema.nullable === true || types.includes('null')
+      ? { enum: [], nullable: true }
+      : { enum: [] }
+  }
   if (schema.$ref !== undefined) {
     const { $ref, nullable } = schema
     const target = reading.has($ref) ? undefined : definitionOf($ref, definitions)
@@ -125,6 +136,7 @@ function typeboxEmitted(
       nullable === undefined ? target : { ...target, nullable },
       definitions,
       new Set([...reading, $ref]),
+      isNested,
     )
   }
   const key =
@@ -142,20 +154,40 @@ function typeboxEmitted(
   }
   if (schema.allOf !== undefined) return { ...schema, allOf: schema.allOf.map(emitted) }
   if (schema.enum !== undefined || schema.const !== undefined) return schema
+  // The values of a record (`additionalProperties`) and of each pattern are read as they
+  // are emitted too.
+  const { additionalProperties, patternProperties } = schema
+  const keyed: JSONSchema = {
+    ...schema,
+    ...(isSchemaObject(additionalProperties) && {
+      additionalProperties: emittedChild(additionalProperties),
+    }),
+    ...(patternProperties !== undefined && {
+      patternProperties: Object.fromEntries(
+        Object.entries(patternProperties).map(([pattern, value]) => [pattern, emittedChild(value)]),
+      ),
+    }),
+  }
   if (schema.properties !== undefined) {
     // An object default's properties are read as they are emitted too.
     const properties = Object.fromEntries(
       Object.entries(schema.properties).map(([name, property]) => [name, emittedChild(property)]),
     )
-    return { ...schema, type: types.includes('null') ? ['object', 'null'] : 'object', properties }
+    return { ...keyed, type: types.includes('null') ? ['object', 'null'] : 'object', properties }
   }
   const first = TYPEBOX_TYPE_ORDER.find((type) => types.includes(type))
   const node: JSONSchema =
     first === undefined || types.filter((type) => type !== 'null').length < 2
-      ? schema
-      : { ...schema, type: types.includes('null') ? [first, 'null'] : first }
-  // So are an array default's items.
-  return isSchemaObject(node.items) ? { ...node, items: emittedChild(node.items) } : node
+      ? keyed
+      : { ...keyed, type: types.includes('null') ? [first, 'null'] : first }
+  // So are an array default's items: a `prefixItems` tuple's positions, and a draft-04
+  // `items` list, which `typebox()` emits as an array of its first schema.
+  const items = itemsSchemaOf(node.items)
+  return {
+    ...node,
+    ...(node.prefixItems !== undefined && { prefixItems: node.prefixItems.map(emittedChild) }),
+    ...(items !== undefined && { items: emittedChild(items) }),
+  }
 }
 
 const emittedDefinitionsOf = new WeakMap<SchemaDefinitions, SchemaDefinitions>()
@@ -173,7 +205,7 @@ function emittedDefinitions(definitions: SchemaDefinitions | undefined) {
   const emitted = Object.fromEntries(
     Object.entries(definitions).map(([name, definition]) => [
       name,
-      typeboxEmitted(definition, definitions),
+      typeboxEmitted(definition, definitions, new Set(), true),
     ]),
   )
   emittedDefinitionsOf.set(definitions, emitted)

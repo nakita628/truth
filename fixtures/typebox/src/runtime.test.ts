@@ -30,6 +30,7 @@ import { User as TitleUser } from '../title/output.ts'
 import { Query as WireBooleanQuery } from '../wire-boolean/output.ts'
 import { Query as WireNumberQuery } from '../wire-number/output.ts'
 import { Proto } from '../proto-key/output.ts'
+import { Defaults as DefaultDepth } from '../default-depth/output.ts'
 
 describe('simple', () => {
   it('valid', () => {
@@ -1007,5 +1008,20 @@ describe('proto-key (#161)', () => {
 
   it('keeps __proto__ an own key of an object default', () => {
     expect(Object.hasOwn(Proto.properties.opts.default, '__proto__')).toBe(true)
+  })
+})
+
+describe('default-depth (#166)', () => {
+  it('fills defaults Value.Check accepts at every depth', () => {
+    const filled = Value.Default(DefaultDepth, {})
+    expect(Value.Check(DefaultDepth, filled)).toBe(true)
+    expect(filled).toStrictEqual({
+      loose: { n: '5', extra: 'x' },
+      record: { a: 1 },
+      pattern: { id: 'a', n1: 2 },
+      tuple: [3, '4'],
+      list: [4],
+      ref: { count: 5 },
+    })
   })
 })

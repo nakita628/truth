@@ -658,7 +658,7 @@ export function typebox(
         : []
       return readonly(
         typeboxWrap(
-          tbComp('Type.Tuple', `[${items.join(',')}]`, schema, tupleOpts, hostRef),
+          tbComp('Type.Tuple', `[${items.join(',')}]`, schema, tupleOpts, hostRef, definitions),
           schema,
         ),
       )
@@ -718,7 +718,9 @@ export function typebox(
         ? `errorMessage:{${arrayErrorMessageEntries.join(',')}}`
         : undefined,
     ].filter((v) => v !== undefined)
-    return readonly(typeboxWrap(tbComp('Type.Array', items, schema, arrayOpts, hostRef), schema))
+    return readonly(
+      typeboxWrap(tbComp('Type.Array', items, schema, arrayOpts, hostRef, definitions), schema),
+    )
   }
 
   if (types.includes('object')) {

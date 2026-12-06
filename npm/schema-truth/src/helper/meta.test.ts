@@ -406,3 +406,49 @@ describe('typeboxDefaultOpt reads a definition as emitted wherever the default r
     expect(typeboxDefaultOpt(schema, false, definitions)).toStrictEqual(expected)
   })
 })
+
+describe('typeboxDefaultOpt reads a default as TypeBox emits it at every depth (#166)', () => {
+  it.each<[string, JSONSchema, readonly string[]]>([
+    [
+      'a draft-04 items list, emitted as an array of its first schema',
+      { type: 'array', items: [{ type: 'integer' }], default: ['4'] },
+      ['default:[4]'],
+    ],
+    [
+      'a record of the first type TypeBox reads',
+      { type: 'object', additionalProperties: { type: ['integer', 'string'] }, default: { a: 1 } },
+      ['default:{"a":"1"}'],
+    ],
+    [
+      'a nested Type.BigInt, which takes no number',
+      {
+        type: 'object',
+        properties: { b: { type: 'integer', format: 'bigint' } },
+        default: { b: 1 },
+      },
+      [],
+    ],
+    [
+      'a nullable nested Type.BigInt, which takes null',
+      {
+        type: 'object',
+        properties: { b: { type: ['integer', 'null'], format: 'bigint' } },
+        default: { b: null },
+      },
+      ['default:{"b":null}'],
+    ],
+  ])('%s', (_, schema, expected) => {
+    expect(typeboxDefaultOpt(schema)).toStrictEqual(expected)
+  })
+
+  it('resolves a nested $ref with the definitions', () => {
+    const schema: JSONSchema = {
+      type: 'object',
+      properties: { count: { $ref: '#/$defs/Count' } },
+      default: { count: '5' },
+    }
+    expect(typeboxDefaultOpt(schema, false, { Count: { type: 'integer' } })).toStrictEqual([
+      'default:{"count":5}',
+    ])
+  })
+})
