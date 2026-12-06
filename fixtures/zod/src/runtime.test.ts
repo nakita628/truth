@@ -42,6 +42,7 @@ import { OwnKeys as DependentOwnKeys } from '../dependent-own-keys/output.ts'
 import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
 import { Proto } from '../proto-key/output.ts'
+import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 
 describe('zod fixtures: error-messages runtime', () => {
   it('valid input passes', () => {
@@ -1019,5 +1020,20 @@ describe('proto-key (#161)', () => {
   it('fills an object default with __proto__ as an own key', () => {
     const out = Proto.parse(JSON.parse('{"__proto__":{"a":"x"}}'))
     expect(Object.hasOwn(out.opts ?? {}, '__proto__')).toBe(true)
+  })
+})
+
+describe('open-object-keys (#170)', () => {
+const openObjectAccepts = [{ open: { a: 'x', extra: 1 } }, { counted: { a: 1, b: 2 } }, { cond: { a: 'x', b: 'y' } }, { cond: { a: 'y' } }]
+const openObjectRejects = [{ counted: { a: 1 } }, { cond: { a: 'x' } }]
+
+  it.each(openObjectAccepts)('accepts %j', (value) => {
+    expect(OpenObjectKeys.safeParse(value).success).toBe(true)
+  })
+  it.each(openObjectRejects)('rejects %j', (value) => {
+    expect(OpenObjectKeys.safeParse(value).success).toBe(false)
+  })
+  it('keeps the undeclared keys of an open object', () => {
+    expect(OpenObjectKeys.parse({ open: { a: 'x', extra: 1 } })).toStrictEqual({ open: { a: 'x', extra: 1 } })
   })
 })

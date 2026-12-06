@@ -42,6 +42,7 @@ import { OwnKeys as DependentOwnKeys } from '../dependent-own-keys/output.ts'
 import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
 import { Proto } from '../proto-key/output.ts'
+import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 
 // valibot 1.3.x internals exposed in issue objects.
 const NAME_REGEX = /^[a-zA-Z]+$/
@@ -1596,5 +1597,20 @@ describe('proto-key (#161)', () => {
     expect(result.success).toBe(true)
     expect(Object.getPrototypeOf(result.output)).toBe(Object.prototype)
     expect(Reflect.get(Object(result.output), 'isAdmin')).toBeUndefined()
+  })
+})
+
+describe('open-object-keys (#170)', () => {
+const openObjectAccepts = [{ open: { a: 'x', extra: 1 } }, { counted: { a: 1, b: 2 } }, { cond: { a: 'x', b: 'y' } }, { cond: { a: 'y' } }]
+const openObjectRejects = [{ counted: { a: 1 } }, { cond: { a: 'x' } }]
+
+  it.each(openObjectAccepts)('accepts %j', (value) => {
+    expect(v.safeParse(OpenObjectKeys, value).success).toBe(true)
+  })
+  it.each(openObjectRejects)('rejects %j', (value) => {
+    expect(v.safeParse(OpenObjectKeys, value).success).toBe(false)
+  })
+  it('keeps the undeclared keys of an open object', () => {
+    expect(v.parse(OpenObjectKeys, { open: { a: 'x', extra: 1 } })).toStrictEqual({ open: { a: 'x', extra: 1 } })
   })
 })

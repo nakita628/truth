@@ -1741,13 +1741,13 @@ describe('zod', () => {
 
     it('emits then refine with x-then-message', () => {
       expect(zod(buildSchema({ 'x-then-message': 'then failed' }))).toBe(
-        'z.looseObject({a:z.string().exactOptional(),b:z.string().exactOptional()}).refine((val)=>!z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().safeParse(val).success,{error:"then failed"})',
+        'z.looseObject({a:z.string().exactOptional(),b:z.string().exactOptional()}).refine((val)=>!z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().refine((val)=>typeof val!==\'object\'||val===null||Array.isArray(val)||z.looseObject({}).refine((val)=>["b"].every((key)=>Object.hasOwn(val,key))).safeParse(val).success).safeParse(val).success,{error:"then failed"})',
       )
     })
 
     it('falls back to x-if-message for then when x-then-message absent', () => {
       expect(zod(buildSchema({ 'x-if-message': 'if shared' }))).toBe(
-        'z.looseObject({a:z.string().exactOptional(),b:z.string().exactOptional()}).refine((val)=>!z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().safeParse(val).success,{error:"if shared"})',
+        'z.looseObject({a:z.string().exactOptional(),b:z.string().exactOptional()}).refine((val)=>!z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().refine((val)=>typeof val!==\'object\'||val===null||Array.isArray(val)||z.looseObject({}).refine((val)=>["b"].every((key)=>Object.hasOwn(val,key))).safeParse(val).success).safeParse(val).success,{error:"if shared"})',
       )
     })
 
@@ -1761,7 +1761,7 @@ describe('zod', () => {
           }),
         ),
       ).toBe(
-        'z.looseObject({a:z.string().exactOptional(),b:z.string().exactOptional()}).refine((val)=>!z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().safeParse(val).success,{error:"then failed"}).refine((val)=>z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().safeParse(val).success,{error:"else failed"})',
+        'z.looseObject({a:z.string().exactOptional(),b:z.string().exactOptional()}).refine((val)=>!z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().refine((val)=>typeof val!==\'object\'||val===null||Array.isArray(val)||z.looseObject({}).refine((val)=>["b"].every((key)=>Object.hasOwn(val,key))).safeParse(val).success).safeParse(val).success,{error:"then failed"}).refine((val)=>z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().refine((val)=>typeof val!==\'object\'||val===null||Array.isArray(val)||z.looseObject({}).refine((val)=>["a"].every((key)=>Object.hasOwn(val,key))).safeParse(val).success).safeParse(val).success,{error:"else failed"})',
       )
     })
   })

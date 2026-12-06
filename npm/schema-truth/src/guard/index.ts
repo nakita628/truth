@@ -219,6 +219,26 @@ export function readsRecordKeys(schema: JSONSchema) {
 }
 
 /**
+ * Whether a node with no `type` (and no `properties`) is only keywords that read an object's
+ * keys (`required`, `minProperties`, ...): they hold when the value is an object, and any
+ * other value passes, as JSON Schema reads them (#170).
+ */
+export function isUntypedObjectCheck(schema: JSONSchema) {
+  if (schema.type !== undefined || schema.properties !== undefined) return false
+  const { if: _if, then: _then, else: _else, ...keys } = schema
+  return readsObjectKeys(keys)
+}
+
+/**
+ * The object check of an {@link isUntypedObjectCheck} node: its keywords on `type: 'object'`,
+ * without the wrapping (`default`, `nullable`, `description`) the node itself carries.
+ */
+export function untypedObjectSchema(schema: JSONSchema): JSONSchema {
+  const { default: _default, nullable: _nullable, description: _description, ...keys } = schema
+  return { ...keys, type: 'object' }
+}
+
+/**
  * Whether an object node has a keyword that reads its keys beyond `properties`: such a node
  * goes through the full object builder even with no `properties` (#131).
  */

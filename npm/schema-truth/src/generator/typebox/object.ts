@@ -1,4 +1,4 @@
-import { hasCombinator } from '../../guard/index.js'
+import { hasCombinator, readsObjectKeys } from '../../guard/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../helper/meta.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { makeOwnKey, quotedOwnKey } from '../../utils/index.js'
@@ -50,7 +50,8 @@ export function object(
   }
 
   if (!schema.properties) {
-    if (schema.additionalProperties === true) {
+    // An open object a keyword reads the keys of is checked as an object with those options.
+    if (schema.additionalProperties === true && !readsObjectKeys(schema)) {
       const anyOpts = [
         ...typeboxRefOpt(options?.ref),
         ...typeboxMetaOpts(schema),

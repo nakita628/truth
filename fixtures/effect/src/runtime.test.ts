@@ -41,6 +41,7 @@ import { Shadowed as UnevaluatedShadowed } from '../unevaluated-shadowed/output.
 import { OwnKeys as DependentOwnKeys } from '../dependent-own-keys/output.ts'
 import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Proto } from '../proto-key/output.ts'
+import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownResult(schema)(value)
@@ -842,5 +843,20 @@ describe('proto-key (#161)', () => {
     const out: object = Object(Schema.decodeUnknownSync(Proto)(JSON.parse('{"__proto__":{"a":"x"}}')))
     expect(Object.hasOwn(out, '__proto__')).toBe(true)
     expect(Object.getPrototypeOf(out)).toBe(Object.prototype)
+  })
+})
+
+describe('open-object-keys (#170)', () => {
+const openObjectAccepts = [{ open: { a: 'x', extra: 1 } }, { counted: { a: 1, b: 2 } }, { cond: { a: 'x', b: 'y' } }, { cond: { a: 'y' } }]
+const openObjectRejects = [{ counted: { a: 1 } }, { cond: { a: 'x' } }]
+
+  it.each(openObjectAccepts)('accepts %j', (value) => {
+    expect(Result.isSuccess(Schema.decodeUnknownResult(OpenObjectKeys)(value))).toBe(true)
+  })
+  it.each(openObjectRejects)('rejects %j', (value) => {
+    expect(Result.isSuccess(Schema.decodeUnknownResult(OpenObjectKeys)(value))).toBe(false)
+  })
+  it('keeps the undeclared keys of an open object', () => {
+    expect(Schema.decodeUnknownSync(OpenObjectKeys)({ open: { a: 'x', extra: 1 } })).toStrictEqual({ open: { a: 'x', extra: 1 } })
   })
 })

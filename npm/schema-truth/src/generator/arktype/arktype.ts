@@ -16,6 +16,8 @@ import {
   isSchemaObject,
   isShapelessMember,
   isStringWireLocation,
+  isUntypedObjectCheck,
+  untypedObjectSchema,
 } from '../../guard/index.js'
 import { bigintValueLiteral } from '../../helper/bigint.js'
 import {
@@ -774,6 +776,17 @@ function node(
   // An `allOf` member that is only `additionalProperties` still constrains every value.
   if (typeof schema.additionalProperties === 'object') {
     return readonly(arktypeWrap(object(schema, rootName, isArktype, options), schema))
+  }
+  // Keywords that read an object's keys, with no `type`, hold only when the value is one.
+  if (isUntypedObjectCheck(schema)) {
+    const objectSchema = callbackType(
+      arktype(untypedObjectSchema(schema), rootName, isArktype, options),
+      isArktype,
+    )
+    return arktypeWrap(
+      `type("unknown").narrow(${callbackReturn('(data)', `typeof data !== 'object' || data === null || Array.isArray(data) || ${objectSchema}.allows(data)`)})`,
+      schema,
+    )
   }
 
   return arktypeWrap('"unknown"', schema)

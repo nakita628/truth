@@ -31,6 +31,7 @@ import { Query as WireBooleanQuery } from '../wire-boolean/output.ts'
 import { Query as WireNumberQuery } from '../wire-number/output.ts'
 import { Proto } from '../proto-key/output.ts'
 import { Defaults as DefaultDepth } from '../default-depth/output.ts'
+import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 
 describe('simple', () => {
   it('valid', () => {
@@ -1023,5 +1024,17 @@ describe('default-depth (#166)', () => {
       list: [4],
       ref: { count: 5 },
     })
+  })
+})
+
+describe('open-object-keys (#170)', () => {
+const openObjectAccepts = [{ open: { a: 'x', extra: 1 } }, { counted: { a: 1, b: 2 } }, { cond: { a: 'x', b: 'y' } }, { cond: { a: 'y' } }]
+const openObjectRejects = [{ counted: { a: 1 } }, { cond: { a: 'x' } }]
+
+  it.each(openObjectAccepts)('accepts %j', (value) => {
+    expect(Value.Check(OpenObjectKeys, value)).toBe(true)
+  })
+  it.each(openObjectRejects)('rejects %j', (value) => {
+    expect(Value.Check(OpenObjectKeys, value)).toBe(false)
   })
 })

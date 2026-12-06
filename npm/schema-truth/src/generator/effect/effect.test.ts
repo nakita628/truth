@@ -710,7 +710,7 @@ describe('effect', () => {
           required: ['test'],
           additionalProperties: true,
         },
-        'Schema.Struct({test:Schema.String})',
+        'Schema.StructWithRest(Schema.Struct({test:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)])',
       ],
     ])('effect(%o) → %s', (input, expected) => {
       expect(effect(input)).toBe(expected)

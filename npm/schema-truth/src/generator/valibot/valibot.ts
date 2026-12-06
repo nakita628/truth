@@ -8,6 +8,8 @@ import {
   isSchemaObject,
   isShapelessMember,
   isStringWireLocation,
+  isUntypedObjectCheck,
+  untypedObjectSchema,
 } from '../../guard/index.js'
 import { bigintValueLiteral } from '../../helper/bigint.js'
 import {
@@ -563,6 +565,14 @@ function node(
   // An `allOf` member that is only `additionalProperties` still constrains every value.
   if (typeof schema.additionalProperties === 'object') {
     return readonly(valibotWrap(object(schema, rootName, isValibot, options), schema))
+  }
+  // Keywords that read an object's keys, with no `type`, hold only when the value is one.
+  if (isUntypedObjectCheck(schema)) {
+    const objectSchema = valibot(untypedObjectSchema(schema), rootName, isValibot, options)
+    return valibotWrap(
+      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||Array.isArray(input)||v.safeParse(${objectSchema},input).success))`,
+      schema,
+    )
   }
 
   return valibotWrap('v.any()', schema)

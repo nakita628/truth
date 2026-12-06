@@ -8,6 +8,8 @@ import {
   isSchemaObject,
   isShapelessMember,
   isStringWireLocation,
+  isUntypedObjectCheck,
+  untypedObjectSchema,
 } from '../../guard/index.js'
 import { bigintValueLiteral } from '../../helper/bigint.js'
 import {
@@ -509,6 +511,14 @@ function node(
   // An `allOf` member that is only `additionalProperties` still constrains every value.
   if (typeof schema.additionalProperties === 'object') {
     return effectWrap(object(schema, rootName, isEffect, options), schema)
+  }
+  // Keywords that read an object's keys, with no `type`, hold only when the value is one.
+  if (isUntypedObjectCheck(schema)) {
+    const objectSchema = effect(untypedObjectSchema(schema), rootName, isEffect, options)
+    return effectWrap(
+      `Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||Schema.is(${objectSchema})(input)))`,
+      schema,
+    )
   }
 
   return effectWrap('Schema.Unknown', schema)

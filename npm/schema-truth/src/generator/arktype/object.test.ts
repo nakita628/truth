@@ -323,7 +323,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         // eslint-disable-next-line unicorn/no-thenable -- JSON Schema `then` keyword, not a Promise thenable
         then: { required: ['a'] },
       },
-      `type({"a?":"string"}).narrow((data) => !type({"a?":"'x'"}).allows(data) || type("unknown").allows(data))`,
+      `type({"a?":"string"}).narrow((data) => !type({"a?":"'x'"}).allows(data) || type("unknown").narrow((data) => typeof data !== 'object' || data === null || Array.isArray(data) || type({a:"unknown"}).allows(data)).allows(data))`,
     ],
     [
       {
@@ -332,7 +332,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         if: { properties: { a: { const: 'x' } } },
         else: { required: ['a'] },
       },
-      `type({"a?":"string"}).narrow((data) => type({"a?":"'x'"}).allows(data) || type("unknown").allows(data))`,
+      `type({"a?":"string"}).narrow((data) => type({"a?":"'x'"}).allows(data) || type("unknown").narrow((data) => typeof data !== 'object' || data === null || Array.isArray(data) || type({a:"unknown"}).allows(data)).allows(data))`,
     ],
     [
       {
@@ -344,7 +344,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         else: { properties: { a: { type: 'string' } } },
         'x-if-message': 'iff',
       },
-      `type({"a?":"string"}).narrow((data, ctx) => !type({"a?":"'x'"}).allows(data) || type("unknown").allows(data) || ctx.mustBe("iff")).narrow((data, ctx) => type({"a?":"'x'"}).allows(data) || type({"a?":"string"}).allows(data) || ctx.mustBe("iff"))`,
+      `type({"a?":"string"}).narrow((data, ctx) => !type({"a?":"'x'"}).allows(data) || type("unknown").narrow((data) => typeof data !== 'object' || data === null || Array.isArray(data) || type({a:"unknown"}).allows(data)).allows(data) || ctx.mustBe("iff")).narrow((data, ctx) => type({"a?":"'x'"}).allows(data) || type({"a?":"string"}).allows(data) || ctx.mustBe("iff"))`,
     ],
     [
       {
@@ -446,14 +446,14 @@ describe('object dependent / unevaluated / conditional keywords', () => {
 })
 
 describe('an open object keeps its undeclared keys for a check that reads them (#131)', () => {
-  it('drops undeclared keys only when no keyword reads them', () => {
+  it('keeps the undeclared keys of an open object, as the other targets do (#170)', () => {
     expect(
       arktype({
         type: 'object',
         properties: { a: { type: 'string' } },
         additionalProperties: true,
       }),
-    ).toBe('type({"a?":"string","+":"delete"})')
+    ).toBe('type({"a?":"string"})')
     expect(
       arktype({
         type: 'object',

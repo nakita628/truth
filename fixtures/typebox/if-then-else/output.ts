@@ -6,7 +6,7 @@ export const Conditional = Type.Object(
   { kind: Type.String(), value: Type.Optional(Type.String()) },
   {
     if: Type.Object({ kind: Type.Optional(Type.Literal('named')) }),
-    then: Type.Any(),
+    then: Type.Unsafe<unknown>({ required: ['value'] }),
     else: Type.Any(),
   },
 )

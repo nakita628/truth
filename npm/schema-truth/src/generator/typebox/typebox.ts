@@ -16,6 +16,7 @@ import {
   isRootRef,
   isShapelessMember,
   isStringWireLocation,
+  isUntypedObjectCheck,
 } from '../../guard/index.js'
 import { bigintBounds, bigintLiteral, bigintWireText, isBigintWire } from '../../helper/bigint.js'
 import {
@@ -33,7 +34,13 @@ import type { SchemaDefinitions } from '../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../helper/meta.js'
 import { examplesOf } from '../../helper/schema.js'
 import type { JSONSchema, ParamIn } from '../../parser/index.js'
-import { makeOwnKey, normalizeTypes, quotedOwnKey, resolveOpenAPIRef } from '../../utils/index.js'
+import {
+  jsonLiteral,
+  makeOwnKey,
+  normalizeTypes,
+  quotedOwnKey,
+  resolveOpenAPIRef,
+} from '../../utils/index.js'
 import { _enum } from './enum.js'
 import { integer } from './integer.js'
 import { fixedWidthBounds, number } from './number.js'
@@ -752,5 +759,11 @@ export function typebox(
     return readonly(typeboxWrap(object(schema, rootName, isTypebox, options), schema, definitions))
   }
 
+  // Keywords that read an object's keys, with no `type`, hold only when the value is one:
+  // TypeBox checks them as written, as JSON Schema does.
+  if (isUntypedObjectCheck(schema)) {
+    const { default: _default, nullable: _nullable, description: _description, ...keys } = schema
+    return typeboxWrap(`Type.Unsafe<unknown>(${jsonLiteral(keys)})`, schema, definitions)
+  }
   return typeboxWrap(tbPrim('Type.Any', schema, [], hostRef), schema)
 }

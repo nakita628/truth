@@ -157,6 +157,8 @@ export function object(
   // the object to keep them. v4 spells an index signature as
   // `Schema.StructWithRest(struct, [record])`.
   const readsUndeclaredKeys =
+    // An open object keeps its undeclared keys, as the other targets do.
+    schema.additionalProperties === true ||
     hasConditional(schema) ||
     schema.patternProperties !== undefined ||
     schema.propertyNames !== undefined ||

@@ -1,0 +1,18 @@
+{
+  "title": "Open",
+  "type": "object",
+  "properties": {
+    "open": {
+      "type": "object",
+      "properties": { "a": { "type": "string" } },
+      "additionalProperties": true
+    },
+    "counted": { "type": "object", "additionalProperties": true, "minProperties": 2 },
+    "cond": {
+      "type": "object",
+      "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+      "if": { "properties": { "a": { "const": "x" } }, "required": ["a"] },
+      "then": { "required": ["b"] }
+    }
+  }
+}

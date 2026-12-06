@@ -7,6 +7,8 @@ import {
   isSchemaObject,
   isShapelessMember,
   isStringWireLocation,
+  isUntypedObjectCheck,
+  untypedObjectSchema,
 } from '../../guard/index.js'
 import { bigintValueLiteral } from '../../helper/bigint.js'
 import {
@@ -509,6 +511,14 @@ function node(
   // An `allOf` member that is only `additionalProperties` still constrains every value.
   if (typeof schema.additionalProperties === 'object') {
     return readonly(zodWrap(object(schema, rootName, isZod, options), schema))
+  }
+  // Keywords that read an object's keys, with no `type`, hold only when the value is one.
+  if (isUntypedObjectCheck(schema)) {
+    const objectSchema = zod(untypedObjectSchema(schema), rootName, isZod, options)
+    return zodWrap(
+      `z.any().refine((val)=>typeof val!=='object'||val===null||Array.isArray(val)||${objectSchema}.safeParse(val).success)`,
+      schema,
+    )
   }
 
   return zodWrap('z.any()', schema)

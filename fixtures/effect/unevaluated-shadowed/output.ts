@@ -13,7 +13,11 @@ export const Shadowed = Schema.Struct({
       ),
     ),
   ),
-  open: Schema.optionalKey(Schema.Struct({ a: Schema.optionalKey(Schema.String) })),
+  open: Schema.optionalKey(
+    Schema.StructWithRest(Schema.Struct({ a: Schema.optionalKey(Schema.String) }), [
+      Schema.Record(Schema.String, Schema.Unknown),
+    ]),
+  ),
 })
 
 export type Shadowed = typeof Shadowed.Type

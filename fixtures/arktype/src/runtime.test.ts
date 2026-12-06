@@ -57,6 +57,7 @@ import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
 import { Inherited } from '../required-inherited-key/output.ts'
 import { Proto } from '../proto-key/output.ts'
+import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 
 const issues = (result: unknown) => {
   if (!(result instanceof type.errors)) {
@@ -1280,5 +1281,20 @@ describe('proto-key (#161)', () => {
     const out: object = Object(Proto(JSON.parse('{"__proto__":{"a":"x"}}')))
     expect(Object.hasOwn(out, '__proto__')).toBe(true)
     expect(Object.getPrototypeOf(out)).toBe(Object.prototype)
+  })
+})
+
+describe('open-object-keys (#170)', () => {
+const openObjectAccepts = [{ open: { a: 'x', extra: 1 } }, { counted: { a: 1, b: 2 } }, { cond: { a: 'x', b: 'y' } }, { cond: { a: 'y' } }]
+const openObjectRejects = [{ counted: { a: 1 } }, { cond: { a: 'x' } }]
+
+  it.each(openObjectAccepts)('accepts %j', (value) => {
+    expect(OpenObjectKeys(value)).not.toBeInstanceOf(type.errors)
+  })
+  it.each(openObjectRejects)('rejects %j', (value) => {
+    expect(OpenObjectKeys(value)).toBeInstanceOf(type.errors)
+  })
+  it('keeps the undeclared keys of an open object', () => {
+    expect(OpenObjectKeys({ open: { a: 'x', extra: 1 } })).toStrictEqual({ open: { a: 'x', extra: 1 } })
   })
 })
