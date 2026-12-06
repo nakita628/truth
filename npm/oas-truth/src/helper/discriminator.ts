@@ -83,14 +83,10 @@ function ownDiscriminatorValues(
   if (visited.has(schema)) return undefined
   const seen = new Set([...visited, schema])
   // The document is not sanitized yet, so a keyword may hold the wrong kind of value.
-  const holders = [schema, ...listOf(schema.allOf)]
+  const holders = [schema, ...listOf(schema.allOf)].filter(isSchema)
+  // A schema's own `properties` win: a subtype (`allOf: [{ $ref: Pet }, { ... const: cat }]`)
+  // narrows the base's values, and a `$ref` beside its own `properties` is narrowed by them.
   for (const holder of holders) {
-    if (!isSchema(holder)) continue
-    const key = typeof holder.$ref === 'string' ? componentSchemaKey(holder.$ref) : undefined
-    const target = key !== undefined && Object.hasOwn(schemas, key) ? schemas[key] : undefined
-    const followed =
-      target === undefined ? undefined : ownDiscriminatorValues(target, propertyName, schemas, seen)
-    if (followed !== undefined) return followed
     const property = holder.properties?.[propertyName]
     if (!isSchema(property)) continue
     if (typeof property.const === 'string') return [property.const]
@@ -98,6 +94,13 @@ function ownDiscriminatorValues(
       (value): value is string => typeof value === 'string',
     )
     if (values.length > 0) return values
+  }
+  for (const holder of holders) {
+    const key = typeof holder.$ref === 'string' ? componentSchemaKey(holder.$ref) : undefined
+    const target = key !== undefined && Object.hasOwn(schemas, key) ? schemas[key] : undefined
+    const followed =
+      target === undefined ? undefined : ownDiscriminatorValues(target, propertyName, schemas, seen)
+    if (followed !== undefined) return followed
   }
   return undefined
 }

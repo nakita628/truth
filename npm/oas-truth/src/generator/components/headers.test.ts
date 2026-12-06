@@ -214,3 +214,37 @@ describe('inline schemas left over from the #157 review (#158)', () => {
     )
   })
 })
+
+describe('a subtype narrows the values of the base it extends (#158 review)', () => {
+  it('pins each subtype to its own const, not the base enum', () => {
+    const components = {
+      schemas: {
+        Pet: { type: 'object', properties: { petType: { type: 'string', enum: ['cat', 'dog'] } } },
+        Cat: {
+          allOf: [
+            { $ref: '#/components/schemas/Pet' },
+            { properties: { petType: { const: 'cat' } } },
+          ],
+        },
+        Dog: {
+          allOf: [
+            { $ref: '#/components/schemas/Pet' },
+            { properties: { petType: { const: 'dog' } } },
+          ],
+        },
+      },
+      headers: {
+        P: {
+          schema: {
+            oneOf: [{ $ref: '#/components/schemas/Cat' }, { $ref: '#/components/schemas/Dog' }],
+            discriminator: { propertyName: 'petType' },
+          },
+        },
+      },
+    } as unknown as Components
+    const code = makeHeadersDeclarations(components, zod)[0]?.code
+    expect(code).toContain('z.literal("cat")')
+    expect(code).toContain('z.literal("dog")')
+    expect(code).not.toContain('"Cat"')
+  })
+})
