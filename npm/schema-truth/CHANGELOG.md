@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.15
+
+### Patch Changes
+
+- [#288](https://github.com/nakita628/truth/pull/288) [`c7f3bdc`](https://github.com/nakita628/truth/commit/c7f3bdc7f247fafa470d33b9fe4334a645e7f9b1) Thanks [@nakita628](https://github.com/nakita628)! - Effect now applies `additionalProperties` beside `allOf` / `anyOf` / `oneOf`. The keys the node leaves undeclared are checked on the input, before the node's structs decode it and drop them, so `{ "c": 1 }` is rejected by `{ allOf: [...], properties: { a: {}, b: {} }, additionalProperties: false }`. Zod, Valibot and ArkType already did this ([#138](https://github.com/nakita628/truth/issues/138)).
+
 ## 0.15.14
 
 ### Patch Changes
