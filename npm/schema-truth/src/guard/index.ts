@@ -332,9 +332,16 @@ export function isQuoted(source: string) {
 export function isArktypeDefinition(source: string) {
   return (
     isQuoted(source) ||
+    // A wrapper inside a scope, a thunk through it (#102), composes as a definition does.
+    isArktypeScopeThunk(source) ||
     (source.startsWith('{') && source.endsWith('}')) ||
     (source.startsWith('[') && source.endsWith(']'))
   )
+}
+
+/** Whether `source` is a thunk through a scope, `() => $.type(...)...` (#102). */
+export function isArktypeScopeThunk(source: string) {
+  return source.startsWith('() => $.type(')
 }
 
 /** Whether a value is one JSON can hold: a scalar, `null`, or an array or object of them. */

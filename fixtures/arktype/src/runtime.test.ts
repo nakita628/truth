@@ -1381,4 +1381,15 @@ describe('scope-wrappers: readonly and brand inside a scope (#102)', () => {
     out.list?.push({})
     expect(ScopeWrappers({ one: [{ a: 1 }] })).toBeInstanceOf(type.errors)
   })
+
+  it.each([{ tags: [1] }, { either: 1 }, { map: { k1: 1 } }])(
+    'checks a wrapper in an array, a union and a key check: refuses %j',
+    (value) => {
+      expect(ScopeWrappers(value)).toBeInstanceOf(type.errors)
+    },
+  )
+
+  it('accepts the same positions with valid values', () => {
+    expect(ScopeWrappers({ tags: ['x'], either: 'n', map: { k1: 'v' } })).not.toBeInstanceOf(type.errors)
+  })
 })

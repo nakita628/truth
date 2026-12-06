@@ -1,4 +1,4 @@
-import { isArktypeDefinition, isNullable, isQuoted } from '../guard/index.js'
+import { isArktypeDefinition, isArktypeScopeThunk, isNullable, isQuoted } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { readCodeExtension } from './code-extensions.js'
 import type { CodeExtensionOptions } from './code-extensions.js'
@@ -86,6 +86,8 @@ function dslSplit(definition: string, separator: string) {
  * `Type` is used as it is.
  */
 export function callbackType(source: string, scopeMode: boolean) {
+  // A thunk through the scope is called when the check runs, for the `Type` it returns.
+  if (isArktypeScopeThunk(source)) return `(${source})()`
   if (scopeMode) return isArktypeDefinition(source) ? `$.type(${source})` : source
   return isQuoted(source) ? `type(${source})` : source
 }
@@ -183,7 +185,7 @@ export function arktypeWrap(arktypeStr: string, schema: JSONSchema, options?: Ar
   const pipeExt = readCodeExtension(schema, 'x-pipe', options)
   const chain = [
     schema['x-readonly'] === true ? '.readonly()' : '',
-    typeof brand === 'string' ? `.brand("${brand}")` : '',
+    typeof brand === 'string' ? `.brand(${JSON.stringify(brand)})` : '',
     narrow ?? '',
     morph ?? '',
     pipeExt ?? '',

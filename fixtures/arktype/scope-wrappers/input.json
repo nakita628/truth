@@ -7,7 +7,10 @@
       "x-readonly": true,
       "items": { "anyOf": [{ "$ref": "#/$defs/A" }, { "$ref": "#" }] }
     },
-    "one": { "type": "array", "items": { "$ref": "#/$defs/A" }, "x-brand": "Ids", "description": "ids" }
+    "one": { "type": "array", "items": { "$ref": "#/$defs/A" }, "x-brand": "Ids", "description": "ids" },
+    "tags": { "type": "array", "items": { "type": "string", "x-brand": "Tag" } },
+    "either": { "anyOf": [{ "type": "string", "x-brand": "Name" }, { "$ref": "#/$defs/A" }] },
+    "map": { "type": "object", "patternProperties": { "^k": { "type": "string", "x-brand": "Val" } } }
   },
   "$defs": { "A": { "type": "object", "properties": { "a": { "type": "string" } } } }
 }

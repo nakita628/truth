@@ -7,6 +7,7 @@ import {
   hasCombinator,
   hasFixedItemCount,
   isArktypeDefinition,
+  isArktypeScopeThunk,
   isDeepLocalPointer,
   isNullable,
   isNullTypeMember,
@@ -150,7 +151,14 @@ function wireUnion(schemas: readonly string[], message: string | undefined, inSc
   // Inside a scope a tuple or object definition branch (a wire array) is reached through the
   // scope when the value is read; the global `type(...)` cannot resolve an alias in it.
   const branches = schemas
-    .map((s) => (inScope && isArktypeDefinition(s) && !isQuoted(s) ? `$.type(${s})` : asRuntime(s)))
+    .map((s) =>
+      // A branch runs at validation time, so a thunk through the scope is called there.
+      isArktypeScopeThunk(s)
+        ? `(${s})()`
+        : inScope && isArktypeDefinition(s) && !isQuoted(s)
+          ? `$.type(${s})`
+          : asRuntime(s),
+    )
     .join(',')
   const expected = JSON.stringify(message ?? 'one of the members')
   const loop = (list: string) =>
