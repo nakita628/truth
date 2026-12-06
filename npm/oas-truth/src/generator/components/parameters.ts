@@ -26,7 +26,7 @@ export function makeParametersDeclarations(
     const ident = toIdentifierPascalCase(name)
     const varName = `${ident}ParamsSchema`
     const raw = adapter.toExpression(
-      prepareInlineSchema(schema, components.schemas, identifiers),
+      prepareInlineSchema(schema, components.schemas, identifiers, `components.parameters.${name}`),
       param.in,
       {
         // `style` and `explode` do not apply to a parameter given by `content`.

@@ -2,6 +2,7 @@ import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
 import { User as DefsUser } from '../$defs/output.ts'
 import { Config as AdditionalConfig } from '../additional-properties/output.ts'
+import { Both } from '../allof-morph-objects/output.ts'
 import { Bounded } from '../allof-keyword/output.ts'
 import { Messaged } from '../allof-keyword-messages/output.ts'
 import { Amount } from '../not-int64/output.ts'
@@ -57,9 +58,12 @@ import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
 import { Inherited } from '../required-inherited-key/output.ts'
 import { Proto } from '../proto-key/output.ts'
+import { Optional as OptionalInherited } from '../optional-inherited-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Keys as AllofUnicodeKeys } from '../allof-unicode-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
+
+import { Backref as AllofBackreferenceKeys } from '../allof-backreference-keys/output.ts'
 
 const issues = (result: unknown) => {
   if (!(result instanceof type.errors)) {
@@ -1331,5 +1335,63 @@ describe('sibling-object-keys (#179)', () => {
     { stringOrObject: { a: 1 } },
   ])('rejects %j', (value) => {
     expect(!(SiblingObjectKeys(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('optional-inherited-key (#182)', () => {
+  const passes = (value: unknown) => !(OptionalInherited(value) instanceof type.errors)
+  it.each([{}, { name: 'a' }, { toString: 'x', valueOf: 1 }])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([{ toString: 1 }, { valueOf: 'x' }, { name: 1 }])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+
+  it('names the refused key', () => {
+    expect(issues(OptionalInherited({ toString: 1 })).map((issue) => issue.path)).toContainEqual(['toString'])
+  })
+})
+
+describe('allof key checks name the key (#259)', () => {
+  it.each([
+    [{ abc: 'x' }, 'abc'],
+    [{ '1': 1 }, '1'],
+  ])('refuses %j at its key', (value, key) => {
+    expect(issues(AllofUnicodeKeys(value)).map((issue) => issue.path)).toContainEqual([key])
+  })
+})
+
+describe('allof-backreference-keys (#259)', () => {
+  it.each([{ aa: 1 }, { bb: 2 }, { aa: 1, bb: 2 }, { cc: 3, dd: 4 }])('accepts %j', (value) => {
+    expect(AllofBackreferenceKeys({ foo: value })).not.toBeInstanceOf(type.errors)
+  })
+
+  it.each([{ ab: 1 }, { bb: 'x' }, { b: 1 }, { cd: 1 }])('rejects %j', (value) => {
+    expect(AllofBackreferenceKeys({ foo: value })).toBeInstanceOf(type.errors)
+  })
+
+  it('names the refused key under its parent', () => {
+    expect(issues(AllofBackreferenceKeys({ foo: { zz: 1 } })).map((issue) => issue.path)).toContainEqual(['foo', 'zz'])
+  })
+})
+
+describe('an object with no required key refuses arrays and functions (#168)', () => {
+  it.each([[[]], [['hello']], [() => 1]])('refuses %j', (value) => {
+    expect(AdditionalConfig(value)).toBeInstanceOf(type.errors)
+  })
+
+  it('accepts a plain object', () => {
+    expect(AdditionalConfig({ a: 'x' })).not.toBeInstanceOf(type.errors)
+  })
+})
+
+describe('allof-morph-objects: the guard keeps both sides transforming (#168)', () => {
+  it('decodes both int64 keys', () => {
+    expect(Both({ a: 1, b: '2' })).toStrictEqual({ a: 1n, b: 2n })
+  })
+
+  it('refuses an array', () => {
+    expect(Both([])).toBeInstanceOf(type.errors)
   })
 })

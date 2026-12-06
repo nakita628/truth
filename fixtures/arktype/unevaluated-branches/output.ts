@@ -22,5 +22,11 @@ export const Schema = type({ 'a?': 'number', 'kind?': 'string' })
     (data) =>
       type({ kind: "'x'", 'flag?': 'true' }).allows(data) || type({ 'y?': 'number' }).allows(data),
   )
+  .and(
+    type('object').narrow(
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ),
+  )
 
 export type Schema = typeof Schema.infer

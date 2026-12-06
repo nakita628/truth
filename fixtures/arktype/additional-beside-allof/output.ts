@@ -5,34 +5,116 @@ export const Closed = type({
     type(
       type(
         type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
-      ).or(type({ 'a?': 'unknown', 'b?': 'unknown' })),
-    ).and(type(type({ 'a?': 'string' })).and(type({ 'b?': 'string' }))),
+      ).or(
+        type({ 'a?': 'unknown', 'b?': 'unknown' }).and(
+          type('object').narrow(
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
+          ),
+        ),
+      ),
+    ).and(
+      type(
+        type({ 'a?': 'string' }).and(
+          type('object').narrow(
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
+          ),
+        ),
+      ).and(
+        type({ 'b?': 'string' }).and(
+          type('object').narrow(
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
+          ),
+        ),
+      ),
+    ),
   ).and(
     type(
       type('unknown').narrow(
         (data: unknown) => typeof data !== 'object' || data === null || Array.isArray(data),
       ),
-    ).or(type(type({})).and({ '[/^(?!(?:a|b)$)/]': 'never' })),
+    ).or(
+      type(
+        type({}).and(
+          type('object').narrow(
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
+          ),
+        ),
+      ).and({ '[/^(?!(?:a|b)$)/]': 'never' }),
+    ),
   ),
   'either?': type(
     type(
       type(
         type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
-      ).or(type({ 'a?': 'unknown' })),
-    ).and(type('string').or(type({ 'a?': 'number' }))),
+      ).or(
+        type({ 'a?': 'unknown' }).and(
+          type('object').narrow(
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
+          ),
+        ),
+      ),
+    ).and(
+      type('string').or(
+        type({ 'a?': 'number' }).and(
+          type('object').narrow(
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
+          ),
+        ),
+      ),
+    ),
   ).and(
     type(
       type('unknown').narrow(
         (data: unknown) => typeof data !== 'object' || data === null || Array.isArray(data),
       ),
-    ).or(type(type({})).and({ '[/^(?!(?:a)$)/]': 'never' })),
+    ).or(
+      type(
+        type({}).and(
+          type('object').narrow(
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
+          ),
+        ),
+      ).and({ '[/^(?!(?:a)$)/]': 'never' }),
+    ),
   ),
-  filled: type(type({})).and(
+  filled: type(
+    type({}).and(
+      type('object').narrow(
+        (data, ctx) =>
+          (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+          ctx.mustBe('an object'),
+      ),
+    ),
+  ).and(
     type(
       type('unknown').narrow(
         (data: unknown) => typeof data !== 'object' || data === null || Array.isArray(data),
       ),
-    ).or(type(type({})).and({ '[/^/]': 'never' })),
+    ).or(
+      type(
+        type({}).and(
+          type('object').narrow(
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
+          ),
+        ),
+      ).and({ '[/^/]': 'never' }),
+    ),
   ),
 })
 

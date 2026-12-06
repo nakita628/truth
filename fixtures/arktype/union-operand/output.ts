@@ -35,6 +35,11 @@ export const Schema = type({
       ),
     ).or('string'),
   ).or('null'),
-})
+}).and(
+  type('object').narrow(
+    (data, ctx) =>
+      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  ),
+)
 
 export type Schema = typeof Schema.infer

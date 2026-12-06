@@ -132,8 +132,8 @@ describe('makeSchemaDeclarations', () => {
     ],
     [
       'arktype',
-      'export const PetSchema=type({name:"string","tag?":TagSchema}).describe("A pet")',
-      'export const NodeSchema=scope({NodeSchema:{"children?":"NodeSchema[]"}}).export().NodeSchema',
+      'export const PetSchema=type({name:"string","tag?":TagSchema}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).describe("A pet")',
+      'export const NodeSchema=scope({NodeSchema:[{"children?":"NodeSchema[]"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export().NodeSchema',
     ],
     [
       'effect',
@@ -207,8 +207,8 @@ describe('makeSchemaDeclarations', () => {
       'arktype',
       [
         'export const TagSchema=type("string")',
-        'export const ASchema=scope({TagSchema:TagSchema,BSchema:{"a?":"ASchema","tag?":"TagSchema"},ASchema:{"b?":"BSchema"}}).export().ASchema',
-        'export const BSchema=scope({TagSchema:TagSchema,BSchema:{"a?":"ASchema","tag?":"TagSchema"},ASchema:{"b?":"BSchema"}}).export().BSchema',
+        'export const ASchema=scope({TagSchema:TagSchema,BSchema:[{"a?":"ASchema","tag?":"TagSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],ASchema:[{"b?":"BSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export().ASchema',
+        'export const BSchema=scope({TagSchema:TagSchema,BSchema:[{"a?":"ASchema","tag?":"TagSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],ASchema:[{"b?":"BSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export().BSchema',
       ],
     ],
     [
@@ -437,7 +437,7 @@ describe('makeSchemaDeclarations', () => {
   })
 
   it.each(['arktype', 'typebox'] as const)(
-    '%s: a cycle member keeps its name when the mapping key of that name resolves to no schema',
+    '%s: a cycle member whose name is a mapping key that resolves to no schema has no value of its own (#150)',
     (lib) => {
       const nodes = {
         Leaf: { type: 'object', required: ['type'], properties: { type: { type: 'string' } } },
@@ -465,7 +465,9 @@ describe('makeSchemaDeclarations', () => {
       const code = makeSchemaDeclarations(nodes as never, makeAdapter(lib)).map((d) => d.code)[1]
       expect(code).not.toContain(`"type":"'NodeSchema'"`)
       expect(code).not.toContain('Literal("NodeSchema")')
-      expect(code).toContain(lib === 'arktype' ? `{"type":"'Node'"}` : 'Type.Literal("Node")')
+      // The explicit entry keeps the key, so the local member is left unconstrained.
+      expect(code).not.toContain(lib === 'arktype' ? `{"type":"'Node'"}` : 'Type.Literal("Node")')
+      expect(code).toContain(lib === 'arktype' ? `{"type":"'leaf'"}` : 'Type.Literal("leaf")')
     },
   )
 
@@ -499,7 +501,7 @@ describe('makeSchemaDeclarations', () => {
 
   it('imports scope when arktype needs a cyclic container', () => {
     expect(makeSchemasCode({ schemas: selfCycle }, arktype)).toBe(
-      'import { scope } from \'arktype\'\n\nexport const NodeSchema=scope({NodeSchema:{"children?":"NodeSchema[]"}}).export().NodeSchema\n',
+      'import { scope } from \'arktype\'\n\nexport const NodeSchema=scope({NodeSchema:[{"children?":"NodeSchema[]"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export().NodeSchema\n',
     )
   })
 
@@ -970,7 +972,28 @@ describe('discriminators across collision renames and cycles (#103)', () => {
     expect(code).toContain('z.literal("FooBar")')
   })
 
-  it('zod: a renamed member whose name is an external mapping key takes its schema key', () => {
+  it('zod: a plain member whose name is an external mapping key has no value of its own (#150)', () => {
+    const schemas = {
+      A: { type: 'object', properties: { type: { type: 'string' } } },
+      B: { type: 'object', properties: { type: { type: 'string' } } },
+      U: {
+        oneOf: [{ $ref: '#/components/schemas/A' }, { $ref: '#/components/schemas/B' }],
+        discriminator: {
+          propertyName: 'type',
+          // A file reference is another document here, even one that names this file: a
+          // bundled document holds only local references.
+          mapping: { B: './openapi.yaml#/components/schemas/B' },
+        },
+      },
+    }
+    const code = makeSchemaDeclarations(schemas as never, makeAdapter('zod')).map((d) => d.code)[2]
+    expect(code).not.toContain('z.literal("B")')
+    expect(code).toContain('z.literal("A")')
+    // The member keeps no constraint of its own, and the external entry is not replaced.
+    expect(code).not.toContain('z.intersection(BSchema')
+  })
+
+  it('zod: a renamed member whose name is an external mapping key has no value of its own (#150)', () => {
     const schemas = {
       ...renamed,
       U: {
@@ -980,7 +1003,7 @@ describe('discriminators across collision renames and cycles (#103)', () => {
     }
     const code = makeSchemaDeclarations(schemas as never, makeAdapter('zod')).map((d) => d.code)[2]
     expect(code).not.toContain('FooBar2"')
-    expect(code).toContain('z.literal("FooBar")')
+    expect(code).not.toContain('z.literal("FooBar")')
   })
 
   it('renames a mapping target once inside a cycle, beside an outside $ref', () => {

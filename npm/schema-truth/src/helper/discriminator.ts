@@ -49,8 +49,8 @@ function ownDiscriminatorValues(
  * The own values each unmapped member keeps: those no other member, mapping key or
  * fallback name also claims, since a shared value would not tell the members apart. A
  * member left with none falls back to its name (`undefined` here), and that name is then
- * claimed too, until nothing changes. A name in `takenNames` (a mapping key whose target
- * resolves to a schema) is no fallback: that member is left unconstrained instead.
+ * claimed too, until nothing changes. A name in `takenNames` (a mapping key, resolvable
+ * here or not) is no fallback: that member is left unconstrained instead.
  */
 function distinctOwnValues(
   mappingKeys: readonly string[],
@@ -124,11 +124,9 @@ export function discriminatedMembers(
         : ownDiscriminatorValues(definition, propertyName)
     return { member, name, mapped, own }
   })
-  // A mapping key whose target resolves to a schema: an unmapped member named so is another
-  // schema's name, and is left unconstrained rather than take it.
-  const takenNames = new Set(
-    mapping.flatMap(([value, target]) => (mappingTargetName(target) === undefined ? [] : [value])),
-  )
+  // A mapping key, resolvable here or not (another document): an unmapped member named so is
+  // another schema's value, and is left unconstrained rather than take it (#74, #150).
+  const takenNames = new Set(mapping.map(([value]) => value))
   const chosen = distinctOwnValues(
     mapping.map(([value]) => value),
     takenNames,

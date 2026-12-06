@@ -14,5 +14,11 @@ export const Tagged = type({ name: 'string' })
         type('number.integer').allows(value),
     ),
   )
+  .and(
+    type('object').narrow(
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ),
+  )
 
 export type Tagged = typeof Tagged.infer

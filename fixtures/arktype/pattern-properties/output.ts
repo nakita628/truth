@@ -11,5 +11,11 @@ export const PatternBag = type({})
       ([key, value]) => !new RegExp('^I:').test(key) || type('number.integer').allows(value),
     ),
   )
+  .and(
+    type('object').narrow(
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ),
+  )
 
 export type PatternBag = typeof PatternBag.infer

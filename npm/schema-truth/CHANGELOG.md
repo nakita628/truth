@@ -1,5 +1,35 @@
 # schema-truth
 
+## 0.15.12
+
+### Patch Changes
+
+- [#275](https://github.com/nakita628/truth/pull/275) [`d95315f`](https://github.com/nakita628/truth/commit/d95315fdbc31124991ca3ea05376a278046a1ec0) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: an object schema now refuses arrays and functions, as Zod and Effect do, unless a required key rules them out already (one arrays and functions neither own nor inherit).
+
+## 0.15.11
+
+### Patch Changes
+
+- [#273](https://github.com/nakita628/truth/pull/273) [`1af0746`](https://github.com/nakita628/truth/commit/1af074654d6598ba2f402550a09aaf90140bd21a) Thanks [@nakita628](https://github.com/nakita628)! - Never overwrite an explicit discriminator `mapping` entry: a key whose target is in another document (`Foo: other.yaml#/Foo`) now stays as written, and a cycle member or renamed member whose name spells it gets no value of its own, as for a key that resolves here ([#74](https://github.com/nakita628/truth/issues/74)).
+
+## 0.15.10
+
+### Patch Changes
+
+- [#263](https://github.com/nakita628/truth/pull/263) [`3d3017b`](https://github.com/nakita628/truth/commit/3d3017be3e87007bd296b7912895ca220965ffa2) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: check an optional property named like an `Object.prototype` member (`toString`, `valueOf`) only when it is an own key, so an object without it is no longer refused through the inherited member. Such a key is typed `unknown`, and a refusal names the key.
+
+## 0.15.9
+
+### Patch Changes
+
+- [#266](https://github.com/nakita628/truth/pull/266) [`c64b6e0`](https://github.com/nakita628/truth/commit/c64b6e04bd8618836b3da7e20464f7ce954c1947) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: a key check beside an `allOf` that runs in a narrow now names the key it refuses (`zz must be removed`) instead of reporting an anonymous predicate. Evaluated patterns that refer back to a numbered group or name one are checked one by one, so joining them no longer renumbers their groups or repeats a group name.
+
+## 0.15.8
+
+### Patch Changes
+
+- [#264](https://github.com/nakita628/truth/pull/264) [`3b21dda`](https://github.com/nakita628/truth/commit/3b21dda5bb22cb84b7b6dc3c1ed27f1ccc083b65) Thanks [@nakita628](https://github.com/nakita628)! - Read an array default under a draft-04 `items` list by the list's first schema, as the generators emit it, so `default: ['4']` beside `items: [{ type: 'integer' }]` becomes `[4]` instead of a default the emitted array rejects.
+
 ## 0.15.7
 
 ### Patch Changes

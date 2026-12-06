@@ -5,6 +5,7 @@ import {
   schemaRefToName,
   toIdentifierPascalCase,
 } from '../utils/index.js'
+import { assertAcyclicSchema } from './cycle.js'
 
 /** Keys whose value is a subschema (or a list of them) and keys whose value maps names to subschemas. */
 const SUBSCHEMA_KEYS: ReadonlySet<string> = new Set([
@@ -116,7 +117,7 @@ function ownDiscriminatorValues(
  * fallback name also claims, as schema-truth's `discriminatedMembers` decides (oas-truth also
  * follows a component alias to its values, which schema-truth does not). A member
  * left with none keeps its schema name (`undefined` here), which is then claimed too,
- * unless that name is a mapping key whose target resolves to another schema (#74).
+ * unless that name is a mapping key, resolvable here or not (#74, #150).
  */
 function distinctOwnValues(
   mappingKeys: readonly string[],
@@ -179,12 +180,9 @@ export function pinOwnDiscriminatorValues(node: Schema, schemas: { readonly [k: 
     return [{ ref, name: key, own }]
   })
   const chosen = distinctOwnValues(
-    mapping.map(([value]) => value),
-    new Set(
-      mapping.flatMap(([value, target]) =>
-        typeof target === 'string' && mappingTargetKey(target) !== undefined ? [value] : [],
-      ),
-    ),
+    // A key whose target is not a string is no mapping entry, as schema-truth reads it.
+    mapping.flatMap(([value, target]) => (typeof target === 'string' ? [value] : [])),
+    new Set(mapping.flatMap(([value, target]) => (typeof target === 'string' ? [value] : []))),
     unmapped,
   )
   const pinned = unmapped.flatMap(({ ref }, index) =>
@@ -221,7 +219,9 @@ export function prepareInlineSchema(
   schema: Schema,
   schemas: { readonly [k: string]: Schema } | undefined,
   identifiers?: ReadonlyMap<string, string>,
+  slot = 'an inline schema',
 ) {
+  assertAcyclicSchema(schema, slot)
   const names = identifiers ?? (schemas === undefined ? undefined : schemaIdentifiersOf(schemas))
   if (names === undefined) return schema
   // Pinning reads the members' schemas; the rename needs only the map.
@@ -291,12 +291,10 @@ export function pinRenamedMemberValues(node: Schema, identifiers: ReadonlyMap<st
       typeof target === 'string' ? mappingTargetKey(target) : undefined,
     ),
   )
-  // A mapping key whose target resolves is another schema's value, so a renamed member whose
-  // name spells it has no value of its own (#74).
+  // A mapping key is another schema's value, resolvable here or not, so a renamed member
+  // whose name spells it has no value of its own (#74, #150).
   const taken = new Set(
-    mapping.flatMap(([value, target]) =>
-      typeof target === 'string' && mappingTargetKey(target) !== undefined ? [value] : [],
-    ),
+    mapping.flatMap(([value, target]) => (typeof target === 'string' ? [value] : [])),
   )
   const renamedKey = (member: unknown) => {
     if (!isSchema(member) || typeof member.$ref !== 'string') return undefined
@@ -304,8 +302,6 @@ export function pinRenamedMemberValues(node: Schema, identifiers: ReadonlyMap<st
     if (key === undefined || mapped.has(key)) return undefined
     return renamedIdentifier(key, identifiers) === undefined ? undefined : key
   }
-  // A mapping key whose target resolves nowhere here (another document) names no schema, so
-  // the member still takes its key, as `localizeDiscriminator` decides.
   const pinned = [...listOf(node.oneOf), ...listOf(node.anyOf)].flatMap((member) => {
     const key = renamedKey(member)
     return key === undefined || taken.has(key) || !isSchema(member)

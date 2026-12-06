@@ -337,21 +337,24 @@ describe('arktype', () => {
 
   describe('object', () => {
     it.concurrent.each<[JSONSchema, string]>([
-      [{ type: 'object' }, 'type({})'],
+      [
+        { type: 'object' },
+        'type({}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+      ],
       [
         {
           type: 'object',
           properties: { name: { type: 'string' } },
           required: ['name'],
         },
-        'type({name:"string"})',
+        'type({name:"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       ],
       [
         {
           type: 'object',
           properties: { name: { type: 'string' } },
         },
-        'type({"name?":"string"})',
+        'type({"name?":"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       ],
       [
         {
@@ -362,7 +365,7 @@ describe('arktype', () => {
           },
           required: ['name'],
         },
-        'type({name:"string","age?":"number.integer"})',
+        'type({name:"string","age?":"number.integer"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       ],
       [
         {
@@ -523,7 +526,9 @@ describe('arktype', () => {
           false,
           { readonly: true },
         ),
-      ).toBe('type({name:"string"}).readonly()')
+      ).toBe(
+        'type({name:"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).readonly()',
+      )
     })
 
     it('should not add .readonly() to string', () => {
@@ -602,7 +607,9 @@ describe('arktype', () => {
           required: ['name'],
           'x-brand': 'User',
         }),
-      ).toBe('type({name:"string"}).brand("User")')
+      ).toBe(
+        'type({name:"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).brand("User")',
+      )
     })
   })
 
@@ -943,7 +950,7 @@ describe('arktype', () => {
       [
         { type: 'object', properties: { id: { type: 'integer' } } },
         { paramIn: 'query', contentType: 'application/json' },
-        'type("unknown").pipe((data)=>{if(typeof data!==\'string\')return data;try{return JSON.parse(data)}catch{return data}},type({"id?":"number.integer"}))',
+        'type("unknown").pipe((data)=>{if(typeof data!==\'string\')return data;try{return JSON.parse(data)}catch{return data}},type({"id?":"number.integer"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))))',
       ],
     ])('arktype(%o, %o) → %s', (schema, options, expected) => {
       expect(arktype(schema, 'Schema', false, options)).toBe(expected)
@@ -1384,5 +1391,26 @@ describe('ArkType keys beside an allOf (#175)', () => {
       unevaluatedProperties: true,
     })
     expect(out).toContain('"[/^a\\\\/b$/]"')
+  })
+})
+
+describe('evaluated patterns with numbered backreferences (#259)', () => {
+  it.concurrent.each<[string, boolean]>([
+    ['^(a)\\1$', true],
+    ['^a\\\\1$', false],
+    ['^a$', false],
+    ['^(?<x>a)\\k<x>$', true],
+    ['^(?<=a)b$', false],
+  ])('%s is checked on its own: %s', (pattern, isOwn) => {
+    const out = arktype(
+      {
+        allOf: [{ type: 'object' }],
+        patternProperties: { [pattern]: { type: 'number' }, '^z$': { type: 'number' } },
+        unevaluatedProperties: false,
+      },
+      'Schema',
+      false,
+    )
+    expect(out.includes('expected:"removed"')).toBe(isOwn)
   })
 })

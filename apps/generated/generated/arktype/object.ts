@@ -11,5 +11,15 @@ export const Schema = type({
     'city?': 'string',
     'state?': 'string',
     'country?': 'string',
-  }),
-})
+  }).and(
+    type('object').narrow(
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ),
+  ),
+}).and(
+  type('object').narrow(
+    (data, ctx) =>
+      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  ),
+)

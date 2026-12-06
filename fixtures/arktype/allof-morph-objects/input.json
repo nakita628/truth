@@ -1,0 +1,7 @@
+{
+  "title": "Both",
+  "allOf": [
+    { "type": "object", "properties": { "a": { "type": "integer", "format": "int64" } } },
+    { "type": "object", "properties": { "b": { "type": "integer", "format": "int64" } } }
+  ]
+}
