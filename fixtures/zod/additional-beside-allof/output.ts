@@ -5,7 +5,11 @@ export const Closed = z.object({
     .intersection(
       z.intersection(
         z.union([
-          z.string().nullable(),
+          z.string(),
+          z.number(),
+          z.boolean(),
+          z.null(),
+          z.array(z.any()),
           z.looseObject({ a: z.any().exactOptional(), b: z.any().exactOptional() }),
         ]),
         z.intersection(
@@ -41,7 +45,14 @@ export const Closed = z.object({
   either: z
     .intersection(
       z.intersection(
-        z.union([z.string().nullable(), z.looseObject({ a: z.any().exactOptional() })]),
+        z.union([
+          z.string(),
+          z.number(),
+          z.boolean(),
+          z.null(),
+          z.array(z.any()),
+          z.looseObject({ a: z.any().exactOptional() }),
+        ]),
         z.union([z.string(), z.object({ a: z.number().exactOptional() })]),
       ),
       z.union([

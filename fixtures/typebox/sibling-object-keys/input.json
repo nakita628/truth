@@ -9,6 +9,15 @@
       "required": ["a"],
       "allOf": [{ "type": "object" }]
     },
+    "numberOrObject": {
+      "anyOf": [{ "type": "number" }, { "type": "object" }],
+      "properties": { "a": { "type": "string" } }
+    },
+    "stringOrObject": {
+      "type": ["object", "string"],
+      "anyOf": [{ "type": "string" }, { "type": "object" }],
+      "properties": { "a": { "type": "string" } }
+    },
     "either": {
       "type": "object",
       "required": ["kind"],

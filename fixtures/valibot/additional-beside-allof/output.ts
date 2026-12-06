@@ -4,7 +4,14 @@ export const Closed = v.object({
   box: v.optional(
     v.intersect([
       v.intersect([
-        v.union([v.nullable(v.string()), v.partial(v.looseObject({ a: v.any(), b: v.any() }))]),
+        v.union([
+          v.string(),
+          v.number(),
+          v.boolean(),
+          v.null(),
+          v.array(v.any()),
+          v.partial(v.looseObject({ a: v.any(), b: v.any() })),
+        ]),
         v.intersect([
           v.partial(v.object({ a: v.string() })),
           v.partial(v.object({ b: v.string() })),
@@ -34,7 +41,14 @@ export const Closed = v.object({
   either: v.optional(
     v.intersect([
       v.intersect([
-        v.union([v.nullable(v.string()), v.partial(v.looseObject({ a: v.any() }))]),
+        v.union([
+          v.string(),
+          v.number(),
+          v.boolean(),
+          v.null(),
+          v.array(v.any()),
+          v.partial(v.looseObject({ a: v.any() })),
+        ]),
         v.union([v.string(), v.partial(v.object({ a: v.number() }))]),
       ]),
       v.union([

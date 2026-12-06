@@ -2,9 +2,11 @@ import { type } from 'arktype'
 
 export const Closed = type({
   'box?': type(
-    type(type('string | null').or(type({ 'a?': 'unknown', 'b?': 'unknown' }))).and(
-      type(type({ 'a?': 'string' })).and(type({ 'b?': 'string' })),
-    ),
+    type(
+      type(
+        type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
+      ).or(type({ 'a?': 'unknown', 'b?': 'unknown' })),
+    ).and(type(type({ 'a?': 'string' })).and(type({ 'b?': 'string' }))),
   ).and(
     type(
       type('unknown').narrow(
@@ -13,9 +15,11 @@ export const Closed = type({
     ).or(type(type({})).and({ '[/^(?!(?:a|b)$)/]': 'never' })),
   ),
   'either?': type(
-    type(type('string | null').or(type({ 'a?': 'unknown' }))).and(
-      type('string').or(type({ 'a?': 'number' })),
-    ),
+    type(
+      type(
+        type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
+      ).or(type({ 'a?': 'unknown' })),
+    ).and(type('string').or(type({ 'a?': 'number' }))),
   ).and(
     type(
       type('unknown').narrow(

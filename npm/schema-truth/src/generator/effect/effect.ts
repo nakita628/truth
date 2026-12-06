@@ -248,9 +248,6 @@ function node(
   isEffect: boolean,
   options: EmitOptions | undefined,
 ): string {
-  // Object keywords beside a combinator hold the keys the node names.
-  const split = objectBesideCombinator(schema, options?.definitions)
-  if (split !== undefined) return node(split, rootName, isEffect, options)
   const isStringWireParam = isStringWireLocation(options?.paramIn)
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
   const codeExtOpts: EffectWrapOptions =
@@ -272,6 +269,22 @@ function node(
       ...wireOptions(s),
       ...(options?.definitions !== undefined && { definitions: options.definitions }),
     })
+  // Object keywords beside a combinator hold the keys the node names. The object member is
+  // checked on the input, before the combinator decodes it and drops a key it does not
+  // declare; the combinator then decodes the value, its defaults and transforms included.
+  const split = objectBesideCombinator(schema, options?.definitions)
+  if (split !== undefined) {
+    const { allOf: members = [], ...outer } = split
+    const [objectMember, combinator] = members
+    if (objectMember !== undefined && combinator !== undefined) {
+      const check = node(objectMember, rootName, isEffect, options)
+      const decoded = node(combinator, rootName, isEffect, options)
+      return effectWrap(
+        `Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.toEncoded(${check}))(input))).pipe(Schema.decodeTo(${decoded}))`,
+        outer,
+      )
+    }
+  }
   const wireArray = (v: string) =>
     isStringWireParam ? effectPreprocess([wireArrayOnce('input')], v) : v
   // What reads a literal's input into the literal's type: on the wire the text is coerced,

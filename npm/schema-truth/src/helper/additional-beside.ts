@@ -1,7 +1,7 @@
 import { ALL_CODE_EXTENSION_KEYS } from '../constants/index.js'
 import { isDefaultOnlyMember, isJSONValue } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { coerceDefault } from '../utils/index.js'
+import { coerceDefault, normalizeTypes } from '../utils/index.js'
 import type { SchemaDefinitions } from './schema.js'
 import { withoutShadowedUnevaluated } from './unevaluated.js'
 
@@ -174,35 +174,37 @@ export function objectBesideCombinator(
   const objectKeys = Object.fromEntries(entries.filter(([key]) => isSiblingObjectKey(key)))
   const written = schema.allOf?.find(isDefaultOnlyMember)?.default ?? schema.default
   const read = written === undefined ? undefined : coerceDefault(schema, written, definitions)
+  const allOf = schema.allOf?.filter((member) => !isDefaultOnlyMember(member))
   const combinator = Object.fromEntries(
-    entries.filter(
-      ([key]) =>
-        !isSiblingObjectKey(key) &&
-        !NODE_WRAPPER_KEYS.has(key) &&
-        key !== 'type' &&
-        key !== 'nullable',
-    ),
+    entries.flatMap(([key, value]): readonly (readonly [string, unknown])[] => {
+      if (isSiblingObjectKey(key) || NODE_WRAPPER_KEYS.has(key)) return []
+      if (key === 'type' || key === 'nullable') return []
+      // A member that only carries the node's default is read above, onto the node.
+      if (key === 'allOf') return allOf === undefined || allOf.length === 0 ? [] : [[key, allOf]]
+      return [[key, value]]
+    }),
   )
   const wrappers = Object.fromEntries(
     entries.filter(([key]) => key !== 'default' && NODE_WRAPPER_KEYS.has(key)),
   )
-  const isObject = normalizedTypes(schema.type).includes('object')
+  const valueTypes = normalizeTypes(schema.type).filter((type) => type !== 'null')
+  const isObject = valueTypes.length === 1 && valueTypes[0] === 'object'
   // Open, so the keys a combinator member reads are still there when it is checked (Effect
   // decodes the member first). A value that is not an object is spelled by its types, which
   // every target emits (TypeBox has no `not`).
   const objectMember: JSONSchema = { ...objectKeys, type: 'object', additionalProperties: true }
-  const nonObject: JSONSchema = { type: ['string', 'number', 'boolean', 'null', 'array'] }
+  const nonObjects: readonly JSONSchema[] = [
+    { type: 'string' },
+    { type: 'number' },
+    { type: 'boolean' },
+    { type: 'null' },
+    { type: 'array' },
+  ]
   return {
     ...wrappers,
     ...(read?.keep === true && isJSONValue(read.value) && { default: read.value }),
     ...(schema.type !== undefined && { type: schema.type }),
     ...(schema.nullable !== undefined && { nullable: schema.nullable }),
-    allOf: [isObject ? objectMember : { anyOf: [nonObject, objectMember] }, combinator],
+    allOf: [isObject ? objectMember : { anyOf: [...nonObjects, objectMember] }, combinator],
   }
-}
-
-/** A `type` keyword as a list. */
-function normalizedTypes(type: JSONSchema['type']): readonly string[] {
-  if (type === undefined) return []
-  return typeof type === 'string' ? [type] : type
 }

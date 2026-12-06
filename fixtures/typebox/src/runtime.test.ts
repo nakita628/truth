@@ -1045,6 +1045,8 @@ describe('sibling-object-keys (#179)', () => {
     { bare: { a: 'x' } },
     { required: { a: 'x' } },
     { either: { kind: 1, a: 'x' } },
+    { numberOrObject: 5 },
+    { stringOrObject: 'x' },
   ])('accepts %j', (value) => {
     expect(Value.Check(SiblingObjectKeys, value)).toBe(true)
   })
@@ -1054,6 +1056,8 @@ describe('sibling-object-keys (#179)', () => {
     { required: {} },
     { required: { a: 5 } },
     { either: { a: 'x' } },
+    { numberOrObject: { a: 1 } },
+    { stringOrObject: { a: 1 } },
   ])('rejects %j', (value) => {
     expect(Value.Check(SiblingObjectKeys, value)).toBe(false)
   })

@@ -1,0 +1,12 @@
+{
+  "title": "Defaulted",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": { "a": { "type": "string", "default": "z" } },
+      "required": ["a"]
+    },
+    { "type": "string" }
+  ],
+  "properties": { "b": { "type": "string" } }
+}

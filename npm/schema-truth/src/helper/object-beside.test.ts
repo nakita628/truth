@@ -14,7 +14,11 @@ describe('objectBesideCombinator (#179)', () => {
       allOf: [
         {
           anyOf: [
-            { type: ['string', 'number', 'boolean', 'null', 'array'] },
+            { type: 'string' },
+            { type: 'number' },
+            { type: 'boolean' },
+            { type: 'null' },
+            { type: 'array' },
             { properties: { a: { type: 'string' } }, type: 'object', additionalProperties: true },
           ],
         },
@@ -55,5 +59,14 @@ describe('objectBesideCombinator (#179)', () => {
     { allOf: [{ type: 'object' }], properties: { a: {} }, unevaluatedProperties: false },
   ])('leaves %j as it is', (schema) => {
     expect(objectBesideCombinator(schema)).toBeUndefined()
+  })
+
+  it('keeps the other types of a node typed object and string', () => {
+    const split = objectBesideCombinator({
+      type: ['object', 'string'],
+      anyOf: [{ type: 'string' }, { type: 'object' }],
+      properties: { a: { type: 'string' } },
+    })
+    expect(JSON.stringify(split?.allOf?.[0])).toContain('{"type":"string"}')
   })
 })

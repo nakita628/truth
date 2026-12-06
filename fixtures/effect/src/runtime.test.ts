@@ -43,6 +43,7 @@ import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Proto } from '../proto-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
+import { Defaulted as SiblingObjectDefault } from '../sibling-object-default/output.ts'
 
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownResult(schema)(value)
@@ -867,6 +868,8 @@ describe('sibling-object-keys (#179)', () => {
     { bare: { a: 'x' } },
     { required: { a: 'x' } },
     { either: { kind: 1, a: 'x' } },
+    { numberOrObject: 5 },
+    { stringOrObject: 'x' },
   ])('accepts %j', (value) => {
     expect(Result.isSuccess(Schema.decodeUnknownResult(SiblingObjectKeys)(value))).toBe(true)
   })
@@ -876,7 +879,14 @@ describe('sibling-object-keys (#179)', () => {
     { required: {} },
     { required: { a: 5 } },
     { either: { a: 'x' } },
+    { numberOrObject: { a: 1 } },
+    { stringOrObject: { a: 1 } },
   ])('rejects %j', (value) => {
     expect(Result.isSuccess(Schema.decodeUnknownResult(SiblingObjectKeys)(value))).toBe(false)
+  })
+
+  it('decodes through the combinator, its defaults included', () => {
+    expect(Schema.decodeUnknownSync(SiblingObjectDefault)({})).toStrictEqual({ a: 'z' })
+    expect(Result.isSuccess(Schema.decodeUnknownResult(SiblingObjectDefault)({ b: 1 }))).toBe(false)
   })
 })

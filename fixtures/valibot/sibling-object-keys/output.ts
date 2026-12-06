@@ -3,10 +3,39 @@ import * as v from 'valibot'
 export const Siblings = v.partial(
   v.object({
     bare: v.intersect([
-      v.union([v.nullable(v.string()), v.partial(v.looseObject({ a: v.string() }))]),
+      v.union([
+        v.string(),
+        v.number(),
+        v.boolean(),
+        v.null(),
+        v.array(v.any()),
+        v.partial(v.looseObject({ a: v.string() })),
+      ]),
       v.object({}),
     ]),
     required: v.intersect([v.looseObject({ a: v.string() }), v.object({})]),
+    numberOrObject: v.intersect([
+      v.union([
+        v.string(),
+        v.number(),
+        v.boolean(),
+        v.null(),
+        v.array(v.any()),
+        v.partial(v.looseObject({ a: v.string() })),
+      ]),
+      v.union([v.number(), v.object({})]),
+    ]),
+    stringOrObject: v.intersect([
+      v.union([
+        v.string(),
+        v.number(),
+        v.boolean(),
+        v.null(),
+        v.array(v.any()),
+        v.partial(v.looseObject({ a: v.string() })),
+      ]),
+      v.union([v.string(), v.object({})]),
+    ]),
     either: v.intersect([
       v.pipe(
         v.looseObject({}),
