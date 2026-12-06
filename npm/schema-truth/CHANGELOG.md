@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.13
+
+### Patch Changes
+
+- [#283](https://github.com/nakita628/truth/pull/283) [`abd6b90`](https://github.com/nakita628/truth/commit/abd6b9021843fedc22e561ba83f21f8c1d309b69) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: inside a scope, `x-readonly`, `x-brand` and the code-extension wrappers are written as a thunk through the scope (`() => $.type(def).readonly()`), so a wrapped definition that names a scope alias loads instead of throwing "is unresolvable". oas-truth declares such a `$`-named scope in its cyclic declarations.
+
 ## 0.15.12
 
 ### Patch Changes
