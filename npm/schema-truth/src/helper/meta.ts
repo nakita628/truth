@@ -193,9 +193,9 @@ function typeboxEmitted(
         isSchemaObject(position) ? emittedChild(position) : position,
       ),
     }),
-    // `Type.Tuple` is closed, whatever `items` sits beside `prefixItems`.
+    // `Type.Tuple` is closed, whatever `items` or `unevaluatedItems` sits beside `prefixItems`.
     ...(node.prefixItems !== undefined && node.prefixItems.length > 0
-      ? { items: false }
+      ? { items: false, unevaluatedItems: false }
       : items !== undefined && { items: emittedChild(items) }),
   }
 }

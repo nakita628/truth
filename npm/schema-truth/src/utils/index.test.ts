@@ -372,10 +372,26 @@ describe('coerceDefault at every depth (#166)', () => {
       [3, '4'],
     ],
     [
-      'reads the items after a tuple by an items schema',
-      { type: 'array', prefixItems: [{ type: 'integer' }], items: { type: 'string' } },
+      'reads the items after a tuple by an unevaluatedItems schema',
+      { type: 'array', prefixItems: [{ type: 'integer' }], unevaluatedItems: { type: 'string' } },
       ['3', 4],
       [3, '4'],
+    ],
+    [
+      'reads a key by a pattern that compiles only without the u flag',
+      { type: 'object', patternProperties: { '^x\\-': { type: 'integer' } } },
+      { 'x-a': '1' },
+      { 'x-a': 1 },
+    ],
+    [
+      'keeps the keys of an object unevaluatedProperties closes beside an allOf',
+      {
+        type: 'object',
+        allOf: [{ properties: { id: { type: 'integer' } }, required: ['id'] }],
+        unevaluatedProperties: false,
+      },
+      { id: 1 },
+      { id: 1 },
     ],
     [
       'keeps an unchanged loose object as the value itself',
@@ -403,6 +419,21 @@ describe('coerceDefault at every depth (#166)', () => {
       'drops a default whose record value is not one',
       { type: 'object', additionalProperties: { type: 'integer' } },
       { a: 'x' },
+    ],
+    [
+      'drops the items after a tuple an items schema beside it would take',
+      { type: 'array', prefixItems: [{ type: 'integer' }], items: { type: 'string' } },
+      [3, 'x'],
+    ],
+    [
+      'drops a key two patterns read differently',
+      { type: 'object', patternProperties: { '^n': { type: 'integer' }, '.': { type: 'string' } } },
+      { n1: '2' },
+    ],
+    [
+      'drops a default whose required key a false pattern forbids',
+      { type: 'object', properties: {}, patternProperties: { '^x': false }, required: ['x1'] },
+      { x1: 1 },
     ],
     [
       'drops a tuple shorter than its prefix',
