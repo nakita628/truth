@@ -261,3 +261,31 @@ describe("an inline discriminator takes its members' own values (#109)", () => {
     expect(code).not.toContain('"ComparisonFilter"')
   })
 })
+
+describe('a parameter given by content (#158)', () => {
+  it('declares the schema of its media type, its text read as JSON', () => {
+    const components = {
+      parameters: {
+        Filter: {
+          name: 'filter',
+          in: 'query',
+          content: {
+            'application/json': {
+              schema: { type: 'object', properties: { a: { type: 'integer' } } },
+            },
+          },
+        },
+      },
+    } as unknown as Components
+    const code = makeParametersDeclarations(components, zod)[0]?.code ?? ''
+    expect(code.startsWith('export const FilterParamsSchema=')).toBe(true)
+    expect(code).toContain('JSON.parse')
+  })
+
+  it('declares nothing for content with no schema', () => {
+    const components = {
+      parameters: { Filter: { name: 'filter', in: 'query', content: { 'application/json': {} } } },
+    } as unknown as Components
+    expect(makeParametersDeclarations(components, zod)).toStrictEqual([])
+  })
+})

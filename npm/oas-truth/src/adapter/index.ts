@@ -64,6 +64,11 @@ export type ToExpressionOptions = {
   readonly style?: ParamStyle
   readonly explode?: boolean
   readonly allowEmptyValue?: boolean
+  /**
+   * The media type of a parameter given by `content` instead of `schema`: with a JSON media
+   * type, schema-truth parses the parameter's text as JSON before checking it.
+   */
+  readonly contentType?: string
 }
 
 /**
@@ -179,6 +184,7 @@ function wireOptions(paramIn: ParamIn | undefined, options: ToExpressionOptions 
     ...(options?.style !== undefined && { style: options.style }),
     ...(options?.explode !== undefined && { explode: options.explode }),
     ...(options?.allowEmptyValue !== undefined && { allowEmptyValue: options.allowEmptyValue }),
+    ...(options?.contentType !== undefined && { contentType: options.contentType }),
   }
 }
 

@@ -1,10 +1,10 @@
 import type { ComponentAdapter } from '../../adapter/index.js'
 import { isParamStyle } from '../../adapter/index.js'
-import { pinInlineDiscriminatorValues } from '../../helper/discriminator.js'
+import { prepareInlineSchema } from '../../helper/discriminator.js'
 import type { Components } from '../../openapi/index.js'
 import { declarationFileName, toIdentifierPascalCase } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
-import { joinDeclarations } from './declaration.js'
+import { contentSchema, joinDeclarations } from './declaration.js'
 
 export function makeParametersDeclarations(
   components: Components,
@@ -14,18 +14,19 @@ export function makeParametersDeclarations(
   const { parameters } = components
   if (!parameters) return []
   return Object.entries(parameters).flatMap(([name, param]) => {
-    if (!param.schema) return []
+    // A parameter given by `content` holds the schema of its one media type, and its text is
+    // serialized as that media type (JSON parsed before the check).
+    const content = param.schema ? undefined : contentSchema(param.content)
+    const schema = param.schema ?? content?.schema
+    if (schema === undefined) return []
     const ident = toIdentifierPascalCase(name)
     const varName = `${ident}ParamsSchema`
-    const raw = adapter.toExpression(
-      pinInlineDiscriminatorValues(param.schema, components.schemas),
-      param.in,
-      {
-        ...(param.style !== undefined && isParamStyle(param.style) && { style: param.style }),
-        ...(param.explode !== undefined && { explode: param.explode }),
-        ...(param.allowEmptyValue !== undefined && { allowEmptyValue: param.allowEmptyValue }),
-      },
-    )
+    const raw = adapter.toExpression(prepareInlineSchema(schema, components.schemas), param.in, {
+      ...(param.style !== undefined && isParamStyle(param.style) && { style: param.style }),
+      ...(param.explode !== undefined && { explode: param.explode }),
+      ...(param.allowEmptyValue !== undefined && { allowEmptyValue: param.allowEmptyValue }),
+      ...(content !== undefined && { contentType: content.mediaType }),
+    })
     const expr = adapter.wrapSchema ? adapter.wrapSchema(raw, 'parameter') : raw
     const typeExport =
       options?.exportTypes === true ? `\n\n${adapter.renderTypeInfer(varName)}` : ''

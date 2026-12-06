@@ -1,3 +1,17 @@
+import type { Content, Schema } from '../../openapi/index.js'
+import { isRecord } from '../../utils/index.js'
+
+/**
+ * The schema of a header or parameter given by `content` (a map of one media type) instead
+ * of `schema`, with that media type.
+ */
+export function contentSchema(content: Content | undefined) {
+  const [mediaType, media] = Object.entries(content ?? {})[0] ?? []
+  if (mediaType === undefined || !isRecord(media) || !isRecord(media.schema)) return undefined
+  const schema: Schema = media.schema
+  return { mediaType, schema }
+}
+
 export type ComponentDeclaration = {
   readonly name: string
   readonly varName: string

@@ -266,4 +266,22 @@ describe('makeSchemaReplacements discriminator values (#109)', () => {
       },
     ])
   })
+
+  it('renames a nested $ref by the collision rename, as a component declaration does (#158)', () => {
+    const seen: unknown[] = []
+    const adapter = {
+      renderImport: () => '',
+      toExpression: (schema: unknown) => {
+        seen.push(schema)
+        return 'EXPR'
+      },
+      renderTypeInfer: () => '',
+    }
+    const inline = { type: 'array', items: { $ref: '#/components/schemas/FooBar' } }
+    const schemas = { 'foo-bar': { type: 'string' }, FooBar: { type: 'number' } } as const
+    makeSchemaReplacements({ content: { 'application/json': { schema: inline } } }, adapter, {
+      schemas,
+    })
+    expect(seen).toStrictEqual([{ type: 'array', items: { $ref: '#/components/schemas/FooBar2' } }])
+  })
 })

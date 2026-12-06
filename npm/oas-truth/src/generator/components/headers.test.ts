@@ -127,3 +127,90 @@ describe("an inline discriminator takes its members' own values (#109)", () => {
     expect(code).not.toContain('"ComparisonFilter"')
   })
 })
+
+describe('inline schemas left over from the #157 review (#158)', () => {
+  const renamed = {
+    'Foo-Bar': { type: 'object', properties: { type: { type: 'string' } } },
+    FooBar: { type: 'object', properties: { type: { type: 'string' } } },
+  }
+
+  it('renders a nested $ref by its collision rename, as a component declaration does', () => {
+    const components = {
+      schemas: renamed,
+      headers: {
+        U: {
+          schema: {
+            oneOf: [
+              { $ref: '#/components/schemas/FooBar' },
+              { $ref: '#/components/schemas/Foo-Bar' },
+            ],
+            discriminator: { propertyName: 'type' },
+          },
+        },
+      },
+    } as unknown as Components
+    expect(makeHeadersDeclarations(components, zod)[0]?.code).toBe(
+      'export const UHeaderSchema=z.xor([z.intersection(FooBar2Schema,z.object({type:z.literal("FooBar")})),z.intersection(FooBarSchema,z.object({type:z.literal("Foo-Bar")}))])',
+    )
+  })
+
+  it('follows a member that is a component alias to its own values', () => {
+    const components = {
+      schemas: {
+        EqImpl: {
+          type: 'object',
+          properties: { type: { type: 'string', const: 'eq' } },
+          required: ['type'],
+        },
+        Eq: { $ref: '#/components/schemas/EqImpl' },
+        Or: { type: 'object', properties: { type: { type: 'string', const: 'or' } } },
+      },
+      headers: {
+        F: {
+          schema: {
+            oneOf: [{ $ref: '#/components/schemas/Eq' }, { $ref: '#/components/schemas/Or' }],
+            discriminator: { propertyName: 'type' },
+          },
+        },
+      },
+    } as unknown as Components
+    const code = makeHeadersDeclarations(components, zod)[0]?.code
+    expect(code).toContain('z.intersection(EqSchema,z.object({type:z.literal("eq")}))')
+    expect(code).not.toContain('"Eq"')
+  })
+
+  it('stops at a cycle of aliases', () => {
+    const components = {
+      schemas: {
+        A: { $ref: '#/components/schemas/B' },
+        B: { allOf: [{ $ref: '#/components/schemas/A' }] },
+      },
+      headers: {
+        F: {
+          schema: {
+            oneOf: [{ $ref: '#/components/schemas/A' }],
+            discriminator: { propertyName: 'type' },
+          },
+        },
+      },
+    } as unknown as Components
+    expect(makeHeadersDeclarations(components, zod)[0]?.code).toContain('z.literal("A")')
+  })
+
+  it('declares a header given by content with the schema of its media type', () => {
+    const components = {
+      headers: {
+        Meta: {
+          content: {
+            'application/json': {
+              schema: { type: 'object', properties: { a: { type: 'string' } } },
+            },
+          },
+        },
+      },
+    } as unknown as Components
+    expect(makeHeadersDeclarations(components, zod)[0]?.code).toBe(
+      'export const MetaHeaderSchema=z.object({a:z.string().exactOptional()})',
+    )
+  })
+})

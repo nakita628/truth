@@ -1,7 +1,7 @@
 import type { ComponentAdapter, SchemaSlot } from '../adapter/index.js'
 import type { Schema } from '../openapi/index.js'
 import { isRecord, makeSchemaVarName } from '../utils/index.js'
-import { pinInlineDiscriminatorValues } from './discriminator.js'
+import { prepareInlineSchema } from './discriminator.js'
 
 function isInlineSchema(value: unknown): value is Schema {
   if (!isRecord(value)) return false
@@ -59,7 +59,14 @@ function makeEntries(
     adapter.wrapSchema ? adapter.wrapSchema(expr, slotAt(path, options?.slot)) : expr
   if (path.at(-1) === 'schema') {
     if (isInlineSchema(v)) {
-      return [[v, wrap(adapter.toExpression(pinInlineDiscriminatorValues(v, options?.schemas)))]]
+      return [
+        [
+          v,
+          wrap(
+            adapter.toExpression(prepareInlineSchema(v, options?.schemas, options?.identifiers)),
+          ),
+        ],
+      ]
     }
     if (isRecord(v) && typeof v.$ref === 'string') {
       const varName = makeSchemaVarName(v.$ref, options?.identifiers)
