@@ -1,7 +1,7 @@
 import { NUMERIC_KEYWORDS, STRING_KEYWORDS } from '../constants/index.js'
 import { hasCombinator, hasNumericKeyword, hasStringKeyword } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { bigintLiteral } from './bigint.js'
+import { bigintDivisor, bigintLiteral } from './bigint.js'
 import { regexConstructor } from './regex.js'
 
 /**
@@ -43,22 +43,19 @@ export function isKeywordOnlyMember(schema: JSONSchema) {
 }
 
 /**
- * `param` is a multiple of `multipleOf`. An integer step takes an exact remainder (a
- * bigint's in bigint arithmetic). A fractional step reads a number's quotient at 15
- * significant digits, so `0.3` is a multiple of `0.1` though `0.3 % 0.1` is not `0`; a
- * value whose quotient passes 1e15 is past what a double resolves, and passes (#186). A
- * bigint against a decimal step `p / 10^d` is read exactly, as `v * 10^d % p === 0n`.
+ * `param` is a multiple of `multipleOf` (positive, finite). A number takes an exact
+ * remainder against an integer step; against a fractional one its quotient is held to a
+ * relative tolerance of 4 ULP, as Zod's `multipleOf` reads it, so `0.3` is a multiple of
+ * `0.1` though `0.3 % 0.1` is not `0`. A bigint is read exactly against
+ * {@link bigintDivisor}, whose multiples a bigint shares with the step's (#186).
  */
 function multipleOfCondition(param: string, multipleOf: number) {
-  if (Number.isInteger(multipleOf)) {
-    return `(typeof ${param} === 'bigint' ? ${param} % ${bigintLiteral(multipleOf)} === 0n : ${param} % ${multipleOf} === 0)`
-  }
-  const float = `Number.isInteger(Number((Number(${param}) / ${multipleOf}).toPrecision(15)))`
-  const decimals = /^\d+\.(\d+)$/u.exec(String(Math.abs(multipleOf)))?.[1]?.length
-  if (decimals === undefined) return float
-  const scale = 10n ** BigInt(decimals)
-  const numerator = BigInt(Math.round(Math.abs(multipleOf) * 10 ** decimals))
-  return `(typeof ${param} === 'bigint' ? ${param} * ${scale}n % ${numerator}n === 0n : ${float})`
+  const number = Number.isInteger(multipleOf)
+    ? `${param} % ${multipleOf} === 0`
+    : `((q) => Math.abs(q - Math.round(q)) < 4 * Number.EPSILON * Math.max(Math.abs(q), 1))(${param} / ${multipleOf})`
+  const divisor = bigintDivisor(multipleOf)
+  if (divisor === undefined) return number
+  return `(typeof ${param} === 'bigint' ? ${param} % ${bigintLiteral(divisor)} === 0n : ${number})`
 }
 
 /** One check of a keyword-only member: the predicate and the message it reports. */
@@ -128,12 +125,17 @@ export function constraintChecks(schema: JSONSchema, param: string): readonly Co
       ),
     )
   }
-  // A `multipleOf` must be above 0; any other is no constraint a value can meet or fail.
-  if (typeof schema.multipleOf === 'number' && schema.multipleOf > 0) {
+  // A negative step has the multiples of its absolute value; 0 or a non-finite step is no
+  // constraint a value can meet or fail.
+  if (
+    typeof schema.multipleOf === 'number' &&
+    Number.isFinite(schema.multipleOf) &&
+    schema.multipleOf !== 0
+  ) {
     checks.push(
       check(
         'number',
-        multipleOfCondition(param, schema.multipleOf),
+        multipleOfCondition(param, Math.abs(schema.multipleOf)),
         schema['x-multipleOf-message'],
       ),
     )

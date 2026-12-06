@@ -237,6 +237,17 @@ describe('constraintChecks reads values as the typed nodes do (#186)', () => {
     // A step past 1e21 is written as a bigint literal that parses.
     [{ multipleOf: 1e21 }, 2n * 10n ** 21n, true],
     [{ multipleOf: 1e21 }, 10n ** 21n + 1n, false],
+    // A step of 16+ significant digits or in e-notation is read exactly for a bigint.
+    [{ multipleOf: 39.751504921100555 }, 39_751_504_921_100_555n, true],
+    [{ multipleOf: 3e-7 }, 2n ** 60n + 1n, false],
+    [{ multipleOf: 3e-7 }, 3n * 2n ** 60n, true],
+    // A large number keeps its fraction, as Zod reads it.
+    [{ multipleOf: 0.01 }, 1_000_000_000_000.005, false],
+    [{ multipleOf: 0.3 }, 30_000_000_000_000.1, false],
+    // A negative step has the multiples of its absolute value.
+    [{ multipleOf: -3 }, 4, false],
+    [{ multipleOf: -3 }, 6, true],
+    [{ multipleOf: -3 }, 9n, true],
     // A pattern is built when the check runs.
     [{ pattern: '^a\\nb$' }, 'a\nb', true],
     [{ minimum: 5 }, 'x', true],
