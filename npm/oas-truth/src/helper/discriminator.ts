@@ -8,7 +8,7 @@ import {
 import { assertAcyclicSchema } from './cycle.js'
 
 /** Keys whose value is a subschema (or a list of them) and keys whose value maps names to subschemas. */
-export const SUBSCHEMA_KEYS: ReadonlySet<string> = new Set([
+const SUBSCHEMA_KEYS: ReadonlySet<string> = new Set([
   'items',
   'prefixItems',
   'additionalProperties',
@@ -26,7 +26,7 @@ export const SUBSCHEMA_KEYS: ReadonlySet<string> = new Set([
   'contentSchema',
 ])
 
-export const SUBSCHEMA_MAP_KEYS: ReadonlySet<string> = new Set([
+const SUBSCHEMA_MAP_KEYS: ReadonlySet<string> = new Set([
   'properties',
   'patternProperties',
   'dependentSchemas',

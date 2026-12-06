@@ -34,21 +34,24 @@ describe('assertAcyclicSchema (#244)', () => {
     }).not.toThrow()
   })
 
-  it('follows only subschema keywords', () => {
+  it('finds a cycle through an annotation too, which oas-truth would follow', () => {
     const schema: { [k: string]: unknown } = { type: 'object' }
     schema['x-parent'] = schema
-    schema.example = { self: schema }
-    expect(() =>{  assertAcyclicSchema(schema, 'components.schemas.S'); }).not.toThrow()
+    expect(() => {
+      assertAcyclicSchema(schema, 'components.schemas.S')
+    }).toThrow(
+      "components.schemas.S: the schema refers back to itself as an object at '/x-parent'.",
+    )
   })
 
   it('names the component and the place of a circular response schema', () => {
     const schema: { [k: string]: unknown } = { type: 'object' }
-    schema.additionalProperties = schema
+    schema.properties = { next: schema }
     const components = {
       responses: { Ok: { description: 'ok', content: { 'application/json': { schema } } } },
     } as unknown as Components
     expect(() => makeResponsesDeclarations(components, zod)).toThrow(
-      "components.responses.Ok.content.application/json.schema: the schema refers back to itself as an object at '/additionalProperties'.",
+      "components.responses.Ok.content.application/json.schema: the schema refers back to itself as an object at '/properties/next'.",
     )
   })
 

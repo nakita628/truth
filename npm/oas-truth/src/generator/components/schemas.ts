@@ -246,8 +246,10 @@ export function makeSchemaDeclarations(
   options?: SchemasOptions,
 ) {
   const identifiers = makeSchemaIdentifiers(schemas)
+  // One memo for every component, so a subtree they share is walked once.
+  const acyclic = new WeakSet<object>()
   for (const [name, schema] of Object.entries(schemas)) {
-    assertAcyclicSchema(schema, `components.schemas.${name}`)
+    assertAcyclicSchema(schema, `components.schemas.${name}`, acyclic)
   }
   const pinned = Object.fromEntries(
     Object.entries(schemas).map(([name, schema]) => [

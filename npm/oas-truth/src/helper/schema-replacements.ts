@@ -71,12 +71,12 @@ function makeEntries(
   const wrap = (expr: string) =>
     adapter.wrapSchema ? adapter.wrapSchema(expr, slotAt(path, options?.slot)) : expr
   if (path.at(-1) === 'schema') {
-    // Any schema here, inline or not, so a circular one never reaches a generator.
-    assertAcyclicSchema(
-      v,
-      [...(options?.label === undefined ? [] : [options.label]), ...path].join('.'),
-    )
     if (isInlineSchema(v)) {
+      // A circular schema never reaches a generator.
+      assertAcyclicSchema(
+        v,
+        [...(options?.label === undefined ? [] : [options.label]), ...path].join('.'),
+      )
       return [
         [
           v,
