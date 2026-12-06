@@ -783,8 +783,14 @@ function node(
       arktype(untypedObjectSchema(schema), rootName, isArktype, options),
       isArktype,
     )
+    const message = schema['x-error-message']
+    const check = `typeof data !== 'object' || data === null || Array.isArray(data) || ${objectSchema}.allows(data)`
     return arktypeWrap(
-      `type("unknown").narrow(${callbackReturn('(data)', `typeof data !== 'object' || data === null || Array.isArray(data) || ${objectSchema}.allows(data)`)})`,
+      `type("unknown").narrow(${
+        message === undefined
+          ? callbackReturn('(data)', check)
+          : callbackReturn('(data, ctx)', `${check} || ctx.mustBe(${JSON.stringify(message)})`)
+      })`,
       schema,
     )
   }

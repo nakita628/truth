@@ -6,6 +6,9 @@ export const Open = z.object({
     .looseObject({})
     .refine((val) => Object.keys(val).length >= 2)
     .exactOptional(),
+  merged: z
+    .intersection(z.object({ a: z.string() }), z.looseObject({ b: z.string() }))
+    .exactOptional(),
   cond: z
     .looseObject({ a: z.string().exactOptional(), b: z.string().exactOptional() })
     .refine(

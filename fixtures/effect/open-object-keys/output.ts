@@ -11,6 +11,15 @@ export const Open = Schema.Struct({
       Schema.makeFilter((input) => Object.keys(input).length >= 2),
     ),
   ),
+  merged: Schema.optionalKey(
+    Schema.StructWithRest(
+      Schema.Struct({
+        ...Schema.Struct({ a: Schema.String }).fields,
+        ...Schema.Struct({ b: Schema.String }).fields,
+      }),
+      [Schema.Record(Schema.String, Schema.Unknown)],
+    ),
+  ),
   cond: Schema.optionalKey(
     Schema.StructWithRest(
       Schema.Struct({ a: Schema.optionalKey(Schema.String), b: Schema.optionalKey(Schema.String) }),

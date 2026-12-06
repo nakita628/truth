@@ -1028,8 +1028,8 @@ describe('default-depth (#166)', () => {
 })
 
 describe('open-object-keys (#170)', () => {
-const openObjectAccepts = [{ open: { a: 'x', extra: 1 } }, { counted: { a: 1, b: 2 } }, { cond: { a: 'x', b: 'y' } }, { cond: { a: 'y' } }]
-const openObjectRejects = [{ counted: { a: 1 } }, { cond: { a: 'x' } }]
+const openObjectAccepts = [{ merged: { a: 'x', b: 'y' } }, { open: { a: 'x', extra: 1 } }, { counted: { a: 1, b: 2 } }, { cond: { a: 'x', b: 'y' } }, { cond: { a: 'y' } }]
+const openObjectRejects = [{ merged: { a: 'x' } }, { counted: { a: 1 } }, { cond: { a: 'x' } }]
 
   it.each(openObjectAccepts)('accepts %j', (value) => {
     expect(Value.Check(OpenObjectKeys, value)).toBe(true)

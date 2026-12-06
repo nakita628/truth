@@ -570,7 +570,7 @@ function node(
   if (isUntypedObjectCheck(schema)) {
     const objectSchema = valibot(untypedObjectSchema(schema), rootName, isValibot, options)
     return valibotWrap(
-      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||Array.isArray(input)||v.safeParse(${objectSchema},input).success))`,
+      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||Array.isArray(input)||v.safeParse(${objectSchema},input).success${valibotErrorPart(schema['x-error-message'])}))`,
       schema,
     )
   }

@@ -3,6 +3,7 @@ import { type } from 'arktype'
 export const Open = type({
   'open?': type({ 'a?': 'string' }),
   'counted?': type({}).narrow((data) => Object.keys(data).length >= 2),
+  'merged?': type(type({ a: 'string' })).and(type({ b: 'string' })),
   'cond?': type({ 'a?': 'string', 'b?': 'string' }).narrow(
     (data) =>
       !type({ a: "'x'" }).allows(data) ||

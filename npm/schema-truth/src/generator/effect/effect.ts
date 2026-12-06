@@ -83,11 +83,25 @@ function isStructExpr(code: string) {
  * becomes the base and each remaining member is enforced as a filter, which
  * validates correctly but types the result as the base member alone.
  */
+/** The rest an open object (`additionalProperties: true`) is emitted with. */
+const OPEN_REST = ',[Schema.Record(Schema.String,Schema.Unknown)])'
+const OPEN_PREFIX = 'Schema.StructWithRest('
+
+/** The struct of an open object's `Schema.StructWithRest(struct, [record])`, or undefined. */
+function openStructOf(code: string) {
+  if (!code.startsWith(OPEN_PREFIX) || !code.endsWith(OPEN_REST)) return undefined
+  const struct = code.slice(OPEN_PREFIX.length, -OPEN_REST.length)
+  return isStructExpr(struct) ? struct : undefined
+}
+
 function intersect(schemas: readonly string[]) {
   const [first, ...rest] = schemas
   if (first === undefined) return 'Schema.Unknown'
-  if (schemas.every(isStructExpr)) {
-    return `Schema.Struct({${schemas.map((s) => `...${s}.fields`).join(',')}})`
+  // Structs merge their fields; when one member is open, the merged struct stays open.
+  const structs = schemas.map((s) => (isStructExpr(s) ? s : openStructOf(s)))
+  if (structs.every((s) => s !== undefined)) {
+    const merged = `Schema.Struct({${structs.map((s) => `...${s}.fields`).join(',')}})`
+    return schemas.every(isStructExpr) ? merged : `${OPEN_PREFIX}${merged}${OPEN_REST}`
   }
   // A `Schema.suspend` takes no check, and a check on a decoded struct no longer sees the
   // keys the struct strips: the input is decoded through every member and the decoded
@@ -516,7 +530,7 @@ function node(
   if (isUntypedObjectCheck(schema)) {
     const objectSchema = effect(untypedObjectSchema(schema), rootName, isEffect, options)
     return effectWrap(
-      `Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||Schema.is(${objectSchema})(input)))`,
+      `Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||Schema.is(${objectSchema})(input)${effectErrorPart(schema['x-error-message'])}))`,
       schema,
     )
   }

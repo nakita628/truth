@@ -7,6 +7,7 @@ export const Open = v.partial(
       v.partial(v.looseObject({})),
       v.check((input) => Object.keys(input).length >= 2),
     ),
+    merged: v.intersect([v.object({ a: v.string() }), v.looseObject({ b: v.string() })]),
     cond: v.pipe(
       v.partial(v.looseObject({ a: v.string(), b: v.string() })),
       v.check(

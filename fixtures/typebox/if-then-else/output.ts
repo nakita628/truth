@@ -6,7 +6,16 @@ export const Conditional = Type.Object(
   { kind: Type.String(), value: Type.Optional(Type.String()) },
   {
     if: Type.Object({ kind: Type.Optional(Type.Literal('named')) }),
-    then: Type.Unsafe<unknown>({ required: ['value'] }),
+    then: Type.Unsafe<any>(
+      Type.Union([
+        Type.Object({}, { required: ['value'] }),
+        Type.String(),
+        Type.Number(),
+        Type.Boolean(),
+        Type.Null(),
+        Type.Array(Type.Unknown()),
+      ]),
+    ),
     else: Type.Any(),
   },
 )

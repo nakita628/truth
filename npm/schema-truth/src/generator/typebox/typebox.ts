@@ -17,6 +17,7 @@ import {
   isShapelessMember,
   isStringWireLocation,
   isUntypedObjectCheck,
+  untypedObjectSchema,
 } from '../../guard/index.js'
 import { bigintBounds, bigintLiteral, bigintWireText, isBigintWire } from '../../helper/bigint.js'
 import {
@@ -34,13 +35,7 @@ import type { SchemaDefinitions } from '../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../helper/meta.js'
 import { examplesOf } from '../../helper/schema.js'
 import type { JSONSchema, ParamIn } from '../../parser/index.js'
-import {
-  jsonLiteral,
-  makeOwnKey,
-  normalizeTypes,
-  quotedOwnKey,
-  resolveOpenAPIRef,
-} from '../../utils/index.js'
+import { makeOwnKey, normalizeTypes, quotedOwnKey, resolveOpenAPIRef } from '../../utils/index.js'
 import { _enum } from './enum.js'
 import { integer } from './integer.js'
 import { fixedWidthBounds, number } from './number.js'
@@ -760,10 +755,19 @@ export function typebox(
   }
 
   // Keywords that read an object's keys, with no `type`, hold only when the value is one:
-  // TypeBox checks them as written, as JSON Schema does.
+  // the object they describe, or any value that is not an object. `any`, as `Type.Any()`
+  // typed the node before.
   if (isUntypedObjectCheck(schema)) {
-    const { default: _default, nullable: _nullable, description: _description, ...keys } = schema
-    return typeboxWrap(`Type.Unsafe<unknown>(${jsonLiteral(keys)})`, schema, definitions)
+    const objectSchema = typebox(untypedObjectSchema(schema), rootName, isTypebox, childOptions)
+    const nonObjects =
+      'Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Unknown())'
+    const opts = [
+      ...typeboxRefOpt(hostRef),
+      ...typeboxMetaOpts(schema),
+      ...typeboxDefaultOpt(schema, false, definitions),
+    ]
+    const union = `Type.Union([${objectSchema},${nonObjects}]${opts.length > 0 ? `,{${opts.join(',')}}` : ''})`
+    return typeboxWrap(`Type.Unsafe<any>(${union})`, schema, definitions)
   }
   return typeboxWrap(tbPrim('Type.Any', schema, [], hostRef), schema)
 }

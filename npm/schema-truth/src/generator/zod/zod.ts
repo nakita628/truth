@@ -516,7 +516,7 @@ function node(
   if (isUntypedObjectCheck(schema)) {
     const objectSchema = zod(untypedObjectSchema(schema), rootName, isZod, options)
     return zodWrap(
-      `z.any().refine((val)=>typeof val!=='object'||val===null||Array.isArray(val)||${objectSchema}.safeParse(val).success)`,
+      `z.any().refine((val)=>typeof val!=='object'||val===null||Array.isArray(val)||${objectSchema}.safeParse(val).success${zodErrorPart(schema['x-error-message'])})`,
       schema,
     )
   }
