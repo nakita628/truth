@@ -1320,4 +1320,14 @@ describe('optional-inherited-key (#182)', () => {
   it.each([{ toString: 1 }, { valueOf: 'x' }, { name: 1 }])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
   })
+
+  it('keeps the property types, morphs and error paths', () => {
+    const out = OptionalInherited({ toString: 'x', valueOf: 1 })
+    if (out instanceof type.errors) throw new Error(out.summary)
+    const text: string | undefined = out.toString
+    expect(text).toBe('x')
+    expect(out.valueOf).toBe(1n)
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype)
+    expect(issues(OptionalInherited({ toString: 1 }))[0]?.path).toStrictEqual(['toString'])
+  })
 })

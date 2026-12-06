@@ -495,7 +495,7 @@ describe('optional key named like an Object.prototype member (#182)', () => {
     [
       // Parsed, as a literal `toString` key does not meet `Object.prototype.toString`'s type.
       JSON.parse('{"type":"object","properties":{"toString":{"type":"string"}}}'),
-      'type({"toString?":"unknown"}).narrow((data) => !Object.hasOwn(data,"toString") || type("string").allows(data["toString"]))',
+      'type("object").pipe((data)=>(typeof data==="object"&&data!==null&&!Array.isArray(data)?Object.assign(Object.create(null),data):data),type({"toString?":"string"})).pipe((data) => ({ ...data }))',
     ],
     [
       JSON.parse(
@@ -506,5 +506,19 @@ describe('optional key named like an Object.prototype member (#182)', () => {
     [{ type: 'object', properties: { name: { type: 'string' } } }, 'type({"name?":"string"})'],
   ])('object(%o) → %s', (input, expected) => {
     expect(object(input, 'Schema', false)).toBe(expected)
+  })
+})
+
+describe('optional key named like an Object.prototype member in a scope (#182)', () => {
+  it('copies the object in definition syntax', () => {
+    expect(
+      object(
+        JSON.parse('{"type":"object","properties":{"toString":{"$ref":"#/$defs/A"}}}'),
+        'Schema',
+        true,
+      ),
+    ).toBe(
+      '[[["object","=>",(data)=>(typeof data==="object"&&data!==null&&!Array.isArray(data)?Object.assign(Object.create(null),data):data)],"|>",{"toString?":"A"}],"=>",(data) => ({ ...data })]',
+    )
   })
 })

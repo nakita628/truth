@@ -3,7 +3,7 @@
   "type": "object",
   "properties": {
     "toString": { "type": "string" },
-    "valueOf": { "type": "number" },
+    "valueOf": { "type": "integer", "format": "int64" },
     "name": { "type": "string" }
   }
 }
