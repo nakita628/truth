@@ -141,6 +141,16 @@ export const User = yup.object({
 })
 ```
 
+## Known limitations
+
+These follow from how the target libraries work, and are left as they are on purpose:
+
+- **A `default` counts as sent for conditional keywords.** `dependentSchemas`, `dependentRequired` and `if` / `then` / `else` are checked on the parsed value, which already holds each property's `default`. So with `properties.a = { default: 0 }`, a `dependentSchemas.a` branch also applies to `{}`. JSON Schema reads `default` only as an annotation. The `unevaluatedProperties` key check leaves such branches out, so it refuses rather than accepts (#141).
+- **A property named `__proto__` is not checked in Valibot, Zod, Yup and Ajv.** Valibot leaves it out of the object, because its object copies entries with a plain assignment that would let the input set the output's prototype. Zod strips it, Yup and Ajv never read it as an own key, and `required: ['__proto__']` is met by the inherited `Object.prototype`. ArkType, Effect and TypeBox check it as an own key (#248).
+- **Some ArkType checks validate without transforming.** ArkType refuses a union or a key signature whose members transform overlapping input, so in these cases a value is checked with `.allows`, which runs no transforms or defaults, and its static type is wider:
+  - A transforming `unevaluatedItems` rest beside `contains` and `prefixItems`, when the two inputs overlap (an int64 rest with a numeric `contains`): the tail is checked but not transformed, and is typed `unknown[]` (#154).
+  - A `patternProperties` / `unevaluatedProperties` check beside an `allOf` whose pattern needs the `u` flag, refers back to a group, or names one: it runs as a narrow, which reports the first refused key against the value type, not the nested path (#268).
+
 ## Discriminator values
 
 For an OpenAPI `discriminator`, a member that no `mapping` entry names takes the values its own discriminator property is held to (`const`, or the strings of `enum`), and only when it has neither, its schema name. If that schema name is already a `mapping` key for another schema, the member keeps no discriminator constraint at all: the name stays with the schema the explicit entry names. The unconstrained member still accepts that value when the rest of its shape fits, so under `oneOf` a payload that fits both members is rejected where the target library checks exclusivity (Zod's `z.xor`). The specification's implicit mapping always uses the schema name; schema-truth departs from it on purpose, because a document whose member declares `type: { enum: [eq, ne] }` means those values, and the schema name could never match.
