@@ -437,7 +437,7 @@ describe('makeSchemaDeclarations', () => {
   })
 
   it.each(['arktype', 'typebox'] as const)(
-    '%s: a cycle member keeps its name when the mapping key of that name resolves to no schema',
+    '%s: a cycle member whose name is a mapping key that resolves to no schema has no value of its own (#150)',
     (lib) => {
       const nodes = {
         Leaf: { type: 'object', required: ['type'], properties: { type: { type: 'string' } } },
@@ -465,7 +465,9 @@ describe('makeSchemaDeclarations', () => {
       const code = makeSchemaDeclarations(nodes as never, makeAdapter(lib)).map((d) => d.code)[1]
       expect(code).not.toContain(`"type":"'NodeSchema'"`)
       expect(code).not.toContain('Literal("NodeSchema")')
-      expect(code).toContain(lib === 'arktype' ? `{"type":"'Node'"}` : 'Type.Literal("Node")')
+      // The explicit entry keeps the key, so the local member is left unconstrained.
+      expect(code).not.toContain(lib === 'arktype' ? `{"type":"'Node'"}` : 'Type.Literal("Node")')
+      expect(code).toContain(lib === 'arktype' ? `{"type":"'leaf'"}` : 'Type.Literal("leaf")')
     },
   )
 
@@ -970,7 +972,7 @@ describe('discriminators across collision renames and cycles (#103)', () => {
     expect(code).toContain('z.literal("FooBar")')
   })
 
-  it('zod: a renamed member whose name is an external mapping key takes its schema key', () => {
+  it('zod: a renamed member whose name is an external mapping key has no value of its own (#150)', () => {
     const schemas = {
       ...renamed,
       U: {
@@ -980,7 +982,7 @@ describe('discriminators across collision renames and cycles (#103)', () => {
     }
     const code = makeSchemaDeclarations(schemas as never, makeAdapter('zod')).map((d) => d.code)[2]
     expect(code).not.toContain('FooBar2"')
-    expect(code).toContain('z.literal("FooBar")')
+    expect(code).not.toContain('z.literal("FooBar")')
   })
 
   it('renames a mapping target once inside a cycle, beside an outside $ref', () => {

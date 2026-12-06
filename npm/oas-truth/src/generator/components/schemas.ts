@@ -108,12 +108,9 @@ function makeCyclicContainer(
       (entry): entry is [string, string] => typeof entry[1] === 'string',
     )
     const mapped = new Set(mapping.map(([, target]) => mappingTargetKey(target)))
-    // A mapping key whose target resolves to a schema is another schema's name: an explicit
-    // value is never replaced by an implicit one spelled the same. A key whose target
-    // resolves nowhere (a reference into another document) names no schema here.
-    const taken = new Set(
-      mapping.flatMap(([value, target]) => (mappingTargetKey(target) === undefined ? [] : [value])),
-    )
+    // A mapping key is an explicit value, resolvable here or not (a reference into another
+    // document): it is never replaced by an implicit one spelled the same (#150).
+    const taken = new Set(mapping.map(([value]) => value))
     const implicit = [...(node.oneOf ?? []), ...(node.anyOf ?? [])].flatMap((member) => {
       const key = memberKey(member)
       return key === undefined || mapped.has(key) || taken.has(key)
