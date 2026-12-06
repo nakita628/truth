@@ -99,6 +99,8 @@ export const User = Type.Object({
 })
 ```
 
+An `int64` / `uint64` body field is a `Type.Integer`, a `number`, while a parameter read from text decodes it to a `bigint` as the other generators do. TypeBox stacks that only run `Value.Check` (Fastify with Ajv, `@hono/typebox-validator`) never decode, so a decoding body field would hand the handler a number typed as a bigint. For a schema shared between a parameter and a body, compare `BigInt(body.id)` with the parameter (#124).
+
 A `default` on an integer with `format: bigint` is left out of the TypeBox output. `Type.BigInt` accepts only a bigint, and a bigint `default` would stop the schema from going through `JSON.stringify` (OpenAPI emission, Fastify route schemas, Ajv), so `Value.Default` does not fill such a field. A parameter read from text (query, path, header, cookie) is a `Type.String`, so it keeps the default as its text.
 
 ### [ArkType](https://arktype.io/)
