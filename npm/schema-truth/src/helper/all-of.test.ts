@@ -211,7 +211,7 @@ describe('constraintChecks reads values as the typed nodes do (#186)', () => {
   // Each check's predicate, run on a value.
   const holds = (schema: JSONSchema, value: unknown) =>
     constraintChecks(schema, 'v').every(({ predicate }) =>
-      // oxlint-disable-next-line typescript/no-implied-eval -- the predicate is generated code under test
+      // oxlint-disable-next-line eslint/no-new-func, typescript/no-implied-eval -- the emitted code is what is under test
       Boolean(new Function('v', `return ${predicate}`)(value)),
     )
   it.each<[JSONSchema, unknown, boolean]>([
