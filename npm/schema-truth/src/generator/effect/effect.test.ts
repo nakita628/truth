@@ -1508,6 +1508,19 @@ describe('array default under a draft-04 items list (#253)', () => {
 })
 
 describe('#177: additionalProperties beside a combinator', () => {
+  it('reports x-additionalProperties-message from the key check', () => {
+    expect(
+      effect(
+        {
+          type: 'object',
+          allOf: [{ type: 'object', properties: { a: { type: 'string' } } }],
+          additionalProperties: false,
+          'x-additionalProperties-message': 'no extra keys',
+        },
+        'Schema',
+      ),
+    ).toContain(`(input),{message:"no extra keys"})).pipe(Schema.decodeTo(`)
+  })
   it('checks the keys the node leaves on the input, before its struct drops one', () => {
     expect(
       effect(

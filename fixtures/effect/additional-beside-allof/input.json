@@ -54,6 +54,61 @@
       ],
       "default": {},
       "additionalProperties": false
+    },
+    "messaged": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "properties": {
+        "a": {}
+      },
+      "additionalProperties": false,
+      "x-additionalProperties-message": "no extra keys"
+    },
+    "typed": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "properties": {
+        "a": {}
+      },
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "maybe": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "properties": {
+        "a": {}
+      },
+      "additionalProperties": false
     }
   },
   "required": [

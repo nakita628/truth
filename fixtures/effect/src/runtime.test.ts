@@ -917,4 +917,14 @@ describe('additional-beside-allof: additionalProperties beside a combinator (#17
   it('fills the default of an omitted node', () => {
     expect(Schema.decodeUnknownSync(Closed)({})).toStrictEqual({ filled: {} })
   })
+  it.each([{ typed: { a: 'x', c: 5 } }, { maybe: null }, { maybe: { a: 'x' } }])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+  it.each([{ typed: { c: 'x' } }, { maybe: { c: 1 } }])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+  it('reports x-additionalProperties-message', () => {
+    const result = decode(Closed, { messaged: { c: 1 } })
+    expect(Result.isFailure(result) && result.failure.message.includes('no extra keys')).toBe(true)
+  })
 })
