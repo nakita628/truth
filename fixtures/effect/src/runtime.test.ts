@@ -45,6 +45,7 @@ import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Defaulted as SiblingObjectDefault } from '../sibling-object-default/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
+import { Closed } from '../additional-beside-allof/output.ts'
 
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownResult(schema)(value)
@@ -896,5 +897,24 @@ describe('sibling-object-transform: a transforming combinator is parsed alone (#
   it('checks the sibling key and decodes the int64', () => {
     expect(Schema.decodeUnknownSync(SiblingTransformed)({ a: 'x', id: 5 })).toStrictEqual({ id: 5n })
     expect(() => Schema.decodeUnknownSync(SiblingTransformed)({ id: 5 })).toThrow()
+  })
+})
+
+describe('additional-beside-allof: additionalProperties beside a combinator (#177)', () => {
+  const passes = (value: unknown) => Result.isSuccess(decode(Closed, value))
+  it.each([{ box: {} }, { box: { a: 'x', b: 'y' } }, { either: 'x' }, { either: { a: 1 } }, {}])(
+    'accepts %j',
+    (value) => {
+      expect(passes(value)).toBe(true)
+    },
+  )
+  it.each([{ box: { c: 1 } }, { box: { a: 'x', c: 1 } }, { either: { c: 1 } }, { filled: { c: 1 } }])(
+    'rejects %j',
+    (value) => {
+      expect(passes(value)).toBe(false)
+    },
+  )
+  it('fills the default of an omitted node', () => {
+    expect(Schema.decodeUnknownSync(Closed)({})).toStrictEqual({ filled: {} })
   })
 })
