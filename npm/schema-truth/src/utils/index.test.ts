@@ -166,6 +166,23 @@ describe('helper', () => {
   })
 
   describe('coerceDefault', () => {
+    it('reads an array default by the first schema of a draft-04 items list (#253)', () => {
+      expect(coerceDefault({ type: 'array', items: [{ type: 'integer' }] }, ['4'])).toStrictEqual({
+        keep: true,
+        value: [4],
+      })
+      expect(
+        coerceDefault({ type: 'array', items: [{ type: 'integer' }, { type: 'string' }] }, [
+          1,
+          'x',
+        ]),
+      ).toStrictEqual({ keep: false, value: [1, 'x'] })
+      expect(coerceDefault({ type: 'array', items: [] }, ['a'])).toStrictEqual({
+        keep: true,
+        value: ['a'],
+      })
+    })
+
     it('drops a composite default on a scalar schema', () => {
       expect(coerceDefault({ type: 'string' }, [])).toStrictEqual({ keep: false, value: [] })
       expect(coerceDefault({ type: 'integer' }, {})).toStrictEqual({ keep: false, value: {} })

@@ -251,10 +251,13 @@ function conformDefault(
       // A tuple is emitted with every prefix position, and with more only through an
       // `unevaluatedItems` schema (Zod's, Effect's, Valibot's and TypeBox's tuples ignore
       // `items` beside the prefix): a shorter or longer default is dropped. Without a
-      // prefix, `items` reads every item.
+      // prefix, `items` reads every item: a draft-04 list as its first schema, as every
+      // generator emits it (#253).
       const rest =
         prefix.length === 0
-          ? schema.items
+          ? isDefaultSchemaList(schema.items)
+            ? schema.items[0]
+            : schema.items
           : isDefaultSchemaObject(schema.unevaluatedItems)
             ? schema.unevaluatedItems
             : false
@@ -392,6 +395,12 @@ function isDefaultSchemaObject(
   value: DefaultSchema | readonly DefaultSchema[] | boolean | undefined,
 ): value is DefaultSchema {
   return typeof value === 'object' && !Array.isArray(value)
+}
+
+function isDefaultSchemaList(
+  value: DefaultSchema | readonly DefaultSchema[] | boolean | undefined,
+): value is readonly DefaultSchema[] {
+  return Array.isArray(value)
 }
 
 function isDeclaredObject(value: unknown): value is { readonly [key: string]: unknown } {
