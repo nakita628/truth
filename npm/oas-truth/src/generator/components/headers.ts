@@ -29,7 +29,7 @@ export function makeHeadersDeclarations(
     const ident = toIdentifierPascalCase(name)
     const varName = `${ident}HeaderSchema`
     const raw = adapter.toExpression(
-      prepareInlineSchema(schema, components.schemas, identifiers),
+      prepareInlineSchema(schema, components.schemas, identifiers, `components.headers.${name}`),
       undefined,
       content === undefined ? undefined : { contentType: content.mediaType },
     )

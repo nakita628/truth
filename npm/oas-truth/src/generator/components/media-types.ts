@@ -21,7 +21,12 @@ export function makeMediaTypesDeclarations(
     const ident = toIdentifierPascalCase(name)
     const varName = `${ident}MediaTypeSchema`
     const raw = adapter.toExpression(
-      prepareInlineSchema(media.schema, components.schemas, identifiers),
+      prepareInlineSchema(
+        media.schema,
+        components.schemas,
+        identifiers,
+        `components.mediaTypes.${name}`,
+      ),
     )
     const expr = adapter.wrapSchema ? adapter.wrapSchema(raw, 'media-type') : raw
     const typeExport =

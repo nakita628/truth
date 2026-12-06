@@ -5,6 +5,7 @@ import {
   schemaRefToName,
   toIdentifierPascalCase,
 } from '../utils/index.js'
+import { assertAcyclicSchema } from './cycle.js'
 
 /** Keys whose value is a subschema (or a list of them) and keys whose value maps names to subschemas. */
 const SUBSCHEMA_KEYS: ReadonlySet<string> = new Set([
@@ -221,7 +222,9 @@ export function prepareInlineSchema(
   schema: Schema,
   schemas: { readonly [k: string]: Schema } | undefined,
   identifiers?: ReadonlyMap<string, string>,
+  slot = 'an inline schema',
 ) {
+  assertAcyclicSchema(schema, slot)
   const names = identifiers ?? (schemas === undefined ? undefined : schemaIdentifiersOf(schemas))
   if (names === undefined) return schema
   // Pinning reads the members' schemas; the rename needs only the map.

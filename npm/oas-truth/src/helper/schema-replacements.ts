@@ -73,7 +73,9 @@ function makeEntries(
         [
           v,
           wrap(
-            adapter.toExpression(prepareInlineSchema(v, options?.schemas, options?.identifiers)),
+            adapter.toExpression(
+              prepareInlineSchema(v, options?.schemas, options?.identifiers, path.join('.')),
+            ),
           ),
         ],
       ]

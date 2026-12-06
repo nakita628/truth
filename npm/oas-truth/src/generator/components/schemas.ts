@@ -1,4 +1,5 @@
 import type { ComponentAdapter } from '../../adapter/index.js'
+import { assertAcyclicSchema } from '../../helper/cycle.js'
 import {
   isSchema,
   mapSchema,
@@ -245,6 +246,9 @@ export function makeSchemaDeclarations(
   options?: SchemasOptions,
 ) {
   const identifiers = makeSchemaIdentifiers(schemas)
+  for (const [name, schema] of Object.entries(schemas)) {
+    assertAcyclicSchema(schema, `components.schemas.${name}`)
+  }
   const pinned = Object.fromEntries(
     Object.entries(schemas).map(([name, schema]) => [
       name,
