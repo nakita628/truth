@@ -1319,10 +1319,16 @@ describe('arktype wire arrays and item keywords (#155)', () => {
     [{ type: 'array', unevaluatedItems: { type: 'string' } }, false, '"string[]"'],
     [{ type: 'array', unevaluatedItems: { $ref: '#/$defs/A' } }, true, '"A[]"'],
     [{ type: 'array', unevaluatedItems: false }, false, 'type([])'],
-    [{ type: 'array', items: [{ type: 'string' }], unevaluatedItems: false }, false, '"string[]"'],
+  ])('%o (in a scope: %s) → %s', (schema, isArktype, expected) => {
+    expect(arktype(schema, 'Schema', isArktype)).toBe(expected)
+  })
+
+  // A draft 2019-09 `items` list keeps the output it had before #155, an array of its
+  // first schema: not what 2019-09 reads, which #242 tracks, but untouched by this change.
+  it.each<[JSONSchema, string]>([
+    [{ type: 'array', items: [{ type: 'string' }], unevaluatedItems: false }, '"string[]"'],
     [
       { type: 'array', items: [{ type: 'string' }], unevaluatedItems: { type: 'number' } },
-      false,
       '"string[]"',
     ],
     [
@@ -1332,11 +1338,10 @@ describe('arktype wire arrays and item keywords (#155)', () => {
         contains: { const: 1 },
         unevaluatedItems: false,
       },
-      false,
       'type("string[]").narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("must contain at least one matching item"))',
     ],
-  ])('%o (in a scope: %s) → %s', (schema, isArktype, expected) => {
-    expect(arktype(schema, 'Schema', isArktype)).toBe(expected)
+  ])('leaves a list-form items as it was: %o → %s', (schema, expected) => {
+    expect(arktype(schema, 'Schema')).toBe(expected)
   })
 
   it('puts the null of a nullable wire array inside the pipe target', () => {
