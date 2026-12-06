@@ -1,5 +1,19 @@
 # oas-truth
 
+## 0.13.4
+
+### Patch Changes
+
+- [#273](https://github.com/nakita628/truth/pull/273) [`1af0746`](https://github.com/nakita628/truth/commit/1af074654d6598ba2f402550a09aaf90140bd21a) Thanks [@nakita628](https://github.com/nakita628)! - Never overwrite an explicit discriminator `mapping` entry: a key whose target is in another document (`Foo: other.yaml#/Foo`) now stays as written, and a cycle member or renamed member whose name spells it gets no value of its own, as for a key that resolves here ([#74](https://github.com/nakita628/truth/issues/74)).
+- Updated dependencies [[`1af0746`](https://github.com/nakita628/truth/commit/1af074654d6598ba2f402550a09aaf90140bd21a)]:
+  - schema-truth@0.15.11
+
+## 0.13.3
+
+### Patch Changes
+
+- [#271](https://github.com/nakita628/truth/pull/271) [`bdc4eab`](https://github.com/nakita628/truth/commit/bdc4eabaf585e8fa911d267bf9427b69f4619c06) Thanks [@nakita628](https://github.com/nakita628)! - Throw a clear error naming the slot and the pointer when a schema refers back to itself as an object (a dereferenced document's `s.properties.self = s`), instead of overflowing the stack.
+
 ## 0.13.2
 
 ### Patch Changes
