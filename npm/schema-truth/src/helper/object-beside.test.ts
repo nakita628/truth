@@ -101,3 +101,22 @@ describe('checkOnlySplit reads the object member too (#261)', () => {
     expect(parts && checkOnlySplit(parts) !== undefined).toBe(true)
   })
 })
+
+describe('checkOnlySplit on an untyped node (#261)', () => {
+  it('merges when neither side transforms, the bigint alternative aside', () => {
+    const parts = objectBesideCombinator({
+      properties: { a: { type: 'string' } },
+      allOf: [{ type: 'object' }],
+    })
+    expect(parts && checkOnlySplit(parts)).toBeUndefined()
+  })
+
+  it('checks only when the combinator coerces', () => {
+    const parts = objectBesideCombinator({
+      type: 'object',
+      required: ['a'],
+      allOf: [{ type: 'object', properties: { n: { type: 'number', 'x-coerce': true } } }],
+    })
+    expect(parts && checkOnlySplit(parts) !== undefined).toBe(true)
+  })
+})

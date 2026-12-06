@@ -259,6 +259,8 @@ function transformsValues(
   if (node.default !== undefined) return true
   if (node.format === 'int64' || node.format === 'uint64' || node.format === 'bigint') return true
   if (REPLACING_KEYS.some((key) => node[key] !== undefined)) return true
+  // A coerced node (`z.coerce.*`, a coerced date) outputs a value other than its input.
+  if (node['x-coerce'] === true) return true
   if (ALL_CODE_EXTENSION_KEYS.some((key) => node[key] !== undefined)) return true
   // A target already walked is false: a transform in it would have returned true then.
   if (typeof node.$ref === 'string' && !visited.has(node.$ref)) {
@@ -287,8 +289,10 @@ export function checkOnlySplit(split: JSONSchema, definitions?: SchemaDefinition
   const { allOf: members = [], ...outer } = split
   const [objectMember, combinator] = members
   if (objectMember === undefined || combinator === undefined) return undefined
-  // Either side transforming makes the two outputs differ.
-  if (!transformsValues(combinator, definitions) && !transformsValues(objectMember, definitions)) {
+  // Either side transforming makes the two outputs differ. The member is read without the
+  // non-object alternatives it is wrapped in, whose synthetic bigint is no transform here.
+  const ownMember = objectMember.anyOf?.at(-1) ?? objectMember
+  if (!transformsValues(combinator, definitions) && !transformsValues(ownMember, definitions)) {
     return undefined
   }
   return { outer, objectMember, combinator }

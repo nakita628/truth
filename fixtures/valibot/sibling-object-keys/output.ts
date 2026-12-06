@@ -2,64 +2,43 @@ import * as v from 'valibot'
 
 export const Siblings = v.partial(
   v.object({
-    bare: v.pipe(
-      v.any(),
-      v.check(
-        (input) =>
-          v.safeParse(
-            v.union([
-              v.string(),
-              v.number(),
-              v.boolean(),
-              v.null(),
-              v.array(v.any()),
-              v.bigint(),
-              v.partial(v.looseObject({ a: v.string() })),
-            ]),
-            input,
-          ).success,
-      ),
+    bare: v.intersect([
+      v.union([
+        v.string(),
+        v.number(),
+        v.boolean(),
+        v.null(),
+        v.array(v.any()),
+        v.bigint(),
+        v.partial(v.looseObject({ a: v.string() })),
+      ]),
       v.object({}),
-    ),
+    ]),
     required: v.intersect([v.looseObject({ a: v.string() }), v.object({})]),
-    numberOrObject: v.pipe(
-      v.any(),
-      v.check(
-        (input) =>
-          v.safeParse(
-            v.union([
-              v.string(),
-              v.number(),
-              v.boolean(),
-              v.null(),
-              v.array(v.any()),
-              v.bigint(),
-              v.partial(v.looseObject({ a: v.string() })),
-            ]),
-            input,
-          ).success,
-      ),
+    numberOrObject: v.intersect([
+      v.union([
+        v.string(),
+        v.number(),
+        v.boolean(),
+        v.null(),
+        v.array(v.any()),
+        v.bigint(),
+        v.partial(v.looseObject({ a: v.string() })),
+      ]),
       v.union([v.number(), v.object({})]),
-    ),
-    stringOrObject: v.pipe(
-      v.any(),
-      v.check(
-        (input) =>
-          v.safeParse(
-            v.union([
-              v.string(),
-              v.number(),
-              v.boolean(),
-              v.null(),
-              v.array(v.any()),
-              v.bigint(),
-              v.partial(v.looseObject({ a: v.string() })),
-            ]),
-            input,
-          ).success,
-      ),
+    ]),
+    stringOrObject: v.intersect([
+      v.union([
+        v.string(),
+        v.number(),
+        v.boolean(),
+        v.null(),
+        v.array(v.any()),
+        v.bigint(),
+        v.partial(v.looseObject({ a: v.string() })),
+      ]),
       v.union([v.string(), v.object({})]),
-    ),
+    ]),
     either: v.intersect([
       v.pipe(
         v.looseObject({}),

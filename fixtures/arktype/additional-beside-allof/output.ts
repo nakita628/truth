@@ -2,43 +2,39 @@ import { type } from 'arktype'
 
 export const Closed = type({
   'box?': type(
-    type('unknown')
-      .narrow((data) =>
+    type(
+      type(
         type(
-          type(
-            type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
-          ).or('bigint'),
-        )
-          .or(
-            type({ 'a?': 'unknown', 'b?': 'unknown' }).and(
-              type('object').narrow(
-                (data, ctx) =>
-                  (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-                  ctx.mustBe('an object'),
-              ),
-            ),
-          )
-          .allows(data),
-      )
-      .pipe(
-        type(
-          type({ 'a?': 'string' }).and(
-            type('object').narrow(
-              (data, ctx) =>
-                (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-                ctx.mustBe('an object'),
-            ),
-          ),
-        ).and(
-          type({ 'b?': 'string' }).and(
-            type('object').narrow(
-              (data, ctx) =>
-                (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-                ctx.mustBe('an object'),
-            ),
+          type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
+        ).or('bigint'),
+      ).or(
+        type({ 'a?': 'unknown', 'b?': 'unknown' }).and(
+          type('object').narrow(
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
           ),
         ),
       ),
+    ).and(
+      type(
+        type({ 'a?': 'string' }).and(
+          type('object').narrow(
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
+          ),
+        ),
+      ).and(
+        type({ 'b?': 'string' }).and(
+          type('object').narrow(
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
+          ),
+        ),
+      ),
+    ),
   ).and(
     type(
       type('unknown').narrow(
@@ -57,35 +53,31 @@ export const Closed = type({
     ),
   ),
   'either?': type(
-    type('unknown')
-      .narrow((data) =>
+    type(
+      type(
         type(
-          type(
-            type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
-          ).or('bigint'),
-        )
-          .or(
-            type({ 'a?': 'unknown' }).and(
-              type('object').narrow(
-                (data, ctx) =>
-                  (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-                  ctx.mustBe('an object'),
-              ),
-            ),
-          )
-          .allows(data),
-      )
-      .pipe(
-        type('string').or(
-          type({ 'a?': 'number' }).and(
-            type('object').narrow(
-              (data, ctx) =>
-                (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-                ctx.mustBe('an object'),
-            ),
+          type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
+        ).or('bigint'),
+      ).or(
+        type({ 'a?': 'unknown' }).and(
+          type('object').narrow(
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
           ),
         ),
       ),
+    ).and(
+      type('string').or(
+        type({ 'a?': 'number' }).and(
+          type('object').narrow(
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
+          ),
+        ),
+      ),
+    ),
   ).and(
     type(
       type('unknown').narrow(

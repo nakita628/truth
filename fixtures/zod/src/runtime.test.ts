@@ -1069,3 +1069,9 @@ describe('sibling-object-transform: a transforming combinator is parsed alone (#
     expect(SiblingTransformed.safeParse({ id: 5 }).success).toBe(false)
   })
 })
+
+describe('sibling-object-keys: an untyped node merges and keeps its keys (#261)', () => {
+  it('keeps the sibling key in the output', () => {
+    expect(SiblingObjectKeys.parse({ bare: { a: 'x' } })).toStrictEqual({ bare: { a: 'x' } })
+  })
+})

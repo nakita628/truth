@@ -1,26 +1,13 @@
 import { type } from 'arktype'
 
 export const Siblings = type({
-  'bare?': type('unknown')
-    .narrow((data) =>
+  'bare?': type(
+    type(
       type(
-        type(
-          type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
-        ).or('bigint'),
-      )
-        .or(
-          type({ 'a?': 'string' }).and(
-            type('object').narrow(
-              (data, ctx) =>
-                (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-                ctx.mustBe('an object'),
-            ),
-          ),
-        )
-        .allows(data),
-    )
-    .pipe(
-      type({}).and(
+        type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
+      ).or('bigint'),
+    ).or(
+      type({ 'a?': 'string' }).and(
         type('object').narrow(
           (data, ctx) =>
             (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
@@ -28,6 +15,15 @@ export const Siblings = type({
         ),
       ),
     ),
+  ).and(
+    type({}).and(
+      type('object').narrow(
+        (data, ctx) =>
+          (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+          ctx.mustBe('an object'),
+      ),
+    ),
+  ),
   'required?': type(type({ a: 'string' })).and(
     type({}).and(
       type('object').narrow(
@@ -37,64 +33,56 @@ export const Siblings = type({
       ),
     ),
   ),
-  'numberOrObject?': type('unknown')
-    .narrow((data) =>
+  'numberOrObject?': type(
+    type(
       type(
-        type(
-          type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
-        ).or('bigint'),
-      )
-        .or(
-          type({ 'a?': 'string' }).and(
-            type('object').narrow(
-              (data, ctx) =>
-                (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-                ctx.mustBe('an object'),
-            ),
-          ),
-        )
-        .allows(data),
-    )
-    .pipe(
-      type('number').or(
-        type({}).and(
-          type('object').narrow(
-            (data, ctx) =>
-              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-              ctx.mustBe('an object'),
-          ),
+        type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
+      ).or('bigint'),
+    ).or(
+      type({ 'a?': 'string' }).and(
+        type('object').narrow(
+          (data, ctx) =>
+            (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+            ctx.mustBe('an object'),
         ),
       ),
     ),
-  'stringOrObject?': type('unknown')
-    .narrow((data) =>
-      type(
-        type(
-          type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
-        ).or('bigint'),
-      )
-        .or(
-          type({ 'a?': 'string' }).and(
-            type('object').narrow(
-              (data, ctx) =>
-                (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-                ctx.mustBe('an object'),
-            ),
-          ),
-        )
-        .allows(data),
-    )
-    .pipe(
-      type('string').or(
-        type({}).and(
-          type('object').narrow(
-            (data, ctx) =>
-              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-              ctx.mustBe('an object'),
-          ),
+  ).and(
+    type('number').or(
+      type({}).and(
+        type('object').narrow(
+          (data, ctx) =>
+            (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+            ctx.mustBe('an object'),
         ),
       ),
     ),
+  ),
+  'stringOrObject?': type(
+    type(
+      type(
+        type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
+      ).or('bigint'),
+    ).or(
+      type({ 'a?': 'string' }).and(
+        type('object').narrow(
+          (data, ctx) =>
+            (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+            ctx.mustBe('an object'),
+        ),
+      ),
+    ),
+  ).and(
+    type('string').or(
+      type({}).and(
+        type('object').narrow(
+          (data, ctx) =>
+            (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+            ctx.mustBe('an object'),
+        ),
+      ),
+    ),
+  ),
   'either?': type(type({ kind: 'unknown' })).and(
     type(type({ a: 'string' })).or(type({ b: 'string' })),
   ),
