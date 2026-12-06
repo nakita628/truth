@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.13.2
+
+### Patch Changes
+
+- [#245](https://github.com/nakita628/truth/pull/245) [`c8b0a08`](https://github.com/nakita628/truth/commit/c8b0a08652d0c43db9f91745b6df1e30116bcdb2) Thanks [@nakita628](https://github.com/nakita628)! - Inline schemas (headers, parameters, media types and `makeSchemaReplacements`) render a `$ref` by its collision rename, as component declarations do; a discriminator member that is a component alias takes the own values of the schema it names; and a header or parameter given by `content` is declared from the schema of its media type, its JSON text parsed before the check, for the libraries that can parse it (Zod, Valibot, ArkType, Effect). `ToExpressionOptions` gains `contentType` and `ComponentAdapter` gains `readsContentType`.
+
 ## 0.13.1
 
 ### Patch Changes
