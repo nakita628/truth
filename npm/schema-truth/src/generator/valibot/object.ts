@@ -33,6 +33,23 @@ import { valibot } from './valibot.js'
 const STRIPPED_KEYS = ['constructor', 'prototype', '__proto__']
 
 /**
+ * A check that enumerates an object's keys, read on the raw input ahead of the object, which
+ * strips the `STRIPPED_KEYS` before a check on its output could see them (#130). A value
+ * that is not an object passes, for the object to refuse.
+ */
+function rawKeysCheck(body: string, errorArg: string) {
+  return `v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>${body})(raw as Record<string,unknown>)${errorArg})`
+}
+
+/** `base` with the raw key checks ahead of it (`rawKeysCheck`), and `parsed` after it. */
+function withRawKeys(base: string, raw: readonly string[], parsed: readonly string[]) {
+  const before = raw.filter((a) => a !== '')
+  const after = parsed.filter((a) => a !== '')
+  if (before.length === 0) return after.length > 0 ? `v.pipe(${base},${after.join(',')})` : base
+  return `v.pipe(v.unknown(),${[...before, base, ...after].join(',')})`
+}
+
+/**
  * Generate a Valibot object schema for a JSON Schema object node.
  *
  * Dispatches `additionalProperties` to `v.looseObject` (true), `v.strictObject`
@@ -79,14 +96,17 @@ export function object(
 
   const propertyNamesCheck = () => {
     const check = propertyNamesKeyCheck(schema.propertyNames, 'input')
-    return check === undefined ? '' : `v.check((input)=>${check}${propNamesErrorArg})`
+    return check === undefined ? '' : rawKeysCheck(check, propNamesErrorArg)
   }
 
   const patternPropertiesChecks = () =>
     schema.patternProperties
       ? Object.entries(schema.patternProperties).map(([pattern, propSchema]) => {
           const s = valibot(propSchema, rootName, isValibot, options)
-          return `v.check((input)=>Object.entries(input).every(([key,value])=>!${regexConstructor(pattern)}.test(key)||v.safeParse(${s},value).success)${patternErrorArg})`
+          return rawKeysCheck(
+            `Object.entries(input).every(([key,value])=>!${regexConstructor(pattern)}.test(key)||v.safeParse(${s},value).success)`,
+            patternErrorArg,
+          )
         })
       : []
 
@@ -99,8 +119,7 @@ export function object(
     !readsRecordKeys(schema)
   ) {
     const record = `v.record(v.string(),${valibot(schema.additionalProperties, rootName, isValibot, options)})`
-    const actions = [propertyNamesCheck()].filter((a) => a !== '')
-    return actions.length > 0 ? `v.pipe(${record},${actions.join(',')})` : record
+    return withRawKeys(record, [propertyNamesCheck()], [])
   }
 
   const properties = schema.properties ?? {}
@@ -134,8 +153,7 @@ export function object(
   if (!schema.properties && !readsObjectKeys(withoutPatterns)) {
     if (schema.patternProperties) {
       const record = `v.record(v.string(),v.unknown())`
-      const actions = patternPropertiesChecks().filter((a) => a !== '')
-      return actions.length > 0 ? `v.pipe(${record},${actions.join(',')})` : record
+      return withRawKeys(record, patternPropertiesChecks(), [])
     }
     return schema.additionalProperties === true ? 'v.looseObject({})' : 'v.object({})'
   }
@@ -205,11 +223,11 @@ export function object(
 
   const minPropertiesCheck =
     typeof schema.minProperties === 'number'
-      ? `v.check((input)=>Object.keys(input).length>=${schema.minProperties}${minErrorArg})`
+      ? rawKeysCheck(`Object.keys(input).length>=${schema.minProperties}`, minErrorArg)
       : ''
   const maxPropertiesCheck =
     typeof schema.maxProperties === 'number'
-      ? `v.check((input)=>Object.keys(input).length<=${schema.maxProperties}${maxErrorArg})`
+      ? rawKeysCheck(`Object.keys(input).length<=${schema.maxProperties}`, maxErrorArg)
       : ''
   const dependentRequiredChecks: readonly string[] = schema.dependentRequired
     ? Object.entries(schema.dependentRequired)
@@ -277,25 +295,40 @@ export function object(
       check,
     )
   const unevaluatedKeysCheck = closedByCheck
-    ? `v.check((input)=>${keysCheck((isEvaluated) => (isEvaluated === undefined ? 'Object.keys(input).length===0' : `Object.keys(input).every((key)=>${isEvaluated})`))}${valibotErrorPart(strictExtrasMessage ?? errorMessage)})`
+    ? rawKeysCheck(
+        keysCheck((isEvaluated) =>
+          isEvaluated === undefined
+            ? 'Object.keys(input).length===0'
+            : `Object.keys(input).every((key)=>${isEvaluated})`,
+        ),
+        valibotErrorPart(strictExtrasMessage ?? errorMessage),
+      )
     : extraSchema !== undefined
-      ? `v.check((input)=>${keysCheck((isEvaluated) => `${isEvaluated === undefined ? 'Object.values(input).every((value)=>' : `Object.entries(input).every(([key,value])=>${isEvaluated}||`}v.safeParse(${valibot(extraSchema, rootName, isValibot, options)},value).success)`)}${valibotErrorPart(extraMessage ?? errorMessage)})`
+      ? rawKeysCheck(
+          keysCheck(
+            (isEvaluated) =>
+              `${isEvaluated === undefined ? 'Object.values(input).every((value)=>' : `Object.entries(input).every(([key,value])=>${isEvaluated}||`}v.safeParse(${valibot(extraSchema, rootName, isValibot, options)},value).success)`,
+          ),
+          valibotErrorPart(extraMessage ?? errorMessage),
+        )
       : ''
-  const actions = [
-    minPropertiesCheck,
-    maxPropertiesCheck,
-    propertyNamesCheck(),
-    ...patternPropertiesChecks(),
-    requiredPresentCheck,
-    unevaluatedKeysCheck,
-    ...dependentRequiredChecks,
-    ...dependentSchemasChecks,
-    additionalPropertiesCheck,
-    ...ifThenElseChecks,
-  ].filter((a) => a !== '')
-
-  const objectExpr =
-    actions.length > 0 ? `v.pipe(${partialBase},${actions.join(',')})` : partialBase
+  const objectExpr = withRawKeys(
+    partialBase,
+    [
+      minPropertiesCheck,
+      maxPropertiesCheck,
+      propertyNamesCheck(),
+      ...patternPropertiesChecks(),
+      unevaluatedKeysCheck,
+    ],
+    [
+      requiredPresentCheck,
+      ...dependentRequiredChecks,
+      ...dependentSchemasChecks,
+      additionalPropertiesCheck,
+      ...ifThenElseChecks,
+    ],
+  )
   const hasInheritedName = Object.keys(properties).some(isObjectPrototypeProperty)
   return isStringWireLocation(options?.paramIn) && hasInheritedName
     ? `v.pipe(v.unknown(),v.transform(${ownProperties('input')}),${objectExpr})`

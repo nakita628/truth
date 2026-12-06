@@ -1614,3 +1614,16 @@ const openObjectRejects = [{ merged: { a: 'x' } }, { counted: { a: 1 } }, { cond
     expect(v.parse(OpenObjectKeys, { open: { a: 'x', extra: 1 } })).toStrictEqual({ open: { a: 'x', extra: 1 } })
   })
 })
+
+describe('key checks read the raw keys (#130)', () => {
+  it.each(['{"bare":{"constructor":1}}', '{"pattern":{"prototype":2}}', '{"none":{"__proto__":1}}'])(
+    'refuses %s, whose key the object strips',
+    (json) => {
+      expect(v.safeParse(PropertyNamesEnumSchema, JSON.parse(json)).success).toBe(false)
+    },
+  )
+
+  it('accepts an object with no keys', () => {
+    expect(v.safeParse(PropertyNamesEnumSchema, { bare: {} }).success).toBe(true)
+  })
+})

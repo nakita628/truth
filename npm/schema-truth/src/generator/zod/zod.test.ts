@@ -2379,7 +2379,7 @@ describe('an object no keyword reads the keys of stays a plain object (#131)', (
     [{ type: 'object', unevaluatedProperties: true }, 'z.object({})'],
     [
       { type: 'object', minProperties: 1 },
-      'z.looseObject({}).refine((val)=>Object.keys(val).length>=1)',
+      'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>Object.keys(val).length>=1)(raw as Record<string,unknown>)).pipe(z.looseObject({}))',
     ],
   ])('%o → %s', (schema, expected) => {
     expect(zod(schema)).toBe(expected)
@@ -2399,7 +2399,7 @@ describe('a record keeps the key keywords beside it (#131)', () => {
         additionalProperties: { type: 'string' },
         propertyNames: { minLength: 2 },
       }),
-    ).toMatch(/^z\.record\(/)
+    ).toMatch(/\.pipe\(z\.record\(/)
   })
 })
 

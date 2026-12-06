@@ -4,8 +4,16 @@ export const Open = v.partial(
   v.object({
     open: v.partial(v.looseObject({ a: v.string() })),
     counted: v.pipe(
+      v.unknown(),
+      v.check(
+        (raw) =>
+          typeof raw !== 'object' ||
+          raw === null ||
+          ((input: Record<string, unknown>) => Object.keys(input).length >= 2)(
+            raw as Record<string, unknown>,
+          ),
+      ),
       v.partial(v.looseObject({})),
-      v.check((input) => Object.keys(input).length >= 2),
     ),
     merged: v.intersect([v.object({ a: v.string() }), v.looseObject({ b: v.string() })]),
     cond: v.pipe(

@@ -67,7 +67,9 @@ describe('object', () => {
           'Schema',
           false,
         ),
-      ).toBe('v.pipe(v.looseObject({a:v.string()}),v.check((input)=>Object.keys(input).length>=2))')
+      ).toBe(
+        'v.pipe(v.unknown(),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>Object.keys(input).length>=2)(raw as Record<string,unknown>)),v.looseObject({a:v.string()}))',
+      )
     })
 
     it('emits both with x-minimum-message / x-maximum-message', () => {
@@ -86,7 +88,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'v.pipe(v.looseObject({a:v.string()}),v.check((input)=>Object.keys(input).length>=1,"too few"),v.check((input)=>Object.keys(input).length<=3,"too many"))',
+        'v.pipe(v.unknown(),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>Object.keys(input).length>=1)(raw as Record<string,unknown>),"too few"),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>Object.keys(input).length<=3)(raw as Record<string,unknown>),"too many"),v.looseObject({a:v.string()}))',
       )
     })
   })
@@ -95,19 +97,19 @@ describe('object', () => {
     it.each<[JSONSchema, string]>([
       [
         { type: 'object', propertyNames: { enum: [] } },
-        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>Object.keys(input).length===0))',
+        'v.pipe(v.unknown(),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>Object.keys(input).length===0)(raw as Record<string,unknown>)),v.partial(v.looseObject({})))',
       ],
       [
         { type: 'object', propertyNames: { pattern: '^a' } },
-        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^a"))))',
+        'v.pipe(v.unknown(),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^a")))(raw as Record<string,unknown>)),v.partial(v.looseObject({})))',
       ],
       [
         { type: 'object', additionalProperties: true, propertyNames: { pattern: '^a' } },
-        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^a"))))',
+        'v.pipe(v.unknown(),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^a")))(raw as Record<string,unknown>)),v.partial(v.looseObject({})))',
       ],
       [
         { type: 'object', propertyNames: { pattern: '^a' }, minProperties: 1 },
-        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>Object.keys(input).length>=1),v.check((input)=>((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^a"))))',
+        'v.pipe(v.unknown(),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>Object.keys(input).length>=1)(raw as Record<string,unknown>)),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^a")))(raw as Record<string,unknown>)),v.partial(v.looseObject({})))',
       ],
     ])(
       'checks the keys of an object with no properties or additionalProperties schema (#88): %o → %s',
@@ -129,7 +131,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'v.pipe(v.looseObject({a:v.string()}),v.check((input)=>((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^[a-z]+$"))))',
+        'v.pipe(v.unknown(),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^[a-z]+$")))(raw as Record<string,unknown>)),v.looseObject({a:v.string()}))',
       )
     })
 
@@ -146,7 +148,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'v.pipe(v.looseObject({a:v.string()}),v.check((input)=>Object.keys(input).every((key)=>["a","b","c"].includes(key))))',
+        'v.pipe(v.unknown(),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>Object.keys(input).every((key)=>["a","b","c"].includes(key)))(raw as Record<string,unknown>)),v.looseObject({a:v.string()}))',
       )
     })
 
@@ -164,7 +166,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'v.pipe(v.looseObject({a:v.string()}),v.check((input)=>((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^[a-z]+$")),"lowercase only"))',
+        'v.pipe(v.unknown(),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^[a-z]+$")))(raw as Record<string,unknown>),"lowercase only"),v.looseObject({a:v.string()}))',
       )
     })
   })
@@ -183,7 +185,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'v.pipe(v.looseObject({a:v.string()}),v.check((input)=>Object.entries(input).every(([key,value])=>!new RegExp("^x-").test(key)||v.safeParse(v.string(),value).success)))',
+        'v.pipe(v.unknown(),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>Object.entries(input).every(([key,value])=>!new RegExp("^x-").test(key)||v.safeParse(v.string(),value).success))(raw as Record<string,unknown>)),v.looseObject({a:v.string()}))',
       )
     })
 
@@ -199,7 +201,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>Object.entries(input).every(([key,value])=>!new RegExp("^id_").test(key)||v.safeParse(v.number(),value).success)),v.check((input)=>Object.entries(input).every(([key,value])=>new RegExp("^id_").test(key)||v.safeParse(v.string(),value).success)))',
+        'v.pipe(v.unknown(),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>Object.entries(input).every(([key,value])=>!new RegExp("^id_").test(key)||v.safeParse(v.number(),value).success))(raw as Record<string,unknown>)),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>Object.entries(input).every(([key,value])=>new RegExp("^id_").test(key)||v.safeParse(v.string(),value).success))(raw as Record<string,unknown>)),v.partial(v.looseObject({})))',
       )
     })
   })
@@ -287,11 +289,11 @@ describe('object', () => {
     it.each<[JSONSchema, string]>([
       [
         { type: 'object', patternProperties: {}, additionalProperties: false },
-        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>Object.keys(input).length===0))',
+        'v.pipe(v.unknown(),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>Object.keys(input).length===0)(raw as Record<string,unknown>)),v.partial(v.looseObject({})))',
       ],
       [
         { type: 'object', properties: {}, additionalProperties: { type: 'string' } },
-        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>Object.values(input).every((value)=>v.safeParse(v.string(),value).success)))',
+        'v.pipe(v.unknown(),v.check((raw)=>typeof raw!=="object"||raw===null||((input:Record<string,unknown>)=>Object.values(input).every((value)=>v.safeParse(v.string(),value).success))(raw as Record<string,unknown>)),v.partial(v.looseObject({})))',
       ],
     ])('reads no key it does not need: %j', (schema, expected) => {
       expect(object(schema, 'Schema', false)).toBe(expected)

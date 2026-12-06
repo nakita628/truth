@@ -67,7 +67,9 @@ describe('object', () => {
           'Schema',
           false,
         ),
-      ).toBe('z.looseObject({a:z.string()}).refine((val)=>Object.keys(val).length>=2)')
+      ).toBe(
+        'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>Object.keys(val).length>=2)(raw as Record<string,unknown>)).pipe(z.looseObject({a:z.string()}))',
+      )
     })
 
     it('emits .refine for maxProperties', () => {
@@ -82,7 +84,9 @@ describe('object', () => {
           'Schema',
           false,
         ),
-      ).toBe('z.looseObject({a:z.string()}).refine((val)=>Object.keys(val).length<=5)')
+      ).toBe(
+        'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>Object.keys(val).length<=5)(raw as Record<string,unknown>)).pipe(z.looseObject({a:z.string()}))',
+      )
     })
 
     it('emits both with x-minProperties-message / x-maxProperties-message', () => {
@@ -101,7 +105,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({a:z.string()}).refine((val)=>Object.keys(val).length>=1,{error:"too few"}).refine((val)=>Object.keys(val).length<=3,{error:"too many"})',
+        'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>Object.keys(val).length>=1)(raw as Record<string,unknown>),{error:"too few"}).refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>Object.keys(val).length<=3)(raw as Record<string,unknown>),{error:"too many"}).pipe(z.looseObject({a:z.string()}))',
       )
     })
   })
@@ -110,19 +114,19 @@ describe('object', () => {
     it.each<[JSONSchema, string]>([
       [
         { type: 'object', propertyNames: { enum: [] } },
-        'z.looseObject({}).refine((val)=>Object.keys(val).length===0)',
+        'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>Object.keys(val).length===0)(raw as Record<string,unknown>)).pipe(z.looseObject({}))',
       ],
       [
         { type: 'object', propertyNames: { pattern: '^a' } },
-        'z.looseObject({}).refine((val)=>((re)=>Object.keys(val).every((key)=>re.test(key)))(new RegExp("^a")))',
+        'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>((re)=>Object.keys(val).every((key)=>re.test(key)))(new RegExp("^a")))(raw as Record<string,unknown>)).pipe(z.looseObject({}))',
       ],
       [
         { type: 'object', additionalProperties: true, propertyNames: { pattern: '^a' } },
-        'z.looseObject({}).refine((val)=>((re)=>Object.keys(val).every((key)=>re.test(key)))(new RegExp("^a")))',
+        'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>((re)=>Object.keys(val).every((key)=>re.test(key)))(new RegExp("^a")))(raw as Record<string,unknown>)).pipe(z.looseObject({}))',
       ],
       [
         { type: 'object', propertyNames: { pattern: '^a' }, minProperties: 1 },
-        'z.looseObject({}).refine((val)=>Object.keys(val).length>=1).refine((val)=>((re)=>Object.keys(val).every((key)=>re.test(key)))(new RegExp("^a")))',
+        'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>Object.keys(val).length>=1)(raw as Record<string,unknown>)).refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>((re)=>Object.keys(val).every((key)=>re.test(key)))(new RegExp("^a")))(raw as Record<string,unknown>)).pipe(z.looseObject({}))',
       ],
     ])(
       'checks the keys of an object with no properties or additionalProperties schema (#88): %o → %s',
@@ -144,7 +148,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({a:z.string()}).refine((val)=>((re)=>Object.keys(val).every((key)=>re.test(key)))(new RegExp("^[a-z]+$")))',
+        'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>((re)=>Object.keys(val).every((key)=>re.test(key)))(new RegExp("^[a-z]+$")))(raw as Record<string,unknown>)).pipe(z.looseObject({a:z.string()}))',
       )
     })
 
@@ -161,7 +165,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({a:z.string()}).refine((val)=>Object.keys(val).every((key)=>["a","b","c"].includes(key)))',
+        'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>Object.keys(val).every((key)=>["a","b","c"].includes(key)))(raw as Record<string,unknown>)).pipe(z.looseObject({a:z.string()}))',
       )
     })
 
@@ -179,7 +183,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({a:z.string()}).refine((val)=>((re)=>Object.keys(val).every((key)=>re.test(key)))(new RegExp("^[a-z]+$")),{error:"lowercase only"})',
+        'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>((re)=>Object.keys(val).every((key)=>re.test(key)))(new RegExp("^[a-z]+$")))(raw as Record<string,unknown>),{error:"lowercase only"}).pipe(z.looseObject({a:z.string()}))',
       )
     })
   })
@@ -198,7 +202,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({a:z.string()}).refine((val)=>Object.entries(val).every(([key,value])=>!new RegExp("^x-").test(key)||z.string().safeParse(value).success))',
+        'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>Object.entries(val).every(([key,value])=>!new RegExp("^x-").test(key)||z.string().safeParse(value).success))(raw as Record<string,unknown>)).pipe(z.looseObject({a:z.string()}))',
       )
     })
 
@@ -214,7 +218,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({}).refine((val)=>Object.entries(val).every(([key,value])=>!new RegExp("^id_").test(key)||z.number().safeParse(value).success)).refine((val)=>Object.entries(val).every(([key,value])=>new RegExp("^id_").test(key)||z.string().safeParse(value).success))',
+        'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>Object.entries(val).every(([key,value])=>!new RegExp("^id_").test(key)||z.number().safeParse(value).success))(raw as Record<string,unknown>)).refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>Object.entries(val).every(([key,value])=>new RegExp("^id_").test(key)||z.string().safeParse(value).success))(raw as Record<string,unknown>)).pipe(z.looseObject({}))',
       )
     })
   })
@@ -311,7 +315,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        '(()=>{const Schema=z.looseObject({a:z.string()});return z.unknown().check((ctx)=>{const result=Schema.safeParse(ctx.value);if(!result.success){for(const issue of result.error.issues){if(issue.code===\'invalid_type\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'too_big\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'too_small\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_format\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'not_multiple_of\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'unrecognized_keys\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_union\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_key\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_element\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_value\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'custom\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}}}}).pipe(Schema)})().refine((val)=>Object.keys(val).length>=1)',
+        'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>Object.keys(val).length>=1)(raw as Record<string,unknown>)).pipe((()=>{const Schema=z.looseObject({a:z.string()});return z.unknown().check((ctx)=>{const result=Schema.safeParse(ctx.value);if(!result.success){for(const issue of result.error.issues){if(issue.code===\'invalid_type\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'too_big\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'too_small\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_format\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'not_multiple_of\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'unrecognized_keys\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_union\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_key\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_element\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_value\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'custom\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}}}}).pipe(Schema)})())',
       )
     })
   })
@@ -324,11 +328,11 @@ describe('object', () => {
     it.each<[JSONSchema, string]>([
       [
         { type: 'object', patternProperties: {}, additionalProperties: false },
-        'z.looseObject({}).refine((val)=>Object.keys(val).length===0)',
+        'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>Object.keys(val).length===0)(raw as Record<string,unknown>)).pipe(z.looseObject({}))',
       ],
       [
         { type: 'object', properties: {}, additionalProperties: { type: 'string' } },
-        'z.looseObject({}).refine((val)=>Object.values(val).every((value)=>z.string().safeParse(value).success))',
+        'z.unknown().refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>Object.values(val).every((value)=>z.string().safeParse(value).success))(raw as Record<string,unknown>)).pipe(z.looseObject({}))',
       ],
     ])('reads no key it does not need: %j', (schema, expected) => {
       expect(object(schema, 'Schema', false)).toBe(expected)

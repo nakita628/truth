@@ -1037,3 +1037,11 @@ const openObjectRejects = [{ merged: { a: 'x' } }, { counted: { a: 1 } }, { cond
     expect(OpenObjectKeys.parse({ open: { a: 'x', extra: 1 } })).toStrictEqual({ open: { a: 'x', extra: 1 } })
   })
 })
+
+describe('key checks read the raw keys (#130)', () => {
+  it('refuses a __proto__ key the object strips', () => {
+    expect(PropertyNamesEnumSchema.safeParse(JSON.parse('{"bare":{"__proto__":1}}')).success).toBe(false)
+    expect(PropertyNamesEnumSchema.safeParse(JSON.parse('{"pattern":{"__proto__":1}}')).success).toBe(false)
+    expect(PropertyNamesEnumSchema.safeParse({ bare: {} }).success).toBe(true)
+  })
+})

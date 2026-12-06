@@ -11,6 +11,36 @@ const Base: v.GenericSchema<unknown, _Base> = v.object({ meta: v.string() })
 const NeedsKind: v.GenericSchema<unknown, _NeedsKind> = v.object({ kind: v.string() })
 
 export const Doc: v.GenericSchema<unknown, _Doc> = v.pipe(
+  v.unknown(),
+  v.check(
+    (raw) =>
+      typeof raw !== 'object' ||
+      raw === null ||
+      ((input: Record<string, unknown>) =>
+        Object.entries(input).every(
+          ([key, value]) =>
+            !new RegExp('^p-').test(key) ||
+            v.safeParse(
+              v.lazy(() => Base),
+              value,
+            ).success,
+        ))(raw as Record<string, unknown>),
+  ),
+  v.check(
+    (raw) =>
+      typeof raw !== 'object' ||
+      raw === null ||
+      ((input: Record<string, unknown>) =>
+        Object.entries(input).every(
+          ([key, value]) =>
+            ['a', 'list', 'kind'].includes(key) ||
+            new RegExp('^p-').test(key) ||
+            v.safeParse(
+              v.lazy(() => Base),
+              value,
+            ).success,
+        ))(raw as Record<string, unknown>),
+  ),
   v.pipe(
     v.unknown(),
     v.rawCheck(({ dataset, addIssue }) => {
@@ -65,27 +95,6 @@ export const Doc: v.GenericSchema<unknown, _Doc> = v.pipe(
         ),
         kind: v.string(),
       }),
-    ),
-  ),
-  v.check((input) =>
-    Object.entries(input).every(
-      ([key, value]) =>
-        !new RegExp('^p-').test(key) ||
-        v.safeParse(
-          v.lazy(() => Base),
-          value,
-        ).success,
-    ),
-  ),
-  v.check((input) =>
-    Object.entries(input).every(
-      ([key, value]) =>
-        ['a', 'list', 'kind'].includes(key) ||
-        new RegExp('^p-').test(key) ||
-        v.safeParse(
-          v.lazy(() => Base),
-          value,
-        ).success,
     ),
   ),
   v.check(

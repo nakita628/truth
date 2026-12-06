@@ -26,6 +26,20 @@ import { nestedIssueMessageWrap, zod } from './zod.js'
 const STRIPPED_KEYS = ['__proto__']
 
 /**
+ * A refine that enumerates an object's keys, read on the raw input ahead of the object, which
+ * strips `__proto__` before a refine on its output could see it (#130). A value that is not
+ * an object passes, for the object to refuse.
+ */
+function keysRefine(body: string, errorArg: string) {
+  return `.refine((raw)=>typeof raw!=="object"||raw===null||((val:Record<string,unknown>)=>${body})(raw as Record<string,unknown>)${errorArg})`
+}
+
+/** `base` with the raw key refines ahead of it (`keysRefine`), and `parsed` after it. */
+function withRawKeys(base: string, raw: string, parsed: string) {
+  return raw === '' ? `${base}${parsed}` : `z.unknown()${raw}.pipe(${base}${parsed})`
+}
+
+/**
  * A parameter object answers an `Object.prototype` name it was not sent with the inherited
  * member. Copied onto a null-prototype object, it holds only what the request carried.
  */
@@ -59,9 +73,7 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
   const propNamesErrorArg = zodErrorPart(propNamesMessage)
   const propertyNamesCheck = propertyNamesKeyCheck(schema.propertyNames, 'val')
   const propertyNamesRefine =
-    propertyNamesCheck === undefined
-      ? ''
-      : `.refine((val)=>${propertyNamesCheck}${propNamesErrorArg})`
+    propertyNamesCheck === undefined ? '' : keysRefine(propertyNamesCheck, propNamesErrorArg)
   const depReqMessage = schema['x-dependentRequired-message']
   const depReqErrorArg = depReqMessage ? `,${zodError(depReqMessage)}` : errorArg
   const depSchMessage = schema['x-dependentSchemas-message']
@@ -81,7 +93,7 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
     !readsRecordKeys(schema)
   ) {
     const record = `z.record(z.string(),${zod(schema.additionalProperties, rootName, isZod, options)})`
-    return `${record}${propertyNamesRefine}`
+    return withRawKeys(record, propertyNamesRefine, '')
   }
 
   const properties = schema.properties ?? {}
@@ -167,17 +179,20 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
 
   const minProperties =
     typeof schema.minProperties === 'number'
-      ? `.refine((val)=>Object.keys(val).length>=${schema.minProperties}${minErrorArg})`
+      ? keysRefine(`Object.keys(val).length>=${schema.minProperties}`, minErrorArg)
       : ''
   const maxProperties =
     typeof schema.maxProperties === 'number'
-      ? `.refine((val)=>Object.keys(val).length<=${schema.maxProperties}${maxErrorArg})`
+      ? keysRefine(`Object.keys(val).length<=${schema.maxProperties}`, maxErrorArg)
       : ''
   const patternProperties = schema.patternProperties
     ? Object.entries(schema.patternProperties)
         .map(([pattern, propSchema]) => {
           const z = zod(propSchema, rootName, isZod, options)
-          return `.refine((val)=>Object.entries(val).every(([key,value])=>!${regexConstructor(pattern)}.test(key)||${z}.safeParse(value).success)${patternErrorArg})`
+          return keysRefine(
+            `Object.entries(val).every(([key,value])=>!${regexConstructor(pattern)}.test(key)||${z}.safeParse(value).success)`,
+            patternErrorArg,
+          )
         })
         .join('')
     : ''
@@ -248,11 +263,28 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
       check,
     )
   const unevaluatedKeys = closedByCheck
-    ? `.refine((val)=>${keysCheck((isEvaluated) => (isEvaluated === undefined ? 'Object.keys(val).length===0' : `Object.keys(val).every((key)=>${isEvaluated})`))}${zodErrorPart(strictMessage ?? errorMessage)})`
+    ? keysRefine(
+        keysCheck((isEvaluated) =>
+          isEvaluated === undefined
+            ? 'Object.keys(val).length===0'
+            : `Object.keys(val).every((key)=>${isEvaluated})`,
+        ),
+        zodErrorPart(strictMessage ?? errorMessage),
+      )
     : extraSchema !== undefined
-      ? `.refine((val)=>${keysCheck((isEvaluated) => `${isEvaluated === undefined ? 'Object.values(val).every((value)=>' : `Object.entries(val).every(([key,value])=>${isEvaluated}||`}${zod(extraSchema, rootName, isZod, options)}.safeParse(value).success)`)}${zodErrorPart(extraMessage ?? errorMessage)})`
+      ? keysRefine(
+          keysCheck(
+            (isEvaluated) =>
+              `${isEvaluated === undefined ? 'Object.values(val).every((value)=>' : `Object.entries(val).every(([key,value])=>${isEvaluated}||`}${zod(extraSchema, rootName, isZod, options)}.safeParse(value).success)`,
+          ),
+          zodErrorPart(extraMessage ?? errorMessage),
+        )
       : ''
-  const objectExpr = `${partialBase}${minProperties}${maxProperties}${propertyNamesRefine}${patternProperties}${requiredPresent}${unevaluatedKeys}${dependentRequired}${dependentSchemas}${ifThenElse}`
+  const objectExpr = withRawKeys(
+    partialBase,
+    `${minProperties}${maxProperties}${propertyNamesRefine}${patternProperties}${unevaluatedKeys}`,
+    `${requiredPresent}${dependentRequired}${dependentSchemas}${ifThenElse}`,
+  )
   const hasInheritedName = Object.keys(properties).some(isObjectPrototypeProperty)
   return isStringWireLocation(options?.paramIn) && hasInheritedName
     ? `z.preprocess(${OWN_PROPERTIES_PREPROCESS},${objectExpr})`

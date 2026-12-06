@@ -2,12 +2,28 @@ import * as z from 'zod'
 
 export const KeyChecks = z.object({
   counted: z
-    .looseObject({})
-    .refine((val) => Object.keys(val).length >= 2)
+    .unknown()
+    .refine(
+      (raw) =>
+        typeof raw !== 'object' ||
+        raw === null ||
+        ((val: Record<string, unknown>) => Object.keys(val).length >= 2)(
+          raw as Record<string, unknown>,
+        ),
+    )
+    .pipe(z.looseObject({}))
     .exactOptional(),
   loose: z
-    .looseObject({})
-    .refine((val) => Object.keys(val).length <= 1)
+    .unknown()
+    .refine(
+      (raw) =>
+        typeof raw !== 'object' ||
+        raw === null ||
+        ((val: Record<string, unknown>) => Object.keys(val).length <= 1)(
+          raw as Record<string, unknown>,
+        ),
+    )
+    .pipe(z.looseObject({}))
     .exactOptional(),
   dep: z
     .looseObject({})
@@ -15,19 +31,48 @@ export const KeyChecks = z.object({
     .exactOptional(),
   open: z.looseObject({}).exactOptional(),
   strings: z
-    .looseObject({})
-    .refine((val) => Object.keys(val).length >= 1)
-    .refine((val) => Object.values(val).every((value) => z.string().safeParse(value).success))
+    .unknown()
+    .refine(
+      (raw) =>
+        typeof raw !== 'object' ||
+        raw === null ||
+        ((val: Record<string, unknown>) => Object.keys(val).length >= 1)(
+          raw as Record<string, unknown>,
+        ),
+    )
+    .refine(
+      (raw) =>
+        typeof raw !== 'object' ||
+        raw === null ||
+        ((val: Record<string, unknown>) =>
+          Object.values(val).every((value) => z.string().safeParse(value).success))(
+          raw as Record<string, unknown>,
+        ),
+    )
+    .pipe(z.looseObject({}))
     .exactOptional(),
   letters: z
-    .looseObject({})
-    .refine((val) =>
-      Object.entries(val).every(
-        ([key, value]) =>
-          !new RegExp('^\\p{L}+$', 'u').test(key) || z.string().safeParse(value).success,
-      ),
+    .unknown()
+    .refine(
+      (raw) =>
+        typeof raw !== 'object' ||
+        raw === null ||
+        ((val: Record<string, unknown>) =>
+          Object.entries(val).every(
+            ([key, value]) =>
+              !new RegExp('^\\p{L}+$', 'u').test(key) || z.string().safeParse(value).success,
+          ))(raw as Record<string, unknown>),
     )
-    .refine((val) => Object.keys(val).every((key) => new RegExp('^\\p{L}+$', 'u').test(key)))
+    .refine(
+      (raw) =>
+        typeof raw !== 'object' ||
+        raw === null ||
+        ((val: Record<string, unknown>) =>
+          Object.keys(val).every((key) => new RegExp('^\\p{L}+$', 'u').test(key)))(
+          raw as Record<string, unknown>,
+        ),
+    )
+    .pipe(z.looseObject({}))
     .exactOptional(),
 })
 
