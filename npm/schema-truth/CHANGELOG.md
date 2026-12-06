@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.12
+
+### Patch Changes
+
+- [#275](https://github.com/nakita628/truth/pull/275) [`d95315f`](https://github.com/nakita628/truth/commit/d95315fdbc31124991ca3ea05376a278046a1ec0) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: an object schema now refuses arrays and functions, as Zod and Effect do, unless a required key rules them out already (one arrays and functions neither own nor inherit).
+
 ## 0.15.11
 
 ### Patch Changes
