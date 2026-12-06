@@ -972,6 +972,25 @@ describe('discriminators across collision renames and cycles (#103)', () => {
     expect(code).toContain('z.literal("FooBar")')
   })
 
+  it('zod: a plain member whose name is an external mapping key has no value of its own (#150)', () => {
+    const schemas = {
+      A: { type: 'object', properties: { type: { type: 'string' } } },
+      B: { type: 'object', properties: { type: { type: 'string' } } },
+      U: {
+        oneOf: [{ $ref: '#/components/schemas/A' }, { $ref: '#/components/schemas/B' }],
+        discriminator: {
+          propertyName: 'type',
+          // A file reference is another document here, even one that names this file: a
+          // bundled document holds only local references.
+          mapping: { B: './openapi.yaml#/components/schemas/B' },
+        },
+      },
+    }
+    const code = makeSchemaDeclarations(schemas as never, makeAdapter('zod')).map((d) => d.code)[2]
+    expect(code).not.toContain('z.literal("B")')
+    expect(code).toContain('z.literal("A")')
+  })
+
   it('zod: a renamed member whose name is an external mapping key has no value of its own (#150)', () => {
     const schemas = {
       ...renamed,

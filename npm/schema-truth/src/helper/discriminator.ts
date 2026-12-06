@@ -124,11 +124,9 @@ export function discriminatedMembers(
         : ownDiscriminatorValues(definition, propertyName)
     return { member, name, mapped, own }
   })
-  // A mapping key whose target resolves to a schema: an unmapped member named so is another
-  // schema's name, and is left unconstrained rather than take it.
-  const takenNames = new Set(
-    mapping.flatMap(([value, target]) => (mappingTargetName(target) === undefined ? [] : [value])),
-  )
+  // A mapping key, resolvable here or not (another document): an unmapped member named so is
+  // another schema's value, and is left unconstrained rather than take it (#74, #150).
+  const takenNames = new Set(mapping.map(([value]) => value))
   const chosen = distinctOwnValues(
     mapping.map(([value]) => value),
     takenNames,
