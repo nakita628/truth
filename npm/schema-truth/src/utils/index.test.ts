@@ -331,7 +331,7 @@ describe('__proto__ keys (#161)', () => {
   it('reads a value as JSON.stringify does: toJSON, and null for an unwritable array item', () => {
     expect(jsonLiteral(new Date('2024-01-01T00:00:00.000Z'))).toBe('"2024-01-01T00:00:00.000Z"')
     expect(jsonLiteral([1, undefined])).toBe('[1,null]')
-    expect(jsonLiteral({ a: undefined, b: 1 })).toBe('{"b":1}')
+    expect(jsonLiteral({ a: undefined, b: 1, c: () => 1 })).toBe('{"b":1}')
   })
 
   it('keeps a declared __proto__ key when conforming an object default', () => {

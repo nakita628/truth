@@ -516,7 +516,7 @@ export function jsonLiteral(value: unknown): string {
   }
   if (typeof value !== 'object' || value === null) return JSON.stringify(value)
   const members = Object.entries(value).flatMap(([key, item]) =>
-    item === undefined ? [] : [`${quotedOwnKey(key)}:${jsonLiteral(item)}`],
+    isUnwritable(item) ? [] : [`${quotedOwnKey(key)}:${jsonLiteral(item)}`],
   )
   return `{${members.join(',')}}`
 }
