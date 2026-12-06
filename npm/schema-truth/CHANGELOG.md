@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.10
+
+### Patch Changes
+
+- [#263](https://github.com/nakita628/truth/pull/263) [`3d3017b`](https://github.com/nakita628/truth/commit/3d3017be3e87007bd296b7912895ca220965ffa2) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: check an optional property named like an `Object.prototype` member (`toString`, `valueOf`) only when it is an own key, so an object without it is no longer refused through the inherited member. Such a key is typed `unknown`, and a refusal names the key.
+
 ## 0.15.9
 
 ### Patch Changes
