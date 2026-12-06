@@ -994,7 +994,7 @@ describe('typebox nullable anyOf default beside a $ref to a bigint', () => {
 })
 
 describe('typebox union default beside a bigint and an int64 member', () => {
-  it('keeps the default, which the int64 Type.Integer member takes', () => {
+  it('keeps the default, which the int64 member takes as a number', () => {
     const definitions = { Big: { type: 'integer', format: 'bigint' } } satisfies {
       [name: string]: JSONSchema
     }
@@ -1005,7 +1005,9 @@ describe('typebox union default beside a bigint and an int64 member', () => {
         false,
         { definitions },
       ),
-    ).toBe('Type.Optional(Type.Union([Big,Type.Integer()],{default:5}))')
+    ).toBe(
+      'Type.Optional(Type.Union([Big,Codec(Type.Refine(Type.Refine(Type.Union([Type.BigInt(),Type.Integer({minimum:-9007199254740991,maximum:9007199254740991}),Type.String({pattern:"^-?\\\\d+$"})]),(value)=>BigInt(value)>=-9223372036854775808n,()=>"must be >= -9223372036854775808"),(value)=>BigInt(value)<=9223372036854775807n,()=>"must be <= 9223372036854775807")).Decode((value)=>BigInt(value)).Encode((value)=>value)],{default:5}))',
+    )
   })
 })
 

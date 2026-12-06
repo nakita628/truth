@@ -841,8 +841,10 @@ describe('bigint-defaults', () => {
 
   it('leaves the default of a Type.BigInt out, so Value.Default puts in nothing it rejects', () => {
     const filled = Value.Default(Limits, {})
-    expect(filled).toStrictEqual({ large: 9007199254740992 })
+    // An int64 default past the safe range is its digits, which decode to the exact bigint.
+    expect(filled).toStrictEqual({ large: '9007199254740992' })
     expect(Value.Check(Limits, filled)).toBe(true)
+    expect(Value.Decode(Limits, filled)).toStrictEqual({ large: 9007199254740992n })
   })
 
   it('serializes, as it carries no bigint default', () => {
@@ -1036,5 +1038,15 @@ const openObjectRejects = [{ merged: { a: 'x' } }, { counted: { a: 1 } }, { cond
   })
   it.each(openObjectRejects)('rejects %j', (value) => {
     expect(Value.Check(OpenObjectKeys, value)).toBe(false)
+  })
+})
+
+describe('int64 body fields decode to a bigint (#124)', () => {
+  it.each([[5n], [5], ['5']])('decodes %s to 5n', (value) => {
+    expect(Value.Decode(Limits, { large: value })).toStrictEqual({ large: 5n })
+  })
+
+  it.each([[1.5], ['x'], [2 ** 60], ['9223372036854775808']])('refuses %j', (value) => {
+    expect(Value.Check(Limits, { large: value })).toBe(false)
   })
 })

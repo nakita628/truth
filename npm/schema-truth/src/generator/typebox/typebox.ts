@@ -171,6 +171,25 @@ function bigintWire(schema: JSONSchema, ref?: string) {
   )
 }
 
+/**
+ * An `int64` / `uint64` body field, decoded to a bigint as on the wire and in the other
+ * generators (#124): it reads a bigint, a safe-integer number or a digit string, each check
+ * a `Type.Refine` on `BigInt(value)` with the format's range. The schema's metadata and
+ * default ride on the accepted union, which a number default meets.
+ */
+function bigintBody(schema: JSONSchema, ref?: string) {
+  // A number default past the safe range is written as its digits, which the string branch
+  // takes and decodes without losing one.
+  const fallback = schema.default
+  const defaultOpt =
+    typeof fallback === 'number' && Number.isInteger(fallback) && !Number.isSafeInteger(fallback)
+      ? [`default:${JSON.stringify(BigInt(fallback).toString())}`]
+      : typeboxDefaultOpt(schema)
+  const opts = [...typeboxRefOpt(ref), ...typeboxMetaOpts(schema), ...defaultOpt]
+  const accepted = `Type.Union([Type.BigInt(),Type.Integer({minimum:${-Number.MAX_SAFE_INTEGER},maximum:${Number.MAX_SAFE_INTEGER}}),Type.String({pattern:${JSON.stringify(INTEGER_TEXT_PATTERN.source)}})]${opts.length > 0 ? `,{${opts.join(',')}}` : ''})`
+  return `Codec(${refineWire(schema, accepted, bigintChecks(schema))}).Decode((value)=>BigInt(value)).Encode((value)=>value)`
+}
+
 /** Wraps the wire in a `Type.Refine` per check, each with its `x-*-message` or its own. */
 function refineWire(schema: JSONSchema, wire: string, checks: readonly NumericBound[]) {
   return checks.reduce(
@@ -633,6 +652,9 @@ export function typebox(
         undefined,
         { stringWire: true },
       )
+    }
+    if (schema.format === 'int64' || schema.format === 'uint64') {
+      return typeboxWrap(bigintBody(schema, hostRef), schema)
     }
     return typeboxWrap(integer(schema, hostRef), schema)
   }
