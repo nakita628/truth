@@ -1506,3 +1506,15 @@ describe('array default under a draft-04 items list (#253)', () => {
     )
   })
 })
+
+describe('#217: an enum of strings and numbers on the wire', () => {
+  it('reads each text as its member, the default documented as text', () => {
+    expect(
+      effect({ type: 'string', enum: ['none', 1, 2, 'latest'], default: 1 }, 'Schema', false, {
+        paramIn: 'query',
+      }),
+    ).toBe(
+      'Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,Schema.Number,Schema.Boolean]),SchemaTransformation.transform<string | number | boolean, string>({decode:(input)=>input==="1"?1:input==="2"?2:input,encode:(output)=>String(output)}))).pipe(Schema.decodeTo(Schema.Literals(["none",1,2,"latest"]))).pipe(Schema.withDecodingDefaultType(Effect.succeed(1)))',
+    )
+  })
+})

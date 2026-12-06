@@ -64,6 +64,17 @@ export const Query = Schema.Unknown.pipe(
           )
           .pipe(Schema.decodeTo(Schema.Literals([1, -1]))),
       ),
+      level: Schema.optionalKey(
+        Schema.String.pipe(
+          Schema.decodeTo(
+            Schema.Union([Schema.String, Schema.Number, Schema.Boolean]),
+            SchemaTransformation.transform<string | number | boolean, string>({
+              decode: (input) => (input === '1' ? 1 : input === '2' ? 2 : input),
+              encode: (output) => String(output),
+            }),
+          ),
+        ).pipe(Schema.decodeTo(Schema.Literals(['none', 1, 2, 'latest', '3']))),
+      ),
       active: Schema.optionalKey(
         Schema.String.check(
           Schema.isPattern(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i),

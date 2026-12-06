@@ -1414,3 +1414,15 @@ describe('evaluated patterns with numbered backreferences (#259)', () => {
     expect(out.includes('expected:"removed"')).toBe(isOwn)
   })
 })
+
+describe('#217: an enum of strings and numbers on the wire', () => {
+  it('reads each text as its member, the default documented as text', () => {
+    expect(
+      arktype({ type: 'string', enum: ['none', 1, 2, 'latest'], default: 1 }, 'Schema', false, {
+        paramIn: 'query',
+      }),
+    ).toBe(
+      'type("string").pipe((data) => data==="1"?1:data==="2"?2:data).to("\'none\' | 1 | 2 | \'latest\'")',
+    )
+  })
+})

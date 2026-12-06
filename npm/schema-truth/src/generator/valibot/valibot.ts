@@ -39,6 +39,8 @@ import {
   valibotWrap as _valibotWrap,
   wireArrayOnce,
   wireNumericKind,
+  mixedWireTexts,
+  mixedWireRead,
   withoutParameterSerialization,
   evaluatedProperties,
   isEvaluatedKeyExpression,
@@ -293,6 +295,10 @@ function node(
       }
     }
     if (isWireCoerced && values.every((v) => typeof v === 'boolean')) return stringboolItems('')
+    const texts = isWireCoerced ? mixedWireTexts(values) : undefined
+    if (texts !== undefined && texts.length > 0) {
+      return ['v.string()', `v.transform((input)=>${mixedWireRead(texts, 'input')})`]
+    }
     return undefined
   }
 

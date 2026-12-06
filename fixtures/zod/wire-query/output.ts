@@ -30,6 +30,18 @@ export const Query = z.preprocess(
         z.union([z.literal(1), z.literal(-1)]),
       )
       .exactOptional(),
+    level: z
+      .preprocess(
+        (val) => (val === '1' ? 1 : val === '2' ? 2 : val),
+        z.union([
+          z.literal('none'),
+          z.literal(1),
+          z.literal(2),
+          z.literal('latest'),
+          z.literal('3'),
+        ]),
+      )
+      .exactOptional(),
     active: z.stringbool().pipe(z.literal(true)).exactOptional(),
     limit: z
       .preprocess(

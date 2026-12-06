@@ -34,6 +34,8 @@ import {
   unionPrimitiveTypes,
   wireArrayOnce,
   wireNumericKind,
+  mixedWireTexts,
+  mixedWireRead,
   withoutParameterSerialization,
   evaluatedProperties,
   isEvaluatedKeyExpression,
@@ -301,6 +303,10 @@ function node(
       if (isWireCoerced) return wireNumericInput(wireNumericKind(schema, values))
     }
     if (isWireCoerced && values.every((v) => typeof v === 'boolean')) return stringbool()
+    const texts = isWireCoerced ? mixedWireTexts(values) : undefined
+    if (texts !== undefined && texts.length > 0) {
+      return `Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,Schema.Number,Schema.Boolean]),SchemaTransformation.transform<string | number | boolean, string>({decode:(input)=>${mixedWireRead(texts, 'input')},encode:(output)=>String(output)})))`
+    }
     return undefined
   }
 

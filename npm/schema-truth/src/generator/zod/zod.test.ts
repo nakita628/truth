@@ -2410,3 +2410,15 @@ describe('array default under a draft-04 items list (#253)', () => {
     ).toBe('z.array(z.int()).default([4])')
   })
 })
+
+describe('#217: an enum of strings and numbers on the wire', () => {
+  it('reads each text as its member, the default documented as text', () => {
+    expect(
+      zod({ type: 'string', enum: ['none', 1, 2, 'latest'], default: 1 }, 'Schema', false, {
+        paramIn: 'query',
+      }),
+    ).toBe(
+      'z.preprocess((val)=>val==="1"?1:val==="2"?2:val,z.union([z.literal(\'none\'),z.literal(1),z.literal(2),z.literal(\'latest\')])).default(1)',
+    )
+  })
+})

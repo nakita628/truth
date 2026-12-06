@@ -48,6 +48,8 @@ import {
   wireArrayOrNull,
   wireNullText,
   wireNumericKind,
+  mixedWireTexts,
+  mixedWireRead,
   withoutParameterSerialization,
   evaluatedProperties,
   isEvaluatedKeyExpression,
@@ -426,6 +428,10 @@ function node(
       }
     }
     if (isWireCoerced && values.every((v) => typeof v === 'boolean')) return stringbool()
+    const texts = isWireCoerced ? mixedWireTexts(values) : undefined
+    if (texts !== undefined && texts.length > 0) {
+      return `type("string").pipe((data) => ${mixedWireRead(texts, 'data')})`
+    }
     return undefined
   }
   const describeWithMessage = (expr: string, msg: unknown) => {

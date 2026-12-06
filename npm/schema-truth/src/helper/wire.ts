@@ -133,6 +133,35 @@ export function wireNumericKind(schema: JSONSchema, values: readonly unknown[]) 
   return 'number'
 }
 
+/**
+ * The wire texts of an enum that mixes strings with numbers or booleans, each paired with
+ * the member it reads as (#217). A text a string member spells is that string, so only the
+ * other members' texts are read. `undefined` when the enum does not mix them, or holds a
+ * value with no single text (an object, a non-finite number).
+ */
+export function mixedWireTexts(values: readonly unknown[]) {
+  if (!values.every((v) => typeof v === 'string' || typeof v === 'boolean' || Number.isFinite(v))) {
+    return undefined
+  }
+  const strings = new Set(values.filter((v) => typeof v === 'string'))
+  const others = values.filter(
+    (v): v is number | boolean => typeof v === 'number' || typeof v === 'boolean',
+  )
+  if (strings.size === 0 || others.length === 0) return undefined
+  return others.map((v) => [String(v), v] as const).filter(([text]) => !strings.has(text))
+}
+
+/** An expression that reads `param` as the member its wire text spells, else as itself. */
+export function mixedWireRead(
+  texts: readonly (readonly [string, number | boolean])[],
+  param: string,
+) {
+  return texts.reduceRight(
+    (rest, [text, value]) => `${param}===${JSON.stringify(text)}?${String(value)}:${rest}`,
+    param,
+  )
+}
+
 /** The regex literal of every spelling of a boolean on the wire. */
 export function stringboolPattern() {
   return regexSource(STRINGBOOL_PATTERN)

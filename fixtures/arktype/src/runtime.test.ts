@@ -1430,3 +1430,12 @@ describe('scope-wrappers: readonly and brand inside a scope (#102)', () => {
     expect(ScopeWrappers({ tags: ['x'], either: 'n', map: { k1: 'v' } })).not.toBeInstanceOf(type.errors)
   })
 })
+
+describe('wire-query: an enum of strings and numbers reads each text as its member (#217)', () => {
+  it.each([['1', 1], ['2', 2], ['none', 'none'], ['3', '3']])('reads %j as %j', (text, value) => {
+    expect(WireQuery({ page: '1', level: text })).toStrictEqual({ page: 1, level: value })
+  })
+  it('refuses a text no member spells', () => {
+    expect(WireQuery({ page: '1', level: '4' }) instanceof type.errors).toBe(true)
+  })
+})

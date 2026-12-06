@@ -9,6 +9,7 @@ export const Query = v.pipe(
       page: { type: 'integer', minimum: 1, default: 1 },
       ids: { type: 'array', items: { type: 'integer' } },
       sort: { type: 'integer', enum: [1, -1] },
+      level: { type: 'string', enum: ['none', 1, 2, 'latest', '3'] },
       active: { type: 'boolean', enum: [true] },
       limit: { type: ['integer', 'null'] },
       cursor: { type: 'integer', format: 'uint64' },
@@ -64,6 +65,23 @@ export const Query = v.pipe(
         v.metadata({ type: 'integer', enum: [1, -1] }),
         v.transform((input) => Number(input)),
         v.union([v.literal(1), v.literal(-1)]),
+      ),
+    ),
+    level: v.optional(
+      v.pipe(
+        v.string(),
+        v.metadata({ type: 'string', enum: ['none', 1, 2, 'latest', '3'] }),
+        v.pipe(
+          v.string(),
+          v.transform((input) => (input === '1' ? 1 : input === '2' ? 2 : input)),
+          v.union([
+            v.literal('none'),
+            v.literal(1),
+            v.literal(2),
+            v.literal('latest'),
+            v.literal('3'),
+          ]),
+        ),
       ),
     ),
     active: v.optional(

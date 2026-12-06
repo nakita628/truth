@@ -28,6 +28,9 @@ export const Query = type('object')
           return Number.isSafeInteger(value) ? value : ctx.error('an integer')
         })
         .to('1 | -1'),
+      'level?': type('string')
+        .pipe((data) => (data === '1' ? 1 : data === '2' ? 2 : data))
+        .to("'none' | 1 | 2 | 'latest' | '3'"),
       'active?': type(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i)
         .pipe((data) => /^(?:true|1|yes|on|y|enabled)$/i.test(data))
         .to('true'),
