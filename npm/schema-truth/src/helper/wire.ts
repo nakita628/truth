@@ -134,20 +134,22 @@ export function wireNumericKind(schema: JSONSchema, values: readonly unknown[]) 
 }
 
 /**
- * The wire texts of an enum that mixes strings with numbers or booleans, each paired with
+ * The wire texts of an enum that mixes strings, numbers and booleans, each paired with
  * the member it reads as (#217). A text a string member spells is that string, so only the
- * other members' texts are read. `undefined` when the enum does not mix them, or holds a
- * value with no single text (an object, a non-finite number).
+ * other members' texts are read, each as its exact `String()` text: `"1.0"` is not `1`, and
+ * `"yes"` is not `true`. `undefined` when the enum holds one kind only, or a value with no
+ * single text (an object, a non-finite number).
  */
 export function mixedWireTexts(values: readonly unknown[]) {
   if (!values.every((v) => typeof v === 'string' || typeof v === 'boolean' || Number.isFinite(v))) {
     return undefined
   }
+  // An enum of one kind is read by that kind's own path.
+  if (new Set(values.map((v) => typeof v)).size < 2) return undefined
   const strings = new Set(values.filter((v) => typeof v === 'string'))
   const others = values.filter(
     (v): v is number | boolean => typeof v === 'number' || typeof v === 'boolean',
   )
-  if (strings.size === 0 || others.length === 0) return undefined
   return others.map((v) => [String(v), v] as const).filter(([text]) => !strings.has(text))
 }
 

@@ -51,6 +51,14 @@ describe('mixedWireTexts (#217)', () => {
     [['1', 1, 2], [['2', 2]]],
     [[1, 2], undefined],
     [['a', 'b'], undefined],
+    [
+      [0, 1, true],
+      [
+        ['0', 0],
+        ['1', 1],
+        ['true', true],
+      ],
+    ],
     [['a', { b: 1 }], undefined],
     [['a', Number.NaN], undefined],
   ])('%j → %j', (values, expected) => {
