@@ -339,7 +339,7 @@ describe('arktype', () => {
     it.concurrent.each<[JSONSchema, string]>([
       [
         { type: 'object' },
-        'type({}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+        'type({}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       ],
       [
         {
@@ -347,14 +347,14 @@ describe('arktype', () => {
           properties: { name: { type: 'string' } },
           required: ['name'],
         },
-        'type({name:"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+        'type({name:"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       ],
       [
         {
           type: 'object',
           properties: { name: { type: 'string' } },
         },
-        'type({"name?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+        'type({"name?":"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       ],
       [
         {
@@ -365,7 +365,7 @@ describe('arktype', () => {
           },
           required: ['name'],
         },
-        'type({name:"string","age?":"number.integer"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+        'type({name:"string","age?":"number.integer"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       ],
       [
         {
@@ -527,7 +527,7 @@ describe('arktype', () => {
           { readonly: true },
         ),
       ).toBe(
-        'type({name:"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).readonly()',
+        'type({name:"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).readonly()',
       )
     })
 
@@ -608,7 +608,7 @@ describe('arktype', () => {
           'x-brand': 'User',
         }),
       ).toBe(
-        'type({name:"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).brand("User")',
+        'type({name:"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).brand("User")',
       )
     })
   })
@@ -950,7 +950,7 @@ describe('arktype', () => {
       [
         { type: 'object', properties: { id: { type: 'integer' } } },
         { paramIn: 'query', contentType: 'application/json' },
-        'type("unknown").pipe((data)=>{if(typeof data!==\'string\')return data;try{return JSON.parse(data)}catch{return data}},type({"id?":"number.integer"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+        'type("unknown").pipe((data)=>{if(typeof data!==\'string\')return data;try{return JSON.parse(data)}catch{return data}},type({"id?":"number.integer"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))))',
       ],
     ])('arktype(%o, %o) → %s', (schema, options, expected) => {
       expect(arktype(schema, 'Schema', false, options)).toBe(expected)

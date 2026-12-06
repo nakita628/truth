@@ -2,10 +2,19 @@ import { type } from 'arktype'
 
 export const Proto = type({
   ['__proto__']: type({ a: 'string' }),
-  'opts?': type({}).narrow(
-    (data, ctx) =>
-      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  'opts?': type({}).and(
+    type('object').narrow(
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ),
   ),
-}).narrow((data) => Object.hasOwn(data, '__proto__'))
+})
+  .narrow((data) => Object.hasOwn(data, '__proto__'))
+  .and(
+    type('object').narrow(
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ),
+  )
 
 export type Proto = typeof Proto.infer

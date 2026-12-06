@@ -3,9 +3,13 @@ import { scope } from 'arktype'
 const types = scope({
   Base: [
     { 'meta?': 'string' },
-    ':',
-    (data, ctx) =>
-      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    '&',
+    [
+      'object',
+      ':',
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ],
   ],
   Bucket: [
     ['Base', '&', { doc_count: 'number.integer' }],

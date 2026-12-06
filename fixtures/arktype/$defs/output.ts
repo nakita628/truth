@@ -4,9 +4,13 @@ const types = scope({
   Address: { street: 'string', city: 'string' },
   User: [
     { name: 'string', 'address?': 'Address' },
-    ':',
-    (data, ctx) =>
-      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    '&',
+    [
+      'object',
+      ':',
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ],
   ],
 }).export()
 

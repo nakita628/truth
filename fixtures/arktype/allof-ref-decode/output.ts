@@ -3,9 +3,13 @@ import { scope, type } from 'arktype'
 const types = scope({
   D: [
     { 'text?': 'string' },
-    ':',
-    (data, ctx) =>
-      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    '&',
+    [
+      'object',
+      ':',
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ],
   ],
   Item: [
     {
@@ -24,16 +28,24 @@ const types = scope({
                   ctx.mustBe('an int64'),
               ),
           },
-          ':',
-          (data, ctx) =>
-            (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-            ctx.mustBe('an object'),
+          '&',
+          [
+            'object',
+            ':',
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
+          ],
         ],
       ],
     },
-    ':',
-    (data, ctx) =>
-      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    '&',
+    [
+      'object',
+      ':',
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ],
   ],
 }).export()
 

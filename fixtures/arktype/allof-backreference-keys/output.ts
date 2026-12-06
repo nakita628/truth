@@ -6,10 +6,12 @@ export const Backref = type({
       type(
         type(
           type(
-            type({}).narrow(
-              (data, ctx) =>
-                (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-                ctx.mustBe('an object'),
+            type({}).and(
+              type('object').narrow(
+                (data, ctx) =>
+                  (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+                  ctx.mustBe('an object'),
+              ),
             ),
           ).and({ '[/^(a)\\1$/]': 'number' }),
         ).and({ '[/^(b)\\1$/]': 'number' }),

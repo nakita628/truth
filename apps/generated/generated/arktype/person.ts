@@ -5,9 +5,13 @@ const types = scope({
   Comment: { author: 'string', text: 'string', 'replies?': 'Comment[]', '+': 'reject' },
   Folder: [
     { name: 'string', 'children?': 'Folder[]', '+': 'reject' },
-    ':',
-    (data, ctx) =>
-      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    '&',
+    [
+      'object',
+      ':',
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ],
   ],
   Person: { name: 'string', position: 'string', 'subordinates?': 'Person[]', '+': 'reject' },
   SelfReferencingEntities: [
@@ -19,9 +23,14 @@ const types = scope({
         'comment?': 'Comment',
         '+': 'reject',
       },
-      ':',
-      (data, ctx) =>
-        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+      '&',
+      [
+        'object',
+        ':',
+        (data, ctx) =>
+          (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+          ctx.mustBe('an object'),
+      ],
     ],
     '@',
     'Examples of animal, person, folder, and comment structures with self-references.',

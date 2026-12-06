@@ -132,8 +132,8 @@ describe('makeSchemaDeclarations', () => {
     ],
     [
       'arktype',
-      'export const PetSchema=type({name:"string","tag?":TagSchema}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).describe("A pet")',
-      'export const NodeSchema=scope({NodeSchema:[{"children?":"NodeSchema[]"},":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]}).export().NodeSchema',
+      'export const PetSchema=type({name:"string","tag?":TagSchema}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).describe("A pet")',
+      'export const NodeSchema=scope({NodeSchema:[{"children?":"NodeSchema[]"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export().NodeSchema',
     ],
     [
       'effect',
@@ -207,8 +207,8 @@ describe('makeSchemaDeclarations', () => {
       'arktype',
       [
         'export const TagSchema=type("string")',
-        'export const ASchema=scope({TagSchema:TagSchema,BSchema:[{"a?":"ASchema","tag?":"TagSchema"},":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")],ASchema:[{"b?":"BSchema"},":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]}).export().ASchema',
-        'export const BSchema=scope({TagSchema:TagSchema,BSchema:[{"a?":"ASchema","tag?":"TagSchema"},":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")],ASchema:[{"b?":"BSchema"},":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]}).export().BSchema',
+        'export const ASchema=scope({TagSchema:TagSchema,BSchema:[{"a?":"ASchema","tag?":"TagSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],ASchema:[{"b?":"BSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export().ASchema',
+        'export const BSchema=scope({TagSchema:TagSchema,BSchema:[{"a?":"ASchema","tag?":"TagSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],ASchema:[{"b?":"BSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export().BSchema',
       ],
     ],
     [
@@ -501,7 +501,7 @@ describe('makeSchemaDeclarations', () => {
 
   it('imports scope when arktype needs a cyclic container', () => {
     expect(makeSchemasCode({ schemas: selfCycle }, arktype)).toBe(
-      'import { scope } from \'arktype\'\n\nexport const NodeSchema=scope({NodeSchema:[{"children?":"NodeSchema[]"},":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]}).export().NodeSchema\n',
+      'import { scope } from \'arktype\'\n\nexport const NodeSchema=scope({NodeSchema:[{"children?":"NodeSchema[]"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export().NodeSchema\n',
     )
   })
 

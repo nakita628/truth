@@ -3,9 +3,13 @@ import { scope } from 'arktype'
 const types = scope({
   Node: [
     { name: 'string', 'children?': 'Node[]', '+': 'reject' },
-    ':',
-    (data, ctx) =>
-      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    '&',
+    [
+      'object',
+      ':',
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ],
   ],
   Schema: 'Node',
 }).export()

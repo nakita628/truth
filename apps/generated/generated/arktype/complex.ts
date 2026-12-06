@@ -8,15 +8,23 @@ const types = scope({
       'flags?': ['string[]', ':', (data: unknown[], ctx) => new Set(data).size === data.length],
       'meta?': [
         { '[string]': 'string' },
-        ':',
-        (data, ctx) =>
-          (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-          ctx.mustBe('an object'),
+        '&',
+        [
+          'object',
+          ':',
+          (data, ctx) =>
+            (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+            ctx.mustBe('an object'),
+        ],
       ],
     },
-    ':',
-    (data, ctx) =>
-      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    '&',
+    [
+      'object',
+      ':',
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ],
   ],
   D: { score: 'number.integer >= 0 & number.integer <= 100', 'extra?': 'null | E' },
   B: {
@@ -27,10 +35,14 @@ const types = scope({
       '&',
       [
         { 'comment?': 'string' },
-        ':',
-        (data, ctx) =>
-          (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-          ctx.mustBe('an object'),
+        '&',
+        [
+          'object',
+          ':',
+          (data, ctx) =>
+            (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+            ctx.mustBe('an object'),
+        ],
       ],
     ],
   },

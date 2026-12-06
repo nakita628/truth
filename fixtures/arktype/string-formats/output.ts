@@ -30,9 +30,11 @@ export const Formats = type({
   'currency?': 'string',
   'slug?': type('string.trim'),
   'email?': type('string.trim').to('string.email'),
-}).narrow(
-  (data, ctx) =>
-    (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+}).and(
+  type('object').narrow(
+    (data, ctx) =>
+      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  ),
 )
 
 export type Formats = typeof Formats.infer

@@ -12,9 +12,13 @@ const types = scope({
       'count?': 'number.integer | null',
       'attachments?': "'cover' | boolean",
     },
-    ':',
-    (data, ctx) =>
-      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    '&',
+    [
+      'object',
+      ':',
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ],
   ],
 }).export()
 

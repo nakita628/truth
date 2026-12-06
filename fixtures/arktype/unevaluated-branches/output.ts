@@ -1,10 +1,6 @@
 import { type } from 'arktype'
 
 export const Schema = type({ 'a?': 'number', 'kind?': 'string' })
-  .narrow(
-    (data, ctx) =>
-      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
-  )
   .narrow((data) => !Object.hasOwn(data, 'a') || type({ 'b?': 'number' }).allows(data))
   .narrow((data) => !Object.hasOwn(data, 'constructor') || type({ 'c2?': 'number' }).allows(data))
   .narrow((data) =>
@@ -25,6 +21,12 @@ export const Schema = type({ 'a?': 'number', 'kind?': 'string' })
   .narrow(
     (data) =>
       type({ kind: "'x'", 'flag?': 'true' }).allows(data) || type({ 'y?': 'number' }).allows(data),
+  )
+  .and(
+    type('object').narrow(
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ),
   )
 
 export type Schema = typeof Schema.infer

@@ -22,16 +22,25 @@ const types = scope({
           '&',
           [
             { 'note?': 'string' },
-            ':',
-            (data, ctx) =>
-              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-              ctx.mustBe('an object'),
+            '&',
+            [
+              'object',
+              ':',
+              (data, ctx) =>
+                (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+                ctx.mustBe('an object'),
+            ],
           ],
         ],
       },
-      ':',
-      (data, ctx) =>
-        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+      '&',
+      [
+        'object',
+        ':',
+        (data, ctx) =>
+          (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+          ctx.mustBe('an object'),
+      ],
     ],
     '@',
     'An organization and its members.',

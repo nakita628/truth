@@ -10,9 +10,11 @@ export const Messaged = type({
         (typeof data !== 'string' || /^a/.test(data))) ||
       ctx.mustBe('bad'),
   ),
-}).narrow(
-  (data, ctx) =>
-    (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+}).and(
+  type('object').narrow(
+    (data, ctx) =>
+      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  ),
 )
 
 export type Messaged = typeof Messaged.infer
