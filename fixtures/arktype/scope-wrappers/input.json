@@ -1,0 +1,13 @@
+{
+  "title": "B",
+  "type": "object",
+  "properties": {
+    "list": {
+      "type": "array",
+      "x-readonly": true,
+      "items": { "anyOf": [{ "$ref": "#/$defs/A" }, { "$ref": "#" }] }
+    },
+    "one": { "type": "array", "items": { "$ref": "#/$defs/A" }, "x-brand": "Ids", "description": "ids" }
+  },
+  "$defs": { "A": { "type": "object", "properties": { "a": { "type": "string" } } } }
+}

@@ -177,29 +177,32 @@ export function arktypeWrap(arktypeStr: string, schema: JSONSchema, options?: Ar
           ? `[${arktypeStr},"|","null"]`
           : `type(${arktypeStr}).or("null")`
       : arktypeStr
-  const withReadonly =
-    schema['x-readonly'] === true
-      ? isDefinition(withNullable)
-        ? `type(${withNullable}).readonly()`
-        : `${withNullable}.readonly()`
-      : withNullable
   const brand = schema['x-brand']
-  const withBrand =
-    typeof brand === 'string'
-      ? isDefinition(withReadonly)
-        ? `type(${withReadonly}).brand("${brand}")`
-        : `${withReadonly}.brand("${brand}")`
-      : withReadonly
-
   const narrow = readCodeExtension(schema, 'x-narrow', options)
   const morph = readCodeExtension(schema, 'x-morph', options)
   const pipeExt = readCodeExtension(schema, 'x-pipe', options)
-  const codeChain = [narrow, morph, pipeExt].filter((v): v is string => v !== undefined).join('')
-  const withCodeExts = codeChain
-    ? isDefinition(withBrand)
-      ? `type(${withBrand})${codeChain}`
-      : `${withBrand}${codeChain}`
-    : withBrand
+  const chain = [
+    schema['x-readonly'] === true ? '.readonly()' : '',
+    typeof brand === 'string' ? `.brand("${brand}")` : '',
+    narrow ?? '',
+    morph ?? '',
+    pipeExt ?? '',
+  ].join('')
+  // Inside a scope the global `type(...)` cannot resolve an alias, so a wrapper goes through
+  // the scope in a thunk, which ArkType resolves at `export()` (#102); the description
+  // rides inside it.
+  if (inScope && chain !== '') {
+    const described =
+      schema.description === undefined ? '' : `.describe(${JSON.stringify(schema.description)})`
+    const base = isDefinition(withNullable) ? `$.type(${withNullable})` : withNullable
+    return `() => ${base}${chain}${described}`
+  }
+  const withCodeExts =
+    chain === ''
+      ? withNullable
+      : isDefinition(withNullable)
+        ? `type(${withNullable})${chain}`
+        : `${withNullable}${chain}`
   if (schema.description === undefined) return withCodeExts
   const text = JSON.stringify(schema.description)
   if (inScope && isDefinition(withCodeExts)) return `[${withCodeExts},"@",${text}]`

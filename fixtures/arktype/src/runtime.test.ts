@@ -2,6 +2,7 @@ import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
 import { User as DefsUser } from '../$defs/output.ts'
 import { Config as AdditionalConfig } from '../additional-properties/output.ts'
+import { B as ScopeWrappers } from '../scope-wrappers/output.ts'
 import { Both } from '../allof-morph-objects/output.ts'
 import { Bounded } from '../allof-keyword/output.ts'
 import { Messaged } from '../allof-keyword-messages/output.ts'
@@ -1368,5 +1369,16 @@ describe('allof-morph-objects: the guard keeps both sides transforming (#168)', 
 
   it('refuses an array', () => {
     expect(Both([])).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('scope-wrappers: readonly and brand inside a scope (#102)', () => {
+  it('loads and checks through the scope aliases', () => {
+    const out = ScopeWrappers({ list: [{ a: 'x' }, { list: [] }], one: [{ a: 'y' }] })
+    if (out instanceof type.errors) throw new Error(out.summary)
+    // The wrappers keep their static types: `list` is readonly.
+    // @ts-expect-error a readonly array has no `push`
+    out.list?.push({})
+    expect(ScopeWrappers({ one: [{ a: 1 }] })).toBeInstanceOf(type.errors)
   })
 })

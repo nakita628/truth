@@ -717,6 +717,30 @@ describe('generated schemas type-check and run', () => {
     },
   )
 
+  it(
+    'arktype: a cycle with a wrapper inside the scope type-checks (#102)',
+    { timeout: 30_000 },
+    () => {
+      const schemas = {
+        Node: {
+          type: 'object',
+          properties: {
+            kids: {
+              type: 'array',
+              items: { $ref: '#/components/schemas/Node' },
+              'x-brand': 'Kids',
+            },
+          },
+        },
+      }
+      const code = makeSchemasCode({ schemas } as never, makeAdapter('arktype'), {
+        exportTypes: true,
+      })
+      expect(code).toContain('(()=>{const $=scope({')
+      expect(typecheck('arktype-scope-wrapper.ts', code)).toBe('')
+    },
+  )
+
   it('zod without the cyclic annotation fails TS7022', () => {
     const code = makeSchemasCode({ schemas: selfCycle }, zod).replace(':z.ZodType<NodeType>', '')
     expect(typecheck('zod-no-annotation.ts', code)).toContain('TS7022')
