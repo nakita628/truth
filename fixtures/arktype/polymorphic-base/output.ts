@@ -5,9 +5,13 @@ const types = scope({
   KafkaConnection: ['ConnectionBase', '&', { 'bootstrapServers?': 'string' }],
   SampleConnection: 'ConnectionBase',
   Connection: [
-    ['SampleConnection', '&', { type: "'Sample'" }],
-    '|',
-    ['KafkaConnection', '&', { type: "'Kafka'" }],
+    { 'name?': 'string', 'type?': "'Sample' | 'Kafka'" },
+    '&',
+    [
+      ['SampleConnection', '&', { type: "'Sample'" }],
+      '|',
+      ['KafkaConnection', '&', { type: "'Kafka'" }],
+    ],
   ],
   Connections: 'Connection[]',
 }).export()

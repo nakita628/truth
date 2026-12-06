@@ -39,6 +39,7 @@ import {
   isEvaluatedKeyExpression,
   discriminatedMembers,
   untypedObjectSchema,
+  objectBesideCombinator,
 } from '../../helper/index.js'
 import type { EffectWrapOptions } from '../../helper/index.js'
 import { regexConstructor } from '../../helper/regex.js'
@@ -246,7 +247,10 @@ function node(
   rootName: string,
   isEffect: boolean,
   options: EmitOptions | undefined,
-) {
+): string {
+  // Object keywords beside a combinator hold the keys the node names.
+  const split = objectBesideCombinator(schema, options?.definitions)
+  if (split !== undefined) return node(split, rootName, isEffect, options)
   const isStringWireParam = isStringWireLocation(options?.paramIn)
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
   const codeExtOpts: EffectWrapOptions =

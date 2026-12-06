@@ -131,3 +131,78 @@ export function untypedObjectSchema(schema: JSONSchema): JSONSchema {
   )
   return { ...keys, type: 'object' }
 }
+
+/** The keywords that read an object's keys, which apply beside a combinator as written. */
+const SIBLING_OBJECT_KEYS: ReadonlySet<string> = new Set([
+  'properties',
+  'patternProperties',
+  'required',
+  'minProperties',
+  'maxProperties',
+  'propertyNames',
+  'dependentRequired',
+  'dependentSchemas',
+])
+
+/** Whether `key` is a sibling object keyword or the message one of them reports. */
+function isSiblingObjectKey(key: string) {
+  const keyword = /^x-(.+)-message$/u.exec(key)?.[1]
+  return SIBLING_OBJECT_KEYS.has(keyword ?? key)
+}
+
+/**
+ * A node with `allOf` / `anyOf` / `oneOf` and object keywords beside it (`properties`,
+ * `required`, `patternProperties`, ...), as an `allOf` of the combinator and a member that
+ * holds those keywords, as JSON Schema reads them: the generators emit a combinator from its
+ * members only, so the keys the node names went unchecked (#179). The member applies when the
+ * value is an object; the node's `type` and `nullable` stay on the node, and its default,
+ * fallbacks, brand, code extensions and metadata wrap the whole `allOf`, its default read
+ * against the node as written. A node with `unevaluatedProperties` is left as it is: that
+ * keyword reads the keys the node's own `properties` evaluate. `undefined` when the node has
+ * no such pair.
+ */
+export function objectBesideCombinator(
+  schema: JSONSchema,
+  definitions?: SchemaDefinitions,
+): JSONSchema | undefined {
+  if (schema.allOf === undefined && schema.anyOf === undefined && schema.oneOf === undefined) {
+    return undefined
+  }
+  if (schema.unevaluatedProperties !== undefined) return undefined
+  const entries = Object.entries(schema)
+  if (!entries.some(([key]) => SIBLING_OBJECT_KEYS.has(key))) return undefined
+  const objectKeys = Object.fromEntries(entries.filter(([key]) => isSiblingObjectKey(key)))
+  const written = schema.allOf?.find(isDefaultOnlyMember)?.default ?? schema.default
+  const read = written === undefined ? undefined : coerceDefault(schema, written, definitions)
+  const combinator = Object.fromEntries(
+    entries.filter(
+      ([key]) =>
+        !isSiblingObjectKey(key) &&
+        !NODE_WRAPPER_KEYS.has(key) &&
+        key !== 'type' &&
+        key !== 'nullable',
+    ),
+  )
+  const wrappers = Object.fromEntries(
+    entries.filter(([key]) => key !== 'default' && NODE_WRAPPER_KEYS.has(key)),
+  )
+  const isObject = normalizedTypes(schema.type).includes('object')
+  // Open, so the keys a combinator member reads are still there when it is checked (Effect
+  // decodes the member first). A value that is not an object is spelled by its types, which
+  // every target emits (TypeBox has no `not`).
+  const objectMember: JSONSchema = { ...objectKeys, type: 'object', additionalProperties: true }
+  const nonObject: JSONSchema = { type: ['string', 'number', 'boolean', 'null', 'array'] }
+  return {
+    ...wrappers,
+    ...(read?.keep === true && isJSONValue(read.value) && { default: read.value }),
+    ...(schema.type !== undefined && { type: schema.type }),
+    ...(schema.nullable !== undefined && { nullable: schema.nullable }),
+    allOf: [isObject ? objectMember : { anyOf: [nonObject, objectMember] }, combinator],
+  }
+}
+
+/** A `type` keyword as a list. */
+function normalizedTypes(type: JSONSchema['type']): readonly string[] {
+  if (type === undefined) return []
+  return typeof type === 'string' ? [type] : type
+}

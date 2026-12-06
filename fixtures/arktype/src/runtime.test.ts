@@ -59,6 +59,7 @@ import { Inherited } from '../required-inherited-key/output.ts'
 import { Proto } from '../proto-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Keys as AllofUnicodeKeys } from '../allof-unicode-keys/output.ts'
+import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 
 const issues = (result: unknown) => {
   if (!(result instanceof type.errors)) {
@@ -1307,5 +1308,24 @@ describe('allof-unicode-keys (#175)', () => {
 
   it.each([{ abc: 'x' }, { '1': 1 }, { 'a/b': 1 }])('rejects %j', (value) => {
     expect(AllofUnicodeKeys(value)).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('sibling-object-keys (#179)', () => {
+  it.each([
+    { bare: { a: 'x' } },
+    { required: { a: 'x' } },
+    { either: { kind: 1, a: 'x' } },
+  ])('accepts %j', (value) => {
+    expect(!(SiblingObjectKeys(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([
+    { bare: { a: 1 } },
+    { required: {} },
+    { required: { a: 5 } },
+    { either: { a: 'x' } },
+  ])('rejects %j', (value) => {
+    expect(!(SiblingObjectKeys(value) instanceof type.errors)).toBe(false)
   })
 })

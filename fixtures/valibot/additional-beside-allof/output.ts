@@ -3,7 +3,13 @@ import * as v from 'valibot'
 export const Closed = v.object({
   box: v.optional(
     v.intersect([
-      v.intersect([v.partial(v.object({ a: v.string() })), v.partial(v.object({ b: v.string() }))]),
+      v.intersect([
+        v.union([v.nullable(v.string()), v.partial(v.looseObject({ a: v.any(), b: v.any() }))]),
+        v.intersect([
+          v.partial(v.object({ a: v.string() })),
+          v.partial(v.object({ b: v.string() })),
+        ]),
+      ]),
       v.union([
         v.custom<unknown>(
           (input) => typeof input !== 'object' || input === null || Array.isArray(input),
@@ -27,7 +33,10 @@ export const Closed = v.object({
   ),
   either: v.optional(
     v.intersect([
-      v.union([v.string(), v.partial(v.object({ a: v.number() }))]),
+      v.intersect([
+        v.union([v.nullable(v.string()), v.partial(v.looseObject({ a: v.any() }))]),
+        v.union([v.string(), v.partial(v.object({ a: v.number() }))]),
+      ]),
       v.union([
         v.custom<unknown>(
           (input) => typeof input !== 'object' || input === null || Array.isArray(input),

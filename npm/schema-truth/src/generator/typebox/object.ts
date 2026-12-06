@@ -49,6 +49,14 @@ export function object(
       : `Type.Record(Type.String(),${value},{${recordOpts.join(',')}})`
   }
 
+  // TypeBox reads `required` from the properties: with none, a required key is declared as
+  // an unknown property, so `Value.Check` holds it (an `required` option alone is ignored).
+  const requiredKeys = schema.required ?? []
+  if (!schema.properties && requiredKeys.length > 0) {
+    const properties = Object.fromEntries(requiredKeys.map((key) => [key, {}]))
+    return object({ ...schema, properties }, rootName, isTypebox, options)
+  }
+
   if (!schema.properties) {
     // An open object a keyword reads the keys of is checked as an object with those options.
     if (schema.additionalProperties === true && !readsObjectKeys(schema)) {

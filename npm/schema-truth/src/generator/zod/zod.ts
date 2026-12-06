@@ -12,6 +12,7 @@ import {
 import { bigintValueLiteral } from '../../helper/bigint.js'
 import {
   additionalBesideCombinator,
+  objectBesideCombinator,
   enumWithoutWrappedNull,
   constraintChecks,
   deepEqualExpression,
@@ -206,6 +207,9 @@ function node(
   // `additionalProperties` beside a combinator holds the keys the node itself leaves.
   const split = additionalBesideCombinator(schema, options?.definitions)
   if (split !== undefined) return node(split, rootName, isZod, options)
+  // Object keywords beside a combinator hold the keys the node names.
+  const split2 = objectBesideCombinator(schema, options?.definitions)
+  if (split2 !== undefined) return node(split2, rootName, isZod, options)
   const isStringWireParam = isStringWireLocation(options?.paramIn)
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
   const codeExtOpts: CodeExtensionOptions =

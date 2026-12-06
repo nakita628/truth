@@ -32,6 +32,7 @@ import { Query as WireNumberQuery } from '../wire-number/output.ts'
 import { Proto } from '../proto-key/output.ts'
 import { Defaults as DefaultDepth } from '../default-depth/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
+import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 
 describe('simple', () => {
   it('valid', () => {
@@ -1036,5 +1037,24 @@ const openObjectRejects = [{ merged: { a: 'x' } }, { counted: { a: 1 } }, { cond
   })
   it.each(openObjectRejects)('rejects %j', (value) => {
     expect(Value.Check(OpenObjectKeys, value)).toBe(false)
+  })
+})
+
+describe('sibling-object-keys (#179)', () => {
+  it.each([
+    { bare: { a: 'x' } },
+    { required: { a: 'x' } },
+    { either: { kind: 1, a: 'x' } },
+  ])('accepts %j', (value) => {
+    expect(Value.Check(SiblingObjectKeys, value)).toBe(true)
+  })
+
+  it.each([
+    { bare: { a: 1 } },
+    { required: {} },
+    { required: { a: 5 } },
+    { either: { a: 'x' } },
+  ])('rejects %j', (value) => {
+    expect(Value.Check(SiblingObjectKeys, value)).toBe(false)
   })
 })

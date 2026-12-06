@@ -12,9 +12,15 @@ const KafkaConnection = Type.Intersect([
 
 const SampleConnection = ConnectionBase
 
-const Connection = Type.Union([
-  Type.Intersect([SampleConnection, Type.Object({ type: Type.Literal('Sample') })]),
-  Type.Intersect([KafkaConnection, Type.Object({ type: Type.Literal('Kafka') })]),
+const Connection = Type.Intersect([
+  Type.Object({
+    name: Type.Optional(Type.String()),
+    type: Type.Optional(Type.Union([Type.Literal('Sample'), Type.Literal('Kafka')])),
+  }),
+  Type.Union([
+    Type.Intersect([SampleConnection, Type.Object({ type: Type.Literal('Sample') })]),
+    Type.Intersect([KafkaConnection, Type.Object({ type: Type.Literal('Kafka') })]),
+  ]),
 ])
 
 export const Connections = Type.Array(Connection)

@@ -4,8 +4,14 @@ export const Closed = z.object({
   box: z
     .intersection(
       z.intersection(
-        z.object({ a: z.string().exactOptional() }),
-        z.object({ b: z.string().exactOptional() }),
+        z.union([
+          z.string().nullable(),
+          z.looseObject({ a: z.any().exactOptional(), b: z.any().exactOptional() }),
+        ]),
+        z.intersection(
+          z.object({ a: z.string().exactOptional() }),
+          z.object({ b: z.string().exactOptional() }),
+        ),
       ),
       z.union([
         z.any().refine((val) => typeof val !== 'object' || val === null || Array.isArray(val)),
@@ -34,7 +40,10 @@ export const Closed = z.object({
     .exactOptional(),
   either: z
     .intersection(
-      z.union([z.string(), z.object({ a: z.number().exactOptional() })]),
+      z.intersection(
+        z.union([z.string().nullable(), z.looseObject({ a: z.any().exactOptional() })]),
+        z.union([z.string(), z.object({ a: z.number().exactOptional() })]),
+      ),
       z.union([
         z.any().refine((val) => typeof val !== 'object' || val === null || Array.isArray(val)),
         (() => {

@@ -13,7 +13,7 @@ export const Open = Type.Object({
         if: Type.Object({ a: Type.Literal('x') }),
         then: Type.Unsafe<any>(
           Type.Union([
-            Type.Object({}, { required: ['b'] }),
+            Type.Object({ b: Type.Any() }),
             Type.String(),
             Type.Number(),
             Type.Boolean(),

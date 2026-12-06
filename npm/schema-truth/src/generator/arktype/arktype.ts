@@ -21,6 +21,7 @@ import {
 import { bigintValueLiteral } from '../../helper/bigint.js'
 import {
   additionalBesideCombinator,
+  objectBesideCombinator,
   enumWithoutWrappedNull,
   arktypePreprocess,
   arktypeWrap as _arktypeWrap,
@@ -329,6 +330,9 @@ function node(
   // `additionalProperties` beside a combinator holds the keys the node itself leaves.
   const split = additionalBesideCombinator(schema, options?.definitions)
   if (split !== undefined) return node(split, rootName, isArktype, options)
+  // Object keywords beside a combinator hold the keys the node names.
+  const split2 = objectBesideCombinator(schema, options?.definitions)
+  if (split2 !== undefined) return node(split2, rootName, isArktype, options)
   const codeExtOpts: ArktypeWrapOptions = {
     ...(options?.unsafeCodeExtensions === true && { unsafeCodeExtensions: true }),
     ...(isArktype && { scopeMode: true }),

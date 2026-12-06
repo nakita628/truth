@@ -30,6 +30,7 @@ import {
   typeboxWrap,
   discriminatedMembers,
   untypedObjectSchema,
+  objectBesideCombinator,
 } from '../../helper/index.js'
 import type { SchemaDefinitions } from '../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../helper/meta.js'
@@ -384,6 +385,9 @@ export function typebox(
   isTypebox = false,
   options?: TypeboxOptions,
 ): string {
+  // Object keywords beside a combinator hold the keys the node names.
+  const split = objectBesideCombinator(schema, options?.definitions)
+  if (split !== undefined) return typebox(split, rootName, isTypebox, options)
   const isStringWireParam = isStringWireLocation(options?.paramIn) && schema['x-coerce'] !== false
   const readonly = (v: string) => (options?.readonly ? `Type.Readonly(${v})` : v)
   const hostRef = options?.ref

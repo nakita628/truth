@@ -1380,6 +1380,8 @@ describe('ArkType keys beside an allOf (#175)', () => {
     const out = arktype({
       allOf: [{ type: 'object' }],
       patternProperties: { '^a\\/b$': { type: 'string' } },
+      // Read beside the `allOf`, as an index signature (#179 splits it off otherwise).
+      unevaluatedProperties: true,
     })
     expect(out).toContain('"[/^a\\\\/b$/]"')
   })

@@ -22,16 +22,22 @@ const KafkaConnection: z.ZodType<_KafkaConnection> = z.intersection(
 
 const SampleConnection: z.ZodType<_SampleConnection> = z.lazy(() => ConnectionBase)
 
-const Connection: z.ZodType<_Connection> = z.xor([
-  z.intersection(
-    z.lazy(() => SampleConnection),
-    z.object({ type: z.literal('Sample') }),
-  ),
-  z.intersection(
-    z.lazy(() => KafkaConnection),
-    z.object({ type: z.literal('Kafka') }),
-  ),
-])
+const Connection: z.ZodType<_Connection> = z.intersection(
+  z.looseObject({
+    name: z.string().exactOptional(),
+    type: z.enum(['Sample', 'Kafka']).exactOptional(),
+  }),
+  z.xor([
+    z.intersection(
+      z.lazy(() => SampleConnection),
+      z.object({ type: z.literal('Sample') }),
+    ),
+    z.intersection(
+      z.lazy(() => KafkaConnection),
+      z.object({ type: z.literal('Kafka') }),
+    ),
+  ]),
+)
 
 export const Connections: z.ZodType<_Connections> = z.array(z.lazy(() => Connection))
 

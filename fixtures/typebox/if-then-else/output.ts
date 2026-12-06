@@ -8,7 +8,7 @@ export const Conditional = Type.Object(
     if: Type.Object({ kind: Type.Optional(Type.Literal('named')) }),
     then: Type.Unsafe<any>(
       Type.Union([
-        Type.Object({}, { required: ['value'] }),
+        Type.Object({ value: Type.Any() }),
         Type.String(),
         Type.Number(),
         Type.Boolean(),

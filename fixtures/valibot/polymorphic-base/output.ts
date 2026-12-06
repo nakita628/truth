@@ -21,9 +21,12 @@ const KafkaConnection: v.GenericSchema<unknown, _KafkaConnection> = v.intersect(
 
 const SampleConnection: v.GenericSchema<unknown, _SampleConnection> = v.lazy(() => ConnectionBase)
 
-const Connection: v.GenericSchema<unknown, _Connection> = v.union([
-  v.intersect([v.lazy(() => SampleConnection), v.object({ type: v.literal('Sample') })]),
-  v.intersect([v.lazy(() => KafkaConnection), v.object({ type: v.literal('Kafka') })]),
+const Connection: v.GenericSchema<unknown, _Connection> = v.intersect([
+  v.partial(v.looseObject({ name: v.string(), type: v.picklist(['Sample', 'Kafka']) })),
+  v.union([
+    v.intersect([v.lazy(() => SampleConnection), v.object({ type: v.literal('Sample') })]),
+    v.intersect([v.lazy(() => KafkaConnection), v.object({ type: v.literal('Kafka') })]),
+  ]),
 ])
 
 export const Connections: v.GenericSchema<unknown, _Connections> = v.array(v.lazy(() => Connection))
