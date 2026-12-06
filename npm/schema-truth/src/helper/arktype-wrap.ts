@@ -120,14 +120,25 @@ export type ArktypeWrapOptions = CodeExtensionOptions & {
 
 /**
  * `inner` read after `readers`, each a `(data) => ...` arrow over the raw value: a morph
- * from `input` that pipes into `inner`, with `.to()` for a bare definition.
+ * from `input` that pipes into `inner`, with `.to()` for a bare definition. Inside a scope
+ * a definition is piped to in definition syntax (`[[input, "=>", reader], "|>", inner]`),
+ * which the scope resolves; `.to()` on the global `type(...)` cannot resolve an alias.
  */
 export function arktypePreprocess(
   readers: readonly string[],
   inner: string,
   input: 'unknown' | 'object' = 'unknown',
+  scopeMode = false,
 ) {
-  if (readers.length === 0) return inner
+  const [first, ...rest] = readers
+  if (first === undefined) return inner
+  if (scopeMode && isArktypeDefinition(inner)) {
+    const morph = rest.reduce(
+      (acc, reader) => `[${acc},"=>",${reader}]`,
+      `["${input}","=>",${first}]`,
+    )
+    return `[${morph},"|>",${inner}]`
+  }
   if (isArktypeDefinition(inner)) {
     return `type("${input}").pipe(${readers.join(',')}).to(${inner})`
   }

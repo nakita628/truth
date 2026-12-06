@@ -16,6 +16,8 @@ const PARAM_FIXTURES: { readonly [name: string]: GenerateOptions } = {
   'param-deep-object': { paramIn: 'query', style: 'deepObject' },
   'param-json-content': { paramIn: 'query', contentType: 'application/json' },
   'param-header-array': { paramIn: 'header' },
+  'wire-scope-array': { paramIn: 'query', explode: false },
+  'wire-scope-union': { paramIn: 'query' },
 }
 
 const fixtures = readdirSync(fixturesDir, { withFileTypes: true })

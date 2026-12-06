@@ -72,6 +72,16 @@
       "items": {
         "$ref": "#/$defs/Leaf"
       }
+    },
+    "empty": {
+      "type": "array",
+      "items": false
+    },
+    "leaves": {
+      "type": "array",
+      "unevaluatedItems": {
+        "$ref": "#/$defs/Leaf"
+      }
     }
   },
   "$defs": {

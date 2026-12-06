@@ -12,7 +12,8 @@
     "skip": { "type": "integer", "not": { "const": 0 } },
     "flag": { "oneOf": [{ "type": "integer" }, { "type": "boolean" }] },
     "constructor": { "type": "integer" },
-    "email": { "type": "string", "format": "email", "x-trim": true }
+    "email": { "type": "string", "format": "email", "x-trim": true },
+    "labels": { "type": ["array", "null"], "items": { "type": "string" } }
   },
   "required": ["page"]
 }

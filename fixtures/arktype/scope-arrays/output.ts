@@ -18,6 +18,8 @@ const $ = scope({
         ctx.mustBe('must contain at least one matching item'),
     ],
     'refList?': 'Leaf[]',
+    'empty?': [],
+    'leaves?': 'Leaf[]',
   },
 })
 

@@ -40,6 +40,7 @@ import {
   stringboolTruthyPattern,
   unionPrimitiveTypes,
   wireArrayOnce,
+  wireArrayOrNull,
   wireNullText,
   wireNumericKind,
   withoutParameterSerialization,
@@ -147,9 +148,14 @@ function wireUnion(schemas: readonly string[], message: string | undefined, inSc
     .map((s) => (inScope && isArktypeDefinition(s) && !isQuoted(s) ? `$.type(${s})` : asRuntime(s)))
     .join(',')
   const expected = JSON.stringify(message ?? 'one of the members')
-  // A callback that reaches `$` spells out its return type: `$` is still being declared.
-  const params = branches.includes('$.type(') ? '(data, ctx): unknown' : '(data, ctx)'
-  return `type("unknown").pipe(${params} => { for (const branch of [${branches}]) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error(${expected}) })`
+  const loop = (list: string) =>
+    `for (const branch of ${list}) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error(${expected})`
+  if (!branches.includes('$.type(')) {
+    return `type("unknown").pipe((data, ctx) => { ${loop(`[${branches}]`)} })`
+  }
+  // `$` is still being declared where the union is written, so a branch reached through it
+  // is built on the first read and kept, and the callback spells out its return type.
+  return `(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [${branches}]; ${loop('branches')} }) })()`
 }
 
 /** `morph` validated against `inner` after it, unless `inner` is the bare keyword the morph already reads. */
@@ -252,7 +258,7 @@ export function arktype(
   // The parameter's serialization reads the root's text; the nodes under it see none.
   if (hasParameterSerialization(options)) {
     const inner = arktype(schema, rootName, isArktype, withoutParameterSerialization(options))
-    return arktypePreprocess(parameterReaders(schema, options, 'data'), inner)
+    return arktypePreprocess(parameterReaders(schema, options, 'data'), inner, 'unknown', isArktype)
   }
   const expression = node(schema, rootName, isArktype, options)
   const isWireCoerced = isStringWireLocation(options?.paramIn) && schema['x-coerce'] !== false
@@ -260,7 +266,7 @@ export function arktype(
   const nullFirst = isNullMatchedFirst(schema)
     ? expression
     : _arktypeWrap(expression, { nullable: true }, { ...(isArktype && { scopeMode: true }) })
-  return arktypePreprocess([wireNullText('data')], nullFirst)
+  return arktypePreprocess([wireNullText('data')], nullFirst, 'unknown', isArktype)
 }
 
 function node(
@@ -284,14 +290,18 @@ function node(
   const readonly = (v: string) => (options?.readonly ? `${v}.readonly()` : v)
   const isStringWireParam = isStringWireLocation(options?.paramIn)
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
-  // Inside a scope a definition is piped to in definition syntax, which the scope resolves;
-  // `.to()` on the global `type(...)` cannot resolve an alias.
-  const wireArray = (v: string) =>
+  // A nullable wire array takes `null` as it is (the text `null` is read into it first), so
+  // the nullability goes inside the pipe target: ArkType refuses a union of the morph with
+  // `null`, whose inputs overlap.
+  const wireArray = (v: string, isNullableArray: boolean) =>
     !isStringWireParam
       ? v
-      : isArktype && isArktypeDefinition(v)
-        ? `[["unknown","=>",${wireArrayOnce('data')}],"|>",${v}]`
-        : arktypePreprocess([wireArrayOnce('data')], v)
+      : arktypePreprocess(
+          [isNullableArray ? wireArrayOrNull('data') : wireArrayOnce('data')],
+          isNullableArray ? _arktypeWrap(v, { nullable: true }, codeExtOpts) : v,
+          'unknown',
+          isArktype,
+        )
   // What reads a literal's input into the literal's type: on the wire the text is coerced,
   // and a 64-bit integer is a bigint wherever it comes from.
   const literalInput = (values: readonly unknown[]) => {
@@ -541,9 +551,8 @@ function node(
       schema['x-prefixItems-message'],
     )
   }
-  /** An array of the `items` schema, or of `unknown` without one. */
-  const itemsArray = () => {
-    const itemSchema = itemsSchemaOf(schema.items)
+  /** An array of `itemSchema`, or of `unknown` without one. */
+  const arrayOf = (itemSchema: JSONSchema | undefined) => {
     const items = itemSchema ? arktype(itemSchema, rootName, isArktype, options) : '"unknown"'
     // An item that is an expression rather than a definition — a morph on the wire, a
     // narrowed object — makes the array one too, and its constraints chain onto it. Inside
@@ -568,7 +577,6 @@ function node(
     // union rest, unless one side transforms its input, which ArkType cannot union with an
     // overlapping type. Then the rest stays open and a narrow checks it.
     const containsRestMembers =
-      prefixItems.length > 0 &&
       !isItemsRest &&
       schema.contains !== undefined &&
       (restSchema === false || isSchemaObject(restSchema))
@@ -583,9 +591,12 @@ function node(
         : isContainsRestNarrowed
           ? undefined
           : { anyOf: containsRestMembers }
-    const base = prefixItems.length > 0 ? prefixTuple(prefixItems, restOfTuple) : itemsArray()
-    const isClosedTuple =
-      prefixItems.length > 0 && restSchema === false && containsRestMembers === undefined
+    // Without a prefix the rest is every element: `false` allows only the empty array.
+    const base =
+      prefixItems.length > 0 || restOfTuple === false
+        ? prefixTuple(prefixItems, restOfTuple)
+        : arrayOf(isSchemaObject(restOfTuple) ? restOfTuple : itemsSchemaOf(schema.items))
+    const isClosedTuple = restSchema === false && containsRestMembers === undefined
     const { minItems, maxItems } = schema
     const isFixedLength = hasFixedItemCount(schema)
     // Per-keyword array messages via .narrow() with ctx.mustBe.
@@ -718,9 +729,12 @@ function node(
           : `${asRuntime(acc)}.narrow(${narrow})`,
       uniqueExpr,
     )
+    const isWireNullable = isStringWireParam && isNullable(schema)
     const wrapped = arktypeWrap(
-      wireArray(describeWithMessage(arrayExpr, schema['x-items-message'])),
+      wireArray(describeWithMessage(arrayExpr, schema['x-items-message']), isWireNullable),
       schema,
+      // The pipe target has taken `null` already.
+      { nullSchema: isWireNullable },
     )
     // A tuple closed by `unevaluatedItems: false` reports its own message. An empty message
     // is no message.

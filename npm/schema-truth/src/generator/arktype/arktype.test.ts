@@ -1288,9 +1288,59 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
       anyOf: [{ type: 'integer' }, { type: 'array', items: { $ref: '#/$defs/A' } }],
     }
     const out = arktype(schema, 'Schema', true, { paramIn: 'query' })
-    expect(out).toContain('type("unknown").pipe((data, ctx): unknown => { for (const branch of [')
     expect(out).toContain(
       '$.type([["unknown","=>",(data)=>(data===undefined||Array.isArray(data)?data:[data])],"|>","A[]"])',
+    )
+  })
+
+  it('builds the scoped branches of a wire union once, on the first read', () => {
+    const schema: JSONSchema = {
+      anyOf: [{ type: 'integer' }, { type: 'array', items: { $ref: '#/$defs/A' } }],
+    }
+    const out = arktype(schema, 'Schema', true, { paramIn: 'query' })
+    expect(
+      out.startsWith(
+        '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [',
+      ),
+    ).toBe(true)
+    expect(out).toContain('for (const branch of branches) {')
+  })
+})
+
+describe('arktype wire arrays and item keywords (#155)', () => {
+  it.each<[JSONSchema, boolean, string]>([
+    [{ type: 'array', items: false }, false, 'type([])'],
+    [{ type: 'array', items: false }, true, '[]'],
+    [
+      { type: 'array', items: false, minItems: 1 },
+      false,
+      'type([]).narrow((data: unknown[], ctx) => data.length >= 1 || ctx.mustBe("must contain at least 1 items"))',
+    ],
+    [{ type: 'array', unevaluatedItems: { type: 'string' } }, false, '"string[]"'],
+    [{ type: 'array', unevaluatedItems: { $ref: '#/$defs/A' } }, true, '"A[]"'],
+    [{ type: 'array', unevaluatedItems: false }, false, 'type([])'],
+  ])('%o (in a scope: %s) → %s', (schema, isArktype, expected) => {
+    expect(arktype(schema, 'Schema', isArktype)).toBe(expected)
+  })
+
+  it('puts the null of a nullable wire array inside the pipe target', () => {
+    expect(
+      arktype({ type: ['array', 'null'], items: { type: 'string' } }, 'Schema', false, {
+        paramIn: 'query',
+      }),
+    ).toBe(
+      'type("unknown").pipe((data)=>(data===\'null\'?null:data),type("unknown").pipe((data)=>(data===undefined||data===null||Array.isArray(data)?data:[data])).to("string[] | null"))',
+    )
+  })
+
+  it('reads the null text and the serialization of a scoped wire array in definition syntax', () => {
+    expect(
+      arktype({ type: ['array', 'null'], items: { $ref: '#/$defs/A' } }, 'Schema', true, {
+        paramIn: 'query',
+        explode: false,
+      }),
+    ).toBe(
+      '[["unknown","=>",(data)=>{if(typeof data!==\'string\')return data;const text=data;return (text===\'\'?[]:text.split(","))}],"|>",[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",[["unknown","=>",(data)=>(data===undefined||data===null||Array.isArray(data)?data:[data])],"|>","A[] | null"]]]',
     )
   })
 })

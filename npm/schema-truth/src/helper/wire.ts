@@ -89,6 +89,11 @@ export function wireArrayOnce(param: string) {
   return `(${param})=>(${param}===undefined||Array.isArray(${param})?${param}:[${param}])`
 }
 
+/** The same for a nullable wire array: a `null` stays `null`, not an array of one. */
+export function wireArrayOrNull(param: string) {
+  return `(${param})=>(${param}===undefined||${param}===null||Array.isArray(${param})?${param}:[${param}])`
+}
+
 /** The text `null` on the wire, read as the `null` a nullable non-string schema takes. */
 export function wireNullText(param: string) {
   return `(${param})=>(${param}==='null'?null:${param})`

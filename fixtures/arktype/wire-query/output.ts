@@ -79,6 +79,14 @@ export const Query = type('object')
         return Number.isSafeInteger(value) ? value : ctx.error('an integer')
       }),
       'email?': type('string.trim').to('string.email'),
+      'labels?': type('unknown').pipe(
+        (data) => (data === 'null' ? null : data),
+        type('unknown')
+          .pipe((data) =>
+            data === undefined || data === null || Array.isArray(data) ? data : [data],
+          )
+          .to('string[] | null'),
+      ),
     }),
   )
   .pipe((data) => ({ ...data }))

@@ -35,6 +35,8 @@ import { Config as ReadonlyConfig } from '../readonly/output.ts'
 import { Organization as ScopeMetadataOrganization } from '../scope-metadata/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
+import { Tags as WireScopeArrayTags } from '../wire-scope-array/output.ts'
+import { Query as WireScopeUnionQuery } from '../wire-scope-union/output.ts'
 import { Filter as DiscriminatorOwnValuesFilter } from '../discriminator-own-values/output.ts'
 import { Node as ScopeArraysNode } from '../scope-arrays/output.ts'
 import { Schema as UnionOperandSchema } from '../union-operand/output.ts'
@@ -1095,6 +1097,52 @@ describe('unevaluated-branches', () => {
   })
 })
 
+describe('wire-query nullable array (#155)', () => {
+  it.each([
+    ['a', ['a']],
+    [['a', 'b'], ['a', 'b']],
+    ['null', null],
+    [null, null],
+  ])('reads %j as %j', (labels, expected) => {
+    expect(WireQuery({ page: '1', labels })).toStrictEqual({ page: 1, labels: expected })
+  })
+
+  it('rejects an item that is not a string', () => {
+    expect(WireQuery({ page: '1', labels: [1] })).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('wire-scope-array (#155)', () => {
+  it.each([
+    ['a,b', ['a', 'b']],
+    [['a'], ['a']],
+    [null, null],
+  ])('reads %j as %j through the scope', (value, expected) => {
+    expect(WireScopeArrayTags(value)).toStrictEqual(expected)
+  })
+
+  it('holds each item to the scoped Tag', () => {
+    expect(WireScopeArrayTags('a,,b')).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('wire-scope-union (#155)', () => {
+  it.each([
+    [{ tags: 'a' }, { tags: ['a'] }],
+    [{ tags: 'null' }, { tags: null }],
+    [{ pick: 'a' }, { pick: ['a'] }],
+    [{ pick: ['a', 'b'] }, { pick: ['a', 'b'] }],
+  ])('reads %j as %j', (value, expected) => {
+    expect(WireScopeUnionQuery(value)).toStrictEqual(expected)
+    // The branches built on the first read are reused on the next one.
+    expect(WireScopeUnionQuery(value)).toStrictEqual(expected)
+  })
+
+  it.each([{ tags: [''] }, { pick: [''] }])('rejects %j', (value) => {
+    expect(WireScopeUnionQuery(value)).toBeInstanceOf(type.errors)
+  })
+})
+
 describe('scope-arrays', () => {
   it.each([
     { ids: [{ id: 'a' }] },
@@ -1108,6 +1156,9 @@ describe('scope-arrays', () => {
     { rest: [{ id: 'a' }, { ids: [] }] },
     { marked: [{ id: 'a' }, 1] },
     { refList: [{ id: 'a' }] },
+    { empty: [] },
+    { leaves: [] },
+    { leaves: [{ id: 'a' }] },
   ])('accepts %j', (value) => {
     expect(ScopeArraysNode(value)).not.toBeInstanceOf(type.errors)
   })
@@ -1123,6 +1174,8 @@ describe('scope-arrays', () => {
     { marked: [{ id: 'a' }] },
     { marked: [{ id: 'a' }, 1, 2, 'x'] },
     { refList: [{ id: 1 }] },
+    { empty: [1] },
+    { leaves: [1] },
   ])('rejects %j', (value) => {
     expect(ScopeArraysNode(value)).toBeInstanceOf(type.errors)
   })
