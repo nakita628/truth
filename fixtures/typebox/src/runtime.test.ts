@@ -29,6 +29,7 @@ import { User as SplitRefsUser } from '../split-refs/output.ts'
 import { User as TitleUser } from '../title/output.ts'
 import { Query as WireBooleanQuery } from '../wire-boolean/output.ts'
 import { Query as WireNumberQuery } from '../wire-number/output.ts'
+import { Proto } from '../proto-key/output.ts'
 
 describe('simple', () => {
   it('valid', () => {
@@ -994,5 +995,17 @@ describe('property-names (#134)', () => {
 
   it.each([{ prefixed: { b: 1 } }, { listed: { z: 1 } }, { none: { a: 1 } }, { either: { c: 1 } }])('rejects %j', (value) => {
     expect(Value.Check(Keys, value)).toBe(false)
+  })
+})
+
+describe('proto-key (#161)', () => {
+  it('checks a __proto__ property as an own property', () => {
+    expect(Value.Check(Proto, JSON.parse('{"__proto__":{"a":"x"}}'))).toBe(true)
+    expect(Value.Check(Proto, JSON.parse('{"__proto__":{"a":1}}'))).toBe(false)
+    expect(Value.Check(Proto, {})).toBe(false)
+  })
+
+  it('keeps __proto__ an own key of an object default', () => {
+    expect(Object.hasOwn(Proto.properties.opts.default, '__proto__')).toBe(true)
   })
 })

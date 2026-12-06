@@ -1,7 +1,13 @@
 import { INTEGER_TEXT_PATTERN, NUMBER_RANGES } from '../constants/index.js'
 import { isSchemaObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { coerceDefault, definitionOf, makeSafeKey, normalizeTypes } from '../utils/index.js'
+import {
+  coerceDefault,
+  definitionOf,
+  jsonLiteral,
+  makeOwnKey,
+  normalizeTypes,
+} from '../utils/index.js'
 import type { DefaultSchema } from '../utils/index.js'
 import { bigintFormatOf, bigintWireText, isBigintSchema, isBigintWire } from './bigint.js'
 import { examplesOf } from './schema.js'
@@ -72,7 +78,7 @@ export function typeboxDefaultOpt(
     return []
   }
   const formatLiteral =
-    typeof value === 'boolean' || typeof value === 'number' ? `${value}` : JSON.stringify(value)
+    typeof value === 'boolean' || typeof value === 'number' ? `${value}` : jsonLiteral(value)
   return [`default:${formatLiteral}`]
 }
 
@@ -244,8 +250,6 @@ export function serializeJSValue(value: unknown): string {
   if (entries.length === 0) return '{}'
   // A plain `__proto__:` (quoted or not) sets the literal's prototype; only a computed key
   // makes it an own property.
-  const parts = entries.map(
-    ([k, v]) => `${k === '__proto__' ? '["__proto__"]' : makeSafeKey(k)}:${serializeJSValue(v)}`,
-  )
+  const parts = entries.map(([k, v]) => `${makeOwnKey(k)}:${serializeJSValue(v)}`)
   return `{${parts.join(',')}}`
 }

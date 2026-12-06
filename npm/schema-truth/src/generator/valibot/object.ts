@@ -23,7 +23,7 @@ import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import {
   issueMessageExpression,
-  makeSafeKey,
+  makeOwnKey,
   valibotError,
   valibotErrorPart,
 } from '../../utils/index.js'
@@ -176,7 +176,7 @@ export function object(
         propertyEmitOptions(key, propSchema, options) ?? options,
       )
       if (!parsed) return null
-      const safeKey = makeSafeKey(key)
+      const safeKey = makeOwnKey(key)
       return required.has(key) || isOptionalByDefault(propSchema, options?.definitions)
         ? `${safeKey}:${parsed}`
         : `${safeKey}:v.optional(${parsed})`

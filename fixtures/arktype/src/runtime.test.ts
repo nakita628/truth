@@ -56,6 +56,7 @@ import { OwnKeys as DependentOwnKeys } from '../dependent-own-keys/output.ts'
 import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
 import { Inherited } from '../required-inherited-key/output.ts'
+import { Proto } from '../proto-key/output.ts'
 
 const issues = (result: unknown) => {
   if (!(result instanceof type.errors)) {
@@ -1265,5 +1266,13 @@ describe('allof-keyword-messages (#145)', () => {
   })
   it.each([7, 'x'])('accepts %j', (n) => {
     expect(summary(n)).toBeUndefined()
+  })
+})
+
+describe('proto-key (#161)', () => {
+  it('checks a __proto__ property as an own property', () => {
+    expect(Proto(JSON.parse('{"__proto__":{"a":"x"}}'))).not.toBeInstanceOf(type.errors)
+    expect(Proto(JSON.parse('{"__proto__":{"a":1}}'))).toBeInstanceOf(type.errors)
+    expect(Proto({})).toBeInstanceOf(type.errors)
   })
 })

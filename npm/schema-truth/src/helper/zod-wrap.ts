@@ -1,6 +1,6 @@
 import { isNullable } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { coerceDefault } from '../utils/index.js'
+import { coerceDefault, jsonLiteral } from '../utils/index.js'
 import {
   bigintFormatOf,
   bigintValueLiteral,
@@ -50,7 +50,7 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
     if (schema.type === 'date' && typeof value === 'string') {
       return `new Date(${JSON.stringify(value)})`
     }
-    return JSON.stringify(value)
+    return jsonLiteral(value)
   }
   const defaultResult =
     schema.default !== undefined

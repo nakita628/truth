@@ -18,7 +18,7 @@ import {
 import { regexConstructor } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { effectError, effectErrorPart, makeSafeKey } from '../../utils/index.js'
+import { effectError, effectErrorPart, makeOwnKey } from '../../utils/index.js'
 import { effect, wholeValueMessage } from './effect.js'
 
 /**
@@ -138,7 +138,7 @@ export function object(
         propertyEmitOptions(key, propSchema, options) ?? options,
       )
       if (!parsed) return null
-      const safeKey = makeSafeKey(key)
+      const safeKey = makeOwnKey(key)
       const isRequired = required.has(key)
       // `Schema.withDecodingDefault` already makes the encoded key optional, so
       // a defaulted property must not be wrapped again.

@@ -19,7 +19,7 @@ import {
 } from '../../helper/unevaluated.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { makeSafeKey, zodError, zodErrorPart } from '../../utils/index.js'
+import { makeOwnKey, zodError, zodErrorPart } from '../../utils/index.js'
 import { nestedIssueMessageWrap, zod } from './zod.js'
 
 /** The undeclared keys the object drops from its output before a check reads it (#130). */
@@ -145,7 +145,7 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
         propertyEmitOptions(key, propSchema, options) ?? options,
       )
       if (!parsed) return null
-      const safeKey = makeSafeKey(key)
+      const safeKey = makeOwnKey(key)
       return `${safeKey}:${parsed}${required.has(key) ? '' : '.exactOptional()'}`
     })
     .filter((v) => v !== null)

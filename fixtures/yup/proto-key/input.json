@@ -1,0 +1,13 @@
+{
+  "title": "Proto",
+  "type": "object",
+  "properties": {
+    "__proto__": {
+      "type": "object",
+      "properties": { "a": { "type": "string" } },
+      "required": ["a"]
+    },
+    "opts": { "type": "object", "additionalProperties": true, "default": { "__proto__": { "x": 1 } } }
+  },
+  "required": ["__proto__"]
+}

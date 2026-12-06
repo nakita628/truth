@@ -41,6 +41,7 @@ import { Shadowed as UnevaluatedShadowed } from '../unevaluated-shadowed/output.
 import { OwnKeys as DependentOwnKeys } from '../dependent-own-keys/output.ts'
 import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
+import { Proto } from '../proto-key/output.ts'
 
 describe('zod fixtures: error-messages runtime', () => {
   it('valid input passes', () => {
@@ -1011,5 +1012,12 @@ describe('allof-keyword-messages (#145)', () => {
 describe('allof-keyword-messages shared message (#145)', () => {
   it('reports a message two keywords share once', () => {
     expect(Messaged.safeParse({ s: 'b' }).error?.issues.map((i) => i.message)).toStrictEqual(['bad'])
+  })
+})
+
+describe('proto-key (#161)', () => {
+  it('fills an object default with __proto__ as an own key', () => {
+    const out = Proto.parse(JSON.parse('{"__proto__":{"a":"x"}}'))
+    expect(Object.hasOwn(out.opts ?? {}, '__proto__')).toBe(true)
   })
 })

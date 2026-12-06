@@ -1,8 +1,12 @@
+import { runInNewContext } from 'node:vm'
+
 import { describe, expect, it } from 'vite-plus/test'
 
 import {
   coerceDefault,
   effectError,
+  jsonLiteral,
+  makeOwnKey,
   normalizeTypes,
   resolveOpenAPIRef,
   toIdentifierPascalCase,
@@ -301,5 +305,36 @@ describe('helper', () => {
         ),
       ).toStrictEqual({ keep: true, value: { a: true, extra: 1 } })
     })
+  })
+})
+
+/** Whether `value` is an object holding `__proto__` as an own key. */
+function isRecordWithOwnProto(value: unknown) {
+  return typeof value === 'object' && value !== null && Object.hasOwn(value, '__proto__')
+}
+
+describe('__proto__ keys (#161)', () => {
+  it('writes __proto__ as a computed key in value position', () => {
+    expect(makeOwnKey('__proto__')).toBe('["__proto__"]')
+    expect(makeOwnKey('a')).toBe('a')
+    expect(makeOwnKey('a-b')).toBe('"a-b"')
+  })
+
+  it('writes a JSON value as JSON.stringify does, with __proto__ computed at any depth', () => {
+    const value = JSON.parse('{"a":[{"__proto__":{"x":1}}],"__proto__":null}')
+    expect(jsonLiteral(value)).toBe('{"a":[{["__proto__"]:{"x":1}}],["__proto__"]:null}')
+    expect(jsonLiteral({ a: 'b' })).toBe(JSON.stringify({ a: 'b' }))
+    const evaluated: unknown = runInNewContext(`(${jsonLiteral(value)})`)
+    expect(isRecordWithOwnProto(evaluated)).toBe(true)
+  })
+
+  it('keeps a declared __proto__ key when conforming an object default', () => {
+    const value = JSON.parse('{"__proto__":{"a":"x"}}')
+    // Parsed, so `__proto__` is an own key of the property map too.
+    const schema = JSON.parse(
+      '{"type":"object","properties":{"__proto__":{"type":"object"}},"additionalProperties":false}',
+    )
+    const result = coerceDefault(schema, value)
+    expect(result.keep && isRecordWithOwnProto(result.value)).toBe(true)
   })
 })

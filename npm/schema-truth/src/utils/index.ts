@@ -283,7 +283,13 @@ function readObject(
     if (property === undefined) continue
     const result = conform(property, item)
     if (!result.keep) return undefined
-    kept[key] = result.value
+    // A plain assignment of `__proto__` would set the prototype and drop the key.
+    Object.defineProperty(kept, key, {
+      value: result.value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    })
   }
   return { keep: true, value: kept }
 }
@@ -466,4 +472,31 @@ export function resolveOpenAPIRef($ref: string) {
  */
 export function makeSafeKey(key: string) {
   return isValidIdentifier(key) ? key : JSON.stringify(key)
+}
+
+/**
+ * A key in an object literal in value position: `makeSafeKey`, but `__proto__` is a computed
+ * key. A plain `__proto__:` (quoted or not) sets the literal's prototype instead of an own
+ * property.
+ */
+export function makeOwnKey(key: string) {
+  return key === '__proto__' ? '["__proto__"]' : makeSafeKey(key)
+}
+
+/** A quoted key in an object literal in value position, `__proto__` computed (`makeOwnKey`). */
+export function quotedOwnKey(key: string) {
+  return key === '__proto__' ? '["__proto__"]' : JSON.stringify(key)
+}
+
+/**
+ * A JSON value as a JavaScript expression: what `JSON.stringify` writes, but an object's
+ * `__proto__` key is computed, so the value keeps it as an own property.
+ */
+export function jsonLiteral(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(jsonLiteral).join(',')}]`
+  if (typeof value !== 'object' || value === null) return JSON.stringify(value)
+  const members = Object.entries(value).flatMap(([key, item]) =>
+    item === undefined ? [] : [`${quotedOwnKey(key)}:${jsonLiteral(item)}`],
+  )
+  return `{${members.join(',')}}`
 }

@@ -41,6 +41,7 @@ import { Shadowed as UnevaluatedShadowed } from '../unevaluated-shadowed/output.
 import { OwnKeys as DependentOwnKeys } from '../dependent-own-keys/output.ts'
 import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
+import { Proto } from '../proto-key/output.ts'
 
 // valibot 1.3.x internals exposed in issue objects.
 const NAME_REGEX = /^[a-zA-Z]+$/
@@ -1586,5 +1587,13 @@ describe('allof-keyword-messages (#145)', () => {
 describe('allof-keyword-messages shared message (#145)', () => {
   it('reports a message two keywords share once', () => {
     expect(v.safeParse(Messaged, { s: 'b' }).issues?.map((i) => i.message)).toStrictEqual(['bad'])
+  })
+})
+
+describe('proto-key (#161)', () => {
+  it('checks a __proto__ property as an own property', () => {
+    expect(v.safeParse(Proto, JSON.parse('{"__proto__":{"a":"x"}}')).success).toBe(true)
+    expect(v.safeParse(Proto, JSON.parse('{"__proto__":{"a":1}}')).success).toBe(false)
+    expect(v.safeParse(Proto, {}).success).toBe(false)
   })
 })

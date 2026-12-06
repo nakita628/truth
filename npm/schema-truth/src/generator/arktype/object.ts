@@ -20,7 +20,7 @@ import {
 import { regexConstructor } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { makeSafeKey } from '../../utils/index.js'
+import { makeOwnKey } from '../../utils/index.js'
 import { arktype } from './arktype.js'
 
 /**
@@ -156,7 +156,7 @@ export function object(
         )
         if (!parsed) return null
         const isRequired = required.has(key)
-        const baseSafeKey = makeSafeKey(key)
+        const baseSafeKey = makeOwnKey(key)
         const safeKey = isRequired
           ? baseSafeKey
           : baseSafeKey.startsWith('"')
@@ -165,7 +165,7 @@ export function object(
         return `${safeKey}:${parsed}`
       })
       .filter((p) => p !== null),
-    ...undeclaredRequired.map((key) => `${makeSafeKey(key)}:"unknown"`),
+    ...undeclaredRequired.map((key) => `${makeOwnKey(key)}:"unknown"`),
   ]
   const additionalProp = additionalMode ? `"+":"${additionalMode}"` : undefined
   const allProps = [...props, additionalProp].filter((p) => p !== undefined)

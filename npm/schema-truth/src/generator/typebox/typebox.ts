@@ -33,7 +33,7 @@ import type { SchemaDefinitions } from '../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../helper/meta.js'
 import { examplesOf } from '../../helper/schema.js'
 import type { JSONSchema, ParamIn } from '../../parser/index.js'
-import { makeSafeKey, normalizeTypes, resolveOpenAPIRef } from '../../utils/index.js'
+import { makeSafeKey, normalizeTypes, quotedOwnKey, resolveOpenAPIRef } from '../../utils/index.js'
 import { _enum } from './enum.js'
 import { integer } from './integer.js'
 import { fixedWidthBounds, number } from './number.js'
@@ -512,7 +512,7 @@ export function typebox(
             `patternProperties:{${Object.entries(schema.patternProperties)
               .map(
                 ([pattern, propSchema]) =>
-                  `${JSON.stringify(pattern)}:${typebox(propSchema, rootName, isTypebox, childOptions)}`,
+                  `${quotedOwnKey(pattern)}:${typebox(propSchema, rootName, isTypebox, childOptions)}`,
               )
               .join(',')}}`,
           ]

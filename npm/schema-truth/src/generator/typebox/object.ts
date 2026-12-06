@@ -1,7 +1,7 @@
 import { hasCombinator } from '../../guard/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../helper/meta.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { makeSafeKey } from '../../utils/index.js'
+import { makeOwnKey, quotedOwnKey } from '../../utils/index.js'
 import { nestedTypeboxOptions, typebox } from './typebox.js'
 import type { TypeboxOptions } from './typebox.js'
 
@@ -76,13 +76,13 @@ export function object(
   // A required key no property declares only has to be present, with any value.
   const undeclaredRequired = (schema.required ?? [])
     .filter((key) => !Object.hasOwn(schema.properties ?? {}, key))
-    .map((key) => `${makeSafeKey(key)}:Type.Unknown()`)
+    .map((key) => `${makeOwnKey(key)}:Type.Unknown()`)
   const props = [
     ...Object.entries(schema.properties)
       .map(([key, propSchema]) => {
         const parsed = typebox(propSchema, rootName, isTypebox, childOptions)
         if (!parsed) return null
-        const safeKey = makeSafeKey(key)
+        const safeKey = makeOwnKey(key)
         // A property with a default its output carries is already `Type.Optional` from its
         // own emitter, so it is not wrapped a second time.
         return required.has(key) || /^(?:Type\.Readonly\()*Type\.Optional\(/.test(parsed)
@@ -190,13 +190,13 @@ function buildAdvancedOpts(
     ? `patternProperties:{${Object.entries(schema.patternProperties)
         .map(
           ([pattern, propSchema]) =>
-            `${JSON.stringify(pattern)}:${typebox(propSchema, rootName, isTypebox, options)}`,
+            `${quotedOwnKey(pattern)}:${typebox(propSchema, rootName, isTypebox, options)}`,
         )
         .join(',')}}`
     : undefined
   const dependentRequiredOpt = schema.dependentRequired
     ? `dependentRequired:{${Object.entries(schema.dependentRequired)
-        .map(([key, deps]) => `${JSON.stringify(key)}:${JSON.stringify(deps)}`)
+        .map(([key, deps]) => `${quotedOwnKey(key)}:${JSON.stringify(deps)}`)
         .join(',')}}`
     : undefined
   const ifOpt = schema.if ? `if:${typebox(schema.if, rootName, isTypebox, options)}` : undefined

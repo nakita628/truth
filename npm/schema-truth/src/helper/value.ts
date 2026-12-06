@@ -1,3 +1,5 @@
+import { jsonLiteral } from '../utils/index.js'
+
 /**
  * A JSON value as the TypeScript literal that reproduces it.
  *
@@ -8,7 +10,7 @@
 export function jsLiteral(value: unknown) {
   if (typeof value === 'boolean') return `${value}`
   if (typeof value === 'number') return `${value}`
-  return JSON.stringify(value)
+  return jsonLiteral(value)
 }
 
 /**

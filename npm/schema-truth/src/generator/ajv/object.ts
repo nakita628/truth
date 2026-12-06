@@ -1,5 +1,5 @@
 import type { JSONSchema } from '../../parser/index.js'
-import { makeSafeKey } from '../../utils/index.js'
+import { makeOwnKey } from '../../utils/index.js'
 import { ajv } from './ajv.js'
 
 /**
@@ -10,7 +10,7 @@ export function object(schema: JSONSchema) {
   const parts: string[] = [`type:'object'`]
   if (schema.properties !== undefined) {
     const props = Object.entries(schema.properties).map(
-      ([key, propSchema]) => `${makeSafeKey(key)}:${ajv(propSchema)}`,
+      ([key, propSchema]) => `${makeOwnKey(key)}:${ajv(propSchema)}`,
     )
     parts.push(`properties:{${props.join(',')}}`)
   }
