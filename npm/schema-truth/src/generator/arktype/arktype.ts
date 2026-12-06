@@ -76,10 +76,11 @@ import { string } from './string.js'
  * tuple expressions — which stay in definition syntax — instead of methods.
  */
 function combine(op: '&' | '|', inScope: boolean) {
+  // Inside a scope the tuple form is kept even for a `Type` expression (a valid element):
+  // the scope resolves it lazily, so a thunk through `$` in either side is never called
+  // while `$` is still being declared, as the global `type(...)` would (#102).
   return (acc: string, s: string) =>
-    inScope && isArktypeDefinition(acc)
-      ? `[${acc},"${op}",${s}]`
-      : `type(${acc}).${op === '&' ? 'and' : 'or'}(${s})`
+    inScope ? `[${acc},"${op}",${s}]` : `type(${acc}).${op === '&' ? 'and' : 'or'}(${s})`
 }
 
 /** `items` in consecutive groups of at most `size`. */

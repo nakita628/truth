@@ -1,4 +1,4 @@
-import { scope } from 'arktype'
+import { scope, type } from 'arktype'
 
 const $ = scope({
   A: [
@@ -35,6 +35,21 @@ const $ = scope({
           (data, ctx) =>
             (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
             ctx.mustBe('an object'),
+        ],
+      ],
+      'mixed?': [
+        type('unknown').narrow((data: unknown) => typeof data !== 'string'),
+        '|',
+        [
+          { 'n?': () => $.type('string').brand('N') },
+          '&',
+          [
+            'object',
+            ':',
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
+          ],
         ],
       ],
     },

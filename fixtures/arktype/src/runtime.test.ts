@@ -1376,9 +1376,12 @@ describe('scope-wrappers: readonly and brand inside a scope (#102)', () => {
   it('loads and checks through the scope aliases', () => {
     const out = ScopeWrappers({ list: [{ a: 'x' }, { list: [] }], one: [{ a: 'y' }] })
     if (out instanceof type.errors) throw new Error(out.summary)
-    // The wrappers keep their static types: `list` is readonly.
-    // @ts-expect-error a readonly array has no `push`
-    out.list?.push({})
+    // The wrappers keep their static types: `list` is readonly (checked, never run).
+    const _readonly = () => {
+      // @ts-expect-error a readonly array has no `push`
+      out.list?.push({})
+    }
+    expect(typeof _readonly).toBe('function')
     expect(ScopeWrappers({ one: [{ a: 1 }] })).toBeInstanceOf(type.errors)
   })
 

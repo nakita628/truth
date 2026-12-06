@@ -193,11 +193,11 @@ export function arktypeWrap(arktypeStr: string, schema: JSONSchema, options?: Ar
   // Inside a scope the global `type(...)` cannot resolve an alias, so a wrapper goes through
   // the scope in a thunk, which ArkType resolves at `export()` (#102); the description
   // rides inside it.
-  if (inScope && chain !== '') {
+  // Only a definition can name a scope alias; an expression keeps its chain, as before.
+  if (inScope && chain !== '' && isDefinition(withNullable)) {
     const described =
       schema.description === undefined ? '' : `.describe(${JSON.stringify(schema.description)})`
-    const base = isDefinition(withNullable) ? `$.type(${withNullable})` : withNullable
-    return `() => ${base}${chain}${described}`
+    return `() => $.type(${withNullable})${chain}${described}`
   }
   const withCodeExts =
     chain === ''
