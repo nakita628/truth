@@ -1,7 +1,7 @@
 import { NUMERIC_KEYWORDS, STRING_KEYWORDS } from '../constants/index.js'
 import { hasCombinator, hasNumericKeyword, hasStringKeyword } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { regexLiteral } from './regex.js'
+import { regexConstructor } from './regex.js'
 
 /**
  * An `allOf` member that only carries keywords (`{ minimum: 5 }`, `{ maxLength: 10 }`).
@@ -41,6 +41,18 @@ export function isKeywordOnlyMember(schema: JSONSchema) {
   return hasNumericKeyword(schema) || hasStringKeyword(schema)
 }
 
+/**
+ * `param` is a multiple of `multipleOf`: an integer step takes an exact remainder (a
+ * bigint's in bigint arithmetic), and a fractional one reads the quotient at 15 significant
+ * digits, so `0.3` is a multiple of `0.1` though `0.3 % 0.1` is not `0` (#186).
+ */
+function multipleOfCondition(param: string, multipleOf: number) {
+  if (Number.isInteger(multipleOf)) {
+    return `(typeof ${param} === 'bigint' ? ${param} % ${multipleOf}n === 0n : ${param} % ${multipleOf} === 0)`
+  }
+  return `Number.isInteger(Number((Number(${param}) / ${multipleOf}).toPrecision(15)))`
+}
+
 /** One check of a keyword-only member: the predicate and the message it reports. */
 export type ConstraintCheck = { readonly predicate: string; readonly message: string | undefined }
 
@@ -56,8 +68,13 @@ export type ConstraintCheck = { readonly predicate: string; readonly message: st
  */
 export function constraintChecks(schema: JSONSchema, param: string): readonly ConstraintCheck[] {
   const errorMessage = schema['x-error-message']
+  // A numeric keyword reads a bigint too (an int64 the composed schema decodes): JavaScript
+  // compares a bigint with a number as values.
   const check = (type: 'number' | 'string', condition: string, message: string | undefined) => ({
-    predicate: `(typeof ${param} !== '${type}' || ${condition})`,
+    predicate:
+      type === 'number'
+        ? `(typeof ${param} !== 'number' && typeof ${param} !== 'bigint' || ${condition})`
+        : `(typeof ${param} !== 'string' || ${condition})`,
     message: message ?? errorMessage,
   })
   const checks: ConstraintCheck[] = []
@@ -105,24 +122,28 @@ export function constraintChecks(schema: JSONSchema, param: string): readonly Co
   }
   if (typeof schema.multipleOf === 'number') {
     checks.push(
-      check('number', `${param} % ${schema.multipleOf} === 0`, schema['x-multipleOf-message']),
+      check(
+        'number',
+        multipleOfCondition(param, schema.multipleOf),
+        schema['x-multipleOf-message'],
+      ),
     )
   }
   if (typeof schema.minLength === 'number') {
     checks.push(
-      check('string', `${param}.length >= ${schema.minLength}`, schema['x-minLength-message']),
+      check('string', `[...${param}].length >= ${schema.minLength}`, schema['x-minLength-message']),
     )
   }
   if (typeof schema.maxLength === 'number') {
     checks.push(
-      check('string', `${param}.length <= ${schema.maxLength}`, schema['x-maxLength-message']),
+      check('string', `[...${param}].length <= ${schema.maxLength}`, schema['x-maxLength-message']),
     )
   }
   if (typeof schema.pattern === 'string') {
     checks.push(
       check(
         'string',
-        `${regexLiteral(schema.pattern)}.test(${param})`,
+        `${regexConstructor(schema.pattern)}.test(${param})`,
         schema['x-pattern-message'],
       ),
     )

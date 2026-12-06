@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { foldAllOfMembers, isKeywordOnlyMember } from './all-of.js'
+import { constraintChecks, foldAllOfMembers, isKeywordOnlyMember } from './all-of.js'
 
 describe('foldAllOfMembers', () => {
   it.concurrent.each<[readonly JSONSchema[], boolean, readonly JSONSchema[]]>([
@@ -204,5 +204,41 @@ describe('foldAllOfMembers keeps a member message (#100)', () => {
     ],
   ])('foldAllOfMembers(%j) → %j', (members, expected) => {
     expect(foldAllOfMembers(members, false)).toStrictEqual(expected)
+  })
+})
+
+describe('constraintChecks reads values as the typed nodes do (#186)', () => {
+  // Each check's predicate, run on a value.
+  const holds = (schema: JSONSchema, value: unknown) =>
+    constraintChecks(schema, 'v').every(({ predicate }) =>
+      // oxlint-disable-next-line typescript/no-implied-eval -- the predicate is generated code under test
+      Boolean(new Function('v', `return ${predicate}`)(value)),
+    )
+  it.each<[JSONSchema, unknown, boolean]>([
+    // A length counts code points.
+    [{ maxLength: 1 }, '😀', true],
+    [{ minLength: 2 }, '😀', false],
+    // A fractional multipleOf reads past float error.
+    [{ multipleOf: 0.1 }, 0.3, true],
+    [{ multipleOf: 0.1 }, 0.35, false],
+    [{ multipleOf: 0.01 }, 1.15, true],
+    [{ multipleOf: 3 }, 9, true],
+    [{ multipleOf: 3 }, 10, false],
+    // A bigint meets the numeric keywords.
+    [{ minimum: 5 }, 4n, false],
+    [{ minimum: 5 }, 5n, true],
+    [{ exclusiveMaximum: 9 }, 9n, false],
+    [{ multipleOf: 3 }, 9_007_199_254_740_993n, true],
+    [{ multipleOf: 3 }, 9_007_199_254_740_995n, false],
+    // A pattern is built when the check runs.
+    [{ pattern: '^a\\nb$' }, 'a\nb', true],
+    [{ minimum: 5 }, 'x', true],
+  ])('%j on %o → %s', (schema, value, expected) => {
+    expect(holds(schema, value)).toBe(expected)
+  })
+
+  it('builds a pattern the engine rejects only when the check runs', () => {
+    const [check] = constraintChecks({ pattern: '(' }, 'v')
+    expect(check?.predicate).toBe(`(typeof v !== 'string' || new RegExp("(").test(v))`)
   })
 })

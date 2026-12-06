@@ -2262,7 +2262,7 @@ describe('allOf keyword members', () => {
     [
       { allOf: [{ minimum: 5 }] },
       undefined,
-      "z.any().refine((val) => (typeof val !== 'number' || val >= 5))",
+      "z.any().refine((val) => (typeof val !== 'number' && typeof val !== 'bigint' || val >= 5))",
     ],
     [
       {
@@ -2271,7 +2271,7 @@ describe('allOf keyword members', () => {
         ],
       },
       undefined,
-      'z.any().refine((val) => (typeof val !== \'number\' || val >= 5),{error:"low"}).refine((val) => (typeof val !== \'number\' || val <= 9),{error:"high"})',
+      "z.any().refine((val) => (typeof val !== 'number' && typeof val !== 'bigint' || val >= 5),{error:\"low\"}).refine((val) => (typeof val !== 'number' && typeof val !== 'bigint' || val <= 9),{error:\"high\"})",
     ],
     [
       {
@@ -2286,12 +2286,12 @@ describe('allOf keyword members', () => {
         ],
       },
       undefined,
-      "z.any().refine((val) => (typeof val !== 'string' || val.length >= 3) && (typeof val !== 'string' || /^a/.test(val)),{error:\"bad\"}).refine((val) => (typeof val !== 'string' || val.length <= 9),{error:\"long\"})",
+      'z.any().refine((val) => (typeof val !== \'string\' || [...val].length >= 3) && (typeof val !== \'string\' || new RegExp("^a").test(val)),{error:"bad"}).refine((val) => (typeof val !== \'string\' || [...val].length <= 9),{error:"long"})',
     ],
     [
       { allOf: [{ minimum: 5, exclusiveMinimum: true, 'x-minimum-message': 'low' }] },
       undefined,
-      'z.any().refine((val) => (typeof val !== \'number\' || val > 5),{error:"low"})',
+      "z.any().refine((val) => (typeof val !== 'number' && typeof val !== 'bigint' || val > 5),{error:\"low\"})",
     ],
     [
       { allOf: [{ type: 'integer' }, { minimum: 5 }] },
