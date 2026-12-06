@@ -277,9 +277,18 @@ function stripEffectSuspend(code: string) {
  * references that leave the cycle.
  */
 function renderArktypeCyclic(varName: string, containerExpr: string, externals: readonly string[]) {
+  const aliases = externals.map((ref) => `${ref}:${ref}`)
+  // A scope its own entries reach through `$.type` (a wrapper inside the scope, #102) is
+  // named `$`, so it is declared in an expression of its own.
+  const named = /const \$ = scope\(\{([\s\S]*)\}\)\s*const types = \$\.export\(\)/u.exec(
+    containerExpr,
+  )?.[1]
+  if (named !== undefined) {
+    return `(()=>{const $=scope({${[...aliases, named].join(',')}});return $.export().${varName}})()`
+  }
   const body = /scope\(\{([\s\S]*)\}\)\.export\(\)/u.exec(containerExpr)?.[1]
   if (body === undefined) return containerExpr
-  return `scope({${[...externals.map((ref) => `${ref}:${ref}`), body].join(',')}}).export().${varName}`
+  return `scope({${[...aliases, body].join(',')}}).export().${varName}`
 }
 
 function makeZodAdapter(): ComponentAdapter {

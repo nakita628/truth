@@ -99,6 +99,8 @@ export const User = Type.Object({
 })
 ```
 
+An `int64` / `uint64` body field is a `Type.Integer`, a `number`, while Zod, Valibot, Effect and ArkType read it as a `bigint` everywhere. A parameter read from text is a `Codec` that becomes a `bigint` only through `Value.Decode`; stacks that only run `Value.Check` (Fastify with Ajv, `@hono/typebox-validator`) hand over the text. To compare the two, convert both sides, such as `BigInt(String(body.id)) === BigInt(String(params.id))`. A JSON number past `Number.MAX_SAFE_INTEGER` is already rounded by `JSON.parse`, and the body field is not held to the format's range (#124).
+
 A `default` on an integer with `format: bigint` is left out of the TypeBox output. `Type.BigInt` accepts only a bigint, and a bigint `default` would stop the schema from going through `JSON.stringify` (OpenAPI emission, Fastify route schemas, Ajv), so `Value.Default` does not fill such a field. A parameter read from text (query, path, header, cookie) is a `Type.String`, so it keeps the default as its text.
 
 ### [ArkType](https://arktype.io/)

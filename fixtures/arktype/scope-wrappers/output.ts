@@ -1,0 +1,70 @@
+import { scope, type } from 'arktype'
+
+const $ = scope({
+  A: [
+    { 'a?': 'string' },
+    '&',
+    [
+      'object',
+      ':',
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ],
+  ],
+  B: [
+    {
+      'list?': () => $.type(['A | B', '[]']).readonly(),
+      'one?': () => $.type('A[]').brand('Ids').describe('ids'),
+      'tags?': [() => $.type('string').brand('Tag'), '[]'],
+      'either?': [() => $.type('string').brand('Name'), '|', 'A'],
+      'map?': [
+        [
+          {},
+          ':',
+          (data): boolean =>
+            Object.entries(data).every(
+              ([key, value]) =>
+                !new RegExp('^k').test(key) ||
+                (() => $.type('string').brand('Val'))().allows(value),
+            ),
+        ],
+        '&',
+        [
+          'object',
+          ':',
+          (data, ctx) =>
+            (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+            ctx.mustBe('an object'),
+        ],
+      ],
+      'mixed?': [
+        type('unknown').narrow((data: unknown) => typeof data !== 'string'),
+        '|',
+        [
+          { 'n?': () => $.type('string').brand('N') },
+          '&',
+          [
+            'object',
+            ':',
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
+          ],
+        ],
+      ],
+    },
+    '&',
+    [
+      'object',
+      ':',
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ],
+  ],
+})
+
+const types = $.export()
+
+export const B = types.B
+
+export type B = typeof B.infer

@@ -251,8 +251,9 @@ export function transformsValues(
   definitions?: SchemaDefinitions,
   visited = new Set<string>(),
 ): boolean {
-  if (Array.isArray(schema))
-    {return schema.some((item) => transformsValues(item, definitions, visited))}
+  if (Array.isArray(schema)) {
+    return schema.some((item) => transformsValues(item, definitions, visited))
+  }
   if (typeof schema !== 'object' || schema === null) return false
   const node = Object.fromEntries(Object.entries(schema))
   if (node.default !== undefined) return true

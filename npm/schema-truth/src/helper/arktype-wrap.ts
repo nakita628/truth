@@ -1,4 +1,4 @@
-import { isArktypeDefinition, isNullable, isQuoted } from '../guard/index.js'
+import { isArktypeDefinition, isArktypeScopeThunk, isNullable, isQuoted } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { readCodeExtension } from './code-extensions.js'
 import type { CodeExtensionOptions } from './code-extensions.js'
@@ -86,6 +86,8 @@ function dslSplit(definition: string, separator: string) {
  * `Type` is used as it is.
  */
 export function callbackType(source: string, scopeMode: boolean) {
+  // A thunk through the scope is called when the check runs, for the `Type` it returns.
+  if (isArktypeScopeThunk(source)) return `(${source})()`
   if (scopeMode) return isArktypeDefinition(source) ? `$.type(${source})` : source
   return isQuoted(source) ? `type(${source})` : source
 }
@@ -177,29 +179,32 @@ export function arktypeWrap(arktypeStr: string, schema: JSONSchema, options?: Ar
           ? `[${arktypeStr},"|","null"]`
           : `type(${arktypeStr}).or("null")`
       : arktypeStr
-  const withReadonly =
-    schema['x-readonly'] === true
-      ? isDefinition(withNullable)
-        ? `type(${withNullable}).readonly()`
-        : `${withNullable}.readonly()`
-      : withNullable
   const brand = schema['x-brand']
-  const withBrand =
-    typeof brand === 'string'
-      ? isDefinition(withReadonly)
-        ? `type(${withReadonly}).brand("${brand}")`
-        : `${withReadonly}.brand("${brand}")`
-      : withReadonly
-
   const narrow = readCodeExtension(schema, 'x-narrow', options)
   const morph = readCodeExtension(schema, 'x-morph', options)
   const pipeExt = readCodeExtension(schema, 'x-pipe', options)
-  const codeChain = [narrow, morph, pipeExt].filter((v): v is string => v !== undefined).join('')
-  const withCodeExts = codeChain
-    ? isDefinition(withBrand)
-      ? `type(${withBrand})${codeChain}`
-      : `${withBrand}${codeChain}`
-    : withBrand
+  const chain = [
+    schema['x-readonly'] === true ? '.readonly()' : '',
+    typeof brand === 'string' ? `.brand(${JSON.stringify(brand)})` : '',
+    narrow ?? '',
+    morph ?? '',
+    pipeExt ?? '',
+  ].join('')
+  // Inside a scope the global `type(...)` cannot resolve an alias, so a wrapper goes through
+  // the scope in a thunk, which ArkType resolves at `export()` (#102); the description
+  // rides inside it.
+  // Only a definition can name a scope alias; an expression keeps its chain, as before.
+  if (inScope && chain !== '' && isDefinition(withNullable)) {
+    const described =
+      schema.description === undefined ? '' : `.describe(${JSON.stringify(schema.description)})`
+    return `() => $.type(${withNullable})${chain}${described}`
+  }
+  const withCodeExts =
+    chain === ''
+      ? withNullable
+      : isDefinition(withNullable)
+        ? `type(${withNullable})${chain}`
+        : `${withNullable}${chain}`
   if (schema.description === undefined) return withCodeExts
   const text = JSON.stringify(schema.description)
   if (inScope && isDefinition(withCodeExts)) return `[${withCodeExts},"@",${text}]`

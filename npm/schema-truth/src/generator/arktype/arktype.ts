@@ -7,6 +7,7 @@ import {
   hasCombinator,
   hasFixedItemCount,
   isArktypeDefinition,
+  isArktypeScopeThunk,
   isDeepLocalPointer,
   isNullable,
   isNullTypeMember,
@@ -77,10 +78,11 @@ import { string } from './string.js'
  * tuple expressions — which stay in definition syntax — instead of methods.
  */
 function combine(op: '&' | '|', inScope: boolean) {
+  // Inside a scope the tuple form is kept even for a `Type` expression (a valid element):
+  // the scope resolves it lazily, so a thunk through `$` in either side is never called
+  // while `$` is still being declared, as the global `type(...)` would (#102).
   return (acc: string, s: string) =>
-    inScope && isArktypeDefinition(acc)
-      ? `[${acc},"${op}",${s}]`
-      : `type(${acc}).${op === '&' ? 'and' : 'or'}(${s})`
+    inScope ? `[${acc},"${op}",${s}]` : `type(${acc}).${op === '&' ? 'and' : 'or'}(${s})`
 }
 
 /** `items` in consecutive groups of at most `size`. */
@@ -152,7 +154,14 @@ function wireUnion(schemas: readonly string[], message: string | undefined, inSc
   // Inside a scope a tuple or object definition branch (a wire array) is reached through the
   // scope when the value is read; the global `type(...)` cannot resolve an alias in it.
   const branches = schemas
-    .map((s) => (inScope && isArktypeDefinition(s) && !isQuoted(s) ? `$.type(${s})` : asRuntime(s)))
+    .map((s) =>
+      // A branch runs at validation time, so a thunk through the scope is called there.
+      isArktypeScopeThunk(s)
+        ? `(${s})()`
+        : inScope && isArktypeDefinition(s) && !isQuoted(s)
+          ? `$.type(${s})`
+          : asRuntime(s),
+    )
     .join(',')
   const expected = JSON.stringify(message ?? 'one of the members')
   const loop = (list: string) =>
@@ -168,7 +177,9 @@ function wireUnion(schemas: readonly string[], message: string | undefined, inSc
 /** `morph` validated against `inner` after it, unless `inner` is the bare keyword the morph already reads. */
 function wireNumeric(morph: string, inner: string) {
   if (inner === '"number"' || inner === '"number.integer"') return morph
-  return isQuoted(inner) ? `${morph}.to(${inner})` : `${morph}.pipe(${inner})`
+  // A definition (a scope tuple from `combine` included) is parsed by `.to`; `.pipe` would
+  // run it as a morph.
+  return isArktypeDefinition(inner) ? `${morph}.to(${inner})` : `${morph}.pipe(${inner})`
 }
 
 /** The boolean spellings of the wire, read into a boolean as `z.stringbool()` reads them. */
