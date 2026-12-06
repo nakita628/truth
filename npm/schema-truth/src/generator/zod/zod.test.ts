@@ -2402,3 +2402,11 @@ describe('a record keeps the key keywords beside it (#131)', () => {
     ).toMatch(/^z\.record\(/)
   })
 })
+
+describe('array default under a draft-04 items list (#253)', () => {
+  it('reads the default by the first schema, as the array is emitted', () => {
+    expect(
+      zod({ type: 'array', items: [{ type: 'integer' }], default: ['4'] }, 'Schema', false),
+    ).toBe('z.array(z.int()).default([4])')
+  })
+})
