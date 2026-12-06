@@ -226,10 +226,13 @@ function objectNarrow(check: string) {
   return `type("object").narrow(${callbackReturn('(data, ctx)', check)})`
 }
 
-/** A refusal of the object's `key`, which the error names (`zz must be removed`). */
-function rejectKey(expected: string) {
+/**
+ * A refusal of the object's key `keyExpression` (the callback's `key` by default), which
+ * the error names (`zz must be removed`).
+ */
+export function rejectKey(expected: string, keyExpression = 'key') {
   // Relative, so a key under a property is reported under it (`foo.zz`).
-  return `ctx.reject({relativePath:[key],expected:${expected},actual:""})`
+  return `ctx.reject({relativePath:[${keyExpression}],expected:${expected},actual:""})`
 }
 
 /**

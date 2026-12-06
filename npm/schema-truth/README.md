@@ -107,6 +107,8 @@ import { type } from 'arktype'
 export const User = type({ name: 'string', email: 'string.email', 'age?': 'number.integer >= 0' })
 ```
 
+ArkType reads a declared key through the prototype chain, so an optional property named like an `Object.prototype` member (`toString`, `valueOf`, `constructor`, ...) is declared `unknown` and checked in a narrow only when it is an own key. Its inferred type is `unknown`, and a transform on it (an int64 bigint, a default) does not run.
+
 ### [Ajv](https://ajv.js.org/)
 
 ```ts

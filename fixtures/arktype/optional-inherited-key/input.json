@@ -1,0 +1,9 @@
+{
+  "title": "Optional",
+  "type": "object",
+  "properties": {
+    "toString": { "type": "string" },
+    "valueOf": { "type": "number" },
+    "name": { "type": "string" }
+  }
+}
