@@ -143,6 +143,10 @@ export function object(
       ? 'reject'
       : undefined
   const required = new Set(schema.required)
+  // A parameter object is copied onto a null-prototype object first (below), so its keys
+  // are own already.
+  const isInheritedOptional = (key: string) =>
+    !required.has(key) && isObjectPrototypeProperty(key) && !isStringWireLocation(options?.paramIn)
   const props = [
     ...Object.entries(properties)
       .map(([key, propSchema]) => {
@@ -160,6 +164,9 @@ export function object(
           : baseSafeKey.startsWith('"')
             ? JSON.stringify(`${key}?`)
             : `"${key}?"`
+        // An optional key named like an `Object.prototype` member is checked in a narrow
+        // below, as an own key (#182).
+        if (isInheritedOptional(key)) return `${safeKey}:"unknown"`
         return `${safeKey}:${parsed}`
       })
       .filter((p) => p !== null),
@@ -189,6 +196,31 @@ export function object(
           errorMessage,
         )
       : ''
+  // An optional key of that kind finds the inherited member when it is absent, which its
+  // schema refuses (`toString?: string` against `{}`), so it is read only when it is own.
+  // The key is typed `unknown` and checked with `.allows`, so its morphs do not run (#263).
+  const inheritedOptionalNarrows = Object.entries(properties)
+    .filter(([key]) => isInheritedOptional(key))
+    .flatMap(([key, propSchema]) => {
+      const parsed = arktype(
+        propSchema,
+        rootName,
+        isArktype,
+        propertyEmitOptions(key, propSchema, options) ?? options,
+      )
+      if (!parsed) return []
+      const name = JSON.stringify(key)
+      const valueType = callbackType(parsed, isArktype)
+      const check = `!Object.hasOwn(data,${name}) || ${valueType}.allows(data[${name}])`
+      return [
+        errorMessage === undefined
+          ? callbackReturn(
+              '(data, ctx)',
+              `${check} || ctx.reject({relativePath:[${name}],expected:${valueType}.description,actual:""})`,
+            )
+          : narrowPredicate(check, errorMessage),
+      ]
+    })
   const dependentRequiredNarrows: readonly string[] = schema.dependentRequired
     ? Object.entries(schema.dependentRequired)
         // An empty list always holds.
@@ -275,6 +307,7 @@ export function object(
     minPropertiesNarrow,
     maxPropertiesNarrow,
     inheritedRequiredNarrow,
+    ...inheritedOptionalNarrows,
     propertyNamesNarrow(),
     ...patternPropertiesNarrows(),
     ...dependentRequiredNarrows,
@@ -299,19 +332,11 @@ export function object(
     const wrapped = isArktypeDefinition(baseExpr) ? `type(${baseExpr})` : baseExpr
     return `${wrapped}.describe(${JSON.stringify(propsMessage)})`
   })()
-  // An object answers an `Object.prototype` name it was not sent with the inherited member,
-  // which the property's schema then reads, so it is copied onto a null-prototype object
-  // before the check, and back onto a plain one after it: a parameter object for any such
-  // property, any object for an optional one (`toString?: string` against `{}`, #182). A
-  // required one is checked as an own key above.
-  const hasInheritedName = Object.keys(properties).some(
-    (key) =>
-      isObjectPrototypeProperty(key) &&
-      (isStringWireLocation(options?.paramIn) || !required.has(key)),
-  )
-  if (!hasInheritedName) return described
-  const copied = arktypePreprocess([ownProperties('data')], described, 'object', isArktype)
-  return isArktype && isArktypeDefinition(copied)
-    ? `[${copied},"=>",(data) => ({ ...data })]`
-    : `${copied}.pipe((data) => ({ ...data }))`
+  // A parameter object answers an `Object.prototype` name it was not sent with the
+  // inherited member, so it is copied onto a null-prototype object before the check, and
+  // back onto a plain one after it.
+  const hasInheritedName = Object.keys(properties).some(isObjectPrototypeProperty)
+  return isStringWireLocation(options?.paramIn) && hasInheritedName
+    ? `${arktypePreprocess([ownProperties('data')], described, 'object')}.pipe((data) => ({ ...data }))`
+    : described
 }

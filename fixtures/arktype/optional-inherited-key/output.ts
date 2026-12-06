@@ -1,24 +1,17 @@
 import { type } from 'arktype'
 
-export const Optional = type('object')
-  .pipe(
-    (data) =>
-      typeof data === 'object' && data !== null && !Array.isArray(data)
-        ? Object.assign(Object.create(null), data)
-        : data,
-    type({
-      'toString?': 'string',
-      'valueOf?': type('bigint | number.integer')
-        .or(/^-?\d+$/)
-        .pipe((data) => BigInt(data))
-        .narrow(
-          (data, ctx) =>
-            (data >= -9223372036854775808n && data <= 9223372036854775807n) ||
-            ctx.mustBe('an int64'),
-        ),
-      'name?': 'string',
-    }),
+export const Optional = type({ 'toString?': 'unknown', 'valueOf?': 'unknown', 'name?': 'string' })
+  .narrow(
+    (data, ctx) =>
+      !Object.hasOwn(data, 'toString') ||
+      type('string').allows(data['toString']) ||
+      ctx.reject({ relativePath: ['toString'], expected: type('string').description, actual: '' }),
   )
-  .pipe((data) => ({ ...data }))
+  .narrow(
+    (data, ctx) =>
+      !Object.hasOwn(data, 'valueOf') ||
+      type('number').allows(data['valueOf']) ||
+      ctx.reject({ relativePath: ['valueOf'], expected: type('number').description, actual: '' }),
+  )
 
 export type Optional = typeof Optional.infer

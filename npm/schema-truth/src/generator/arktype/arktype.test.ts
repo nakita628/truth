@@ -1384,3 +1384,24 @@ describe('ArkType keys beside an allOf (#175)', () => {
     expect(out).toContain('"[/^a\\\\/b$/]"')
   })
 })
+
+describe('evaluated patterns with numbered backreferences (#259)', () => {
+  it.concurrent.each<[string, boolean]>([
+    ['^(a)\\1$', true],
+    ['^a\\\\1$', false],
+    ['^a$', false],
+    ['^(?<x>a)\\k<x>$', true],
+    ['^(?<=a)b$', false],
+  ])('%s is checked on its own: %s', (pattern, isOwn) => {
+    const out = arktype(
+      {
+        allOf: [{ type: 'object' }],
+        patternProperties: { [pattern]: { type: 'number' }, '^z$': { type: 'number' } },
+        unevaluatedProperties: false,
+      },
+      'Schema',
+      false,
+    )
+    expect(out.includes('expected:"removed"')).toBe(isOwn)
+  })
+})

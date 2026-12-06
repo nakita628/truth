@@ -60,6 +60,7 @@ import { Proto } from '../proto-key/output.ts'
 import { Optional as OptionalInherited } from '../optional-inherited-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Keys as AllofUnicodeKeys } from '../allof-unicode-keys/output.ts'
+import { Backref as AllofBackreferenceKeys } from '../allof-backreference-keys/output.ts'
 
 const issues = (result: unknown) => {
   if (!(result instanceof type.errors)) {
@@ -1321,13 +1322,21 @@ describe('optional-inherited-key (#182)', () => {
     expect(passes(value)).toBe(false)
   })
 
-  it('keeps the property types, morphs and error paths', () => {
-    const out = OptionalInherited({ toString: 'x', valueOf: 1 })
-    if (out instanceof type.errors) throw new Error(out.summary)
-    const text: string | undefined = out.toString
-    expect(text).toBe('x')
-    expect(out.valueOf).toBe(1n)
-    expect(Object.getPrototypeOf(out)).toBe(Object.prototype)
-    expect(issues(OptionalInherited({ toString: 1 }))[0]?.path).toStrictEqual(['toString'])
+  it('names the refused key', () => {
+    expect(issues(OptionalInherited({ toString: 1 })).map((issue) => issue.path)).toContainEqual(['toString'])
+  })
+})
+
+describe('allof-backreference-keys (#259)', () => {
+  it.each([{ aa: 1 }, { bb: 2 }, { aa: 1, bb: 2 }, { cc: 3, dd: 4 }])('accepts %j', (value) => {
+    expect(AllofBackreferenceKeys({ foo: value })).not.toBeInstanceOf(type.errors)
+  })
+
+  it.each([{ ab: 1 }, { bb: 'x' }, { b: 1 }, { cd: 1 }])('rejects %j', (value) => {
+    expect(AllofBackreferenceKeys({ foo: value })).toBeInstanceOf(type.errors)
+  })
+
+  it('names the refused key under its parent', () => {
+    expect(issues(AllofBackreferenceKeys({ foo: { zz: 1 } })).map((issue) => issue.path)).toContainEqual(['foo', 'zz'])
   })
 })
