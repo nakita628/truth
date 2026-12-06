@@ -402,12 +402,26 @@ export function arktype(
   const expression = node(schema, rootName, isArktype, options)
   const isWireCoerced = isStringWireLocation(options?.paramIn) && schema['x-coerce'] !== false
   if (!isWireCoerced || !isNullTextRead(schema)) return expression
-  // A `null` member makes the node a wire union, which takes `null` ahead of its members.
+  // A wire union that takes `null` ahead of its members needs no `null` beside it.
   const nullFirst =
-    isNullMatchedFirst(schema) || [...(schema.oneOf ?? []), ...(schema.anyOf ?? [])].some(canBeNull)
+    isNullMatchedFirst(schema) || isMemberNullUnion(schema, options)
       ? expression
       : _arktypeWrap(expression, { nullable: true }, { ...(isArktype && { scopeMode: true }) })
   return arktypePreprocess([wireNullText('data')], nullFirst, 'unknown', isArktype)
+}
+
+/**
+ * Whether {@link node} emits `schema` as a union with a member that takes `null`: its
+ * `oneOf` (else its `anyOf`), when no `$ref` or split keyword takes the node first. On the
+ * wire such a member reads its input, so the union is a {@link wireUnion}, and the member
+ * takes `null` there.
+ */
+function isMemberNullUnion(schema: JSONSchema, options: EmitOptions | undefined) {
+  if (schema.$ref !== undefined) return false
+  if (additionalBesideCombinator(schema, options?.definitions) !== undefined) return false
+  if (objectBesideCombinator(schema, options?.definitions) !== undefined) return false
+  const members = schema.oneOf ?? schema.anyOf ?? []
+  return members.some(canBeNull)
 }
 
 function node(
@@ -486,13 +500,17 @@ function node(
     return `${isQuoted(expr) ? `type(${expr})` : expr}.describe(${text})`
   }
   /** The union of `schemas`, wrapped for this node: a nullable wire union takes `null` itself. */
-  const unionOf = (schemas: string[], message: string | undefined) =>
-    isWireCoerced && schemas.some(isMorph)
-      ? arktypeWrap(
-          wireUnion(schemas, message, isArktype, canBeNull(schema)),
-          withoutNullability(schema),
-        )
-      : arktypeWrap(describeWithMessage(unionStr(schemas, isArktype), message), schema)
+  const unionOf = (schemas: string[], message: string | undefined) => {
+    if (!isWireCoerced || !schemas.some(isMorph)) {
+      return arktypeWrap(describeWithMessage(unionStr(schemas, isArktype), message), schema)
+    }
+    // The node's own `null` (a nullable type, a `null` literal) is taken ahead of the
+    // members; a member's `null` is taken by that member, with its own extensions.
+    return arktypeWrap(
+      wireUnion(schemas, message, isArktype, isNullMatchedFirst(schema)),
+      withoutNullability(schema),
+    )
+  }
 
   if (schema.$ref) {
     // Scope mode (isArktype) resolves refs through `scope({...})` as DSL keywords (`"User"`).
@@ -752,8 +770,11 @@ function node(
     // schema or `false` holds the elements after the prefix to `contains` or to itself: a
     // union rest, unless one side transforms its input, which ArkType cannot union with an
     // overlapping type. Then the rest stays open and a narrow checks it.
+    // In draft 2019-09 (an `items` list) `contains` evaluates nothing, so it leaves the rest
+    // to `unevaluatedItems` alone.
     const containsRestMembers =
       isUnevaluatedRest &&
+      itemsList === undefined &&
       schema.contains !== undefined &&
       (restSchema === false || isSchemaObject(restSchema))
         ? [schema.contains, ...(isSchemaObject(restSchema) ? [restSchema] : [])]

@@ -36,7 +36,6 @@ const $ = scope({
                   'null',
                 ]),
               ]
-              if (data === null) return null
               for (const branch of branches) {
                 const out = branch(data)
                 if (!(out instanceof type.errors)) return out

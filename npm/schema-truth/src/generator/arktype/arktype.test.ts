@@ -1361,7 +1361,7 @@ describe('arktype wire arrays and item keywords (#155)', () => {
         contains: { const: 1 },
         unevaluatedItems: false,
       },
-      'type([["string","?"],"...","1[]"]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("must contain at least one matching item"))',
+      'type([["string","?"]]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("must contain at least one matching item"))',
     ],
   ])('reads a list-form items as a prefix: %o → %s', (schema, expected) => {
     expect(arktype(schema, 'Schema')).toBe(expected)
@@ -1432,8 +1432,21 @@ describe('evaluated patterns with numbered backreferences (#259)', () => {
 })
 
 describe('wire unions and objects in a scope (#242)', () => {
+  it('leaves the null of a wire union member to that member', () => {
+    for (const isArktype of [false, true]) {
+      const out = arktype(
+        { oneOf: [{ type: 'integer' }, { type: 'boolean' }, { type: 'null', 'x-brand': 'N' }] },
+        'Schema',
+        isArktype,
+        { paramIn: 'query' },
+      )
+      expect(out).not.toContain('if (data === null) return null')
+      expect(out).not.toContain('.or("null")')
+      expect(out).toContain('.brand("N")')
+    }
+  })
+
   it.each<[JSONSchema]>([
-    [{ oneOf: [{ type: 'integer' }, { type: 'boolean' }, { type: 'null' }] }],
     [{ type: ['integer', 'boolean', 'null'] }],
     [{ anyOf: [{ type: 'integer' }, { type: 'boolean' }], nullable: true }],
   ])('takes null inside a nullable wire union: %o', (schema) => {
@@ -1442,6 +1455,26 @@ describe('wire unions and objects in a scope (#242)', () => {
       expect(out).toContain('if (data === null) return null; for (const branch of ')
       expect(out).not.toContain('.or("null")')
     }
+  })
+
+  it('takes null beside a referenced node whose union is not emitted', () => {
+    const out = arktype({ $ref: '#/$defs/X', anyOf: [{ type: 'null' }] }, 'Schema', true, {
+      paramIn: 'query',
+    })
+    expect(out).toContain('"X | null"')
+  })
+
+  it('holds a wire oneOf to its own members, not a sibling anyOf', () => {
+    const out = arktype(
+      {
+        oneOf: [{ type: 'integer' }, { type: 'boolean' }],
+        anyOf: [{ type: 'null' }, { type: 'integer' }],
+      },
+      'Schema',
+      false,
+      { paramIn: 'query' },
+    )
+    expect(out).not.toContain('if (data === null) return null')
   })
 
   it('reaches a quoted alias in a scoped wire union through the scope', () => {
