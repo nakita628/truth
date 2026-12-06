@@ -13,6 +13,7 @@ import { bigintValueLiteral } from '../../helper/bigint.js'
 import {
   additionalBesideCombinator,
   objectBesideCombinator,
+  checkOnlySplit,
   enumWithoutWrappedNull,
   constraintChecks,
   deepEqualExpression,
@@ -209,7 +210,8 @@ function node(
   if (split !== undefined) return node(split, rootName, isZod, options)
   // Object keywords beside a combinator hold the keys the node names.
   const split2 = objectBesideCombinator(schema, options?.definitions)
-  if (split2 !== undefined) return node(split2, rootName, isZod, options)
+  const checkOnly = split2 === undefined ? undefined : checkOnlySplit(split2, options?.definitions)
+  if (split2 !== undefined && checkOnly === undefined) return node(split2, rootName, isZod, options)
   const isStringWireParam = isStringWireLocation(options?.paramIn)
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
   const codeExtOpts: CodeExtensionOptions =
@@ -221,6 +223,16 @@ function node(
       ...(options?.definitions !== undefined && { definitions: options.definitions }),
     })
   const readonly = (v: string) => (options?.readonly ? `${v}.readonly()` : v)
+  // The combinator transforms values, so its output cannot merge with the object member's:
+  // the member checks the input and the combinator alone parses it (#261).
+  if (checkOnly !== undefined) {
+    const member: string = node(checkOnly.objectMember, rootName, isZod, options)
+    const combinator: string = node(checkOnly.combinator, rootName, isZod, options)
+    return zodWrap(
+      `z.any().refine((input)=>${member}.safeParse(input).success).pipe(${combinator})`,
+      checkOnly.outer,
+    )
+  }
   const wireArray = (v: string) =>
     isStringWireParam ? `z.preprocess(${wireArrayOnce('val')},${v})` : v
   // A literal schema behind what reads its input into the literal's type: on the wire the

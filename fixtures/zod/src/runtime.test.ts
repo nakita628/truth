@@ -44,6 +44,7 @@ import { Closed } from '../additional-beside-allof/output.ts'
 import { Proto } from '../proto-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
+import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 
 describe('zod fixtures: error-messages runtime', () => {
   it('valid input passes', () => {
@@ -1059,5 +1060,12 @@ describe('sibling-object-keys (#179)', () => {
     { stringOrObject: { a: 1 } },
   ])('rejects %j', (value) => {
     expect(SiblingObjectKeys.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('sibling-object-transform: a transforming combinator is parsed alone (#261)', () => {
+  it('checks the sibling key and decodes the int64 without a merge error', () => {
+    expect(SiblingTransformed.parse({ a: 'x', id: 5 })).toStrictEqual({ id: 5n })
+    expect(SiblingTransformed.safeParse({ id: 5 }).success).toBe(false)
   })
 })

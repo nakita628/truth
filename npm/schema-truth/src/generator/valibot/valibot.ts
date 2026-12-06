@@ -14,6 +14,7 @@ import { bigintValueLiteral } from '../../helper/bigint.js'
 import {
   additionalBesideCombinator,
   objectBesideCombinator,
+  checkOnlySplit,
   enumWithoutWrappedNull,
   constraintChecks,
   deepEqualExpression,
@@ -235,7 +236,10 @@ function node(
   if (split !== undefined) return node(split, rootName, isValibot, options)
   // Object keywords beside a combinator hold the keys the node names.
   const split2 = objectBesideCombinator(schema, options?.definitions)
-  if (split2 !== undefined) return node(split2, rootName, isValibot, options)
+  const checkOnly = split2 === undefined ? undefined : checkOnlySplit(split2, options?.definitions)
+  if (split2 !== undefined && checkOnly === undefined) {
+    return node(split2, rootName, isValibot, options)
+  }
   const isStringWireParam = isStringWireLocation(options?.paramIn)
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
   const codeExtOpts: ValibotWrapOptions =
@@ -260,6 +264,16 @@ function node(
         readsWireText(valibotStr) && { wireDocument: true }),
       ...(options?.definitions !== undefined && { definitions: options.definitions }),
     })
+  // The combinator transforms values, so its output cannot merge with the object member's:
+  // the member checks the input and the combinator alone parses it (#261).
+  if (checkOnly !== undefined) {
+    const member: string = node(checkOnly.objectMember, rootName, isValibot, options)
+    const combinator: string = node(checkOnly.combinator, rootName, isValibot, options)
+    return valibotWrap(
+      `v.pipe(v.any(),v.check((input)=>v.safeParse(${member},input).success),${combinator})`,
+      checkOnly.outer,
+    )
+  }
   const readonly = (v: string) => (options?.readonly ? `v.pipe(${v},v.readonly())` : v)
   const wireArray = (v: string) => (isStringWireParam ? preprocess([wireArrayOnce('input')], v) : v)
   // What reads a literal's input into the literal's type: on the wire the text is coerced,

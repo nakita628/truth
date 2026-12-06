@@ -44,6 +44,7 @@ import { Proto } from '../proto-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Defaulted as SiblingObjectDefault } from '../sibling-object-default/output.ts'
+import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownResult(schema)(value)
@@ -888,5 +889,12 @@ describe('sibling-object-keys (#179)', () => {
   it('decodes through the combinator, its defaults included', () => {
     expect(Schema.decodeUnknownSync(SiblingObjectDefault)({})).toStrictEqual({ a: 'z' })
     expect(Result.isSuccess(Schema.decodeUnknownResult(SiblingObjectDefault)({ b: 1 }))).toBe(false)
+  })
+})
+
+describe('sibling-object-transform: a transforming combinator is parsed alone (#261)', () => {
+  it('checks the sibling key and decodes the int64', () => {
+    expect(Schema.decodeUnknownSync(SiblingTransformed)({ a: 'x', id: 5 })).toStrictEqual({ id: 5n })
+    expect(() => Schema.decodeUnknownSync(SiblingTransformed)({ id: 5 })).toThrow()
   })
 })

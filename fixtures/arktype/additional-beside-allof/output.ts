@@ -4,7 +4,9 @@ export const Closed = type({
   'box?': type(
     type(
       type(
-        type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
+        type(
+          type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
+        ).or('bigint'),
       ).or(
         type({ 'a?': 'unknown', 'b?': 'unknown' }).and(
           type('object').narrow(
@@ -53,7 +55,9 @@ export const Closed = type({
   'either?': type(
     type(
       type(
-        type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
+        type(
+          type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
+        ).or('bigint'),
       ).or(
         type({ 'a?': 'unknown' }).and(
           type('object').narrow(

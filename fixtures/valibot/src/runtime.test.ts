@@ -44,6 +44,7 @@ import { Closed } from '../additional-beside-allof/output.ts'
 import { Proto } from '../proto-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
+import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 
 // valibot 1.3.x internals exposed in issue objects.
 const NAME_REGEX = /^[a-zA-Z]+$/
@@ -1636,5 +1637,12 @@ describe('sibling-object-keys (#179)', () => {
     { stringOrObject: { a: 1 } },
   ])('rejects %j', (value) => {
     expect(v.safeParse(SiblingObjectKeys, value).success).toBe(false)
+  })
+})
+
+describe('sibling-object-transform: a transforming combinator is parsed alone (#261)', () => {
+  it('checks the sibling key and decodes the int64', () => {
+    expect(v.parse(SiblingTransformed, { a: 'x', id: 5 })).toStrictEqual({ id: 5n })
+    expect(v.safeParse(SiblingTransformed, { id: 5 }).success).toBe(false)
   })
 })

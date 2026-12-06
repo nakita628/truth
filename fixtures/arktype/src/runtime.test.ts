@@ -64,6 +64,7 @@ import { Keys as AllofUnicodeKeys } from '../allof-unicode-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 
 import { Backref as AllofBackreferenceKeys } from '../allof-backreference-keys/output.ts'
+import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 
 const issues = (result: unknown) => {
   if (!(result instanceof type.errors)) {
@@ -1393,5 +1394,13 @@ describe('allof-morph-objects: the guard keeps both sides transforming (#168)', 
 
   it('refuses an array', () => {
     expect(Both([])).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('sibling-object-transform: a transforming combinator is parsed alone (#261)', () => {
+  it('checks the sibling key and decodes the int64', () => {
+    // ArkType's objects keep undeclared keys, so `a` stays.
+    expect(SiblingTransformed({ a: 'x', id: 5 })).toStrictEqual({ a: 'x', id: 5n })
+    expect(SiblingTransformed({ id: 5 })).toBeInstanceOf(type.errors)
   })
 })

@@ -2,7 +2,11 @@ import { type } from 'arktype'
 
 export const Siblings = type({
   'bare?': type(
-    type(type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]')).or(
+    type(
+      type(
+        type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
+      ).or('bigint'),
+    ).or(
       type({ 'a?': 'string' }).and(
         type('object').narrow(
           (data, ctx) =>
@@ -30,7 +34,11 @@ export const Siblings = type({
     ),
   ),
   'numberOrObject?': type(
-    type(type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]')).or(
+    type(
+      type(
+        type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
+      ).or('bigint'),
+    ).or(
       type({ 'a?': 'string' }).and(
         type('object').narrow(
           (data, ctx) =>
@@ -51,7 +59,11 @@ export const Siblings = type({
     ),
   ),
   'stringOrObject?': type(
-    type(type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]')).or(
+    type(
+      type(
+        type(type(type(type('string').or('number')).or('boolean')).or('null')).or('unknown[]'),
+      ).or('bigint'),
+    ).or(
       type({ 'a?': 'string' }).and(
         type('object').narrow(
           (data, ctx) =>

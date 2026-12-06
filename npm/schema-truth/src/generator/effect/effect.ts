@@ -40,6 +40,7 @@ import {
   discriminatedMembers,
   untypedObjectSchema,
   objectBesideCombinator,
+  checkOnlySplit,
 } from '../../helper/index.js'
 import type { EffectWrapOptions } from '../../helper/index.js'
 import { regexConstructor } from '../../helper/regex.js'
@@ -273,6 +274,11 @@ function node(
   // checked on the input, before the combinator decodes it and drops a key it does not
   // declare; the combinator then decodes the value, its defaults and transforms included.
   const split = objectBesideCombinator(schema, options?.definitions)
+  // A combinator that only checks merges with the object member, sibling keys and defaults
+  // kept, as an `allOf` does (#261).
+  if (split !== undefined && checkOnlySplit(split, options?.definitions) === undefined) {
+    return node(split, rootName, isEffect, options)
+  }
   if (split !== undefined) {
     const { allOf: members = [], ...outer } = split
     const [objectMember, combinator] = members

@@ -1140,3 +1140,11 @@ describe('typebox property whose bigint default is left out', () => {
     )
   })
 })
+
+describe('required keys beside unevaluatedProperties (#261)', () => {
+  it('does not declare a required key, which TypeBox would count as evaluated', () => {
+    expect(
+      typebox({ type: 'object', required: ['a'], unevaluatedProperties: false }, 'Schema', false),
+    ).not.toContain('a:Type.Any()')
+  })
+})

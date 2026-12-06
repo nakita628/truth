@@ -10,6 +10,7 @@ export const Closed = z.object({
           z.boolean(),
           z.null(),
           z.array(z.any()),
+          z.bigint(),
           z.looseObject({ a: z.any().exactOptional(), b: z.any().exactOptional() }),
         ]),
         z.intersection(
@@ -51,6 +52,7 @@ export const Closed = z.object({
           z.boolean(),
           z.null(),
           z.array(z.any()),
+          z.bigint(),
           z.looseObject({ a: z.any().exactOptional() }),
         ]),
         z.union([z.string(), z.object({ a: z.number().exactOptional() })]),

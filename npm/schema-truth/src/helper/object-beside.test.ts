@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { objectBesideCombinator } from './additional-beside.js'
+import { checkOnlySplit, objectBesideCombinator } from './additional-beside.js'
 
 describe('objectBesideCombinator (#179)', () => {
   it('splits sibling object keywords into an allOf member that applies to objects', () => {
@@ -19,6 +19,7 @@ describe('objectBesideCombinator (#179)', () => {
             { type: 'boolean' },
             { type: 'null' },
             { type: 'array' },
+            { type: 'integer', format: 'bigint' },
             { properties: { a: { type: 'string' } }, type: 'object', additionalProperties: true },
           ],
         },
@@ -68,5 +69,20 @@ describe('objectBesideCombinator (#179)', () => {
       properties: { a: { type: 'string' } },
     })
     expect(JSON.stringify(split?.allOf?.[0])).toContain('{"type":"string"}')
+  })
+})
+
+describe('checkOnlySplit (#261)', () => {
+  const split = (combinator: JSONSchema) =>
+    objectBesideCombinator({ type: 'object', required: ['a'], anyOf: [combinator] })
+  it.each<[JSONSchema, boolean]>([
+    [{ type: 'object', properties: { id: { type: 'integer', format: 'int64' } } }, true],
+    [{ type: 'object', properties: { n: { type: 'string', default: 'x' } } }, true],
+    [{ type: 'object', properties: { n: { type: 'string' } } }, false],
+    // A value in `enum` or `const` is data, not a schema.
+    [{ type: 'object', properties: { n: { enum: [{ default: 1 }] } } }, false],
+  ])('%o → check only: %s', (combinator, expected) => {
+    const parts = split(combinator)
+    expect(parts && checkOnlySplit(parts) !== undefined).toBe(expected)
   })
 })

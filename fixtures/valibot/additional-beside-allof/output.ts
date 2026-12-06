@@ -10,6 +10,7 @@ export const Closed = v.object({
           v.boolean(),
           v.null(),
           v.array(v.any()),
+          v.bigint(),
           v.partial(v.looseObject({ a: v.any(), b: v.any() })),
         ]),
         v.intersect([
@@ -47,6 +48,7 @@ export const Closed = v.object({
           v.boolean(),
           v.null(),
           v.array(v.any()),
+          v.bigint(),
           v.partial(v.looseObject({ a: v.any() })),
         ]),
         v.union([v.string(), v.partial(v.object({ a: v.number() }))]),

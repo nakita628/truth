@@ -1,7 +1,7 @@
 import { ALL_CODE_EXTENSION_KEYS } from '../constants/index.js'
 import { isDefaultOnlyMember, isJSONValue } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { coerceDefault, normalizeTypes } from '../utils/index.js'
+import { coerceDefault, definitionOf, normalizeTypes } from '../utils/index.js'
 import type { SchemaDefinitions } from './schema.js'
 import { withoutShadowedUnevaluated } from './unevaluated.js'
 
@@ -199,6 +199,8 @@ export function objectBesideCombinator(
     { type: 'boolean' },
     { type: 'null' },
     { type: 'array' },
+    // A 64-bit or bigint integer a combinator member reads into a bigint.
+    { type: 'integer', format: 'bigint' },
   ]
   return {
     ...wrappers,
@@ -207,4 +209,54 @@ export function objectBesideCombinator(
     ...(schema.nullable !== undefined && { nullable: schema.nullable }),
     allOf: [isObject ? objectMember : { anyOf: [...nonObjects, objectMember] }, combinator],
   }
+}
+
+/** The keywords whose values are data, not schemas, which `transformsValues` skips. */
+const DATA_KEYS: ReadonlySet<string> = new Set(['enum', 'const', 'examples', 'example'])
+
+/**
+ * Whether a generator transforms the values `schema` reads, not only checks them: a
+ * `default` it fills, a 64-bit or bigint integer it reads into a bigint, a code extension
+ * that maps the value. A `$ref` is read as its target, once.
+ */
+export function transformsValues(
+  schema: unknown,
+  definitions?: SchemaDefinitions,
+  reading: ReadonlySet<string> = new Set(),
+): boolean {
+  if (Array.isArray(schema)) {
+    return schema.some((item) => transformsValues(item, definitions, reading))
+  }
+  if (typeof schema !== 'object' || schema === null) return false
+  const node = Object.fromEntries(Object.entries(schema))
+  if (node.default !== undefined) return true
+  if (node.format === 'int64' || node.format === 'uint64' || node.format === 'bigint') return true
+  if (ALL_CODE_EXTENSION_KEYS.some((key) => node[key] !== undefined)) return true
+  if (typeof node.$ref === 'string' && !reading.has(node.$ref)) {
+    const target = definitionOf(node.$ref, definitions)
+    if (
+      target !== undefined &&
+      transformsValues(target, definitions, new Set([...reading, node.$ref]))
+    ) {
+      return true
+    }
+  }
+  return Object.entries(node).some(
+    ([key, value]) =>
+      !DATA_KEYS.has(key) && key !== '$ref' && transformsValues(value, definitions, reading),
+  )
+}
+
+/**
+ * The parts of an `objectBesideCombinator` split whose combinator transforms values: there
+ * the object member and the combinator's output cannot be merged (Zod's intersection
+ * throws, Valibot's refuses), so the member is only checked on the input and the value is
+ * parsed by the combinator alone (#261). `undefined` when the two merge safely.
+ */
+export function checkOnlySplit(split: JSONSchema, definitions?: SchemaDefinitions) {
+  const { allOf: members = [], ...outer } = split
+  const [objectMember, combinator] = members
+  if (objectMember === undefined || combinator === undefined) return undefined
+  if (!transformsValues(combinator, definitions)) return undefined
+  return { outer, objectMember, combinator }
 }

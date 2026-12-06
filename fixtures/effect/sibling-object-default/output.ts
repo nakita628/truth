@@ -10,6 +10,7 @@ export const Defaulted = Schema.Unknown.check(
           Schema.Boolean,
           Schema.Null,
           Schema.Array(Schema.Unknown),
+          Schema.BigInt,
           Schema.StructWithRest(Schema.Struct({ b: Schema.optionalKey(Schema.String) }), [
             Schema.Record(Schema.String, Schema.Unknown),
           ]),
