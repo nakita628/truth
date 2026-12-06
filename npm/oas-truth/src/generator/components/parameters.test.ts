@@ -289,3 +289,37 @@ describe('a parameter given by content (#158)', () => {
     expect(makeParametersDeclarations(components, zod)).toStrictEqual([])
   })
 })
+
+describe('a parameter given by content (#158 second review)', () => {
+  it('leaves it undeclared for an adapter that cannot parse it', () => {
+    const components = {
+      parameters: {
+        F: {
+          name: 'f',
+          in: 'query',
+          content: { 'application/json': { schema: { type: 'object' } } },
+        },
+      },
+    } as unknown as Components
+    expect(makeParametersDeclarations(components, makeAdapter('typebox'))).toStrictEqual([])
+  })
+
+  it('does not read style or explode, which do not apply to it', () => {
+    const base = {
+      name: 'f',
+      in: 'query',
+      content: { 'application/json': { schema: { type: 'array', items: { type: 'string' } } } },
+    }
+    const plain = makeParametersDeclarations(
+      { parameters: { F: base } } as unknown as Components,
+      zod,
+    )[0]?.code
+    const styled = makeParametersDeclarations(
+      {
+        parameters: { F: { ...base, style: 'pipeDelimited', explode: false } },
+      } as unknown as Components,
+      zod,
+    )[0]?.code
+    expect(styled).toBe(plain)
+  })
+})

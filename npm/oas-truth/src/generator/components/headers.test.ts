@@ -263,3 +263,49 @@ describe("a caller's collision map (#158 review)", () => {
     expect(code).toContain('RenamedSchema')
   })
 })
+
+describe('the #158 second review', () => {
+  it('leaves a header given by content undeclared for an adapter that cannot parse it', () => {
+    const components = {
+      headers: { Meta: { content: { 'application/json': { schema: { type: 'object' } } } } },
+    } as unknown as Components
+    expect(makeHeadersDeclarations(components, makeAdapter('typebox'))).toStrictEqual([])
+  })
+
+  it('pins a subtype to its name when the base it extends allows several values', () => {
+    const components = {
+      schemas: {
+        Pet: { type: 'object', properties: { petType: { type: 'string', enum: ['Cat', 'Dog'] } } },
+        Cat: { allOf: [{ $ref: '#/components/schemas/Pet' }] },
+        Other: { type: 'object', properties: { petType: { const: 'other' } } },
+      },
+      headers: {
+        P: {
+          schema: {
+            oneOf: [{ $ref: '#/components/schemas/Cat' }, { $ref: '#/components/schemas/Other' }],
+            discriminator: { propertyName: 'petType' },
+          },
+        },
+      },
+    } as unknown as Components
+    const code = makeHeadersDeclarations(components, zod)[0]?.code
+    expect(code).toContain('z.intersection(CatSchema,z.object({petType:z.literal("Cat")}))')
+    expect(code).not.toContain('"Dog"')
+  })
+
+  it('leaves a deep component pointer as it is', () => {
+    const components = {
+      schemas: {
+        Foo: { type: 'object', properties: { bar: { type: 'string' } } },
+        Bar: { type: 'number' },
+        bar: { type: 'boolean' },
+      },
+      headers: {
+        H: {
+          schema: { type: 'array', items: { $ref: '#/components/schemas/Foo/properties/bar' } },
+        },
+      },
+    } as unknown as Components
+    expect(makeHeadersDeclarations(components, zod)[0]?.code).not.toContain('Bar2')
+  })
+})

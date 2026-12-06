@@ -78,10 +78,12 @@ export function claimName(name: string, used: ReadonlySet<string>, i = 2): strin
  * `OpenAPI key → identifier` (`user` → `User`, `User` → `User2`).
  */
 export function makeSchemaIdentifiers(schemas: { readonly [k: string]: unknown }) {
-  return Object.keys(schemas).reduce(
-    (acc, key) => acc.set(key, claimName(toIdentifierPascalCase(key), new Set(acc.values()))),
-    new Map<string, string>(),
-  )
+  const used = new Set<string>()
+  return Object.keys(schemas).reduce((acc, key) => {
+    const ident = claimName(toIdentifierPascalCase(key), used)
+    used.add(ident)
+    return acc.set(key, ident)
+  }, new Map<string, string>())
 }
 
 /** Lowercase the first character for a split-file name (`User` → `user`). */

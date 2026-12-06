@@ -53,7 +53,8 @@ export function mapSchema(schema: Schema, rewrite: (node: Schema) => Schema) {
 
 /** The component key a `#/components/schemas/...` reference names; undefined for any other reference. */
 function componentSchemaKey(ref: string) {
-  return ref.startsWith('#/components/schemas/') ? schemaRefToName(ref) : undefined
+  // A deeper pointer (`#/components/schemas/Foo/properties/bar`) names a part of a schema.
+  return /^#\/components\/schemas\/[^/]+$/u.test(ref) ? schemaRefToName(ref) : undefined
 }
 
 /**
@@ -103,7 +104,9 @@ function ownDiscriminatorValues(
       target === undefined
         ? undefined
         : ownDiscriminatorValues(target, propertyName, schemas, visited)
-    if (followed !== undefined) return followed
+    // An alias is the schema it names. A base an `allOf` extends holds every subtype's values
+    // (`Pet.petType: [Cat, Dog]`), so it speaks for this schema only when it allows one.
+    if (followed !== undefined && (holder === schema || followed.length === 1)) return followed
   }
   return undefined
 }
@@ -194,6 +197,20 @@ export function pinOwnDiscriminatorValues(node: Schema, schemas: { readonly [k: 
   }
 }
 
+const identifierMaps = new WeakMap<object, ReadonlyMap<string, string>>()
+
+/**
+ * The collision map `components.schemas` declarations are named by, built once per
+ * `schemas` object: every inline schema of a document reads the same one.
+ */
+export function schemaIdentifiersOf(schemas: { readonly [k: string]: Schema }) {
+  const cached = identifierMaps.get(schemas)
+  if (cached !== undefined) return cached
+  const built: ReadonlyMap<string, string> = makeSchemaIdentifiers(schemas)
+  identifierMaps.set(schemas, built)
+  return built
+}
+
 /**
  * An inline schema prepared as `components.schemas` declarations are: each discriminator's
  * unmapped members pinned to their own values (#109), and each `$ref` and mapping target
@@ -205,7 +222,7 @@ export function prepareInlineSchema(
   schemas: { readonly [k: string]: Schema } | undefined,
   identifiers?: ReadonlyMap<string, string>,
 ) {
-  const names = identifiers ?? (schemas === undefined ? undefined : makeSchemaIdentifiers(schemas))
+  const names = identifiers ?? (schemas === undefined ? undefined : schemaIdentifiersOf(schemas))
   if (names === undefined) return schema
   // Pinning reads the members' schemas; the rename needs only the map.
   const pinned =
@@ -227,8 +244,9 @@ export function rewriteCollisionRef(
 
 /** The node's own `$ref` renamed by a collision; its mapping is left as it is. */
 export function rewriteRef(node: Schema, identifiers: ReadonlyMap<string, string>): Schema {
-  if (typeof node.$ref !== 'string' || !node.$ref.startsWith('#/components/schemas/')) return node
-  const ident = renamedIdentifier(schemaRefToName(node.$ref), identifiers)
+  const key = typeof node.$ref === 'string' ? componentSchemaKey(node.$ref) : undefined
+  if (key === undefined) return node
+  const ident = renamedIdentifier(key, identifiers)
   return ident === undefined ? node : { ...node, $ref: `#/components/schemas/${ident}` }
 }
 

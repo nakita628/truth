@@ -1,12 +1,7 @@
 import type { ComponentAdapter } from '../../adapter/index.js'
-import { prepareInlineSchema } from '../../helper/discriminator.js'
+import { prepareInlineSchema, schemaIdentifiersOf } from '../../helper/discriminator.js'
 import type { Components } from '../../openapi/index.js'
-import {
-  declarationFileName,
-  isRecord,
-  toIdentifierPascalCase,
-  makeSchemaIdentifiers,
-} from '../../utils/index.js'
+import { declarationFileName, isRecord, toIdentifierPascalCase } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
 import { joinDeclarations } from './declaration.js'
 
@@ -19,7 +14,7 @@ export function makeMediaTypesDeclarations(
   if (!mediaTypes) return []
   const identifiers =
     options?.identifiers ??
-    (components.schemas === undefined ? undefined : makeSchemaIdentifiers(components.schemas))
+    (components.schemas === undefined ? undefined : schemaIdentifiersOf(components.schemas))
   return Object.entries(mediaTypes).flatMap(([name, media]) => {
     if ('$ref' in media && media.$ref) return []
     if (!('schema' in media) || !isRecord(media.schema)) return []

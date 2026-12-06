@@ -1,7 +1,7 @@
 import type { ComponentAdapter, SchemaSlot } from '../adapter/index.js'
 import type { Schema } from '../openapi/index.js'
-import { isRecord, makeSchemaIdentifiers, makeSchemaVarName } from '../utils/index.js'
-import { prepareInlineSchema } from './discriminator.js'
+import { isRecord, makeSchemaVarName } from '../utils/index.js'
+import { prepareInlineSchema, schemaIdentifiersOf } from './discriminator.js'
 
 function isInlineSchema(value: unknown): value is Schema {
   if (!isRecord(value)) return false
@@ -45,7 +45,7 @@ export function makeSchemaReplacements(
   // `components.schemas` declarations are named by.
   const identifiers =
     options?.identifiers ??
-    (options?.schemas === undefined ? undefined : makeSchemaIdentifiers(options.schemas))
+    (options?.schemas === undefined ? undefined : schemaIdentifiersOf(options.schemas))
   return new Map(
     makeEntries(value, adapter, new Set(), [], {
       ...options,
