@@ -115,12 +115,13 @@ describe('propertyNamesKeyCheck (#90)', () => {
     },
   )
 
-  // `\p{L}` means a letter only with `u`, which refuses the identity escape `\'`: the check
-  // throws when it runs instead of matching the text `p{L}` (#175).
-  it('keeps the u flag a \\p{...} pattern needs, so a pattern u refuses throws', () => {
+  // `\p{L}` means a letter only with `u`, which refuses the identity escape `\'`: it is
+  // written as the `'` it meant, so the check runs with `u` (#175).
+  it('keeps the u flag a \\p{...} pattern needs, and the check runs', () => {
     const check = propertyNamesKeyCheck({ pattern: "^\\p{L}[\\w\\s\\']*$" }, 'input')
+    expect(check).toContain('"u"')
     // oxlint-disable-next-line eslint/no-new-func, typescript/no-implied-eval -- the emitted code is what is under test
-    expect(() => new Function('input', `return ${check}`)({})).toThrow(SyntaxError)
+    expect(new Function('input', `return ${check}`)({ é: 1, '1a': 2 })).toBe(false)
   })
 })
 

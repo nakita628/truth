@@ -11,7 +11,6 @@ import {
   NUMBER_FORMATS,
   OPENAPI_COMPONENT_SUFFIX_MAP,
   STRING_FORMATS,
-  UNICODE_ESCAPE_PATTERN,
 } from './index.js'
 
 describe('constants', () => {
@@ -79,16 +78,6 @@ describe('constants', () => {
     ['Required', false],
   ])('ARROW_FUNCTION_PATTERN.test(%j) → %s', (message, expected) => {
     expect(ARROW_FUNCTION_PATTERN.test(message)).toBe(expected)
-  })
-
-  it.concurrent.each<[string, boolean]>([
-    ['^\\p{L}+$', true],
-    ['\\P{N}', true],
-    ['\\u{1F600}', true],
-    ['^[a-z]+$', false],
-    ['\\u0041', false],
-  ])('UNICODE_ESCAPE_PATTERN.test(%j) → %s', (pattern, expected) => {
-    expect(UNICODE_ESCAPE_PATTERN.test(pattern)).toBe(expected)
   })
 
   it.concurrent.each<[string, string | undefined]>([

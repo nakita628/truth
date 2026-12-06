@@ -44,8 +44,20 @@ describe('regex flags and literals (#175)', () => {
     },
   )
 
-  it('writes a pattern that does not compile with its flags as a constructor', () => {
-    expect(regexLiteral('^\\p{L}\\_$')).toBe('new RegExp("^\\\\p{L}\\\\_$","u")')
+  it.each<[string, string]>([
+    // `u` refuses the identity escape `\_`: it is written as the `_` it already meant.
+    ['^\\p{L}\\_$', '/^\\p{L}_$/u'],
+    ['^[a-z\\_😀]+$', '/^[a-z_😀]+$/u'],
+    // `-` stays escaped in a class, where `u` takes it.
+    ['^[\\p{L}\\-]+$', '/^[\\p{L}\\-]+$/u'],
+  ])('regexLiteral(%j) → %s, compiling with u', (pattern, expected) => {
+    expect(regexLiteral(pattern)).toBe(expected)
+    // oxlint-disable-next-line eslint/no-new-func, typescript/no-implied-eval -- the emitted code is what is under test
+    expect(() => new Function(`return ${regexLiteral(pattern)}`)()).not.toThrow()
+  })
+
+  it('drops u when only a literal astral character asked for it and u still refuses', () => {
+    expect(regexParts('^😀{').flags).toBe('')
   })
 
   it.each<[string, string]>([
@@ -57,7 +69,7 @@ describe('regex flags and literals (#175)', () => {
     expect(regexParts(pattern).flags).toBe(flags)
   })
 
-  it('keeps u on a constructor, so a pattern u refuses throws instead of matching text', () => {
-    expect(regexConstructor('^\\p{L}\\_$')).toBe('new RegExp("^\\\\p{L}\\\\_$","u")')
+  it('keeps u on a constructor, with the identity escapes u refuses written as text', () => {
+    expect(regexConstructor('^\\p{L}\\_$')).toBe('new RegExp("^\\\\p{L}_$","u")')
   })
 })

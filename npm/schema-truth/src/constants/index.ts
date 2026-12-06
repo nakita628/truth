@@ -329,12 +329,6 @@ export const IDENTIFIER_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*$/u
  */
 export const ARROW_FUNCTION_PATTERN = /^\s*\(.*?\)\s*=>/u
 
-/**
- * A regular expression that needs the `u` flag: Unicode property escapes (`\p{...}`,
- * `\P{...}`) and brace code points (`\u{...}`), which TypeScript rejects without it (TS1530).
- */
-export const UNICODE_ESCAPE_PATTERN = /\\[pP]\{|\\u\{/u
-
 /** A non-ASCII character, which an identifier cannot carry as is. */
 export const NON_IDENTIFIER_CHARACTER_PATTERN = /[^A-Za-z0-9_-]/u
 
