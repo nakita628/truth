@@ -81,8 +81,23 @@ describe('checkOnlySplit (#261)', () => {
     [{ type: 'object', properties: { n: { type: 'string' } } }, false],
     // A value in `enum` or `const` is data, not a schema.
     [{ type: 'object', properties: { n: { enum: [{ default: 1 }] } } }, false],
+    // A property named like a keyword is no keyword.
+    [{ type: 'object', properties: { default: { type: 'boolean' } } }, false],
+    [{ type: 'object', properties: { const: { type: 'integer', format: 'int64' } } }, true],
+    [{ type: 'object', properties: { n: { type: 'string', 'x-catch': 'd' } } }, true],
   ])('%o → check only: %s', (combinator, expected) => {
     const parts = split(combinator)
     expect(parts && checkOnlySplit(parts) !== undefined).toBe(expected)
+  })
+})
+
+describe('checkOnlySplit reads the object member too (#261)', () => {
+  it('checks only when the member transforms', () => {
+    const parts = objectBesideCombinator({
+      type: 'object',
+      properties: { id: { type: 'integer', format: 'int64' } },
+      oneOf: [{ type: 'object', properties: { kind: { const: 'a' } } }],
+    })
+    expect(parts && checkOnlySplit(parts) !== undefined).toBe(true)
   })
 })

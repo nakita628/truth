@@ -211,52 +211,82 @@ export function objectBesideCombinator(
   }
 }
 
-/** The keywords whose values are data, not schemas, which `transformsValues` skips. */
-const DATA_KEYS: ReadonlySet<string> = new Set(['enum', 'const', 'examples', 'example'])
+/** Keywords whose value is one schema or a list of them. */
+const SCHEMA_KEYWORDS: ReadonlySet<string> = new Set([
+  'items',
+  'prefixItems',
+  'additionalItems',
+  'unevaluatedItems',
+  'contains',
+  'additionalProperties',
+  'unevaluatedProperties',
+  'propertyNames',
+  'allOf',
+  'anyOf',
+  'oneOf',
+  'not',
+  'if',
+  'then',
+  'else',
+])
+
+/** Keywords whose value maps names to schemas. */
+const SCHEMA_MAP_KEYWORDS: ReadonlySet<string> = new Set([
+  'properties',
+  'patternProperties',
+  'dependentSchemas',
+])
+
+/** Wrappers that replace a value: a fallback on failure, or a value before parsing. */
+const REPLACING_KEYS = ['x-catch', 'x-prefault', 'x-fallback'] as const
 
 /**
  * Whether a generator transforms the values `schema` reads, not only checks them: a
- * `default` it fills, a 64-bit or bigint integer it reads into a bigint, a code extension
- * that maps the value. A `$ref` is read as its target, once.
+ * `default` it fills, a 64-bit or bigint integer it reads into a bigint, a fallback or a
+ * code extension that replaces or maps the value. Only schema keywords are followed, so a
+ * property named `default` is no keyword; a `$ref` is read as its target, once per walk.
  */
 export function transformsValues(
   schema: unknown,
   definitions?: SchemaDefinitions,
-  reading: ReadonlySet<string> = new Set(),
+  visited = new Set<string>(),
 ): boolean {
-  if (Array.isArray(schema)) {
-    return schema.some((item) => transformsValues(item, definitions, reading))
-  }
+  if (Array.isArray(schema))
+    {return schema.some((item) => transformsValues(item, definitions, visited))}
   if (typeof schema !== 'object' || schema === null) return false
   const node = Object.fromEntries(Object.entries(schema))
   if (node.default !== undefined) return true
   if (node.format === 'int64' || node.format === 'uint64' || node.format === 'bigint') return true
+  if (REPLACING_KEYS.some((key) => node[key] !== undefined)) return true
   if (ALL_CODE_EXTENSION_KEYS.some((key) => node[key] !== undefined)) return true
-  if (typeof node.$ref === 'string' && !reading.has(node.$ref)) {
-    const target = definitionOf(node.$ref, definitions)
-    if (
-      target !== undefined &&
-      transformsValues(target, definitions, new Set([...reading, node.$ref]))
-    ) {
-      return true
-    }
+  // A target already walked is false: a transform in it would have returned true then.
+  if (typeof node.$ref === 'string' && !visited.has(node.$ref)) {
+    visited.add(node.$ref)
+    if (transformsValues(definitionOf(node.$ref, definitions), definitions, visited)) return true
   }
-  return Object.entries(node).some(
-    ([key, value]) =>
-      !DATA_KEYS.has(key) && key !== '$ref' && transformsValues(value, definitions, reading),
-  )
+  return Object.entries(node).some(([key, value]) => {
+    if (SCHEMA_KEYWORDS.has(key)) return transformsValues(value, definitions, visited)
+    if (SCHEMA_MAP_KEYWORDS.has(key) && typeof value === 'object' && value !== null) {
+      return Object.values(value).some((item) => transformsValues(item, definitions, visited))
+    }
+    return false
+  })
 }
 
 /**
- * The parts of an `objectBesideCombinator` split whose combinator transforms values: there
- * the object member and the combinator's output cannot be merged (Zod's intersection
+ * The parts of an `objectBesideCombinator` split where either side transforms values: there
+ * the object member's and the combinator's outputs cannot be merged (Zod's intersection
  * throws, Valibot's refuses), so the member is only checked on the input and the value is
- * parsed by the combinator alone (#261). `undefined` when the two merge safely.
+ * parsed by the combinator alone (#261). Its sibling keys and their defaults are then not
+ * in the output. `undefined` when the two merge safely.
  */
 export function checkOnlySplit(split: JSONSchema, definitions?: SchemaDefinitions) {
   const { allOf: members = [], ...outer } = split
   const [objectMember, combinator] = members
   if (objectMember === undefined || combinator === undefined) return undefined
-  if (!transformsValues(combinator, definitions)) return undefined
+  // Either side transforming makes the two outputs differ.
+  if (!transformsValues(combinator, definitions) && !transformsValues(objectMember, definitions)) {
+    return undefined
+  }
   return { outer, objectMember, combinator }
 }

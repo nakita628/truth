@@ -2,47 +2,59 @@ import * as z from 'zod'
 
 export const Siblings = z.object({
   bare: z
-    .intersection(
-      z.union([
-        z.string(),
-        z.number(),
-        z.boolean(),
-        z.null(),
-        z.array(z.any()),
-        z.bigint(),
-        z.looseObject({ a: z.string().exactOptional() }),
-      ]),
-      z.object({}),
+    .any()
+    .refine(
+      (input) =>
+        z
+          .union([
+            z.string(),
+            z.number(),
+            z.boolean(),
+            z.null(),
+            z.array(z.any()),
+            z.bigint(),
+            z.looseObject({ a: z.string().exactOptional() }),
+          ])
+          .safeParse(input).success,
     )
+    .pipe(z.object({}))
     .exactOptional(),
   required: z.intersection(z.looseObject({ a: z.string() }), z.object({})).exactOptional(),
   numberOrObject: z
-    .intersection(
-      z.union([
-        z.string(),
-        z.number(),
-        z.boolean(),
-        z.null(),
-        z.array(z.any()),
-        z.bigint(),
-        z.looseObject({ a: z.string().exactOptional() }),
-      ]),
-      z.union([z.number(), z.object({})]),
+    .any()
+    .refine(
+      (input) =>
+        z
+          .union([
+            z.string(),
+            z.number(),
+            z.boolean(),
+            z.null(),
+            z.array(z.any()),
+            z.bigint(),
+            z.looseObject({ a: z.string().exactOptional() }),
+          ])
+          .safeParse(input).success,
     )
+    .pipe(z.union([z.number(), z.object({})]))
     .exactOptional(),
   stringOrObject: z
-    .intersection(
-      z.union([
-        z.string(),
-        z.number(),
-        z.boolean(),
-        z.null(),
-        z.array(z.any()),
-        z.bigint(),
-        z.looseObject({ a: z.string().exactOptional() }),
-      ]),
-      z.union([z.string(), z.object({})]),
+    .any()
+    .refine(
+      (input) =>
+        z
+          .union([
+            z.string(),
+            z.number(),
+            z.boolean(),
+            z.null(),
+            z.array(z.any()),
+            z.bigint(),
+            z.looseObject({ a: z.string().exactOptional() }),
+          ])
+          .safeParse(input).success,
     )
+    .pipe(z.union([z.string(), z.object({})]))
     .exactOptional(),
   either: z
     .intersection(
