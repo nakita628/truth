@@ -143,6 +143,18 @@ export const User = yup.object({
 })
 ```
 
+## Known limitations
+
+These follow from how the target libraries work, and are left as they are on purpose:
+
+- **A `default` counts as sent for conditional keywords in Zod, Valibot, Effect and ArkType.** `dependentSchemas`, `dependentRequired` and `if` / `then` / `else` are checked on the parsed value, which already holds each property's `default`. So with `properties.a = { default: 0 }`, a `dependentSchemas.a` branch also applies to `{}`. JSON Schema reads `default` only as an annotation (#141).
+- **Keys named like `Object.prototype` internals.** Zod strips a `__proto__` key from its objects, and Valibot strips `__proto__`, `constructor` and `prototype`. A property named `__proto__` is therefore not checked in Valibot and Zod, nor in Yup and Ajv, which never read it as an own key. A check that names one of these keys (`required`, `dependentRequired`, `dependentSchemas`) can give the wrong answer there, because the key is gone or inherited. ArkType, Effect and TypeBox check these as own keys (#248).
+- **ArkType checks some values without transforming them.** Where ArkType checks a value in a `.narrow(...)` with `.allows`, its transforms and defaults do not run, and its static type is wider. This is the case for:
+  - the values that `patternProperties`, an `unevaluatedProperties` or `additionalProperties` schema, `dependentSchemas` and `if` / `then` / `else` hold an object to;
+  - beside an `allOf`, a `patternProperties` pattern that needs the `u` flag or a rewritten escape (ArkType compiles a regex key with no flags), and the `unevaluatedProperties` member when such a pattern is evaluated, or when two or more patterns are evaluated and one of them refers back to a group or names one. Such a narrow reports the first refused key against the value type, not the nested path (#268);
+  - the elements after `prefixItems` beside `contains` when `contains` or the rest schema transforms its input, since ArkType refuses such a union: the tail is checked but not transformed, and is typed `unknown[]` (#154);
+  - an optional property named like an `Object.prototype` member (see [ArkType](#arktype) above).
+
 ## Discriminator values
 
 For an OpenAPI `discriminator`, a member that no `mapping` entry names takes the values its own discriminator property is held to (`const`, or the strings of `enum`), and only when it has neither, its schema name. If that schema name is already a `mapping` key for another schema, the member keeps no discriminator constraint at all: the name stays with the schema the explicit entry names. The unconstrained member still accepts that value when the rest of its shape fits, so under `oneOf` a payload that fits both members is rejected where the target library checks exclusivity (Zod's `z.xor`). The specification's implicit mapping always uses the schema name; schema-truth departs from it on purpose, because a document whose member declares `type: { enum: [eq, ne] }` means those values, and the schema name could never match.

@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.13.3
+
+### Patch Changes
+
+- [#271](https://github.com/nakita628/truth/pull/271) [`bdc4eab`](https://github.com/nakita628/truth/commit/bdc4eabaf585e8fa911d267bf9427b69f4619c06) Thanks [@nakita628](https://github.com/nakita628)! - Throw a clear error naming the slot and the pointer when a schema refers back to itself as an object (a dereferenced document's `s.properties.self = s`), instead of overflowing the stack.
+
 ## 0.13.2
 
 ### Patch Changes

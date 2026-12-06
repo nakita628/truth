@@ -1,6 +1,7 @@
 import type { ComponentAdapter, SchemaSlot } from '../adapter/index.js'
 import type { Schema } from '../openapi/index.js'
 import { isRecord, makeSchemaVarName } from '../utils/index.js'
+import { assertAcyclicSchema } from './cycle.js'
 import { prepareInlineSchema, schemaIdentifiersOf } from './discriminator.js'
 
 function isInlineSchema(value: unknown): value is Schema {
@@ -27,6 +28,8 @@ export type SchemaReplacementsOptions = {
    * own values from them, as a component declaration does.
    */
   readonly schemas?: { readonly [k: string]: Schema }
+  /** Where `value` sits (`components.responses.Ok`), which a circular schema's error names. */
+  readonly label?: string
 }
 
 function slotAt(path: readonly string[], fallback?: SchemaSlot) {
@@ -69,6 +72,11 @@ function makeEntries(
     adapter.wrapSchema ? adapter.wrapSchema(expr, slotAt(path, options?.slot)) : expr
   if (path.at(-1) === 'schema') {
     if (isInlineSchema(v)) {
+      // A circular schema never reaches a generator.
+      assertAcyclicSchema(
+        v,
+        [...(options?.label === undefined ? [] : [options.label]), ...path].join('.'),
+      )
       return [
         [
           v,
@@ -85,7 +93,9 @@ function makeEntries(
   }
   seen.add(v)
   const entries = Array.isArray(v)
-    ? v.flatMap((item) => makeEntries(item, adapter, seen, path, options))
+    ? v.flatMap((item, index) =>
+        makeEntries(item, adapter, seen, [...path, String(index)], options),
+      )
     : isRecord(v)
       ? Object.entries(v).flatMap(([k, child]) =>
           makeEntries(child, adapter, seen, [...path, k], options),

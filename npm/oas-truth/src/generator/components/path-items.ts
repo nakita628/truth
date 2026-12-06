@@ -18,6 +18,7 @@ export function makePathItemsDeclarations(
     const ident = toIdentifierPascalCase(name)
     const varName = `${ident}PathItem`
     const replacements = makeSchemaReplacements(pathItem, adapter, {
+      label: `components.pathItems.${name}`,
       slot: 'response-content',
       ...(options?.identifiers && { identifiers: options.identifiers }),
       ...(components.schemas && { schemas: components.schemas }),
