@@ -47,6 +47,7 @@ import {
   wireNumericKind,
   withoutParameterSerialization,
   evaluatedProperties,
+  isEvaluatedKeyExpression,
   discriminatedMembers,
   callbackReturn,
   callbackType,
@@ -56,6 +57,7 @@ import {
   untypedObjectSchema,
 } from '../../helper/index.js'
 import type { ArktypeWrapOptions } from '../../helper/index.js'
+import { literalBody, regexConstructor, regexParts } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { normalizeTypes, resolveOpenAPIRef } from '../../utils/index.js'
@@ -204,9 +206,24 @@ function isNumericMember(schema: JSONSchema) {
   )
 }
 
-/** An ArkType regex index-signature key for `source`, its slashes escaped. */
+/** An ArkType regex index-signature key for `source`, its unescaped slashes escaped. */
 function indexKey(source: string) {
-  return JSON.stringify(`[/${source.replaceAll('/', '\\/')}/]`)
+  return JSON.stringify(`[/${literalBody(source)}/]`)
+}
+
+/**
+ * Whether ArkType's regex key reads `pattern` as written: it compiles the key with no
+ * flags, so a pattern that needs `u` or a rewritten escape (`\x{...}`) is checked in a
+ * narrow built with `regexConstructor` instead.
+ */
+function isDslPattern(pattern: string) {
+  const { source, flags } = regexParts(pattern)
+  return flags === '' && source === pattern
+}
+
+/** An `allOf` member that holds every object to `check`, a predicate over `data`. */
+function objectNarrow(check: string) {
+  return `type("object").narrow(${callbackReturn('(data)', check)})`
 }
 
 /**
@@ -223,8 +240,14 @@ function objectKeysMembers(
   options: EmitOptions | undefined,
 ) {
   const patternMembers = Object.entries(schema.patternProperties ?? {}).map(
-    ([pattern, propSchema]) =>
-      `{${indexKey(pattern)}:${arktype(propSchema, rootName, isArktype, options)}}`,
+    ([pattern, propSchema]) => {
+      const value = arktype(propSchema, rootName, isArktype, options)
+      return isDslPattern(pattern)
+        ? `{${indexKey(pattern)}:${value}}`
+        : objectNarrow(
+            `Object.entries(data).every(([key, value]) => !${regexConstructor(pattern)}.test(key) || ${callbackType(value, isArktype)}.allows(value))`,
+          )
+    },
   )
   const unevaluated = schema.unevaluatedProperties
   // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
@@ -235,6 +258,16 @@ function objectKeysMembers(
   if (evaluated === undefined) return patternMembers
   const value =
     unevaluated === false ? '"never"' : arktype(unevaluated, rootName, isArktype, options)
+  if (!evaluated.patterns.every(isDslPattern)) {
+    const isEvaluated = isEvaluatedKeyExpression(evaluated, 'key')
+    const rest = unevaluated === false ? 'false' : `${callbackType(value, isArktype)}.allows(value)`
+    return [
+      ...patternMembers,
+      objectNarrow(
+        `Object.entries(data).every(([key, value]) => ${isEvaluated === undefined ? '' : `${isEvaluated} || `}${rest})`,
+      ),
+    ]
+  }
   // `indexKey` escapes the slashes; everything else a name may hold is escaped here.
   const names = evaluated.names.map((name) => name.replaceAll(/[\\^$.*+?()[\]{}|]/gu, '\\$&'))
   const exclusions = [

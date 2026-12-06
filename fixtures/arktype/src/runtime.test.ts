@@ -58,6 +58,7 @@ import { Closed } from '../additional-beside-allof/output.ts'
 import { Inherited } from '../required-inherited-key/output.ts'
 import { Proto } from '../proto-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
+import { Keys as AllofUnicodeKeys } from '../allof-unicode-keys/output.ts'
 
 const issues = (result: unknown) => {
   if (!(result instanceof type.errors)) {
@@ -1296,5 +1297,15 @@ const openObjectRejects = [{ merged: { a: 'x' } }, { counted: { a: 1 } }, { cond
   })
   it('keeps the undeclared keys of an open object', () => {
     expect(OpenObjectKeys({ open: { a: 'x', extra: 1 } })).toStrictEqual({ open: { a: 'x', extra: 1 } })
+  })
+})
+
+describe('allof-unicode-keys (#175)', () => {
+  it.each([{ abc: 1 }, { é: 2 }, { 'a/b': 'x' }])('accepts %j', (value) => {
+    expect(AllofUnicodeKeys(value)).not.toBeInstanceOf(type.errors)
+  })
+
+  it.each([{ abc: 'x' }, { '1': 1 }, { 'a/b': 1 }])('rejects %j', (value) => {
+    expect(AllofUnicodeKeys(value)).toBeInstanceOf(type.errors)
   })
 })

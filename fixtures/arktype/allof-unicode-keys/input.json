@@ -1,0 +1,9 @@
+{
+  "title": "Keys",
+  "allOf": [{ "type": "object" }],
+  "patternProperties": {
+    "^\\p{L}+$": { "type": "number" },
+    "^a\\/b$": { "type": "string" }
+  },
+  "unevaluatedProperties": false
+}

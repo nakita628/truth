@@ -106,18 +106,21 @@ describe('propertyNamesKeyCheck (#90)', () => {
     expect(propertyNamesKeyCheck(propertyNames, 'input')).toBe(expected)
   })
 
-  it.each([
-    '\\\\/',
-    'a\nb',
-    'a\u2028b',
-    '^\\p{L}+$',
-    '^\\x{1F600}$',
-    '^\\\\p{x}$',
-    "^\\p{L}[\\w\\s\\']*$",
-  ])('emits a check that parses and runs for the pattern %j', (pattern) => {
-    const check = propertyNamesKeyCheck({ pattern }, 'input')
+  it.each(['\\\\/', 'a\nb', 'a\u2028b', '^\\p{L}+$', '^\\x{1F600}$', '^\\\\p{x}$'])(
+    'emits a check that parses and runs for the pattern %j',
+    (pattern) => {
+      const check = propertyNamesKeyCheck({ pattern }, 'input')
+      // oxlint-disable-next-line eslint/no-new-func, typescript/no-implied-eval -- the emitted code is what is under test
+      expect(() => new Function('input', `return ${check}`)({})).not.toThrow()
+    },
+  )
+
+  // `\p{L}` means a letter only with `u`, which refuses the identity escape `\'`: the check
+  // throws when it runs instead of matching the text `p{L}` (#175).
+  it('keeps the u flag a \\p{...} pattern needs, so a pattern u refuses throws', () => {
+    const check = propertyNamesKeyCheck({ pattern: "^\\p{L}[\\w\\s\\']*$" }, 'input')
     // oxlint-disable-next-line eslint/no-new-func, typescript/no-implied-eval -- the emitted code is what is under test
-    expect(() => new Function('input', `return ${check}`)({})).not.toThrow()
+    expect(() => new Function('input', `return ${check}`)({})).toThrow(SyntaxError)
   })
 })
 

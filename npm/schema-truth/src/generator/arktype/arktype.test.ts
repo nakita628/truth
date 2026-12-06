@@ -1365,3 +1365,22 @@ describe('arktype wire arrays and item keywords (#155)', () => {
     )
   })
 })
+
+describe('ArkType keys beside an allOf (#175)', () => {
+  it('checks a pattern that needs u in a narrow built with a constructor', () => {
+    const out = arktype({
+      allOf: [{ type: 'object' }],
+      patternProperties: { '^\\p{L}+$': { type: 'number' } },
+    })
+    expect(out).toContain('new RegExp("^\\\\p{L}+$","u").test(key)')
+    expect(out).not.toContain('[/^\\\\p{L}+$/]')
+  })
+
+  it('does not escape a slash the pattern already escapes', () => {
+    const out = arktype({
+      allOf: [{ type: 'object' }],
+      patternProperties: { '^a\\/b$': { type: 'string' } },
+    })
+    expect(out).toContain('"[/^a\\\\/b$/]"')
+  })
+})
