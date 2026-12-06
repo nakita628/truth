@@ -9,7 +9,6 @@ import {
   isShapelessMember,
   isStringWireLocation,
   isUntypedObjectCheck,
-  untypedObjectSchema,
 } from '../../guard/index.js'
 import { bigintValueLiteral } from '../../helper/bigint.js'
 import {
@@ -39,6 +38,7 @@ import {
   evaluatedProperties,
   isEvaluatedKeyExpression,
   discriminatedMembers,
+  untypedObjectSchema,
 } from '../../helper/index.js'
 import type { EffectWrapOptions } from '../../helper/index.js'
 import { regexConstructor } from '../../helper/regex.js'
@@ -74,6 +74,43 @@ function isStructExpr(code: string) {
   return code.startsWith('Schema.Struct({')
 }
 
+/** The rest an open object (`additionalProperties: true`) is emitted with. */
+const OPEN_REST = ',[Schema.Record(Schema.String,Schema.Unknown)])'
+const OPEN_PREFIX = 'Schema.StructWithRest('
+
+/** The index of the parenthesis that closes the one open at `start`, quoted text skipped. */
+function closingParen(code: string, start: number) {
+  let depth = 0
+  let quote = ''
+  for (let i = start; i < code.length; i += 1) {
+    const char = code[i]
+    if (quote !== '') {
+      if (char === '\\') i += 1
+      else if (char === quote) quote = ''
+    } else if (char === '"' || char === "'" || char === '`') quote = char
+    else if (char === '(') depth += 1
+    else if (char === ')') {
+      depth -= 1
+      if (depth === 0) return i
+    }
+  }
+  return -1
+}
+
+/**
+ * The struct of an open object's `Schema.StructWithRest(struct, [record])`, or undefined. A
+ * wrap after it (`.annotate(...)`, a brand) is left behind, as merging a plain struct's
+ * `.fields` leaves its own.
+ */
+function openStructOf(code: string) {
+  if (!code.startsWith(OPEN_PREFIX)) return undefined
+  const end = closingParen(code, OPEN_PREFIX.length - 1)
+  const call = end === -1 ? '' : code.slice(0, end + 1)
+  if (!call.endsWith(OPEN_REST)) return undefined
+  const struct = call.slice(OPEN_PREFIX.length, -OPEN_REST.length)
+  return isStructExpr(struct) ? struct : undefined
+}
+
 /**
  * The Effect Schema v4 spelling of an `allOf` intersection.
  *
@@ -83,17 +120,6 @@ function isStructExpr(code: string) {
  * becomes the base and each remaining member is enforced as a filter, which
  * validates correctly but types the result as the base member alone.
  */
-/** The rest an open object (`additionalProperties: true`) is emitted with. */
-const OPEN_REST = ',[Schema.Record(Schema.String,Schema.Unknown)])'
-const OPEN_PREFIX = 'Schema.StructWithRest('
-
-/** The struct of an open object's `Schema.StructWithRest(struct, [record])`, or undefined. */
-function openStructOf(code: string) {
-  if (!code.startsWith(OPEN_PREFIX) || !code.endsWith(OPEN_REST)) return undefined
-  const struct = code.slice(OPEN_PREFIX.length, -OPEN_REST.length)
-  return isStructExpr(struct) ? struct : undefined
-}
-
 function intersect(schemas: readonly string[]) {
   const [first, ...rest] = schemas
   if (first === undefined) return 'Schema.Unknown'

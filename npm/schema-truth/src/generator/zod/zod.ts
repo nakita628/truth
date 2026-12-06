@@ -8,7 +8,6 @@ import {
   isShapelessMember,
   isStringWireLocation,
   isUntypedObjectCheck,
-  untypedObjectSchema,
 } from '../../guard/index.js'
 import { bigintValueLiteral } from '../../helper/bigint.js'
 import {
@@ -37,6 +36,7 @@ import {
   wireNumericKind,
   zodWrap as _zodWrap,
   regexConstructor,
+  untypedObjectSchema,
 } from '../../helper/index.js'
 import type { CodeExtensionOptions } from '../../helper/index.js'
 import type { EmitOptions } from '../../options/index.js'

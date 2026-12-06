@@ -17,7 +17,6 @@ import {
   isShapelessMember,
   isStringWireLocation,
   isUntypedObjectCheck,
-  untypedObjectSchema,
 } from '../../guard/index.js'
 import { bigintBounds, bigintLiteral, bigintWireText, isBigintWire } from '../../helper/bigint.js'
 import {
@@ -30,6 +29,7 @@ import {
   stringboolTruthyPattern,
   typeboxWrap,
   discriminatedMembers,
+  untypedObjectSchema,
 } from '../../helper/index.js'
 import type { SchemaDefinitions } from '../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../helper/meta.js'
@@ -765,6 +765,8 @@ export function typebox(
       ...typeboxRefOpt(hostRef),
       ...typeboxMetaOpts(schema),
       ...typeboxDefaultOpt(schema, false, definitions),
+      // The node's message, for a key keyword the object branch breaks.
+      ...messageOpt(schema['x-error-message']),
     ]
     const union = `Type.Union([${objectSchema},${nonObjects}]${opts.length > 0 ? `,{${opts.join(',')}}` : ''})`
     return typeboxWrap(`Type.Unsafe<any>(${union})`, schema, definitions)

@@ -9,7 +9,6 @@ import {
   isShapelessMember,
   isStringWireLocation,
   isUntypedObjectCheck,
-  untypedObjectSchema,
 } from '../../guard/index.js'
 import { bigintValueLiteral } from '../../helper/bigint.js'
 import {
@@ -46,6 +45,7 @@ import {
   serializeJSValue,
   wireDocument,
   leadingStringSchema,
+  untypedObjectSchema,
 } from '../../helper/index.js'
 import type { ValibotWrapOptions } from '../../helper/index.js'
 import { regexConstructor } from '../../helper/regex.js'

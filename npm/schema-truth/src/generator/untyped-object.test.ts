@@ -80,3 +80,40 @@ describe('Effect: an allOf with an open object member (#170 review)', () => {
     )
   })
 })
+
+describe('the untyped object check, second review of #170', () => {
+  it('zod: keeps the node wrappers out of the inner object', () => {
+    const code = zod({ required: ['b'], 'x-catch': {} })
+    expect(code.split('.catch(')).toHaveLength(2)
+  })
+
+  it.each([
+    ['zod', zod, 'strictObject'],
+    ['valibot', valibot, 'strictObject'],
+    ['arktype', arktype, '"+":"reject"'],
+  ] as const)(
+    '%s: leaves additionalProperties out of the object a key keyword checks',
+    (_, generate, closed) => {
+      expect(generate({ required: ['x'], additionalProperties: false })).not.toContain(closed)
+    },
+  )
+
+  it('typebox: reports the node message on the union', () => {
+    expect(typebox({ required: ['b'], 'x-error-message': 'boom' })).toContain('errorMessage:"boom"')
+  })
+
+  it('effect: merges an open member that carries an annotation', () => {
+    const code = effect({
+      allOf: [
+        { type: 'object', properties: { a: { type: 'string' } } },
+        {
+          type: 'object',
+          description: 'x',
+          properties: { b: { type: 'string' } },
+          additionalProperties: true,
+        },
+      ],
+    })
+    expect(code.startsWith('Schema.StructWithRest(Schema.Struct({...')).toBe(true)
+  })
+})

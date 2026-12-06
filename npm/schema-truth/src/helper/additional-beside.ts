@@ -107,3 +107,27 @@ export function additionalBesideCombinator(
     allOf: [rest, { anyOf: [{ not: { type: 'object' } }, closed] }],
   }
 }
+
+/** The keys an untyped object check reads only on the node itself, never in its object. */
+const UNTYPED_OBJECT_OUTER_KEYS: ReadonlySet<string> = new Set([
+  ...NODE_WRAPPER_KEYS,
+  'nullable',
+  'x-error-message',
+  // Left out of the check, as a bare member of them is (`isUntypedObjectCheck`).
+  'additionalProperties',
+  'unevaluatedProperties',
+  'x-additionalProperties-message',
+  'x-unevaluatedProperties-message',
+])
+
+/**
+ * The object check of an `isUntypedObjectCheck` node: its key keywords on `type: 'object'`,
+ * without what the node wraps itself in (a default, a fallback, a brand, code extensions,
+ * metadata, its message), which the node keeps.
+ */
+export function untypedObjectSchema(schema: JSONSchema): JSONSchema {
+  const keys = Object.fromEntries(
+    Object.entries(schema).filter(([key]) => !UNTYPED_OBJECT_OUTER_KEYS.has(key)),
+  )
+  return { ...keys, type: 'object' }
+}

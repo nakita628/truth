@@ -17,7 +17,6 @@ import {
   isShapelessMember,
   isStringWireLocation,
   isUntypedObjectCheck,
-  untypedObjectSchema,
 } from '../../guard/index.js'
 import { bigintValueLiteral } from '../../helper/bigint.js'
 import {
@@ -54,6 +53,7 @@ import {
   arktypeUnionLimit,
   dslNeedsGroup,
   dslUnionMembers,
+  untypedObjectSchema,
 } from '../../helper/index.js'
 import type { ArktypeWrapOptions } from '../../helper/index.js'
 import type { EmitOptions } from '../../options/index.js'

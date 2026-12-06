@@ -239,15 +239,6 @@ export function isUntypedObjectCheck(schema: JSONSchema) {
 }
 
 /**
- * The object check of an {@link isUntypedObjectCheck} node: its keywords on `type: 'object'`,
- * without the wrapping (`default`, `nullable`, `description`) the node itself carries.
- */
-export function untypedObjectSchema(schema: JSONSchema): JSONSchema {
-  const { default: _default, nullable: _nullable, description: _description, ...keys } = schema
-  return { ...keys, type: 'object' }
-}
-
-/**
  * Whether an object node has a keyword that reads its keys beyond `properties`: such a node
  * goes through the full object builder even with no `properties` (#131).
  */
