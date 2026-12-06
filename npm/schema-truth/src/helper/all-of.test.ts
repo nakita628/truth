@@ -230,6 +230,13 @@ describe('constraintChecks reads values as the typed nodes do (#186)', () => {
     [{ exclusiveMaximum: 9 }, 9n, false],
     [{ multipleOf: 3 }, 9_007_199_254_740_993n, true],
     [{ multipleOf: 3 }, 9_007_199_254_740_995n, false],
+    // A bigint against a fractional step is read exactly, past 2^53.
+    [{ multipleOf: 1.5 }, 2n ** 60n + 1n, false],
+    [{ multipleOf: 1.5 }, 3n * 2n ** 60n, true],
+    [{ multipleOf: 0.25 }, 7n, true],
+    // A step past 1e21 is written as a bigint literal that parses.
+    [{ multipleOf: 1e21 }, 2n * 10n ** 21n, true],
+    [{ multipleOf: 1e21 }, 10n ** 21n + 1n, false],
     // A pattern is built when the check runs.
     [{ pattern: '^a\\nb$' }, 'a\nb', true],
     [{ minimum: 5 }, 'x', true],
