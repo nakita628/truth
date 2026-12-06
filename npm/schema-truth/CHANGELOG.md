@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.5
+
+### Patch Changes
+
+- [#252](https://github.com/nakita628/truth/pull/252) [`14bc678`](https://github.com/nakita628/truth/commit/14bc6781a4b0446a0ee63dc4e707f2267f43140b) Thanks [@nakita628](https://github.com/nakita628)! - An object or array default is read against the schema at every depth: the declared keys of a loose object are read by their properties, a record or pattern value by its schema, and a tuple by its positions (and the rest by `unevaluatedItems`). TypeBox also reads a draft-04 `items` list and nested `$ref`s as it emits them, and drops a default that puts a number into a nested `Type.BigInt`, so `Value.Default` fills only values `Value.Check` accepts.
+
 ## 0.15.4
 
 ### Patch Changes
