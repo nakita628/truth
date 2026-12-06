@@ -23,7 +23,8 @@ const $ = scope({
       'leaves?': 'Leaf[]',
     },
     ':',
-    (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    (data, ctx) =>
+      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
   ],
 })
 

@@ -8,7 +8,7 @@ describe('object', () => {
   it.concurrent.each<[JSONSchema, string]>([
     [
       { type: 'object' },
-      'type({}).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
     ],
     [
       { type: 'object', properties: { foo: { type: 'string' } }, required: ['foo'] },
@@ -27,7 +27,7 @@ describe('object', () => {
         type: 'object',
         additionalProperties: { type: 'string' },
       },
-      'type({"[string]":"string"}).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({"[string]":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
     ],
   ])('object(%o) → %s', (input, expected) => {
     expect(object(input, 'Schema', false)).toBe(expected)
@@ -74,19 +74,19 @@ describe('object', () => {
     it.each<[JSONSchema, string]>([
       [
         { type: 'object', propertyNames: { enum: [] } },
-        'type({}).narrow((data) => Object.keys(data).length===0).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+        'type({}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => Object.keys(data).length===0)',
       ],
       [
         { type: 'object', propertyNames: { pattern: '^a' } },
-        'type({}).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^a"))).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+        'type({}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^a")))',
       ],
       [
         { type: 'object', additionalProperties: true, propertyNames: { pattern: '^a' } },
-        'type({}).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^a"))).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+        'type({}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^a")))',
       ],
       [
         { type: 'object', propertyNames: { pattern: '^a' }, minProperties: 1 },
-        'type({}).narrow((data) => Object.keys(data).length >= 1).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^a"))).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+        'type({}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => Object.keys(data).length >= 1).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^a")))',
       ],
     ])(
       'checks the keys of an object with no properties or additionalProperties schema (#88): %o → %s',
@@ -178,7 +178,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'type({}).narrow((data) => Object.entries(data).every(([key, value]) => !new RegExp("^id_").test(key) || type("number").allows(value))).narrow((data) => Object.entries(data).every(([key, value]) => new RegExp("^id_").test(key) || type("string").allows(value))).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+        'type({}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => Object.entries(data).every(([key, value]) => !new RegExp("^id_").test(key) || type("number").allows(value))).narrow((data) => Object.entries(data).every(([key, value]) => new RegExp("^id_").test(key) || type("string").allows(value)))',
       )
     })
   })
@@ -221,7 +221,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'type({"a?":"string","b?":"string","c?":"string"}).narrow((data, ctx) => !Object.hasOwn(data,"a") || (Object.hasOwn(data,"b") && Object.hasOwn(data,"c")) || ctx.mustBe("a needs b and c")).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+        'type({"a?":"string","b?":"string","c?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data, ctx) => !Object.hasOwn(data,"a") || (Object.hasOwn(data,"b") && Object.hasOwn(data,"c")) || ctx.mustBe("a needs b and c"))',
       )
     })
   })
@@ -270,7 +270,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         properties: { a: { type: 'string' }, b: { type: 'string' } },
         dependentRequired: { a: ['b'] },
       },
-      `type({"a?":"string","b?":"string"}).narrow((data) => !Object.hasOwn(data,"a") || (Object.hasOwn(data,"b"))).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))`,
+      `type({"a?":"string","b?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => !Object.hasOwn(data,"a") || (Object.hasOwn(data,"b")))`,
     ],
     [
       {
@@ -279,7 +279,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         dependentRequired: { a: ['b'] },
         'x-dependentRequired-message': 'need b',
       },
-      `type({"a?":"string","b?":"string"}).narrow((data, ctx) => !Object.hasOwn(data,"a") || (Object.hasOwn(data,"b")) || ctx.mustBe("need b")).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))`,
+      `type({"a?":"string","b?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data, ctx) => !Object.hasOwn(data,"a") || (Object.hasOwn(data,"b")) || ctx.mustBe("need b"))`,
     ],
     [
       {
@@ -287,7 +287,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         properties: { a: { type: 'string' } },
         dependentSchemas: { a: { properties: { b: { type: 'number' } }, required: ['b'] } },
       },
-      `type({"a?":"string"}).narrow((data) => !Object.hasOwn(data,"a") || type({b:"number"}).allows(data)).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))`,
+      `type({"a?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => !Object.hasOwn(data,"a") || type({b:"number"}).allows(data))`,
     ],
     [
       {
@@ -296,15 +296,15 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         additionalProperties: false,
         'x-additionalProperties-message': 'no extras',
       },
-      'type({"a?":"string","+":"reject"}).narrow((data, ctx) => Object.keys(data).every((key) => ["a"].includes(key)) || ctx.mustBe("no extras")).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({"a?":"string","+":"reject"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data, ctx) => Object.keys(data).every((key) => ["a"].includes(key)) || ctx.mustBe("no extras"))',
     ],
     [
       { type: 'object', properties: { a: { type: 'string' } }, additionalProperties: false },
-      'type({"a?":"string","+":"reject"}).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({"a?":"string","+":"reject"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
     ],
     [
       { type: 'object', properties: { a: { type: 'string' } }, unevaluatedProperties: false },
-      'type({"a?":"string"}).narrow((data) => Object.keys(data).every((key) => ["a"].includes(key))).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({"a?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => Object.keys(data).every((key) => ["a"].includes(key)))',
     ],
     [
       {
@@ -312,11 +312,11 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         properties: { a: { type: 'string' } },
         unevaluatedProperties: { type: 'string' },
       },
-      'type({"a?":"string"}).narrow((data) => Object.entries(data).every(([key, value]) => ["a"].includes(key) || type("string").allows(value))).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({"a?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => Object.entries(data).every(([key, value]) => ["a"].includes(key) || type("string").allows(value)))',
     ],
     [
       { type: 'object', properties: { a: { type: 'string' } }, unevaluatedProperties: true },
-      'type({"a?":"string"}).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({"a?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
     ],
     [
       {
@@ -326,7 +326,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         // eslint-disable-next-line unicorn/no-thenable -- JSON Schema `then` keyword, not a Promise thenable
         then: { required: ['a'] },
       },
-      `type({"a?":"string"}).narrow((data) => !type({"a?":"'x'"}).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).allows(data) || type("unknown").narrow((data) => typeof data !== 'object' || data === null || Array.isArray(data) || type({a:"unknown"}).allows(data)).allows(data)).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))`,
+      `type({"a?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => !type({"a?":"'x'"}).allows(data) || type("unknown").narrow((data) => typeof data !== 'object' || data === null || Array.isArray(data) || type({a:"unknown"}).allows(data)).allows(data))`,
     ],
     [
       {
@@ -335,7 +335,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         if: { properties: { a: { const: 'x' } } },
         else: { required: ['a'] },
       },
-      `type({"a?":"string"}).narrow((data) => type({"a?":"'x'"}).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).allows(data) || type("unknown").narrow((data) => typeof data !== 'object' || data === null || Array.isArray(data) || type({a:"unknown"}).allows(data)).allows(data)).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))`,
+      `type({"a?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => type({"a?":"'x'"}).allows(data) || type("unknown").narrow((data) => typeof data !== 'object' || data === null || Array.isArray(data) || type({a:"unknown"}).allows(data)).allows(data))`,
     ],
     [
       {
@@ -347,7 +347,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         else: { properties: { a: { type: 'string' } } },
         'x-if-message': 'iff',
       },
-      `type({"a?":"string"}).narrow((data, ctx) => !type({"a?":"'x'"}).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).allows(data) || type("unknown").narrow((data) => typeof data !== 'object' || data === null || Array.isArray(data) || type({a:"unknown"}).allows(data)).allows(data) || ctx.mustBe("iff")).narrow((data, ctx) => type({"a?":"'x'"}).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).allows(data) || type({"a?":"string"}).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).allows(data) || ctx.mustBe("iff")).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))`,
+      `type({"a?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data, ctx) => !type({"a?":"'x'"}).allows(data) || type("unknown").narrow((data) => typeof data !== 'object' || data === null || Array.isArray(data) || type({a:"unknown"}).allows(data)).allows(data) || ctx.mustBe("iff")).narrow((data, ctx) => type({"a?":"'x'"}).allows(data) || type({"a?":"string"}).allows(data) || ctx.mustBe("iff"))`,
     ],
     [
       {
@@ -355,7 +355,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         properties: { a: { type: 'string' } },
         if: { properties: { a: { const: 'x' } } },
       },
-      'type({"a?":"string"}).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({"a?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
     ],
     [
       {
@@ -363,7 +363,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         properties: { a: { type: 'string' } },
         propertyNames: { pattern: '^[a-z]+$' },
       },
-      'type({"a?":"string"}).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^[a-z]+$"))).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({"a?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^[a-z]+$")))',
     ],
     [
       {
@@ -371,7 +371,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         properties: { a: { type: 'string' } },
         propertyNames: { enum: ['a', 'b'] },
       },
-      'type({"a?":"string"}).narrow((data) => Object.keys(data).every((key)=>["a","b"].includes(key))).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({"a?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => Object.keys(data).every((key)=>["a","b"].includes(key)))',
     ],
     [
       {
@@ -379,7 +379,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         properties: { a: { type: 'string' } },
         patternProperties: { '^x-': { type: 'number' } },
       },
-      'type({"a?":"string"}).narrow((data) => Object.entries(data).every(([key, value]) => !new RegExp("^x-").test(key) || type("number").allows(value))).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({"a?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => Object.entries(data).every(([key, value]) => !new RegExp("^x-").test(key) || type("number").allows(value)))',
     ],
     [
       {
@@ -387,7 +387,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         additionalProperties: { type: 'string' },
         propertyNames: { pattern: '^x' },
       },
-      'type({"[string]":"string"}).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^x"))).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({"[string]":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^x")))',
     ],
   ])('object(%o) → %s', (input, expected) => {
     expect(object(input, 'Schema', false)).toBe(expected)
@@ -427,7 +427,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
     it.each<[JSONSchema, string]>([
       [
         { type: 'object', properties: {}, additionalProperties: { type: 'string' } },
-        'type({}).narrow((data) => Object.values(data).every((value) => type("string").allows(value))).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+        'type({}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => Object.values(data).every((value) => type("string").allows(value)))',
       ],
       [
         {
@@ -436,11 +436,11 @@ describe('object dependent / unevaluated / conditional keywords', () => {
           additionalProperties: false,
           'x-additionalProperties-message': 'm',
         },
-        'type({"+":"reject"}).narrow((data, ctx) => Object.keys(data).length === 0 || ctx.mustBe("m")).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+        'type({"+":"reject"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data, ctx) => Object.keys(data).length === 0 || ctx.mustBe("m"))',
       ],
       [
         { type: 'object', properties: {}, unevaluatedProperties: false },
-        'type({}).narrow((data) => Object.keys(data).length === 0).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+        'type({}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => Object.keys(data).length === 0)',
       ],
     ])('reads no key it does not need: %j', (schema, expected) => {
       expect(object(schema, 'Schema', false)).toBe(expected)
@@ -457,7 +457,7 @@ describe('an open object keeps its undeclared keys for a check that reads them (
         additionalProperties: true,
       }),
     ).toBe(
-      'type({"a?":"string"}).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({"a?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
     )
     expect(
       arktype({
@@ -471,7 +471,7 @@ describe('an open object keeps its undeclared keys for a check that reads them (
 
   it('reads minProperties on an object with no properties', () => {
     expect(arktype({ type: 'object', minProperties: 2 })).toBe(
-      'type({}).narrow((data) => Object.keys(data).length >= 2).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data) => Object.keys(data).length >= 2)',
     )
   })
 })
@@ -500,7 +500,7 @@ describe('optional key named like an Object.prototype member (#182)', () => {
     [
       // Parsed, as a literal `toString` key does not meet `Object.prototype.toString`'s type.
       JSON.parse('{"type":"object","properties":{"toString":{"type":"string"}}}'),
-      'type({"toString?":"unknown"}).narrow((data, ctx) => !Object.hasOwn(data,"toString") || type("string").allows(data["toString"]) || ctx.reject({relativePath:["toString"],expected:type("string").description,actual:""})).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({"toString?":"unknown"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")).narrow((data, ctx) => !Object.hasOwn(data,"toString") || type("string").allows(data["toString"]) || ctx.reject({relativePath:["toString"],expected:type("string").description,actual:""}))',
     ],
     [
       JSON.parse(
@@ -512,13 +512,43 @@ describe('optional key named like an Object.prototype member (#182)', () => {
       JSON.parse(
         '{"type":"object","properties":{"toString":{"type":"string"}},"x-error-message":"bad"}',
       ),
-      'type({"toString?":"unknown"}).narrow((data, ctx) => !Object.hasOwn(data,"toString") || type("string").allows(data["toString"]) || ctx.reject({relativePath:["toString"],expected:"bad",actual:""})).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("bad"))',
+      'type({"toString?":"unknown"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("bad")).narrow((data, ctx) => !Object.hasOwn(data,"toString") || type("string").allows(data["toString"]) || ctx.reject({relativePath:["toString"],expected:"bad",actual:""}))',
     ],
     [
       { type: 'object', properties: { name: { type: 'string' } } },
-      'type({"name?":"string"}).narrow((data, ctx) => !Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
+      'type({"name?":"string"}).narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))',
     ],
   ])('object(%o) → %s', (input, expected) => {
     expect(object(input, 'Schema', false)).toBe(expected)
+  })
+})
+
+describe('the array and function guard (#168)', () => {
+  const guarded = (schema: JSONSchema) =>
+    object(schema, 'Schema', false).includes('globalThis.Array.isArray')
+  it.concurrent.each<[JSONSchema, boolean]>([
+    [{ type: 'object', properties: { a: { type: 'string' } } }, true],
+    [{ type: 'object', properties: { a: { type: 'string' } }, required: ['a'] }, false],
+    // Arrays own `length` and indexes, functions own `length`, `name` and `prototype`.
+    [{ type: 'object', properties: { length: { type: 'number' } }, required: ['length'] }, true],
+    [{ type: 'object', properties: { name: { type: 'string' } }, required: ['name'] }, true],
+    [{ type: 'object', required: ['0'] }, true],
+    // An untyped node holds every non-object, arrays included.
+    [{ properties: { a: { type: 'string' } } }, false],
+    [{ additionalProperties: { type: 'string' } }, false],
+  ])('%o → %s', (schema, expected) => {
+    expect(guarded(schema)).toBe(expected)
+  })
+
+  it('runs first, inside an x-properties-message description', () => {
+    expect(
+      object(
+        { type: 'object', propertyNames: { pattern: '^a' }, 'x-properties-message': 'bad' },
+        'Schema',
+        false,
+      ),
+    ).toMatch(
+      /^type\(\{\}\)\.narrow\(\(data, ctx\) => !globalThis\.Array\.isArray.*\.describe\("bad"\)$/u,
+    )
   })
 })

@@ -31,7 +31,8 @@ export const Formats = type({
   'slug?': type('string.trim'),
   'email?': type('string.trim').to('string.email'),
 }).narrow(
-  (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  (data, ctx) =>
+    (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
 )
 
 export type Formats = typeof Formats.infer

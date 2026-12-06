@@ -10,23 +10,29 @@ const types = scope({
     'A person who is a member of the organization.',
   ],
   Organization: [
-    {
-      name: type('string')
-        .narrow((data, ctx) => [...data].length >= 1 || ctx.mustBe('at least 1 character'))
-        .describe('The organization name.'),
-      'members?': [['Member[]', '&', 'unknown[] >= 1'], '@', 'The members of the organization.'],
-      'parent?': ['Organization', '@', 'An optional parent organization.'],
-      'audited?': [
-        'Member',
-        '&',
-        [
-          { 'note?': 'string' },
-          ':',
-          (data, ctx) =>
-            (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    [
+      {
+        name: type('string')
+          .narrow((data, ctx) => [...data].length >= 1 || ctx.mustBe('at least 1 character'))
+          .describe('The organization name.'),
+        'members?': [['Member[]', '&', 'unknown[] >= 1'], '@', 'The members of the organization.'],
+        'parent?': ['Organization', '@', 'An optional parent organization.'],
+        'audited?': [
+          'Member',
+          '&',
+          [
+            { 'note?': 'string' },
+            ':',
+            (data, ctx) =>
+              (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+              ctx.mustBe('an object'),
+          ],
         ],
-      ],
-    },
+      },
+      ':',
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ],
     '@',
     'An organization and its members.',
   ],

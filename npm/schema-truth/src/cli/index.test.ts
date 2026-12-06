@@ -296,7 +296,10 @@ describe('schema-truth-arktype', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { type } from 'arktype'
 
-export const User = type({ name: 'string', 'age?': 'number.integer' })
+export const User = type({ name: 'string', 'age?': 'number.integer' }).narrow(
+  (data, ctx) =>
+    (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+)
 `)
   })
 })
@@ -309,7 +312,10 @@ describe('schema-truth-arktype --export-type', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { type } from 'arktype'
 
-export const User = type({ name: 'string', 'age?': 'number.integer' })
+export const User = type({ name: 'string', 'age?': 'number.integer' }).narrow(
+  (data, ctx) =>
+    (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+)
 
 export type User = typeof User.infer
 `)

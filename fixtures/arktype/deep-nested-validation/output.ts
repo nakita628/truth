@@ -6,7 +6,8 @@ export const User = type({
   ),
   email: 'string.email',
   'address?': type({ 'city?': 'string', 'zip?': type('string').and(/^\d{3}-\d{4}$/) }).narrow(
-    (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    (data, ctx) =>
+      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
   ),
 })
 

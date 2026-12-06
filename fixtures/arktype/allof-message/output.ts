@@ -5,7 +5,10 @@ const MergedInner = type(
     name: type('string').narrow(
       (data, ctx) => [...data].length >= 3 || ctx.mustBe('at least 3 characters'),
     ),
-  }),
+  }).narrow(
+    (data, ctx) =>
+      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  ),
 ).and(type({ age: 'number.integer >= 0' }))
 
 export const Merged = type('unknown').narrow((data, ctx) => {

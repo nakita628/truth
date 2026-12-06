@@ -8,7 +8,8 @@ export const Backref = type({
           type(
             type({}).narrow(
               (data, ctx) =>
-                (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+                (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+                ctx.mustBe('an object'),
             ),
           ).and({ '[/^(a)\\1$/]': 'number' }),
         ).and({ '[/^(b)\\1$/]': 'number' }),

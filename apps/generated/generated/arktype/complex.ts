@@ -10,11 +10,13 @@ const types = scope({
         { '[string]': 'string' },
         ':',
         (data, ctx) =>
-          (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+          (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+          ctx.mustBe('an object'),
       ],
     },
     ':',
-    (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    (data, ctx) =>
+      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
   ],
   D: { score: 'number.integer >= 0 & number.integer <= 100', 'extra?': 'null | E' },
   B: {
@@ -27,7 +29,8 @@ const types = scope({
         { 'comment?': 'string' },
         ':',
         (data, ctx) =>
-          (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+          (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+          ctx.mustBe('an object'),
       ],
     ],
   },

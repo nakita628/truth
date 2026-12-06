@@ -4,7 +4,8 @@ const types = scope({
   D: [
     { 'text?': 'string' },
     ':',
-    (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    (data, ctx) =>
+      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
   ],
   Item: [
     {
@@ -25,12 +26,14 @@ const types = scope({
           },
           ':',
           (data, ctx) =>
-            (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+            (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+            ctx.mustBe('an object'),
         ],
       ],
     },
     ':',
-    (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    (data, ctx) =>
+      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
   ],
 }).export()
 

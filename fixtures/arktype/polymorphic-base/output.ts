@@ -4,7 +4,8 @@ const types = scope({
   ConnectionBase: [
     { 'name?': 'string', 'type?': "'Sample' | 'Kafka'" },
     ':',
-    (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    (data, ctx) =>
+      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
   ],
   KafkaConnection: [
     'ConnectionBase',
@@ -13,7 +14,7 @@ const types = scope({
       { 'bootstrapServers?': 'string' },
       ':',
       (data, ctx) =>
-        (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
   SampleConnection: 'ConnectionBase',

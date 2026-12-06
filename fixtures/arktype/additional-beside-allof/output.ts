@@ -5,12 +5,14 @@ export const Closed = type({
     type(
       type({ 'a?': 'string' }).narrow(
         (data, ctx) =>
-          (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+          (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+          ctx.mustBe('an object'),
       ),
     ).and(
       type({ 'b?': 'string' }).narrow(
         (data, ctx) =>
-          (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+          (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+          ctx.mustBe('an object'),
       ),
     ),
   ).and(
@@ -22,7 +24,8 @@ export const Closed = type({
       type(
         type({}).narrow(
           (data, ctx) =>
-            (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+            (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+            ctx.mustBe('an object'),
         ),
       ).and({ '[/^(?!(?:a|b)$)/]': 'never' }),
     ),
@@ -31,7 +34,8 @@ export const Closed = type({
     type('string').or(
       type({ 'a?': 'number' }).narrow(
         (data, ctx) =>
-          (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+          (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+          ctx.mustBe('an object'),
       ),
     ),
   ).and(
@@ -43,7 +47,8 @@ export const Closed = type({
       type(
         type({}).narrow(
           (data, ctx) =>
-            (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+            (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+            ctx.mustBe('an object'),
         ),
       ).and({ '[/^(?!(?:a)$)/]': 'never' }),
     ),
@@ -51,7 +56,7 @@ export const Closed = type({
   filled: type(
     type({}).narrow(
       (data, ctx) =>
-        (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ),
   ).and(
     type(
@@ -62,7 +67,8 @@ export const Closed = type({
       type(
         type({}).narrow(
           (data, ctx) =>
-            (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+            (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+            ctx.mustBe('an object'),
         ),
       ).and({ '[/^/]': 'never' }),
     ),

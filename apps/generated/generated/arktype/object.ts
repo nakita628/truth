@@ -12,8 +12,10 @@ export const Schema = type({
     'state?': 'string',
     'country?': 'string',
   }).narrow(
-    (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    (data, ctx) =>
+      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
   ),
 }).narrow(
-  (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  (data, ctx) =>
+    (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
 )

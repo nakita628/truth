@@ -60,16 +60,28 @@ export function object(
 ) {
   const schema = withoutShadowedUnevaluated(input)
   if (hasCombinator(schema)) return arktype(schema, rootName, isArktype, options)
-  const body = objectBody(schema, rootName, isArktype, options)
-  // ArkType's object domain holds arrays and functions, which only a required key (an own
-  // key they lack) rules out; a parameter object is built from text, never one (#168).
-  if ((schema.required?.length ?? 0) > 0 || isStringWireLocation(options?.paramIn)) return body
-  const guard = narrowPredicate(
-    '!Array.isArray(data) && typeof data !== "function"',
+  return objectBody(schema, rootName, isArktype, options, objectGuard(schema, options))
+}
+
+/** Own keys of every array or function, which a required key can name and still let one in. */
+function isArrayOrFunctionKey(key: string) {
+  return key === 'length' || key === 'name' || key === 'prototype' || /^\d+$/u.test(key)
+}
+
+/**
+ * The narrow that refuses arrays and functions, which ArkType's object domain holds (#168):
+ * only for a node typed `object` (an untyped one holds every non-object as well), and not
+ * when a required key they lack already rules them out. A parameter object is built from
+ * text, never one. `Array` is read off `globalThis`, as a schema may be named `Array`.
+ */
+function objectGuard(schema: JSONSchema, options: EmitOptions | undefined) {
+  const types = Array.isArray(schema.type) ? schema.type : [schema.type]
+  if (!types.includes('object') || isStringWireLocation(options?.paramIn)) return undefined
+  if ((schema.required ?? []).some((key) => !isArrayOrFunctionKey(key))) return undefined
+  return narrowPredicate(
+    '!globalThis.Array.isArray(data) && typeof data !== "function"',
     schema['x-error-message'] ?? 'an object',
   )
-  if (!isArktypeDefinition(body)) return `${body}.narrow(${guard})`
-  return isArktype ? `[${body},":",${guard}]` : `type(${body}).narrow(${guard})`
 }
 
 function objectBody(
@@ -77,7 +89,11 @@ function objectBody(
   rootName: string,
   isArktype: boolean,
   options: EmitOptions | undefined,
+  guard: string | undefined,
 ) {
+  // The guard runs first, so an array is refused as one, not by a key check over its
+  // indexes, and any `x-properties-message` stays outermost.
+  const guards = guard === undefined ? [] : [guard]
   const errorMessage = schema['x-error-message']
   const minimumMessage = schema['x-minProperties-message']
   const maximumMessage = schema['x-maxProperties-message']
@@ -117,7 +133,7 @@ function objectBody(
     !readsRecordKeys(schema)
   ) {
     const innerLiteral = `{"[string]":${arktype(schema.additionalProperties, rootName, isArktype, options)}}`
-    const narrows = [propertyNamesNarrow()].filter((a) => a !== '')
+    const narrows = [...guards, propertyNamesNarrow()].filter((a) => a !== '')
     if (narrows.length > 0) return composeNarrows(innerLiteral, narrows, isArktype)
     return isArktype ? innerLiteral : `type(${innerLiteral})`
   }
@@ -128,7 +144,10 @@ function objectBody(
     (key) => !Object.hasOwn(properties, key),
   )
   // With no `properties`, an object no keyword reads the keys of is any object, open or not.
-  if (!schema.properties && !readsObjectKeys(schema)) return isArktype ? '{}' : 'type({})'
+  if (!schema.properties && !readsObjectKeys(schema)) {
+    if (guards.length > 0) return composeNarrows('{}', guards, isArktype)
+    return isArktype ? '{}' : 'type({})'
+  }
 
   // A key a declared property or a `patternProperties` pattern covers is evaluated, and for
   // `unevaluatedProperties` one an `if` / `then` / `else` or `dependentSchemas` branch that
@@ -314,6 +333,7 @@ function objectBody(
   })()
 
   const narrows = [
+    ...guards,
     minPropertiesNarrow,
     maxPropertiesNarrow,
     inheritedRequiredNarrow,

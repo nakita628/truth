@@ -5,7 +5,8 @@ export const Keys = type(
     type(
       type({}).narrow(
         (data, ctx) =>
-          (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+          (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+          ctx.mustBe('an object'),
       ),
     ).and(
       type('object').narrow((data, ctx) =>

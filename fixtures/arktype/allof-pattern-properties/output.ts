@@ -4,7 +4,7 @@ export const Extended = type(
   type(
     type({ 'a?': 'string' }).narrow(
       (data, ctx) =>
-        (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ),
   ).and({ '[/^x-/]': 'string' }),
 ).and({ '[/^(?!(?:a)$)(?![\\s\\S]*?(?:^x-))/]': 'never' })

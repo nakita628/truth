@@ -1,6 +1,10 @@
 import { type } from 'arktype'
 
 export const PatternBag = type({})
+  .narrow(
+    (data, ctx) =>
+      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  )
   .narrow((data) =>
     Object.entries(data).every(
       ([key, value]) => !new RegExp('^S:').test(key) || type('string').allows(value),
@@ -10,9 +14,6 @@ export const PatternBag = type({})
     Object.entries(data).every(
       ([key, value]) => !new RegExp('^I:').test(key) || type('number.integer').allows(value),
     ),
-  )
-  .narrow(
-    (data, ctx) => (!Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
   )
 
 export type PatternBag = typeof PatternBag.infer
