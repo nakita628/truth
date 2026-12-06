@@ -173,21 +173,32 @@ function bigintWire(schema: JSONSchema, ref?: string) {
 
 /**
  * An `int64` / `uint64` body field, decoded to a bigint as on the wire and in the other
- * generators (#124): it reads a bigint, a safe-integer number or a digit string, each check
- * a `Type.Refine` on `BigInt(value)` with the format's range. The schema's metadata and
- * default ride on the accepted union, which a number default meets.
+ * generators (#124): it reads a safe-integer number or a digit string, the JSON a body
+ * holds, each check a `Type.Refine` on `BigInt(value)` with the format's range. The union
+ * is plain JSON Schema, so Ajv and route schemas still take it. The schema's metadata and
+ * default ride on it; `typeboxDefaultOpt` writes an unsafe default as its digits.
  */
 function bigintBody(schema: JSONSchema, ref?: string) {
-  // A number default past the safe range is written as its digits, which the string branch
-  // takes and decodes without losing one.
-  const fallback = schema.default
-  const defaultOpt =
-    typeof fallback === 'number' && Number.isInteger(fallback) && !Number.isSafeInteger(fallback)
-      ? [`default:${JSON.stringify(BigInt(fallback).toString())}`]
-      : typeboxDefaultOpt(schema)
-  const opts = [...typeboxRefOpt(ref), ...typeboxMetaOpts(schema), ...defaultOpt]
-  const accepted = `Type.Union([Type.BigInt(),Type.Integer({minimum:${-Number.MAX_SAFE_INTEGER},maximum:${Number.MAX_SAFE_INTEGER}}),Type.String({pattern:${JSON.stringify(INTEGER_TEXT_PATTERN.source)}})]${opts.length > 0 ? `,{${opts.join(',')}}` : ''})`
-  return `Codec(${refineWire(schema, accepted, bigintChecks(schema))}).Decode((value)=>BigInt(value)).Encode((value)=>value)`
+  // The node's messages ride on the union, as `integer()` puts them on `Type.Integer`.
+  const errorMessage = schema['x-error-message']
+  const requiredMessage = schema['x-required-message']
+  const bodyMessageOpt =
+    typeof requiredMessage === 'string' && requiredMessage !== ''
+      ? [
+          `errorMessage:{required:${JSON.stringify(requiredMessage)}${typeof errorMessage === 'string' && errorMessage !== '' ? `,_:${JSON.stringify(errorMessage)}` : ''}}`,
+        ]
+      : typeof errorMessage === 'string' && errorMessage !== ''
+        ? [`errorMessage:${JSON.stringify(errorMessage)}`]
+        : []
+  const opts = [
+    ...typeboxRefOpt(ref),
+    ...bodyMessageOpt,
+    ...typeboxMetaOpts(schema),
+    ...typeboxDefaultOpt(schema),
+  ]
+  const accepted = `Type.Union([Type.Integer({minimum:${-Number.MAX_SAFE_INTEGER},maximum:${Number.MAX_SAFE_INTEGER}}),Type.String({pattern:${JSON.stringify(INTEGER_TEXT_PATTERN.source)}})]${opts.length > 0 ? `,{${opts.join(',')}}` : ''})`
+  // Encoded back to JSON: a number while it is safe, its digits past that.
+  return `Codec(${refineWire(schema, accepted, bigintChecks(schema))}).Decode((value)=>BigInt(value)).Encode((value)=>value>=${-Number.MAX_SAFE_INTEGER}n&&value<=${Number.MAX_SAFE_INTEGER}n?Number(value):String(value))`
 }
 
 /** Wraps the wire in a `Type.Refine` per check, each with its `x-*-message` or its own. */

@@ -1050,3 +1050,17 @@ describe('int64 body fields decode to a bigint (#124)', () => {
     expect(Value.Check(Limits, { large: value })).toBe(false)
   })
 })
+
+describe('int64 body fields encode to JSON (#124)', () => {
+  it('encodes a safe bigint as a number and a large one as its digits', () => {
+    expect(Value.Encode(Limits, { large: 5n })).toStrictEqual({ large: 5 })
+    expect(Value.Encode(Limits, { large: 9007199254740993n })).toStrictEqual({
+      large: '9007199254740993',
+    })
+    expect(() => JSON.stringify(Value.Encode(Limits, { large: 5n }))).not.toThrow()
+  })
+
+  it('stays a JSON Schema, with no bigint type', () => {
+    expect(JSON.stringify(Limits.properties.large)).not.toContain('bigint')
+  })
+})

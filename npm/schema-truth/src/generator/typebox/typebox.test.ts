@@ -994,7 +994,7 @@ describe('typebox nullable anyOf default beside a $ref to a bigint', () => {
 })
 
 describe('typebox union default beside a bigint and an int64 member', () => {
-  it('keeps the default, which the int64 member takes as a number', () => {
+  it('keeps the default, which the int64 member takes as its digits', () => {
     const definitions = { Big: { type: 'integer', format: 'bigint' } } satisfies {
       [name: string]: JSONSchema
     }
@@ -1006,7 +1006,7 @@ describe('typebox union default beside a bigint and an int64 member', () => {
         { definitions },
       ),
     ).toBe(
-      'Type.Optional(Type.Union([Big,Codec(Type.Refine(Type.Refine(Type.Union([Type.BigInt(),Type.Integer({minimum:-9007199254740991,maximum:9007199254740991}),Type.String({pattern:"^-?\\\\d+$"})]),(value)=>BigInt(value)>=-9223372036854775808n,()=>"must be >= -9223372036854775808"),(value)=>BigInt(value)<=9223372036854775807n,()=>"must be <= 9223372036854775807")).Decode((value)=>BigInt(value)).Encode((value)=>value)],{default:5}))',
+      'Type.Optional(Type.Union([Big,Codec(Type.Refine(Type.Refine(Type.Union([Type.Integer({minimum:-9007199254740991,maximum:9007199254740991}),Type.String({pattern:"^-?\\\\d+$"})]),(value)=>BigInt(value)>=-9223372036854775808n,()=>"must be >= -9223372036854775808"),(value)=>BigInt(value)<=9223372036854775807n,()=>"must be <= 9223372036854775807")).Decode((value)=>BigInt(value)).Encode((value)=>value>=-9007199254740991n&&value<=9007199254740991n?Number(value):String(value))],{default:"5"}))',
     )
   })
 })
@@ -1140,5 +1140,35 @@ describe('typebox property whose bigint default is left out', () => {
     ).toBe(
       'Type.Object({plain:Type.Optional(Codec(Type.String({pattern:"^-?\\\\d+$",default:"5"})).Decode((value)=>BigInt(value)).Encode((value)=>String(value)))})',
     )
+  })
+})
+
+describe('int64 body defaults (#124)', () => {
+  const emit = (schema: JSONSchema) => typebox(schema, 'Schema', false)
+  it('leaves out a default rounded past the format range when the JSON was read', () => {
+    expect(
+      emit(JSON.parse('{"type":"integer","format":"int64","default":9223372036854775807}')),
+    ).not.toContain('default:')
+  })
+
+  it.concurrent.each<[JSONSchema, string]>([
+    [
+      { type: 'integer', format: 'int64', default: '9223372036854775807' },
+      'default:"9223372036854775807"',
+    ],
+    [{ type: 'integer', format: 'int64', default: 5 }, 'default:"5"'],
+    [{ type: 'integer', format: 'int64', 'x-error-message': 'bad' }, 'errorMessage:"bad"'],
+  ])('%o → %s', (schema, expected) => {
+    expect(emit(schema)).toContain(expected)
+  })
+
+  it('writes an unsafe int64 inside an object default as its digits', () => {
+    expect(
+      emit(
+        JSON.parse(
+          '{"type":"object","properties":{"id":{"type":"integer","format":"int64"}},"default":{"id":9007199254740992}}',
+        ),
+      ),
+    ).toContain('default:{"id":"9007199254740992"}')
   })
 })

@@ -67,6 +67,9 @@ export function typeboxDefaultOpt(
   if (!result.keep) return []
   const value = stringWire ? wireDefaultText(schema, result.value) : result.value
   if (value === undefined) return []
+  // An int64 / uint64 default its format's range refuses (a large one rounded when the JSON
+  // was read) is left out, as the Codec would refuse it.
+  if (!stringWire && isTypeboxInt64(schema) && !isInFormatRange(schema, value)) return []
   // A `Type.BigInt` (on the node, or beside a `$ref` or `allOf` to one) carries no default.
   // A number default is one `Value.Default` puts in and `Type.BigInt` then rejects, and a
   // bigint default is not JSON, so the schema would no longer go through `JSON.stringify`
@@ -126,6 +129,15 @@ function typeboxEmitted(
     return schema.nullable === true || types.includes('null')
       ? { enum: [], nullable: true }
       : { enum: [] }
+  }
+  // An `int64` / `uint64` integer is a Codec over a safe integer or a digit string (#124).
+  // A default is written as its digits, which the Codec takes at any size, so a number past
+  // the safe range keeps every digit it was read with.
+  if (isTypeboxInt64(schema)) {
+    const accepted: JSONSchema = { type: 'string', pattern: INTEGER_TEXT_PATTERN.source }
+    return schema.nullable === true || types.includes('null')
+      ? { ...accepted, nullable: true }
+      : accepted
   }
   if (schema.$ref !== undefined) {
     const { $ref, nullable } = schema
@@ -251,6 +263,30 @@ function wireDefaultText(schema: JSONSchema, value: unknown) {
  * integer is a `Type.Integer`, which takes a number default, so a union with such a member
  * keeps its default.
  */
+/** Whether `value`, a number or digits, is inside the node's int64 / uint64 range. */
+function isInFormatRange(schema: JSONSchema, value: unknown) {
+  const range =
+    schema.format === 'int64' || schema.format === 'uint64'
+      ? NUMBER_RANGES[schema.format]
+      : undefined
+  if (range === undefined) return true
+  if (typeof value !== 'number' && typeof value !== 'string') return true
+  if (typeof value === 'number' && !Number.isInteger(value)) return true
+  if (typeof value === 'string' && !INTEGER_TEXT_PATTERN.test(value)) return true
+  const big = BigInt(value)
+  return (
+    big >= BigInt(range.minimum.replace(/n$/u, '')) &&
+    big <= BigInt(range.maximum.replace(/n$/u, ''))
+  )
+}
+
+/** Whether `typebox()` emits the node as the int64 / uint64 body Codec (`bigintBody`). */
+function isTypeboxInt64(node: DefaultSchema) {
+  if (node.format !== 'int64' && node.format !== 'uint64') return false
+  const types = normalizeTypes(node.type)
+  return types.includes('integer') && !types.includes('string') && !types.includes('number')
+}
+
 function isTypeboxBigint(node: DefaultSchema) {
   if (node.format !== 'bigint' || !isBigintSchema(node)) return false
   // `typebox()` reads `string` and `number` before `integer`.

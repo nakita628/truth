@@ -12,7 +12,6 @@ export const Limits = Type.Object({
         Type.Refine(
           Type.Union(
             [
-              Type.BigInt(),
               Type.Integer({ minimum: -9007199254740991, maximum: 9007199254740991 }),
               Type.String({ pattern: '^-?\\d+$' }),
             ],
@@ -26,7 +25,9 @@ export const Limits = Type.Object({
       ),
     )
       .Decode((value) => BigInt(value))
-      .Encode((value) => value),
+      .Encode((value) =>
+        value >= -9007199254740991n && value <= 9007199254740991n ? Number(value) : String(value),
+      ),
   ),
   level: Type.Optional(Type.Union([Type.Literal(9007199254740992), Type.Literal(2)])),
   big: Type.Optional(Big),

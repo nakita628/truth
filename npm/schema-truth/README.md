@@ -97,7 +97,7 @@ export const User = Type.Object({
 })
 ```
 
-An `int64` / `uint64` field is a `Codec` that reads a bigint, a safe-integer number or a digit string and decodes it to a bigint, as on the wire and in the other generators; use `Value.Decode` to get the bigint. A number default past the safe range is written as its digits.
+An `int64` / `uint64` field is a `Codec` that reads a safe-integer number or a digit string and decodes it to a bigint, as on the wire and in the other generators; use `Value.Decode` to get the bigint, and `Value.Encode` to get JSON back (a number while it is safe, its digits past that). Its default is written as digits, so no digit is lost. The schema stays JSON Schema, but its int64 range is a `Type.Refine`, which `JSON.stringify` leaves out.
 
 A `default` on an integer with `format: bigint` is left out of the TypeBox output. `Type.BigInt` accepts only a bigint, and a bigint `default` would stop the schema from going through `JSON.stringify` (OpenAPI emission, Fastify route schemas, Ajv), so `Value.Default` does not fill such a field. A parameter read from text (query, path, header, cookie) is a `Type.String`, so it keeps the default as its text.
 

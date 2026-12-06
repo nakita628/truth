@@ -13,7 +13,6 @@ export const Item = Type.Object({
             Type.Refine(
               Type.Refine(
                 Type.Union([
-                  Type.BigInt(),
                   Type.Integer({ minimum: -9007199254740991, maximum: 9007199254740991 }),
                   Type.String({ pattern: '^-?\\d+$' }),
                 ]),
@@ -25,7 +24,11 @@ export const Item = Type.Object({
             ),
           )
             .Decode((value) => BigInt(value))
-            .Encode((value) => value),
+            .Encode((value) =>
+              value >= -9007199254740991n && value <= 9007199254740991n
+                ? Number(value)
+                : String(value),
+            ),
         ),
       }),
     ]),
