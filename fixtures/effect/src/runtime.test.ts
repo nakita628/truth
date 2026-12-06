@@ -45,6 +45,7 @@ import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Defaulted as SiblingObjectDefault } from '../sibling-object-default/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
+import { Closed } from '../additional-beside-allof/output.ts'
 
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownResult(schema)(value)
@@ -905,5 +906,34 @@ describe('wire-query: an enum of strings and numbers reads each text as its memb
   })
   it('refuses a text no member spells', () => {
     expect(() => Schema.decodeUnknownSync(WireQuery)({ level: '4' })).toThrow()
+  })
+})
+
+describe('additional-beside-allof: additionalProperties beside a combinator (#177)', () => {
+  const passes = (value: unknown) => Result.isSuccess(decode(Closed, value))
+  it.each([{ box: {} }, { box: { a: 'x', b: 'y' } }, { either: 'x' }, { either: { a: 1 } }, {}])(
+    'accepts %j',
+    (value) => {
+      expect(passes(value)).toBe(true)
+    },
+  )
+  it.each([{ box: { c: 1 } }, { box: { a: 'x', c: 1 } }, { either: { c: 1 } }, { filled: { c: 1 } }])(
+    'rejects %j',
+    (value) => {
+      expect(passes(value)).toBe(false)
+    },
+  )
+  it('fills the default of an omitted node', () => {
+    expect(Schema.decodeUnknownSync(Closed)({})).toStrictEqual({ filled: {} })
+  })
+  it.each([{ typed: { a: 'x', c: 5 } }, { maybe: null }, { maybe: { a: 'x' } }])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+  it.each([{ typed: { c: 'x' } }, { maybe: { c: 1 } }])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+  it('reports x-additionalProperties-message', () => {
+    const result = decode(Closed, { messaged: { c: 1 } })
+    expect(Result.isFailure(result) && result.failure.message.includes('no extra keys')).toBe(true)
   })
 })

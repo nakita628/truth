@@ -1518,3 +1518,33 @@ describe('#217: an enum of strings and numbers on the wire', () => {
     )
   })
 })
+
+describe('#177: additionalProperties beside a combinator', () => {
+  it('reports x-additionalProperties-message from the key check', () => {
+    expect(
+      effect(
+        {
+          type: 'object',
+          allOf: [{ type: 'object', properties: { a: { type: 'string' } } }],
+          additionalProperties: false,
+          'x-additionalProperties-message': 'no extra keys',
+        },
+        'Schema',
+      ),
+    ).toContain(`(input),{message:"no extra keys"})).pipe(Schema.decodeTo(`)
+  })
+  it('checks the keys the node leaves on the input, before its struct drops one', () => {
+    expect(
+      effect(
+        {
+          type: 'object',
+          allOf: [{ type: 'object', properties: { a: { type: 'string' } } }],
+          additionalProperties: false,
+        },
+        'Schema',
+      ),
+    ).toBe(
+      "Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.toEncoded(Schema.Union([Schema.Unknown.check(Schema.makeFilter((input) => typeof input !== 'object' || input === null || Array.isArray(input))),Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||Object.keys(input).length===0)).pipe(Schema.decodeTo(Schema.Struct({})))])))(input))).pipe(Schema.decodeTo(Schema.Struct({a:Schema.optionalKey(Schema.String)})))",
+    )
+  })
+})

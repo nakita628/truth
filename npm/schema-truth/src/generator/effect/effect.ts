@@ -41,6 +41,7 @@ import {
   isEvaluatedKeyExpression,
   discriminatedMembers,
   untypedObjectSchema,
+  additionalBesideCombinator,
   objectBesideCombinator,
   checkOnlySplit,
 } from '../../helper/index.js'
@@ -272,6 +273,24 @@ function node(
       ...wireOptions(s),
       ...(options?.definitions !== undefined && { definitions: options.definitions }),
     })
+  // `additionalProperties` beside a combinator holds the keys the node itself leaves. Its
+  // key member reads the input before the node's structs decode it and drop an undeclared
+  // key, so it is checked there, ahead of the node (#177).
+  const additionalSplit = additionalBesideCombinator(schema, options?.definitions)
+  if (additionalSplit !== undefined) {
+    const { allOf: [rest, keys] = [], ...outer } = additionalSplit
+    if (rest === undefined || keys === undefined) {
+      return node(additionalSplit, rootName, isEffect, options)
+    }
+    const check = node(keys, rootName, isEffect, options)
+    const decoded = node(rest, rootName, isEffect, options)
+    // `Schema.is` reports no issue of its own, so the node's message is the filter's.
+    const message = effectErrorPart(schema['x-additionalProperties-message'])
+    return effectWrap(
+      `Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.toEncoded(${check}))(input)${message})).pipe(Schema.decodeTo(${decoded}))`,
+      outer,
+    )
+  }
   // Object keywords beside a combinator hold the keys the node names. The object member is
   // checked on the input, before the combinator decodes it and drops a key it does not
   // declare; the combinator then decodes the value, its defaults and transforms included.
