@@ -19,6 +19,7 @@ export function makeResponsesDeclarations(
     const ident = toIdentifierPascalCase(name)
     const varName = `${ident}Response`
     const replacements = makeSchemaReplacements(response, adapter, {
+      label: `components.responses.${name}`,
       slot: 'response-content',
       ...(options?.identifiers && { identifiers: options.identifiers }),
       ...(components.schemas && { schemas: components.schemas }),

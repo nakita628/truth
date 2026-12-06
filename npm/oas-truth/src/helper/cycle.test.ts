@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import { makeAdapter } from '../adapter/index.js'
 import { makeHeadersDeclarations } from '../generator/components/headers.js'
+import { makeResponsesDeclarations } from '../generator/components/responses.js'
 import { makeSchemaDeclarations } from '../generator/components/schemas.js'
 import type { Components, Schema } from '../openapi/index.js'
 import { assertAcyclicSchema } from './cycle.js'
@@ -31,6 +32,24 @@ describe('assertAcyclicSchema (#244)', () => {
     expect(() => {
       assertAcyclicSchema({ properties: { a: shared, b: shared } }, 'components.schemas.S')
     }).not.toThrow()
+  })
+
+  it('follows only subschema keywords', () => {
+    const schema: { [k: string]: unknown } = { type: 'object' }
+    schema['x-parent'] = schema
+    schema.example = { self: schema }
+    expect(() =>{  assertAcyclicSchema(schema, 'components.schemas.S'); }).not.toThrow()
+  })
+
+  it('names the component and the place of a circular response schema', () => {
+    const schema: { [k: string]: unknown } = { type: 'object' }
+    schema.additionalProperties = schema
+    const components = {
+      responses: { Ok: { description: 'ok', content: { 'application/json': { schema } } } },
+    } as unknown as Components
+    expect(() => makeResponsesDeclarations(components, zod)).toThrow(
+      "components.responses.Ok.content.application/json.schema: the schema refers back to itself as an object at '/additionalProperties'.",
+    )
   })
 
   it('stops a circular header or component schema with that error, not a stack overflow', () => {
