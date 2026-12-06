@@ -989,6 +989,8 @@ describe('discriminators across collision renames and cycles (#103)', () => {
     const code = makeSchemaDeclarations(schemas as never, makeAdapter('zod')).map((d) => d.code)[2]
     expect(code).not.toContain('z.literal("B")')
     expect(code).toContain('z.literal("A")')
+    // The member keeps no constraint of its own, and the external entry is not replaced.
+    expect(code).not.toContain('z.intersection(BSchema')
   })
 
   it('zod: a renamed member whose name is an external mapping key has no value of its own (#150)', () => {

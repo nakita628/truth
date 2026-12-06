@@ -179,7 +179,8 @@ export function pinOwnDiscriminatorValues(node: Schema, schemas: { readonly [k: 
     return [{ ref, name: key, own }]
   })
   const chosen = distinctOwnValues(
-    mapping.map(([value]) => value),
+    // A key whose target is not a string is no mapping entry, as schema-truth reads it.
+    mapping.flatMap(([value, target]) => (typeof target === 'string' ? [value] : [])),
     new Set(mapping.flatMap(([value, target]) => (typeof target === 'string' ? [value] : []))),
     unmapped,
   )

@@ -49,8 +49,8 @@ function ownDiscriminatorValues(
  * The own values each unmapped member keeps: those no other member, mapping key or
  * fallback name also claims, since a shared value would not tell the members apart. A
  * member left with none falls back to its name (`undefined` here), and that name is then
- * claimed too, until nothing changes. A name in `takenNames` (a mapping key whose target
- * resolves to a schema) is no fallback: that member is left unconstrained instead.
+ * claimed too, until nothing changes. A name in `takenNames` (a mapping key, resolvable
+ * here or not) is no fallback: that member is left unconstrained instead.
  */
 function distinctOwnValues(
   mappingKeys: readonly string[],
