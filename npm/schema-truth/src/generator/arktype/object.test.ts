@@ -503,6 +503,12 @@ describe('optional key named like an Object.prototype member (#182)', () => {
       ),
       'type({valueOf:"number"}).narrow((data) => Object.hasOwn(data,"valueOf"))',
     ],
+    [
+      JSON.parse(
+        '{"type":"object","properties":{"toString":{"type":"string"}},"x-error-message":"bad"}',
+      ),
+      'type({"toString?":"unknown"}).narrow((data, ctx) => !Object.hasOwn(data,"toString") || type("string").allows(data["toString"]) || ctx.reject({relativePath:["toString"],expected:"bad",actual:""}))',
+    ],
     [{ type: 'object', properties: { name: { type: 'string' } } }, 'type({"name?":"string"})'],
   ])('object(%o) → %s', (input, expected) => {
     expect(object(input, 'Schema', false)).toBe(expected)

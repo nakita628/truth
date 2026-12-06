@@ -1327,6 +1327,15 @@ describe('optional-inherited-key (#182)', () => {
   })
 })
 
+describe('allof key checks name the key (#259)', () => {
+  it.each([
+    [{ abc: 'x' }, 'abc'],
+    [{ '1': 1 }, '1'],
+  ])('refuses %j at its key', (value, key) => {
+    expect(issues(AllofUnicodeKeys(value)).map((issue) => issue.path)).toContainEqual([key])
+  })
+})
+
 describe('allof-backreference-keys (#259)', () => {
   it.each([{ aa: 1 }, { bb: 2 }, { aa: 1, bb: 2 }, { cc: 3, dd: 4 }])('accepts %j', (value) => {
     expect(AllofBackreferenceKeys({ foo: value })).not.toBeInstanceOf(type.errors)

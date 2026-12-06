@@ -21,7 +21,7 @@ import { regexConstructor } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { makeOwnKey } from '../../utils/index.js'
-import { arktype } from './arktype.js'
+import { arktype, rejectKey } from './arktype.js'
 
 /**
  * An object definition with its narrows. Inside a scope they stay in definition syntax
@@ -147,6 +147,8 @@ export function object(
   // are own already.
   const isInheritedOptional = (key: string) =>
     !required.has(key) && isObjectPrototypeProperty(key) && !isStringWireLocation(options?.paramIn)
+  // The type of each such key, which the narrow below checks it against.
+  const inheritedOptionalTypes = new Map<string, string>()
   const props = [
     ...Object.entries(properties)
       .map(([key, propSchema]) => {
@@ -166,7 +168,10 @@ export function object(
             : `"${key}?"`
         // An optional key named like an `Object.prototype` member is checked in a narrow
         // below, as an own key (#182).
-        if (isInheritedOptional(key)) return `${safeKey}:"unknown"`
+        if (isInheritedOptional(key)) {
+          inheritedOptionalTypes.set(key, parsed)
+          return `${safeKey}:"unknown"`
+        }
         return `${safeKey}:${parsed}`
       })
       .filter((p) => p !== null),
@@ -199,28 +204,16 @@ export function object(
   // An optional key of that kind finds the inherited member when it is absent, which its
   // schema refuses (`toString?: string` against `{}`), so it is read only when it is own.
   // The key is typed `unknown` and checked with `.allows`, so its morphs do not run (#263).
-  const inheritedOptionalNarrows = Object.entries(properties)
-    .filter(([key]) => isInheritedOptional(key))
-    .flatMap(([key, propSchema]) => {
-      const parsed = arktype(
-        propSchema,
-        rootName,
-        isArktype,
-        propertyEmitOptions(key, propSchema, options) ?? options,
-      )
-      if (!parsed) return []
-      const name = JSON.stringify(key)
-      const valueType = callbackType(parsed, isArktype)
-      const check = `!Object.hasOwn(data,${name}) || ${valueType}.allows(data[${name}])`
-      return [
-        errorMessage === undefined
-          ? callbackReturn(
-              '(data, ctx)',
-              `${check} || ctx.reject({relativePath:[${name}],expected:${valueType}.description,actual:""})`,
-            )
-          : narrowPredicate(check, errorMessage),
-      ]
-    })
+  const inheritedOptionalNarrows = [...inheritedOptionalTypes].map(([key, parsed]) => {
+    const name = JSON.stringify(key)
+    const valueType = callbackType(parsed, isArktype)
+    const expected =
+      errorMessage === undefined ? `${valueType}.description` : JSON.stringify(errorMessage)
+    return callbackReturn(
+      '(data, ctx)',
+      `!Object.hasOwn(data,${name}) || ${valueType}.allows(data[${name}]) || ${rejectKey(expected, name)}`,
+    )
+  })
   const dependentRequiredNarrows: readonly string[] = schema.dependentRequired
     ? Object.entries(schema.dependentRequired)
         // An empty list always holds.
