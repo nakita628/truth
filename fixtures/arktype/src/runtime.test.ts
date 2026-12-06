@@ -59,6 +59,7 @@ import { Inherited } from '../required-inherited-key/output.ts'
 import { Proto } from '../proto-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Keys as AllofUnicodeKeys } from '../allof-unicode-keys/output.ts'
+import { Backref as AllofBackreferenceKeys } from '../allof-backreference-keys/output.ts'
 
 const issues = (result: unknown) => {
   if (!(result instanceof type.errors)) {
@@ -1307,5 +1308,24 @@ describe('allof-unicode-keys (#175)', () => {
 
   it.each([{ abc: 'x' }, { '1': 1 }, { 'a/b': 1 }])('rejects %j', (value) => {
     expect(AllofUnicodeKeys(value)).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('allof key checks name the key (#259)', () => {
+  it.each([
+    [{ abc: 'x' }, 'abc'],
+    [{ '1': 1 }, '1'],
+  ])('refuses %j at its key', (value, key) => {
+    expect(issues(AllofUnicodeKeys(value)).map((issue) => issue.path)).toContainEqual([key])
+  })
+})
+
+describe('allof-backreference-keys (#259)', () => {
+  it.each([{ aa: 1 }, { bb: 2 }, { aa: 1, bb: 2 }])('accepts %j', (value) => {
+    expect(AllofBackreferenceKeys(value)).not.toBeInstanceOf(type.errors)
+  })
+
+  it.each([{ ab: 1 }, { bb: 'x' }, { b: 1 }])('rejects %j', (value) => {
+    expect(AllofBackreferenceKeys(value)).toBeInstanceOf(type.errors)
   })
 })

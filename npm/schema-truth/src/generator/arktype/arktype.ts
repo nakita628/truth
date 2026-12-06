@@ -221,9 +221,19 @@ function isDslPattern(pattern: string) {
   return flags === '' && source === pattern
 }
 
-/** An `allOf` member that holds every object to `check`, a predicate over `data`. */
+/** An `allOf` member that holds every object to `check`, a predicate over `data` and `ctx`. */
 function objectNarrow(check: string) {
-  return `type("object").narrow(${callbackReturn('(data)', check)})`
+  return `type("object").narrow(${callbackReturn('(data, ctx)', check)})`
+}
+
+/** A refusal of the object's `key`, which the error names (`zz must be removed`). */
+function rejectKey(expected: string) {
+  return `ctx.reject({path:[key],expected:${expected},actual:""})`
+}
+
+/** Whether `pattern` refers back to a numbered group, which joining patterns renumbers. */
+function hasNumberedBackreference(pattern: string) {
+  return /(?<!\\)(?:\\\\)*\\[1-9]/u.test(pattern)
 }
 
 /**
@@ -235,8 +245,9 @@ function objectNarrow(check: string) {
  *
  * ArkType compiles a regex key with no flags, so a pattern that needs `u` (or a rewritten
  * escape) is a `type("object").narrow(...)` member instead, and so is the unevaluated member
- * when such a pattern is evaluated. It reaches a scope alias through `$.type`, checks a
- * value with `.allows` (no morphs, no defaults) and reports the whole object (#259).
+ * when such a pattern is evaluated, or when a pattern refers back to a numbered group, which
+ * joining renumbers. It reaches a scope alias through `$.type`, checks a value with
+ * `.allows` (no morphs, no defaults) and names the key it refuses (#259).
  */
 function objectKeysMembers(
   schema: JSONSchema,
@@ -250,7 +261,7 @@ function objectKeysMembers(
       return isDslPattern(pattern)
         ? `{${indexKey(pattern)}:${value}}`
         : objectNarrow(
-            `Object.entries(data).every(([key, value]) => !${regexConstructor(pattern)}.test(key) || ${callbackType(value, isArktype)}.allows(value))`,
+            `Object.entries(data).every(([key, value]) => !${regexConstructor(pattern)}.test(key) || ${callbackType(value, isArktype)}.allows(value) || ${rejectKey(`${callbackType(value, isArktype)}.description`)})`,
           )
     },
   )
@@ -263,9 +274,17 @@ function objectKeysMembers(
   if (evaluated === undefined) return patternMembers
   const value =
     unevaluated === false ? '"never"' : arktype(unevaluated, rootName, isArktype, options)
-  if (!evaluated.patterns.every(isDslPattern)) {
+  // Joined into one key, each pattern's groups are renumbered, so a pattern that refers back
+  // to one is checked on its own.
+  const isJoinable =
+    evaluated.patterns.every(isDslPattern) &&
+    (evaluated.patterns.length < 2 || !evaluated.patterns.some(hasNumberedBackreference))
+  if (!isJoinable) {
     const isEvaluated = isEvaluatedKeyExpression(evaluated, 'key')
-    const rest = unevaluated === false ? 'false' : `${callbackType(value, isArktype)}.allows(value)`
+    const rest =
+      unevaluated === false
+        ? rejectKey('"removed"')
+        : `${callbackType(value, isArktype)}.allows(value) || ${rejectKey(`${callbackType(value, isArktype)}.description`)}`
     return [
       ...patternMembers,
       objectNarrow(

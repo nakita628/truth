@@ -1,0 +1,9 @@
+{
+  "title": "Backref",
+  "allOf": [{ "type": "object" }],
+  "patternProperties": {
+    "^(a)\\1$": { "type": "number" },
+    "^(b)\\1$": { "type": "number" }
+  },
+  "unevaluatedProperties": false
+}
