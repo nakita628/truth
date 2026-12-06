@@ -1390,6 +1390,8 @@ describe('evaluated patterns with numbered backreferences (#259)', () => {
     ['^(a)\\1$', true],
     ['^a\\\\1$', false],
     ['^a$', false],
+    ['^(?<x>a)\\k<x>$', true],
+    ['^(?<=a)b$', false],
   ])('%s is checked on its own: %s', (pattern, isOwn) => {
     const out = arktype(
       {

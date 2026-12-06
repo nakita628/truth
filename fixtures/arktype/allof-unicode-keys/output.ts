@@ -8,7 +8,7 @@ export const Keys = type(
           ([key, value]) =>
             !new RegExp('^\\p{L}+$', 'u').test(key) ||
             type('number').allows(value) ||
-            ctx.reject({ path: [key], expected: type('number').description, actual: '' }),
+            ctx.reject({ relativePath: [key], expected: type('number').description, actual: '' }),
         ),
       ),
     ),
@@ -19,7 +19,7 @@ export const Keys = type(
       ([key, value]) =>
         new RegExp('^\\p{L}+$', 'u').test(key) ||
         new RegExp('^a\\/b$').test(key) ||
-        ctx.reject({ path: [key], expected: 'removed', actual: '' }),
+        ctx.reject({ relativePath: [key], expected: 'removed', actual: '' }),
     ),
   ),
 )

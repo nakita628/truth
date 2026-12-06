@@ -1321,11 +1321,15 @@ describe('allof key checks name the key (#259)', () => {
 })
 
 describe('allof-backreference-keys (#259)', () => {
-  it.each([{ aa: 1 }, { bb: 2 }, { aa: 1, bb: 2 }])('accepts %j', (value) => {
-    expect(AllofBackreferenceKeys(value)).not.toBeInstanceOf(type.errors)
+  it.each([{ aa: 1 }, { bb: 2 }, { aa: 1, bb: 2 }, { cc: 3, dd: 4 }])('accepts %j', (value) => {
+    expect(AllofBackreferenceKeys({ foo: value })).not.toBeInstanceOf(type.errors)
   })
 
-  it.each([{ ab: 1 }, { bb: 'x' }, { b: 1 }])('rejects %j', (value) => {
-    expect(AllofBackreferenceKeys(value)).toBeInstanceOf(type.errors)
+  it.each([{ ab: 1 }, { bb: 'x' }, { b: 1 }, { cd: 1 }])('rejects %j', (value) => {
+    expect(AllofBackreferenceKeys({ foo: value })).toBeInstanceOf(type.errors)
+  })
+
+  it('names the refused key under its parent', () => {
+    expect(issues(AllofBackreferenceKeys({ foo: { zz: 1 } })).map((issue) => issue.path)).toContainEqual(['foo', 'zz'])
   })
 })
