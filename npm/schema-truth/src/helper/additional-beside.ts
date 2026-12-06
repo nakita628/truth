@@ -255,7 +255,7 @@ function transformsValues(
     return schema.some((item) => transformsValues(item, definitions, visited))
   }
   if (typeof schema !== 'object' || schema === null) return false
-  const node = Object.fromEntries(Object.entries(schema))
+  const node: { readonly [key: string]: unknown } = Object.fromEntries(Object.entries(schema))
   if (node.default !== undefined) return true
   if (node.format === 'int64' || node.format === 'uint64' || node.format === 'bigint') return true
   if (REPLACING_KEYS.some((key) => node[key] !== undefined)) return true
@@ -268,7 +268,9 @@ function transformsValues(
   return Object.entries(node).some(([key, value]) => {
     if (SCHEMA_KEYWORDS.has(key)) return transformsValues(value, definitions, visited)
     if (SCHEMA_MAP_KEYWORDS.has(key) && typeof value === 'object' && value !== null) {
-      return Object.values(value).some((item) => transformsValues(item, definitions, visited))
+      return Object.values(Object.fromEntries(Object.entries(value))).some((item: unknown) =>
+        transformsValues(item, definitions, visited),
+      )
     }
     return false
   })
