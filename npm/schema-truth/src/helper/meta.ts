@@ -164,7 +164,10 @@ function typeboxEmitted(
     }),
     ...(patternProperties !== undefined && {
       patternProperties: Object.fromEntries(
-        Object.entries(patternProperties).map(([pattern, value]) => [pattern, emittedChild(value)]),
+        Object.entries(patternProperties).map(([pattern, value]) => [
+          pattern,
+          isSchemaObject(value) ? emittedChild(value) : value,
+        ]),
       ),
     }),
   }
@@ -185,8 +188,15 @@ function typeboxEmitted(
   const items = itemsSchemaOf(node.items)
   return {
     ...node,
-    ...(node.prefixItems !== undefined && { prefixItems: node.prefixItems.map(emittedChild) }),
-    ...(items !== undefined && { items: emittedChild(items) }),
+    ...(node.prefixItems !== undefined && {
+      prefixItems: node.prefixItems.map((position) =>
+        isSchemaObject(position) ? emittedChild(position) : position,
+      ),
+    }),
+    // `Type.Tuple` is closed, whatever `items` sits beside `prefixItems`.
+    ...(node.prefixItems !== undefined && node.prefixItems.length > 0
+      ? { items: false }
+      : items !== undefined && { items: emittedChild(items) }),
   }
 }
 

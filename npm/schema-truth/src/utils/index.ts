@@ -99,11 +99,11 @@ export type DefaultSchema = {
   readonly enum?: readonly unknown[]
   readonly const?: unknown
   readonly items?: DefaultSchema | readonly DefaultSchema[] | boolean
-  readonly prefixItems?: readonly DefaultSchema[]
+  readonly prefixItems?: readonly (DefaultSchema | boolean)[]
   readonly properties?: { readonly [key: string]: DefaultSchema }
   readonly required?: readonly string[]
   readonly additionalProperties?: boolean | DefaultSchema
-  readonly patternProperties?: { readonly [pattern: string]: DefaultSchema }
+  readonly patternProperties?: { readonly [pattern: string]: DefaultSchema | boolean }
   readonly unevaluatedProperties?: boolean | object
   readonly allOf?: readonly DefaultSchema[]
   readonly oneOf?: readonly DefaultSchema[]
@@ -248,9 +248,22 @@ function conformDefault(
       if (!Array.isArray(value)) return undefined
       const prefix = schema.prefixItems ?? []
       const { items } = schema
+      // A tuple is emitted with every prefix position, and with more only beside an `items`
+      // schema (Zod's and TypeBox's tuples are fixed): a shorter or longer default is dropped.
+      if (value.length < prefix.length) return undefined
+      if (
+        prefix.length > 0 &&
+        value.length > prefix.length &&
+        items !== true &&
+        !isDefaultSchemaObject(items)
+      ) {
+        return undefined
+      }
       if (items === false && value.length > prefix.length) return undefined
       const readItems = value.map((item: unknown, index): DefaultResult => {
         const position = index < prefix.length ? prefix[index] : items
+        // A `false` position takes no item.
+        if (position === false) return { keep: false, value: item }
         return isDefaultSchemaObject(position)
           ? conform(position, item)
           : { keep: true, value: item }
@@ -285,14 +298,18 @@ function readObject(
   if ((schema.required ?? []).some((key) => !Object.hasOwn(value, key))) return undefined
   const patterns = Object.entries(schema.patternProperties ?? {})
   const { additionalProperties } = schema
-  // An object with no `properties` keeps its keys as written, as before any were read.
-  const isOpen = schema.properties === undefined || canHoldUndeclaredKeys(schema)
+  // An object with no `properties` keeps its keys as written, as before any were read; one
+  // closed by `additionalProperties: false` or `unevaluatedProperties: false` keeps none.
+  const isClosed = additionalProperties === false || schema.unevaluatedProperties === false
+  const isOpen = !isClosed && (schema.properties === undefined || canHoldUndeclaredKeys(schema))
   const kept: { [key: string]: unknown } = {}
   for (const [key, item] of Object.entries(value)) {
     const property = Object.hasOwn(declared, key) ? declared[key] : undefined
     const matching = patterns.flatMap(([pattern, patternSchema]) =>
       matchesPattern(pattern, key) ? [patternSchema] : [],
     )
+    // A `false` pattern forbids the keys it matches: the key is dropped.
+    if (matching.includes(false)) continue
     // The schemas that read the key, as the emitted object checks it: its property, else
     // each pattern it matches, else an `additionalProperties` schema.
     const readers =
@@ -305,7 +322,8 @@ function readObject(
             : []
     if (readers.length === 0 && !isOpen) continue
     const result = readers.reduce<DefaultResult>(
-      (read, reader) => (read.keep ? conform(reader, read.value) : read),
+      (read, reader) =>
+        read.keep && typeof reader === 'object' ? conform(reader, read.value) : read,
       { keep: true, value: item },
     )
     if (!result.keep) return undefined
@@ -317,7 +335,11 @@ function readObject(
       configurable: true,
     })
   }
-  return { keep: true, value: kept }
+  // Unchanged, it is the value itself: a union prefers the member that keeps it as written.
+  const keys = Object.keys(kept)
+  const isUnchanged =
+    keys.length === Object.keys(value).length && keys.every((key) => kept[key] === value[key])
+  return { keep: true, value: isUnchanged ? value : kept }
 }
 
 /** The definition a local `$ref` names, when `definitions` has it. */

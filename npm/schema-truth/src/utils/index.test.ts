@@ -368,8 +368,31 @@ describe('coerceDefault at every depth (#166)', () => {
     [
       'reads a tuple by its positions',
       { type: 'array', prefixItems: [{ type: 'integer' }, { type: 'string' }] },
-      ['3', 4, true],
-      [3, '4', true],
+      ['3', 4],
+      [3, '4'],
+    ],
+    [
+      'reads the items after a tuple by an items schema',
+      { type: 'array', prefixItems: [{ type: 'integer' }], items: { type: 'string' } },
+      ['3', 4],
+      [3, '4'],
+    ],
+    [
+      'keeps an unchanged loose object as the value itself',
+      { type: 'object', properties: { v: { type: 'string' } }, additionalProperties: true },
+      { v: 'a', w: 1 },
+      { v: 'a', w: 1 },
+    ],
+    [
+      'drops an undeclared key an object closes with additionalProperties: false, and a key a false pattern forbids',
+      {
+        type: 'object',
+        properties: { id: { type: 'string' } },
+        patternProperties: { '^n': { type: 'integer' }, '^x': false },
+        additionalProperties: false,
+      },
+      { id: 'a', other: 'x', x1: 1 },
+      { id: 'a' },
     ],
   ])('%s', (_, schema, value, expected) => {
     expect(coerceDefault(schema, value)).toStrictEqual({ keep: true, value: expected })
@@ -380,6 +403,21 @@ describe('coerceDefault at every depth (#166)', () => {
       'drops a default whose record value is not one',
       { type: 'object', additionalProperties: { type: 'integer' } },
       { a: 'x' },
+    ],
+    [
+      'drops a tuple shorter than its prefix',
+      { type: 'array', prefixItems: [{ type: 'integer' }, { type: 'string' }] },
+      [3],
+    ],
+    [
+      'drops a tuple longer than its prefix without an items schema',
+      { type: 'array', prefixItems: [{ type: 'integer' }] },
+      [3, 4],
+    ],
+    [
+      'drops a tuple with an item at a false position',
+      { type: 'array', prefixItems: [{ type: 'integer' }, false] },
+      [1, 2],
     ],
     [
       'drops a tuple longer than items: false allows',

@@ -805,3 +805,23 @@ export type Null = Static<typeof Null>`
     })
   })
 })
+
+describe('a default the definitions make invalid (#166 review)', () => {
+  it('keeps a required key required when its default is dropped', () => {
+    const code = schemaToTypebox({
+      title: 'Root',
+      type: 'object',
+      properties: {
+        p: {
+          type: 'object',
+          properties: { count: { $ref: '#/$defs/Count' } },
+          default: { count: 'x' },
+        },
+      },
+      required: ['p'],
+      $defs: { Count: { type: 'integer' } },
+    })
+    expect(code).toContain('p:Type.Object(')
+    expect(code).not.toContain('p:Type.Optional(')
+  })
+})

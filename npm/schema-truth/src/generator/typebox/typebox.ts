@@ -597,7 +597,7 @@ export function typebox(
   }
   if (schema.enum) return typeboxWrap(_enum(enumWithoutWrappedNull(schema), hostRef), schema)
   if (schema.properties) {
-    return readonly(typeboxWrap(object(schema, rootName, isTypebox, options), schema))
+    return readonly(typeboxWrap(object(schema, rootName, isTypebox, options), schema, definitions))
   }
 
   const types = normalizeTypes(schema.type)
@@ -660,6 +660,7 @@ export function typebox(
         typeboxWrap(
           tbComp('Type.Tuple', `[${items.join(',')}]`, schema, tupleOpts, hostRef, definitions),
           schema,
+          definitions,
         ),
       )
     }
@@ -719,12 +720,16 @@ export function typebox(
         : undefined,
     ].filter((v) => v !== undefined)
     return readonly(
-      typeboxWrap(tbComp('Type.Array', items, schema, arrayOpts, hostRef, definitions), schema),
+      typeboxWrap(
+        tbComp('Type.Array', items, schema, arrayOpts, hostRef, definitions),
+        schema,
+        definitions,
+      ),
     )
   }
 
   if (types.includes('object')) {
-    return readonly(typeboxWrap(object(schema, rootName, isTypebox, options), schema))
+    return readonly(typeboxWrap(object(schema, rootName, isTypebox, options), schema, definitions))
   }
   if (types.includes('date')) {
     // TypeBox v1 dropped `Type.Date()` — it models JSON Schema only, and
@@ -744,7 +749,7 @@ export function typebox(
 
   // An `allOf` member that is only `additionalProperties` still constrains every value.
   if (typeof schema.additionalProperties === 'object') {
-    return readonly(typeboxWrap(object(schema, rootName, isTypebox, options), schema))
+    return readonly(typeboxWrap(object(schema, rootName, isTypebox, options), schema, definitions))
   }
 
   return typeboxWrap(tbPrim('Type.Any', schema, [], hostRef), schema)
