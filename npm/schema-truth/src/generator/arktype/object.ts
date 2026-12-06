@@ -382,7 +382,11 @@ function objectBody(
   // inherited member, so it is copied onto a null-prototype object before the check, and
   // back onto a plain one after it.
   const hasInheritedName = Object.keys(properties).some(isObjectPrototypeProperty)
-  return isStringWireLocation(options?.paramIn) && hasInheritedName
-    ? `${arktypePreprocess([ownProperties('data')], described, 'object')}.pipe((data) => ({ ...data }))`
-    : described
+  if (!isStringWireLocation(options?.paramIn) || !hasInheritedName) return described
+  const owned = arktypePreprocess([ownProperties('data')], described, 'object', isArktype)
+  // Inside a scope the pipe goes through the scope in a thunk, which ArkType resolves at
+  // `export()` (#102), so an alias in it resolves; the global `type(...)` cannot.
+  return isArktype && isArktypeDefinition(owned)
+    ? `() => $.type(${owned}).pipe((data) => ({ ...data }))`
+    : `${owned}.pipe((data) => ({ ...data }))`
 }

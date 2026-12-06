@@ -1,0 +1,17 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "picked": { "oneOf": [{ "type": "integer" }, { "type": "boolean" }, { "type": "null" }] },
+    "typed": { "type": ["integer", "boolean", "null"] },
+    "either": { "anyOf": [{ "type": "integer" }, { "type": "boolean" }], "nullable": true },
+    "coded": { "anyOf": [{ "$ref": "#/$defs/Code" }, { "type": "integer" }] },
+    "constructor": { "type": "string" },
+    "branded": { "type": ["array", "null"], "items": { "$ref": "#/$defs/Tag" }, "x-brand": "Tags" },
+    "fixed": { "type": "array", "items": { "$ref": "#/$defs/Tag" }, "x-readonly": true }
+  },
+  "$defs": {
+    "Code": { "type": "string", "enum": ["a", "b"] },
+    "Tag": { "type": "string", "minLength": 1 }
+  }
+}

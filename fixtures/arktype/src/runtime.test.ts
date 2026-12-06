@@ -39,6 +39,8 @@ import { Schema as SimpleSchema } from '../simple/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
 import { Tags as WireScopeArrayTags } from '../wire-scope-array/output.ts'
 import { Query as WireScopeUnionQuery } from '../wire-scope-union/output.ts'
+import { Query as WireScopeNullableQuery } from '../wire-scope-nullable/output.ts'
+import { Pair as ItemsListPair } from '../items-list/output.ts'
 import { Filter as DiscriminatorOwnValuesFilter } from '../discriminator-own-values/output.ts'
 import { Node as ScopeArraysNode } from '../scope-arrays/output.ts'
 import { Schema as UnionOperandSchema } from '../union-operand/output.ts'
@@ -1428,5 +1430,47 @@ describe('scope-wrappers: readonly and brand inside a scope (#102)', () => {
 
   it('accepts the same positions with valid values', () => {
     expect(ScopeWrappers({ tags: ['x'], either: 'n', map: { k1: 'v' } })).not.toBeInstanceOf(type.errors)
+  })
+})
+
+describe('wire-scope-nullable (#242)', () => {
+  it.each(['picked', 'typed', 'either'])('reads %s from its text, null included', (key) => {
+    expect(WireScopeNullableQuery({ [key]: '1' })).toStrictEqual({ [key]: 1 })
+    expect(WireScopeNullableQuery({ [key]: 'true' })).toStrictEqual({ [key]: true })
+    expect(WireScopeNullableQuery({ [key]: 'null' })).toStrictEqual({ [key]: null })
+    expect(WireScopeNullableQuery({ [key]: 'x' })).toBeInstanceOf(type.errors)
+  })
+
+  it('reads a member that names a scope alias', () => {
+    expect(WireScopeNullableQuery({ coded: 'a' })).toStrictEqual({ coded: 'a' })
+    expect(WireScopeNullableQuery({ coded: '2' })).toStrictEqual({ coded: 2 })
+    expect(WireScopeNullableQuery({ coded: 'c' })).toBeInstanceOf(type.errors)
+  })
+
+  it('checks a property named like an Object.prototype member beside an alias', () => {
+    expect(WireScopeNullableQuery({ constructor: 'x', fixed: 'a' })).toStrictEqual({
+      constructor: 'x',
+      fixed: ['a'],
+    })
+    expect(WireScopeNullableQuery({ fixed: '' })).toBeInstanceOf(type.errors)
+  })
+
+  it('reads a branded and a readonly array of an alias', () => {
+    expect(WireScopeNullableQuery({ branded: 'a', fixed: ['b'] })).toStrictEqual({
+      branded: ['a'],
+      fixed: ['b'],
+    })
+    expect(WireScopeNullableQuery({ branded: 'null' })).toStrictEqual({ branded: null })
+    expect(WireScopeNullableQuery({ branded: '' })).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('items-list (#242)', () => {
+  it.each([[[]], [['a']], [['a', 1]], [['a', 1, true, false]]])('valid: %j', (value) => {
+    expect(ItemsListPair(value)).toStrictEqual(value)
+  })
+
+  it.each([[[1]], [['a', 'b']], [['a', 1, 'c']]])('invalid: %j', (value) => {
+    expect(ItemsListPair(value)).toBeInstanceOf(type.errors)
   })
 })

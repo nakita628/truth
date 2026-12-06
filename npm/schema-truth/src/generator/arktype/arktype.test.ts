@@ -1330,14 +1330,30 @@ describe('arktype wire arrays and item keywords (#155)', () => {
     expect(arktype(schema, 'Schema', isArktype)).toBe(expected)
   })
 
-  // A draft 2019-09 `items` list keeps the output it had before #155, an array of its
-  // first schema: not what 2019-09 reads, which #242 tracks, but untouched by this change.
+  // A draft 2019-09 `items` list is a prefix tuple, as `prefixItems` is (#242).
   it.each<[JSONSchema, string]>([
-    [{ type: 'array', items: [{ type: 'string' }], unevaluatedItems: false }, '"string[]"'],
+    [
+      { type: 'array', items: [{ type: 'string' }], unevaluatedItems: false },
+      'type([["string","?"]])',
+    ],
     [
       { type: 'array', items: [{ type: 'string' }], unevaluatedItems: { type: 'number' } },
-      '"string[]"',
+      'type([["string","?"],"...","number[]"])',
     ],
+    [
+      { type: 'array', items: [{ type: 'string' }], additionalItems: { type: 'number' } },
+      'type([["string","?"],"...","number[]"])',
+    ],
+    [
+      {
+        type: 'array',
+        items: [{ type: 'string' }],
+        additionalItems: { type: 'number' },
+        unevaluatedItems: false,
+      },
+      'type([["string","?"],"...","number[]"])',
+    ],
+    [{ type: 'array', items: [{ type: 'string' }] }, 'type([["string","?"],"...","unknown[]"])'],
     [
       {
         type: 'array',
@@ -1345,9 +1361,9 @@ describe('arktype wire arrays and item keywords (#155)', () => {
         contains: { const: 1 },
         unevaluatedItems: false,
       },
-      'type("string[]").narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("must contain at least one matching item"))',
+      'type([["string","?"],"...","1[]"]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("must contain at least one matching item"))',
     ],
-  ])('leaves a list-form items as it was: %o → %s', (schema, expected) => {
+  ])('reads a list-form items as a prefix: %o → %s', (schema, expected) => {
     expect(arktype(schema, 'Schema')).toBe(expected)
   })
 
@@ -1412,5 +1428,62 @@ describe('evaluated patterns with numbered backreferences (#259)', () => {
       false,
     )
     expect(out.includes('expected:"removed"')).toBe(isOwn)
+  })
+})
+
+describe('wire unions and objects in a scope (#242)', () => {
+  it.each<[JSONSchema]>([
+    [{ oneOf: [{ type: 'integer' }, { type: 'boolean' }, { type: 'null' }] }],
+    [{ type: ['integer', 'boolean', 'null'] }],
+    [{ anyOf: [{ type: 'integer' }, { type: 'boolean' }], nullable: true }],
+  ])('takes null inside a nullable wire union: %o', (schema) => {
+    for (const isArktype of [false, true]) {
+      const out = arktype(schema, 'Schema', isArktype, { paramIn: 'query' })
+      expect(out).toContain('if (data === null) return null; for (const branch of ')
+      expect(out).not.toContain('.or("null")')
+    }
+  })
+
+  it('reaches a quoted alias in a scoped wire union through the scope', () => {
+    const out = arktype({ anyOf: [{ $ref: '#/$defs/A' }, { type: 'integer' }] }, 'Schema', true, {
+      paramIn: 'query',
+    })
+    expect(out).toContain('branches ??= [$.type("A"),')
+    expect(out).not.toContain('type("A")),')
+  })
+
+  it.each<[JSONSchema, boolean]>([
+    [{ anyOf: [{ enum: ['a', 'b'] }, { type: 'integer' }] }, false],
+    [{ anyOf: [{ $ref: '#/$defs/A', nullable: true }, { type: 'integer' }] }, true],
+  ])(
+    'reaches a quoted definition through the scope only when it may name an alias: %o',
+    (schema, isScoped) => {
+      const out = arktype(schema, 'Schema', true, { paramIn: 'query' })
+      expect(out.includes('$.type(')).toBe(isScoped)
+    },
+  )
+
+  it('reaches a scoped wire object with an Object.prototype name through the scope', () => {
+    const out = arktype(
+      {
+        type: 'object',
+        properties: { constructor: { type: 'string' as const }, t: { $ref: '#/$defs/Tag' } },
+      },
+      'Schema',
+      true,
+      { paramIn: 'query' },
+    )
+    expect(out.startsWith('() => $.type([["object","=>",')).toBe(true)
+    expect(out.endsWith('"t?":"Tag"}]).pipe((data) => ({ ...data }))')).toBe(true)
+    expect(out).not.toContain('.to(')
+  })
+
+  it.each<[JSONSchema]>([
+    [{ type: ['array', 'null'], items: { $ref: '#/$defs/Tag' }, 'x-brand': 'B' }],
+    [{ type: 'array', items: { $ref: '#/$defs/Tag' }, 'x-readonly': true }],
+  ])('reaches a branded or readonly scoped wire array through the scope: %o', (schema) => {
+    const out = arktype(schema, 'Schema', true, { paramIn: 'query' })
+    expect(out).toContain('() => $.type([')
+    expect(out).not.toMatch(/(?<![$.])type\(\[\["unknown"/u)
   })
 })

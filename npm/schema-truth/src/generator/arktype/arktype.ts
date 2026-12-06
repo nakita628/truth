@@ -4,6 +4,7 @@ import {
   QUOTE_OR_BACKSLASH_PATTERN,
 } from '../../constants/index.js'
 import {
+  canBeNull,
   hasCombinator,
   hasFixedItemCount,
   isArktypeDefinition,
@@ -135,6 +136,36 @@ function restArray(rest: string) {
   return isArktypeDefinition(rest) ? `[${rest},"[]"]` : `${rest}.array()`
 }
 
+/** The ArkType keywords a definition may name besides a scope alias, by their first segment. */
+const ARKTYPE_ROOT_KEYWORDS: ReadonlySet<string> = new Set([
+  'bigint',
+  'boolean',
+  'false',
+  'never',
+  'null',
+  'number',
+  'object',
+  'string',
+  'symbol',
+  'true',
+  'undefined',
+  'unknown',
+])
+
+/**
+ * Whether `source` is a quoted definition that names ArkType keywords only (`"number.integer"`,
+ * `"'a' | null"`), so no scope alias: its quoted literals are left out, and anything else
+ * (an alias, a regex) counts as a name.
+ */
+function isKeywordDefinition(source: string) {
+  if (!isQuoted(source)) return false
+  const names = source
+    .slice(1, -1)
+    .replaceAll(/'(?:[^'\\]|\\.)*'/gu, '')
+    .match(/[^\s|&()[\]<>=,0-9.-][^\s|&()[\]<>=,]*/gu)
+  return (names ?? []).every((name) => ARKTYPE_ROOT_KEYWORDS.has(name.split('.')[0] ?? name))
+}
+
 /** Whether an expression reads its input through a morph: ArkType cannot union two of them. */
 function isMorph(source: string) {
   return source.includes('.pipe(') || source.includes('"=>"')
@@ -148,30 +179,48 @@ function readsInput(source: string) {
 /**
  * A union of wire members, each a morph over the text, tried in order: ArkType refuses
  * an unordered union of morphs with overlapping inputs, so the first branch that reads
- * the text wins, as `z.union()` reads it.
+ * the text wins, as `z.union()` reads it. A nullable union takes `null` ahead of the
+ * members (the text `null` is read into it first), since `.or("null")` beside the morph
+ * would be such an unordered union too.
  */
-function wireUnion(schemas: readonly string[], message: string | undefined, inScope: boolean) {
-  // Inside a scope a tuple or object definition branch (a wire array) is reached through the
-  // scope when the value is read; the global `type(...)` cannot resolve an alias in it.
+function wireUnion(
+  schemas: readonly string[],
+  message: string | undefined,
+  inScope: boolean,
+  isNullFirst: boolean,
+) {
+  // Inside a scope a definition branch (a wire array, or a quoted alias such as `"A"`) is
+  // reached through the scope when the value is read; the global `type(...)` cannot resolve
+  // an alias in it. A quoted definition of ArkType keywords alone names no alias.
   const branches = schemas
     .map((s) =>
       // A branch runs at validation time, so a thunk through the scope is called there.
       isArktypeScopeThunk(s)
         ? `(${s})()`
-        : inScope && isArktypeDefinition(s) && !isQuoted(s)
+        : inScope && isArktypeDefinition(s) && !isKeywordDefinition(s)
           ? `$.type(${s})`
           : asRuntime(s),
     )
     .join(',')
   const expected = JSON.stringify(message ?? 'one of the members')
+  const nullFirst = isNullFirst ? 'if (data === null) return null; ' : ''
   const loop = (list: string) =>
-    `for (const branch of ${list}) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error(${expected})`
+    `${nullFirst}for (const branch of ${list}) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error(${expected})`
   if (!branches.includes('$.type(')) {
     return `type("unknown").pipe((data, ctx) => { ${loop(`[${branches}]`)} })`
   }
   // `$` is still being declared where the union is written, so a branch reached through it
   // is built on the first read and kept, and the callback spells out its return type.
   return `(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [${branches}]; ${loop('branches')} }) })()`
+}
+
+/** `schema` without the `nullable` or `null` type that would add `null` beside it. */
+function withoutNullability(schema: JSONSchema): JSONSchema {
+  const { nullable: _nullable, type: types, ...rest } = schema
+  const [first, ...others] = (typeof types === 'string' ? [types] : (types ?? [])).filter(
+    (type) => type !== 'null',
+  )
+  return first === undefined ? rest : { ...rest, type: [first, ...others] }
 }
 
 /** `morph` validated against `inner` after it, unless `inner` is the bare keyword the morph already reads. */
@@ -353,9 +402,11 @@ export function arktype(
   const expression = node(schema, rootName, isArktype, options)
   const isWireCoerced = isStringWireLocation(options?.paramIn) && schema['x-coerce'] !== false
   if (!isWireCoerced || !isNullTextRead(schema)) return expression
-  const nullFirst = isNullMatchedFirst(schema)
-    ? expression
-    : _arktypeWrap(expression, { nullable: true }, { ...(isArktype && { scopeMode: true }) })
+  // A `null` member makes the node a wire union, which takes `null` ahead of its members.
+  const nullFirst =
+    isNullMatchedFirst(schema) || [...(schema.oneOf ?? []), ...(schema.anyOf ?? [])].some(canBeNull)
+      ? expression
+      : _arktypeWrap(expression, { nullable: true }, { ...(isArktype && { scopeMode: true }) })
   return arktypePreprocess([wireNullText('data')], nullFirst, 'unknown', isArktype)
 }
 
@@ -434,10 +485,14 @@ function node(
     if (isArktype && isArktypeDefinition(expr)) return `[${expr},"@",${text}]`
     return `${isQuoted(expr) ? `type(${expr})` : expr}.describe(${text})`
   }
+  /** The union of `schemas`, wrapped for this node: a nullable wire union takes `null` itself. */
   const unionOf = (schemas: string[], message: string | undefined) =>
     isWireCoerced && schemas.some(isMorph)
-      ? wireUnion(schemas, message, isArktype)
-      : describeWithMessage(unionStr(schemas, isArktype), message)
+      ? arktypeWrap(
+          wireUnion(schemas, message, isArktype, canBeNull(schema)),
+          withoutNullability(schema),
+        )
+      : arktypeWrap(describeWithMessage(unionStr(schemas, isArktype), message), schema)
 
   if (schema.$ref) {
     // Scope mode (isArktype) resolves refs through `scope({...})` as DSL keywords (`"User"`).
@@ -494,14 +549,14 @@ function node(
         isArktype,
       )
     })
-    return arktypeWrap(unionOf(schemas, schema['x-oneOf-message']), schema)
+    return unionOf(schemas, schema['x-oneOf-message'])
   }
 
   if (schema.anyOf) {
     if (schema.anyOf.length === 0) return arktypeWrap('"unknown"', schema)
     const schemas = schema.anyOf.map((s) => arktype(s, rootName, isArktype, options))
     const anyOfMessage = schema['x-implication-message'] ?? schema['x-anyOf-message']
-    return arktypeWrap(unionOf(schemas, anyOfMessage), schema)
+    return unionOf(schemas, anyOfMessage)
   }
 
   if (schema.allOf) {
@@ -632,7 +687,7 @@ function node(
     const members = unionPrimitiveTypes(types, isWireCoerced)
       .map(primitive)
       .filter((m) => m !== undefined)
-    return arktypeWrap(unionOf(members, undefined), schema)
+    return unionOf(members, undefined)
   }
   for (const primitiveType of ['string', 'number', 'integer', 'boolean']) {
     if (!types.includes(primitiveType)) continue
@@ -678,22 +733,27 @@ function node(
   }
 
   if (types.includes('array')) {
+    // A draft 2019-09 `items` list is the prefix, as `prefixItems` is in 2020-12, and
+    // `additionalItems` holds the elements after it.
+    const itemsList = isSchemaList(schema.items) ? schema.items : undefined
+    const isAdditionalRest = itemsList !== undefined && schema.additionalItems !== undefined
     // The element list: a `prefixItems` tuple, or an array of the `items` schema.
-    const prefixItems = schema.prefixItems ?? []
+    const prefixItems = itemsList ?? schema.prefixItems ?? []
     // `items` evaluates every element after the prefix (`true` leaves them open), so
     // `unevaluatedItems` holds them only without it (§11.2).
     const isItemsRest = typeof schema.items === 'boolean' || isSchemaObject(schema.items)
-    // A draft 2019-09 `items` list holds positions of its own: the elements are not all
-    // after a prefix, so the rest keywords below leave it as it was.
-    const isItemsList = isSchemaList(schema.items)
-    const restSchema = isItemsRest ? schema.items : schema.unevaluatedItems
+    const isUnevaluatedRest = !isItemsRest && !isAdditionalRest
+    const restSchema = isItemsRest
+      ? schema.items
+      : isAdditionalRest
+        ? schema.additionalItems
+        : schema.unevaluatedItems
     // `contains` evaluates the elements it matches too, so beside it an `unevaluatedItems`
     // schema or `false` holds the elements after the prefix to `contains` or to itself: a
     // union rest, unless one side transforms its input, which ArkType cannot union with an
     // overlapping type. Then the rest stays open and a narrow checks it.
     const containsRestMembers =
-      !isItemsRest &&
-      !isItemsList &&
+      isUnevaluatedRest &&
       schema.contains !== undefined &&
       (restSchema === false || isSchemaObject(restSchema))
         ? [schema.contains, ...(isSchemaObject(restSchema) ? [restSchema] : [])]
@@ -709,12 +769,10 @@ function node(
           : { anyOf: containsRestMembers }
     // Without a prefix the rest is every element: `false` allows only the empty array.
     const base =
-      prefixItems.length > 0 || (restOfTuple === false && !isItemsList)
+      prefixItems.length > 0 || restOfTuple === false
         ? prefixTuple(prefixItems, restOfTuple)
-        : arrayOf(
-            isSchemaObject(restOfTuple) && !isItemsList ? restOfTuple : itemsSchemaOf(schema.items),
-          )
-    const isClosedTuple = restSchema === false && containsRestMembers === undefined && !isItemsList
+        : arrayOf(isSchemaObject(restOfTuple) ? restOfTuple : itemsSchemaOf(schema.items))
+    const isClosedTuple = restSchema === false && containsRestMembers === undefined
     const { minItems, maxItems } = schema
     const isFixedLength = hasFixedItemCount(schema)
     // Per-keyword array messages via .narrow() with ctx.mustBe.
@@ -856,7 +914,7 @@ function node(
     )
     // A tuple closed by `unevaluatedItems: false` reports its own message. An empty message
     // is no message.
-    return isClosedTuple && !isItemsRest && unevalItemsMessage
+    return isClosedTuple && isUnevaluatedRest && unevalItemsMessage
       ? describeWithMessage(wrapped, unevalItemsMessage)
       : wrapped
   }
