@@ -125,7 +125,8 @@ type DefaultResult = { readonly keep: boolean; readonly value: unknown }
  *   string is written as text. Any other scalar of the wrong type is dropped
  *   (`'null'` for an integer, `'strict'` with the quotes for an enum).
  * - an array keeps its items when every one is a value of its position: a
- *   `prefixItems` schema, then `items` (`items: false` takes no more).
+ *   `prefixItems` schema, then `items` (`items: false` takes no more). A draft-04
+ *   `items` list reads every item by its first schema, as the generators emit it.
  * - an object default needs every `required` key, and reads each declared key by
  *   its property. An undeclared key is read by the `patternProperties` it matches,
  *   else by an `additionalProperties` schema, and kept as written when the emitted
@@ -256,7 +257,7 @@ function conformDefault(
       const rest =
         prefix.length === 0
           ? isDefaultSchemaList(schema.items)
-            ? schema.items[0]
+            ? firstSchemaOf(schema.items)
             : schema.items
           : isDefaultSchemaObject(schema.unevaluatedItems)
             ? schema.unevaluatedItems
@@ -401,6 +402,12 @@ function isDefaultSchemaList(
   value: DefaultSchema | readonly DefaultSchema[] | boolean | undefined,
 ): value is readonly DefaultSchema[] {
   return Array.isArray(value)
+}
+
+/** A list's first schema, as `itemsSchemaOf` reads it: a boolean entry checks nothing. */
+function firstSchemaOf(list: readonly DefaultSchema[]) {
+  const [first] = list
+  return isDefaultSchemaObject(first) ? first : undefined
 }
 
 function isDeclaredObject(value: unknown): value is { readonly [key: string]: unknown } {

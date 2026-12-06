@@ -177,6 +177,16 @@ describe('helper', () => {
           'x',
         ]),
       ).toStrictEqual({ keep: false, value: [1, 'x'] })
+      expect(
+        coerceDefault(
+          // Parsed, as a boolean list entry is outside the declared type, but not parsed JSON.
+          JSON.parse('{"type":"array","items":[false]}'),
+          ['a'],
+        ),
+      ).toStrictEqual({
+        keep: true,
+        value: ['a'],
+      })
       expect(coerceDefault({ type: 'array', items: [] }, ['a'])).toStrictEqual({
         keep: true,
         value: ['a'],
