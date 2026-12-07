@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.16
+
+### Patch Changes
+
+- [#295](https://github.com/nakita628/truth/pull/295) [`4ee4039`](https://github.com/nakita628/truth/commit/4ee403947d81c368d35d41a39eef45533ceb9473) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: a nullable wire union (`oneOf` with a `null` member, `type: ['integer', 'boolean', 'null']`, or `nullable: true`) takes `null` inside its ordered union instead of failing when the module loads. In a scope, a wire union member that names an alias and a wire object with a property named like an `Object.prototype` member now resolve the alias. A draft 2019-09 `items` list is read as a prefix tuple, with `additionalItems` or `unevaluatedItems` holding the elements after it.
+
 ## 0.15.15
 
 ### Patch Changes
