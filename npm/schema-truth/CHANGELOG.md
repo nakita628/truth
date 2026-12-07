@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.30
+
+### Patch Changes
+
+- [#352](https://github.com/nakita628/truth/pull/352) [`80c4368`](https://github.com/nakita628/truth/commit/80c43681a449c54bf1de6fe2bdb0aafbaafcdb0b) Thanks [@nakita628](https://github.com/nakita628)! - - **Every target, shadowed globals:** generated checks now read `Object`, `Array`, `Number`, `Math`, `String`, `BigInt`, `RegExp`, `Set` and `Map` through `globalThis`, and so do `Date`, `URL`, `JSON` and `Reflect`. This covers the shared helpers (`propertyNames`, unevaluated keys, `not`, wire readers, regex scopes) as well as each generator's own checks. A schema named after one of these (`export const Object = ...`) no longer shadows the global its own checks call.
+
 ## 0.15.29
 
 ### Patch Changes
