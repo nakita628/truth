@@ -44,6 +44,13 @@ function narrowPredicate(predicate: string, message?: string) {
     : callbackReturn('(data)', predicate)
 }
 
+/** `expr` intersected with an object narrowed by `check`, a member of its own. */
+function objectMember(expr: string, check: string, isArktype: boolean) {
+  if (isArktype && isArktypeDefinition(expr)) return `[${expr},"&",["object",":",${check}]]`
+  const wrapped = isArktypeDefinition(expr) ? `type(${expr})` : expr
+  return `${wrapped}.and(type("object").narrow(${check}))`
+}
+
 /**
  * Generate an Arktype object schema for a JSON Schema object node.
  *
@@ -146,12 +153,8 @@ function objectBody(
   // an object that holds a transform makes it a morph root, and ArkType then runs neither
   // side's transforms in an `allOf` of two. It goes on before any `x-properties-message`,
   // which stays outermost.
-  const guarded = (expr: string) => {
-    if (guard === undefined) return expr
-    if (isArktype && isArktypeDefinition(expr)) return `[${expr},"&",["object",":",${guard}]]`
-    const wrapped = isArktypeDefinition(expr) ? `type(${expr})` : expr
-    return `${wrapped}.and(type("object").narrow(${guard}))`
-  }
+  const guarded = (expr: string) =>
+    guard === undefined ? expr : objectMember(expr, guard, isArktype)
   // An empty message is none: it writes no `.describe("")` (#350). It describes every form
   // of the object, the early returns below included, as the node drops its `description`
   // for it (#367 review).
@@ -368,11 +371,20 @@ function objectBody(
     : []
   // v3.0: x-additionalProperties-message narrows extras-rejection
   // when additionalProperties: false.
+  // Beside patterns the narrow refuses the keys neither covers, on the object.
   const additionalPropertiesNarrow =
-    schema.additionalProperties === false &&
-    (extraKeysMessage !== undefined || schema.patternProperties !== undefined)
+    schema.additionalProperties === false && schema.patternProperties !== undefined
       ? narrowPredicate(onlyEvaluatedKeys, extraKeysMessage)
       : ''
+  // In place of `"+": "reject"` the check is an intersection member of its own, as the guard
+  // is: a narrow on the object literal would make one holding a transform a morph root
+  // (#367 review).
+  const extraKeysMember =
+    schema.additionalProperties === false &&
+    schema.patternProperties === undefined &&
+    extraKeysMessage !== undefined
+      ? narrowPredicate(onlyEvaluatedKeys, extraKeysMessage)
+      : undefined
   const unevaluatedPropertiesNarrow = (() => {
     // `additionalProperties` as a schema holds the keys no property or pattern covers, as
     // `unevaluatedProperties` does here.
@@ -440,12 +452,14 @@ function objectBody(
     ...ifThenElseNarrows,
   ].filter((a) => a !== '')
 
-  const baseExpr = guarded(
+  const narrowed =
     narrows.length > 0
       ? composeNarrows(innerLiteral, narrows, isArktype)
       : isArktype
         ? innerLiteral
-        : `type(${innerLiteral})`,
+        : `type(${innerLiteral})`
+  const baseExpr = guarded(
+    extraKeysMember === undefined ? narrowed : objectMember(narrowed, extraKeysMember, isArktype),
   )
   const described = describedBy(baseExpr)
   // A parameter object answers an `Object.prototype` name it was not sent with the
