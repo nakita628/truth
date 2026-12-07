@@ -189,12 +189,15 @@ function unevaluatedRefine(
   schema: JSONSchema,
   definitions: SchemaDefinitions | undefined,
   emit: (value: JSONSchema) => string,
+  isWire: boolean,
 ) {
   if (schema.unevaluatedProperties !== false) return union
   // A key a pattern names counts as evaluated, so its value is held to the pattern's schema
   // here (#388): an open object with the patterns, beside members that take other values
   // joined with those values.
-  const patterns = Object.entries(schema.patternProperties ?? {})
+  // On the wire the alternatives for other values coerce the text, which would drop the keys
+  // an intersection decodes, so the patterns are not held there (#388 review).
+  const patterns = isWire ? [] : Object.entries(schema.patternProperties ?? {})
   const members = schema.anyOf ?? schema.oneOf ?? []
   const patterned =
     patterns.length === 0
@@ -443,9 +446,16 @@ export function typebox(
   options?: TypeboxOptions,
 ): string {
   // Object keywords beside a combinator hold the keys the node names.
-  const split = objectBesideCombinator(schema, options?.definitions, true)
-  if (split !== undefined) return typebox(split, rootName, isTypebox, options)
   const isStringWireParam = isStringWireLocation(options?.paramIn) && schema['x-coerce'] !== false
+  // On the wire the alternatives for other values coerce the text, so a union beside
+  // `unevaluatedProperties` whose members take other values is left unsplit there (#388 review).
+  const isWireUnion =
+    isStringWireParam &&
+    hasRestrictiveUnevaluated(schema) &&
+    schema.allOf === undefined &&
+    !combinatorTakesObjectsOnly(schema, options.definitions)
+  const split = isWireUnion ? undefined : objectBesideCombinator(schema, options?.definitions, true)
+  if (split !== undefined) return typebox(split, rootName, isTypebox, options)
   const readonly = (v: string) => (options?.readonly ? `Type.Readonly(${v})` : v)
   const hostRef = options?.ref
   const childOptions = nestedTypeboxOptions(options)
@@ -529,6 +539,7 @@ export function typebox(
         schema,
         definitions,
         (value) => typebox(value, rootName, isTypebox, childOptions),
+        isStringWireParam,
       ),
       schema,
       definitions,
@@ -555,6 +566,7 @@ export function typebox(
         schema,
         definitions,
         (value) => typebox(value, rootName, isTypebox, childOptions),
+        isStringWireParam,
       ),
       schema,
       definitions,
