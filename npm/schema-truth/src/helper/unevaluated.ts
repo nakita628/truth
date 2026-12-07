@@ -233,6 +233,13 @@ function isEmptyBranch(evaluated: BranchEvaluated) {
   return evaluated !== 'all' && evaluated.names.length === 0 && evaluated.patterns.length === 0
 }
 
+/** The string names of a `required` list; anything else names none. */
+function requiredNames(required: unknown): readonly string[] {
+  return Array.isArray(required)
+    ? required.filter((name): name is string => typeof name === 'string')
+    : []
+}
+
 /** The keys an object's own key check reads, branch by branch ({@link ObjectEvaluatedKeys}). */
 export function objectEvaluatedKeys(
   schema: JSONSchema,
@@ -255,10 +262,9 @@ export function objectEvaluatedKeys(
   // Both the keys `if` declares and those it requires read the parsed value (#272).
   const ifReadsDefault =
     typeof schema.if === 'object' &&
-    [
-      ...Object.keys(schema.if.properties ?? {}),
-      ...(Array.isArray(schema.if.required) ? schema.if.required : []),
-    ].some(isDefaulted)
+    [...Object.keys(schema.if.properties ?? {}), ...requiredNames(schema.if.required)].some(
+      isDefaulted,
+    )
   // `then` and `else` do nothing without an `if`.
   const conditional =
     schema.if === undefined || ifReadsDefault
