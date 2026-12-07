@@ -19,6 +19,7 @@ import { Query as WireQuery } from '../wire-query/output.ts'
 import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { Query as WireEnumInt64 } from '../wire-enum-int64/output.ts'
+import { Query as WireConstUnion } from '../wire-const-union/output.ts'
 import { Filter as DiscriminatorOwnValuesFilter } from '../discriminator-own-values/output.ts'
 import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
 import { Schema as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
@@ -1256,5 +1257,25 @@ describe('wire-enum-int64: a 64-bit enum of strings and numbers (#407)', () => {
   })
   it('refuses a text no member spells', () => {
     expect(WireEnumInt64.safeParse({ rank: '3' }).success).toBe(false)
+  })
+})
+
+describe('wire-const-union: a union of consts reads each text as its first member (#409)', () => {
+  it('fills a missing parameter with the default member', () => {
+    expect(WireConstUnion.parse({})).toStrictEqual({ level: 1, flag: true })
+  })
+  it('reads each text as the first member that takes it', () => {
+    expect(WireConstUnion.parse({ level: '1', flag: 'true', mode: '1' })).toStrictEqual({
+      level: '1',
+      flag: 'true',
+      mode: 1,
+    })
+    expect(WireConstUnion.parse({ level: '2', flag: 'yes' })).toStrictEqual({
+      level: 2,
+      flag: true,
+    })
+  })
+  it('refuses a text no member reads', () => {
+    expect(WireConstUnion.safeParse({ level: '3' }).success).toBe(false)
   })
 })

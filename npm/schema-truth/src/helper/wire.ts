@@ -1,4 +1,5 @@
 import {
+  INTEGER_TEXT_PATTERN,
   INTEGER_WIRE_PATTERN,
   NUMBER_WIRE_PATTERN,
   STRINGBOOL_PATTERN,
@@ -12,13 +13,15 @@ import {
   hasNumericKeyword,
   hasStringKeyword,
   isNullable,
+  isNullTypeMember,
   isRecord,
+  isSchemaNode,
   isStringWireLocation,
 } from '../guard/index.js'
 import type { EmitOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { definitionOf, normalizeTypes } from '../utils/index.js'
-import { bigintValueLiteral } from './bigint.js'
+import { bigintValueLiteral, bigintWireText } from './bigint.js'
 import { regexSource } from './format.js'
 import { withoutParameterSerialization } from './parameter.js'
 import { itemsSchemaOf } from './schema.js'
@@ -175,9 +178,145 @@ export function shadowedWireMembers(values: readonly unknown[]) {
 }
 
 /**
- * Whether `schema` checks `value` against an enum that no wire text reads it as: its own
- * `enum`, its `$ref` target's, or an `allOf` / `anyOf` / `oneOf` member's. A reference
- * already being followed ends the walk, so a cycle does too.
+ * How a lone `const` member of a union reads the string wire (#409), as the generators' literal
+ * path reads it: a string as exactly its text, `null` as `"null"`, a boolean as the spellings
+ * `z.stringbool()` reads, a number as the integer or number text that is its value, and a 64-bit
+ * integer as any digits that are. `undefined` when it reads no text: `x-coerce: false` takes the
+ * value, and an object or array has none.
+ */
+function constWireKind(schema: JSONSchema) {
+  const value = schema.const
+  if (typeof value === 'string') return 'string'
+  if (schema['x-coerce'] === false) return undefined
+  if (value === null) return 'null'
+  if (typeof value === 'boolean') return 'boolean'
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined
+  if (schema.format === 'int64' || schema.format === 'uint64') {
+    return Number.isInteger(value) ? 'int64' : undefined
+  }
+  return wireNumericKind(schema, [value])
+}
+
+/** How a lone `const` member reads the string wire; see {@link constWireKind}. */
+type ConstWireKind = NonNullable<ReturnType<typeof constWireKind>>
+
+/** Whether a `const` member that reads the wire as `kind` reads `text` as its `value`. */
+function isReadAsConst(kind: ConstWireKind, value: unknown, text: string) {
+  if (kind === 'string') return text === value
+  if (kind === 'null') return text === 'null'
+  if (kind === 'boolean') {
+    return STRINGBOOL_PATTERN.test(text) && STRINGBOOL_TRUTHY_PATTERN.test(text) === value
+  }
+  if (typeof value !== 'number') return false
+  if (kind === 'int64') return INTEGER_TEXT_PATTERN.test(text) && BigInt(text) === BigInt(value)
+  const pattern = kind === 'integer' ? INTEGER_WIRE_PATTERN : NUMBER_WIRE_PATTERN
+  return pattern.test(text) && Number(text) === value
+}
+
+/**
+ * The text a `const` member's value is spelled with on the wire, and every text the member
+ * reads when there are few to list: the one of a string, `null` or a safe integer, and `"-0"`
+ * beside zero. A boolean's other spellings, a number's decimal forms and a 64-bit integer's
+ * leading zeros are not listed.
+ */
+function constWireTexts(kind: ConstWireKind, value: unknown) {
+  if (typeof value === 'string') return { text: value, texts: [value] }
+  if (kind === 'null') return { text: 'null', texts: ['null'] }
+  const text = kind === 'boolean' || kind === 'number' ? String(value) : bigintWireText(value)
+  if (kind !== 'integer' || typeof value !== 'number' || !Number.isSafeInteger(value)) {
+    return { text, texts: undefined }
+  }
+  return { text, texts: value === 0 ? ['0', '-0'] : [text] }
+}
+
+/**
+ * A union member that is a `const` and nothing else that reads: no `$ref`, combinator, `enum` or
+ * nullability.
+ */
+function isLoneConst(schema: JSONSchema) {
+  return (
+    schema.const !== undefined &&
+    schema.$ref === undefined &&
+    schema.enum === undefined &&
+    !hasCombinator(schema) &&
+    !isNullable(schema)
+  )
+}
+
+/**
+ * What each member of a union of lone `const`s reads off the string wire, in member order
+ * (#409). A text is read by the first member that takes it, so an earlier member can take the
+ * text a later one's value is spelled with: `by` is the member that text reaches when that is
+ * an earlier one, and `isHidden` says every text the member reads reaches an earlier one, as a
+ * repeated member's do. `undefined` unless every member is a lone `const` or the `null` type.
+ */
+function constUnionReads(members: readonly JSONSchema[]) {
+  const readers: { readonly kind: ConstWireKind | undefined; readonly value: unknown }[] = []
+  for (const member of members) {
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
+    if (typeof member !== 'object' || member === null) return undefined
+    if (isNullTypeMember(member)) readers.push({ kind: 'null', value: null })
+    else if (isLoneConst(member)) readers.push({ kind: constWireKind(member), value: member.const })
+    else return undefined
+  }
+  return readers.map(({ kind, value }, index) => {
+    const earlier = readers.slice(0, index)
+    const firstReader = (text: string) =>
+      earlier.find(
+        (other) => other.kind !== undefined && isReadAsConst(other.kind, other.value, text),
+      )
+    if (kind === undefined) return { kind, value, text: undefined, by: undefined, isHidden: false }
+    const { text, texts } = constWireTexts(kind, value)
+    const isHidden =
+      texts === undefined
+        ? earlier.some((other) => other.kind === kind && other.value === value)
+        : texts.every((each) => firstReader(each) !== undefined)
+    return { kind, value, text, by: firstReader(text), isHidden }
+  })
+}
+
+/** A union member's value as a comment names it: a string quoted, apart from the number it spells. */
+function spelledMember(value: unknown) {
+  return typeof value === 'string' ? JSON.stringify(value) : String(value)
+}
+
+/**
+ * The comment lines for the members of a union of lone `const`s that no wire text reads as
+ * (#409): every text such a member reads reaches an earlier member with another value first.
+ */
+function hiddenConstMemberComments(members: readonly JSONSchema[]) {
+  return (constUnionReads(members) ?? []).flatMap(({ value, text, by, isHidden }) =>
+    isHidden && by !== undefined && by.value !== value
+      ? [
+          `// ⚠️ union member ${spelledMember(value)} is never read from the wire: its text ${JSON.stringify(text)} reads as the earlier member ${spelledMember(by.value)}`,
+        ]
+      : [],
+  )
+}
+
+/**
+ * The members of a union of lone `const`s whose text an earlier member with another value reads
+ * (#409): a number or boolean, which Valibot lets take its own value too, so a `default` on it
+ * is given as the member. A string is the text it is read from, so it cannot be told apart, and
+ * a 64-bit integer's default is not written as a bigint there.
+ */
+export function textShadowedConstMembers(members: readonly JSONSchema[]) {
+  const reads = constUnionReads(members) ?? []
+  return reads.flatMap(({ kind, value, by }, index) => {
+    const member = members[index]
+    const isShadowed =
+      (kind === 'integer' || kind === 'number' || kind === 'boolean') &&
+      by !== undefined &&
+      by.value !== value
+    return member !== undefined && isShadowed ? [member] : []
+  })
+}
+
+/**
+ * Whether `schema` checks `value` against an enum that no wire text reads it as, or against a
+ * union of `const`s whose member's text an earlier member reads (#409): its own, its `$ref`
+ * target's, or an `allOf` / `anyOf` / `oneOf` member's. A reference already being followed ends
+ * the walk, so a cycle does too.
  */
 function hasShadowedMember(
   schema: JSONSchema,
@@ -197,15 +336,20 @@ function hasShadowedMember(
   }
   const values = schema.enum?.filter((member) => member !== null) ?? []
   if (shadowedWireMembers(values).includes(value)) return true
+  const isConstMember = (members: readonly JSONSchema[] | undefined) =>
+    members !== undefined &&
+    textShadowedConstMembers(members).some((member) => member.const === value)
+  if (isConstMember(schema.anyOf) || isConstMember(schema.oneOf)) return true
   return [...(schema.allOf ?? []), ...(schema.anyOf ?? []), ...(schema.oneOf ?? [])].some(
     (member) => hasShadowedMember(member, value, definitions, reading),
   )
 }
 
 /**
- * Whether a wire node's `default` is an enum member no wire text reads as (#292): in the
- * node's own `enum`, its `$ref` target's or an `allOf` / `anyOf` / `oneOf` member's. Spelled
- * as its text, such a default would read as the string member, so it is given as the member.
+ * Whether a wire node's `default` is an enum member no wire text reads as (#292), or a member
+ * of a union of `const`s whose text an earlier member reads (#409): in the node's own `enum` or
+ * union, its `$ref` target's or an `allOf` / `anyOf` / `oneOf` member's. Spelled as its text,
+ * such a default would read as that other member, so it is given as the member.
  */
 export function isShadowedWireDefault(schema: JSONSchema, definitions?: SchemaDefinitions) {
   const value = schema.default
@@ -304,44 +448,51 @@ const UNREAD_KEYWORDS = new Set([
 ])
 
 /**
- * The enums the values read off the wire are held to.
+ * The nodes the values read off the wire are held to.
  *
- * @yields each `enum` list, in document order
+ * @yields each node, in document order
  */
-function* wireEnums(node: unknown): Generator<readonly unknown[]> {
+function* wireNodes(node: unknown): Generator<{ readonly [k: string]: unknown }> {
   if (Array.isArray(node)) {
-    for (const item of node) yield* wireEnums(item)
+    for (const item of node) yield* wireNodes(item)
     return
   }
   if (!isRecord(node)) return
-  const values: unknown = node.enum
-  if (Array.isArray(values) && node['x-coerce'] !== false) yield values
+  yield node
   for (const [key, value] of Object.entries(node)) {
     if (UNREAD_KEYWORDS.has(key) || key.startsWith('x-')) continue
     if (SCHEMA_MAP_KEYWORDS.has(key) && isRecord(value) && !Array.isArray(value)) {
-      for (const schema of Object.values(value)) yield* wireEnums(schema)
+      for (const schema of Object.values(value)) yield* wireNodes(schema)
     } else {
-      yield* wireEnums(value)
+      yield* wireNodes(value)
     }
   }
 }
 
 /**
  * The comment lines a document read off the string wire opens with: one for each enum member
- * no wire text reads as, since a string member spells its text (#292). Zod, Valibot, ArkType
- * and Effect write them, the targets that read a mixed enum's text; a node with
- * `x-coerce: false` reads none.
+ * no wire text reads as, since a string member spells its text (#292), and one for each member
+ * of a union of `const`s whose every text an earlier member reads first (#409). Zod, Valibot,
+ * ArkType and Effect write them, the targets that read a mixed enum's text and try a union's
+ * members in order; an enum with `x-coerce: false` reads none.
  */
 export function shadowedWireMemberComments(schema: JSONSchema, options: EmitOptions | undefined) {
   // The nodes of a parameter whose text is a JSON document read no wire text.
   if (!isStringWireLocation(withoutParameterSerialization(options).paramIn)) return []
   const comments = new Set<string>()
-  for (const values of wireEnums(schema)) {
-    for (const member of shadowedWireMembers(values.filter((value) => value !== null))) {
-      const text = String(member)
-      comments.add(
-        `// ⚠️ enum member ${text} is never read from the wire: its text ${JSON.stringify(text)} reads as the string member`,
-      )
+  for (const node of wireNodes(schema)) {
+    const values: unknown = node.enum
+    if (Array.isArray(values) && node['x-coerce'] !== false) {
+      for (const member of shadowedWireMembers(values.filter((value) => value !== null))) {
+        const text = String(member)
+        comments.add(
+          `// ⚠️ enum member ${text} is never read from the wire: its text ${JSON.stringify(text)} reads as the string member`,
+        )
+      }
+    }
+    for (const members of [node.anyOf, node.oneOf]) {
+      if (!Array.isArray(members) || !members.every(isSchemaNode)) continue
+      for (const comment of hiddenConstMemberComments(members)) comments.add(comment)
     }
   }
   return [...comments]

@@ -1769,3 +1769,35 @@ describe('#406: a default in an allOf member of its own on the wire', () => {
     )
   })
 })
+
+describe('#409: a default on a union member whose text an earlier member reads', () => {
+  const integerMember =
+    "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer',enum:[1]}),v.transform((input)=>globalThis.Number(input)),v.literal(1))"
+  const booleanMember =
+    'v.pipe(v.string(),v.metadata({const:true}),v.pipe(v.string(),v.regex(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i),v.transform((input)=>/^(?:true|1|yes|on|y|enabled)$/i.test(input)),v.literal(true)))'
+  it.each<[JSONSchema, string]>([
+    // The text "1" reads as the earlier "1", so the member also takes its value, and the
+    // default is given as that value, as Zod's `.default(1)` returns it.
+    [
+      { anyOf: [{ const: '1' }, { const: 1 }], default: 1 },
+      `v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{const:"1"},{const:1}]}),v.union([v.literal("1"),v.union([${integerMember},v.literal(1)])])),1)`,
+    ],
+    // "true" reads as the earlier "true", but "yes" still reaches `true`.
+    [
+      { oneOf: [{ const: 'true' }, { const: true }], default: true },
+      `v.optional(v.pipe(v.unknown(),v.metadata({oneOf:[{const:"true"},{const:true}]}),v.union([v.literal("true"),v.union([${booleanMember},v.literal(true)])])),true)`,
+    ],
+    // The member takes its value with no default too, as a default beside a `$ref` needs.
+    [
+      { anyOf: [{ const: '1' }, { const: 1 }] },
+      `v.pipe(v.unknown(),v.metadata({anyOf:[{const:"1"},{const:1}]}),v.union([v.literal("1"),v.union([${integerMember},v.literal(1)])]))`,
+    ],
+    // A string member is the text it is read from: its default stays that text.
+    [
+      { anyOf: [{ const: 1 }, { const: '1' }], default: '1' },
+      `v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{const:1},{const:"1"}]}),v.union([${integerMember},v.literal("1")])),"1")`,
+    ],
+  ])('valibot(%o) -> %s', (schema, expected) => {
+    expect(valibot(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
+  })
+})

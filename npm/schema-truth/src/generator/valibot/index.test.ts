@@ -1106,3 +1106,20 @@ describe('#292: an enum member no wire text reads as', () => {
     ])
   })
 })
+
+describe('#409: a union member no wire text reads as', () => {
+  it('is named in a comment above the import', () => {
+    const result = schemaToValibot(
+      {
+        title: 'Query',
+        type: 'object',
+        properties: { level: { anyOf: [{ const: '1' }, { const: 1 }] } },
+      },
+      { paramIn: 'query', exportType: false },
+    )
+    expect(result.split('\n\n').slice(0, 2)).toStrictEqual([
+      '// ⚠️ union member 1 is never read from the wire: its text "1" reads as the earlier member "1"',
+      "import * as v from 'valibot'",
+    ])
+  })
+})

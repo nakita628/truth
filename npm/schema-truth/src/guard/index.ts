@@ -23,6 +23,11 @@ export function isRecord(value: unknown): value is { readonly [k: string]: unkno
   return typeof value === 'object' && value !== null
 }
 
+/** A JSON object read as a schema node: what a pointer reaches, a walk visits or a rewrite returns. */
+export function isSchemaNode(value: unknown): value is JSONSchema {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 /**
  * A non-array object. Distinct from {@link isRecord}: an enum member that is an array
  * needs a tuple matcher, and one that is a plain object needs an object matcher, so the
