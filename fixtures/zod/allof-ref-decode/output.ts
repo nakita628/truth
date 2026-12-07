@@ -14,7 +14,7 @@ export const Item: z.ZodType<_Item> = z.object({
         comment: z.string().default('N/A').exactOptional(),
         id: z
           .union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)])
-          .transform((val) => BigInt(val))
+          .transform((val) => globalThis.BigInt(val))
           .pipe(z.int64())
           .exactOptional(),
       }),

@@ -8,7 +8,7 @@ export const Open = Schema.Struct({
   ),
   counted: Schema.optionalKey(
     Schema.StructWithRest(Schema.Struct({}), [Schema.Record(Schema.String, Schema.Unknown)]).check(
-      Schema.makeFilter((input) => Object.keys(input).length >= 2),
+      Schema.makeFilter((input) => globalThis.Object.keys(input).length >= 2),
     ),
   ),
   merged: Schema.optionalKey(
@@ -34,12 +34,14 @@ export const Open = Schema.Struct({
                 (input) =>
                   typeof input !== 'object' ||
                   input === null ||
-                  Array.isArray(input) ||
+                  globalThis.Array.isArray(input) ||
                   Schema.is(
                     Schema.StructWithRest(Schema.Struct({}), [
                       Schema.Record(Schema.String, Schema.Unknown),
                     ]).check(
-                      Schema.makeFilter((input) => ['b'].every((key) => Object.hasOwn(input, key))),
+                      Schema.makeFilter((input) =>
+                        ['b'].every((key) => globalThis.Object.hasOwn(input, key)),
+                      ),
                     ),
                   )(input),
               ),

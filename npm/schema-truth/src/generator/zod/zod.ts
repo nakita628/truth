@@ -198,7 +198,7 @@ function objectKeysCheck(
             ? `ctx.issues.push({code:'custom',input:o,path:[k],message:${message === undefined ? '`Unrecognized key: "${k}"`' : JSON.stringify(message)}})`
             : `const result=${zod(unevaluatedSchema, rootName, isZod, options)}.safeParse(v);if(!result.success){${forwardKeyIssues(message)}}`,
         )
-  return `(()=>{const Schema=${inner};return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!=='object'||o===null||Array.isArray(o))return;${regexes.declare()}for(const [k,v] of Object.entries(o)){${patternChecks}${unevaluatedCheck}}}).pipe(Schema)})()`
+  return `(()=>{const Schema=${inner};return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;${regexes.declare()}for(const [k,v] of globalThis.Object.entries(o)){${patternChecks}${unevaluatedCheck}}}).pipe(Schema)})()`
 }
 
 function node(
@@ -458,7 +458,7 @@ function node(
     const base = itemsMessage ? elementMessageWrap(arrayBase, itemsMessage) : arrayBase
     const unique =
       schema.uniqueItems === true
-        ? `.refine((val)=>new Set(val).size===val.length${uniqueError})`
+        ? `.refine((val)=>new globalThis.Set(val).size===val.length${uniqueError})`
         : ''
     // v3.0: contains / minContains / maxContains as separate refines for
     // independent error messages (silent-bug fix).
@@ -534,7 +534,7 @@ function node(
   if (isUntypedObjectCheck(schema)) {
     const objectSchema = zod(untypedObjectSchema(schema), rootName, isZod, options)
     return zodWrap(
-      `z.any().refine((val)=>typeof val!=='object'||val===null||Array.isArray(val)||${objectSchema}.safeParse(val).success${zodErrorPart(schema['x-error-message'])})`,
+      `z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||${objectSchema}.safeParse(val).success${zodErrorPart(schema['x-error-message'])})`,
       schema,
     )
   }

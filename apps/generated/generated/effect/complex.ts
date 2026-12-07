@@ -55,9 +55,10 @@ const B: Schema.Schema<_B> = Schema.Struct({
             Effect.mapError((error) => error.issue),
             Effect.flatMap((values) => {
               const merged = values.every(
-                (value) => typeof value === 'object' && value !== null && !Array.isArray(value),
+                (value) =>
+                  typeof value === 'object' && value !== null && !globalThis.Array.isArray(value),
               )
-                ? Object.assign({}, ...values)
+                ? globalThis.Object.assign({}, ...values)
                 : values[0]
               return isAll(merged)
                 ? Effect.succeed(merged)

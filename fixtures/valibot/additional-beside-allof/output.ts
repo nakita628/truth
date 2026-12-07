@@ -20,15 +20,15 @@ export const Closed = v.object({
       ]),
       v.union([
         v.custom<unknown>(
-          (input) => typeof input !== 'object' || input === null || Array.isArray(input),
+          (input) => typeof input !== 'object' || input === null || globalThis.Array.isArray(input),
         ),
         v.pipe(
           v.unknown(),
           v.rawCheck(({ dataset, addIssue }) => {
             if (!dataset.typed) return
             const o = dataset.value
-            if (typeof o !== 'object' || o === null || Array.isArray(o)) return
-            for (const [k, val] of Object.entries(o)) {
+            if (typeof o !== 'object' || o === null || globalThis.Array.isArray(o)) return
+            for (const [k, val] of globalThis.Object.entries(o)) {
               if (!['a', 'b'].includes(k)) {
                 addIssue({ message: 'Unevaluated property: ' + k })
               }
@@ -55,15 +55,15 @@ export const Closed = v.object({
       ]),
       v.union([
         v.custom<unknown>(
-          (input) => typeof input !== 'object' || input === null || Array.isArray(input),
+          (input) => typeof input !== 'object' || input === null || globalThis.Array.isArray(input),
         ),
         v.pipe(
           v.unknown(),
           v.rawCheck(({ dataset, addIssue }) => {
             if (!dataset.typed) return
             const o = dataset.value
-            if (typeof o !== 'object' || o === null || Array.isArray(o)) return
-            for (const [k, val] of Object.entries(o)) {
+            if (typeof o !== 'object' || o === null || globalThis.Array.isArray(o)) return
+            for (const [k, val] of globalThis.Object.entries(o)) {
               if (!['a'].includes(k)) {
                 addIssue({ message: 'Unevaluated property: ' + k })
               }
@@ -79,15 +79,15 @@ export const Closed = v.object({
       v.object({}),
       v.union([
         v.custom<unknown>(
-          (input) => typeof input !== 'object' || input === null || Array.isArray(input),
+          (input) => typeof input !== 'object' || input === null || globalThis.Array.isArray(input),
         ),
         v.pipe(
           v.unknown(),
           v.rawCheck(({ dataset, addIssue }) => {
             if (!dataset.typed) return
             const o = dataset.value
-            if (typeof o !== 'object' || o === null || Array.isArray(o)) return
-            for (const [k, val] of Object.entries(o)) {
+            if (typeof o !== 'object' || o === null || globalThis.Array.isArray(o)) return
+            for (const [k, val] of globalThis.Object.entries(o)) {
               addIssue({ message: 'Unevaluated property: ' + k })
             }
           }),

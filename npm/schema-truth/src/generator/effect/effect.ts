@@ -141,7 +141,7 @@ function intersect(schemas: readonly string[]) {
     const type = schemas.map((_, i) => `typeof M${i}.Type`).join('&')
     const test = schemas.map((_, i) => `Schema.is(M${i})(input)`).join('&&')
     const decoded = schemas.map((_, i) => `Schema.decodeUnknownEffect(M${i})(input)`).join(',')
-    const merge = `(values)=>{const merged=values.every((value)=>typeof value==='object'&&value!==null&&!Array.isArray(value))?Object.assign({},...values):values[0];return isAll(merged)?Effect.succeed(merged):Effect.fail(new SchemaIssue.InvalidValue(undefined,merged))}`
+    const merge = `(values)=>{const merged=values.every((value)=>typeof value==='object'&&value!==null&&!globalThis.Array.isArray(value))?globalThis.Object.assign({},...values):values[0];return isAll(merged)?Effect.succeed(merged):Effect.fail(new SchemaIssue.InvalidValue(undefined,merged))}`
     const decode = `SchemaGetter.transformEffect((input)=>Effect.all([${decoded}]).pipe(Effect.mapError((error)=>error.issue),Effect.flatMap(${merge})))`
     return `(()=>{${members};const isAll=(input:unknown):input is ${type}=>${test};return Schema.Unknown.pipe(Schema.decodeTo(Schema.declare(isAll),{decode:${decode},encode:SchemaGetter.passthrough({strict:false})}))})()`
   }
@@ -190,22 +190,22 @@ function objectKeysCheck(
   const unevaluatedEvery = (isEvaluated: string | undefined) => {
     if (unevaluatedSchema === undefined) {
       return isEvaluated === undefined
-        ? 'Object.keys(input).length===0'
-        : `Object.keys(input).every((k)=>${isEvaluated})`
+        ? 'globalThis.Object.keys(input).length===0'
+        : `globalThis.Object.keys(input).every((k)=>${isEvaluated})`
     }
     return isEvaluated === undefined
-      ? `Object.values(input).every((v)=>${accepts(unevaluatedSchema)})`
-      : `Object.entries(input).every(([k,v])=>${isEvaluated}||${accepts(unevaluatedSchema)})`
+      ? `globalThis.Object.values(input).every((v)=>${accepts(unevaluatedSchema)})`
+      : `globalThis.Object.entries(input).every(([k,v])=>${isEvaluated}||${accepts(unevaluatedSchema)})`
   }
   const filters = [
     ...patterns.map(
       ([pattern, propSchema]) =>
-        `Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||${withRegex(pattern, (re) => `Object.entries(input).every(([k,v])=>!${re}.test(k)||${accepts(propSchema)})`)}${effectErrorPart(schema['x-patternProperties-message'])})`,
+        `Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||${withRegex(pattern, (re) => `globalThis.Object.entries(input).every(([k,v])=>!${re}.test(k)||${accepts(propSchema)})`)}${effectErrorPart(schema['x-patternProperties-message'])})`,
     ),
     ...(evaluated === undefined
       ? []
       : [
-          `Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||${(() => {
+          `Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||${(() => {
             const regexes = regexScope()
             return regexes.wrap(unevaluatedEvery(isEvaluatedKeyExpression(evaluated, 'k', regexes)))
           })()}${effectErrorPart(schema['x-unevaluatedProperties-message'])})`,
@@ -618,7 +618,7 @@ function node(
   if (isUntypedObjectCheck(schema)) {
     const objectSchema = effect(untypedObjectSchema(schema), rootName, isEffect, options)
     return effectWrap(
-      `Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||Schema.is(${objectSchema})(input)${effectErrorPart(schema['x-error-message'])}))`,
+      `Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||Schema.is(${objectSchema})(input)${effectErrorPart(schema['x-error-message'])}))`,
       schema,
     )
   }

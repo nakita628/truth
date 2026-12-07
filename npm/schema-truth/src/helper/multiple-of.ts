@@ -15,7 +15,7 @@ export function isFractionalStep(multipleOf: unknown): multipleOf is number {
  * `0.3` is a multiple of `0.1` (#294).
  */
 export function fractionalMultipleOfTest(param: string, multipleOf: number) {
-  return `((q) => Math.abs(q - Math.round(q)) < 4 * Number.EPSILON * Math.max(Math.abs(q), 1))(${param} / ${multipleOf})`
+  return `((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(${param} / ${multipleOf})`
 }
 
 /**

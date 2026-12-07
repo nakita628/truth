@@ -253,7 +253,9 @@ function keywordConstraint(schema: JSONSchema) {
 function formatConst(value: unknown, isBigint: boolean) {
   if (typeof value === 'string') return `"'${value}'"`
   if (typeof value === 'number' && isBigint) return `"${bigintValueLiteral(value)}"`
-  if (typeof value === 'number' || typeof value === 'boolean') return `"${String(value)}"`
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return `"${globalThis.String(value)}"`
+  }
   if (value !== null && typeof value === 'object') return '"unknown"'
   // oxlint-disable-next-line typescript/no-unnecessary-condition -- JSON.stringify returns undefined for undefined, a function or a symbol; lib.d.ts types it as string
   return `"${JSON.stringify(value) ?? 'null'}"`
@@ -920,7 +922,7 @@ function node(
       schema.uniqueItems === true
         ? narrowWith(
             lengthExpr,
-            `(data: unknown[], ctx) => new Set(data).size === data.length${(uniqueItemsMessage ?? arrayError) ? ` || ctx.mustBe(${JSON.stringify(uniqueItemsMessage ?? arrayError)})` : ''}`,
+            `(data: unknown[], ctx) => new globalThis.Set(data).size === data.length${(uniqueItemsMessage ?? arrayError) ? ` || ctx.mustBe(${JSON.stringify(uniqueItemsMessage ?? arrayError)})` : ''}`,
           )
         : lengthExpr
     const containsRt = schema.contains

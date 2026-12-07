@@ -13,8 +13,8 @@ export const Schema = type({ 'a?': 'number', 'kind?': 'string' })
           ['a', 'kind'].includes(key) ||
           ($ifPassed && ['flag', 'x'].includes(key)) ||
           (!$ifPassed && ['y'].includes(key)) ||
-          (Object.hasOwn(data, 'a') && ['b'].includes(key)) ||
-          (Object.hasOwn(data, 'constructor') && ['c2'].includes(key)),
+          (globalThis.Object.hasOwn(data, 'a') && ['b'].includes(key)) ||
+          (globalThis.Object.hasOwn(data, 'constructor') && ['c2'].includes(key)),
       ))(type({ kind: "'x'", 'flag?': 'true' }).allows(data)),
   )
   .narrow(

@@ -179,7 +179,7 @@ export function hasPerKeywordMessage(schema: JSONSchema) {
  */
 export function numberMorph(guard: 'isFinite' | 'isSafeInteger', expected: string) {
   const pattern = guard === 'isSafeInteger' ? integerWirePattern() : numberWirePattern()
-  return `type("string").pipe((data, ctx) => { const value = ${pattern}.test(data) ? Number(data) : Number.NaN; return Number.${guard}(value) ? value : ctx.error(${JSON.stringify(expected)}) })`
+  return `type("string").pipe((data, ctx) => { const value = ${pattern}.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.${guard}(value) ? value : ctx.error(${JSON.stringify(expected)}) })`
 }
 
 /**

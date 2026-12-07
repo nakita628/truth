@@ -115,7 +115,11 @@ describe('bigintDefaultLiteral (#265)', () => {
   const definitions = { Ids: { type: 'array', items: int64 }, Id: int64 }
   it.each<[JSONSchema, unknown, string | null | undefined]>([
     [{ type: 'array', items: int64 }, [4, 5], '[4n,5n]'],
-    [{ type: 'array', items: { type: 'integer', format: 'bigint' } }, [4], '[BigInt(4)]'],
+    [
+      { type: 'array', items: { type: 'integer', format: 'bigint' } },
+      [4],
+      '[globalThis.BigInt(4)]',
+    ],
     // A draft-04 list reads every item by its first schema, as the generators emit it.
     [{ type: 'array', items: [int64] }, [4, 5], '[4n,5n]'],
     // A tuple's rest is `unevaluatedItems`; `items` beside a prefix holds nothing.

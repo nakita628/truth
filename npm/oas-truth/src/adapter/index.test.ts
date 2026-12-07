@@ -264,7 +264,7 @@ describe('cycle helpers', () => {
 describe('toExpression coerces path/query params', () => {
   it('reads an integer query param as a canonical integer string', () => {
     expect(makeAdapter('zod').toExpression({ type: 'integer' }, 'query')).toBe(
-      "z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?Number(val):val,z.number().int())",
+      "z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int())",
     )
   })
 })
@@ -302,7 +302,7 @@ describe('toExpression forwards the wire options', () => {
         explode: false,
       }),
     ).toBe(
-      'type("unknown").pipe((data)=>{if(typeof data!==\'string\')return data;const text=data;return (text===\'\'?[]:text.split("|"))},type("unknown").pipe((data)=>(data===undefined||Array.isArray(data)?data:[data])).to("string[]"))',
+      'type("unknown").pipe((data)=>{if(typeof data!==\'string\')return data;const text=data;return (text===\'\'?[]:text.split("|"))},type("unknown").pipe((data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])).to("string[]"))',
     )
   })
 

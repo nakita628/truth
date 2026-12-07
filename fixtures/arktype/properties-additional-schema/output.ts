@@ -2,17 +2,18 @@ import { type } from 'arktype'
 
 export const Tagged = type({ name: 'string' })
   .narrow((data) =>
-    (($re0: RegExp | undefined) =>
+    (($re0: globalThis.RegExp | undefined) =>
       globalThis.Object.entries(data).every(
-        ([key, value]) => !($re0 ??= new RegExp('^x-')).test(key) || type('string').allows(value),
+        ([key, value]) =>
+          !($re0 ??= new globalThis.RegExp('^x-')).test(key) || type('string').allows(value),
       ))(undefined),
   )
   .narrow((data) =>
-    (($re0: RegExp | undefined) =>
+    (($re0: globalThis.RegExp | undefined) =>
       globalThis.Object.entries(data).every(
         ([key, value]) =>
           ['name'].includes(key) ||
-          ($re0 ??= new RegExp('^x-')).test(key) ||
+          ($re0 ??= new globalThis.RegExp('^x-')).test(key) ||
           type('number.integer').allows(value),
       ))(undefined),
   )

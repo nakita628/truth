@@ -46,6 +46,7 @@ import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Defaulted as SiblingObjectDefault } from '../sibling-object-default/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
+import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownResult(schema)(value)
@@ -926,5 +927,13 @@ describe('additional-beside-allof: additionalProperties beside a combinator (#17
   it('reports x-additionalProperties-message', () => {
     const result = decode(Closed, { messaged: { c: 1 } })
     expect(Result.isFailure(result) && result.failure.message.includes('no extra keys')).toBe(true)
+  })
+})
+
+describe('shadowed-globals (#337)', () => {
+  it('reads Object through globalThis when a schema is named Object', () => {
+    expect(Schema.decodeUnknownSync(ShadowedObject)({ a: 'x', b: 1 })).toStrictEqual({ a: 'x', b: 1 })
+    expect(Result.isSuccess(decode(ShadowedObject, {}))).toBe(false)
+    expect(Result.isSuccess(decode(ShadowedObject, { a: 'x' }))).toBe(false)
   })
 })

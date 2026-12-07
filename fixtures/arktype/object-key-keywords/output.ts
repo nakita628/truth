@@ -46,16 +46,17 @@ export const KeyChecks = type({
     ),
   'letters?': type({})
     .narrow((data) =>
-      (($re0: RegExp | undefined) =>
+      (($re0: globalThis.RegExp | undefined) =>
         globalThis.Object.entries(data).every(
           ([key, value]) =>
-            !($re0 ??= new RegExp('^\\p{L}+$', 'u')).test(key) || type('string').allows(value),
+            !($re0 ??= new globalThis.RegExp('^\\p{L}+$', 'u')).test(key) ||
+            type('string').allows(value),
         ))(undefined),
     )
     .narrow((data) =>
-      (($re0: RegExp | undefined) =>
+      (($re0: globalThis.RegExp | undefined) =>
         globalThis.Object.keys(data).every((key) =>
-          ($re0 ??= new RegExp('^\\p{L}+$', 'u')).test(key),
+          ($re0 ??= new globalThis.RegExp('^\\p{L}+$', 'u')).test(key),
         ))(undefined),
     )
     .and(

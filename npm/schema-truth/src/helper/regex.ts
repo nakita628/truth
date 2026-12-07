@@ -156,7 +156,7 @@ export function literalBody(source: string) {
  */
 export function regexConstructor(pattern: string) {
   const { source, flags } = regexParts(pattern)
-  return `new RegExp(${JSON.stringify(source)}${flags === '' ? '' : `,"${flags}"`})`
+  return `new globalThis.RegExp(${JSON.stringify(source)}${flags === '' ? '' : `,"${flags}"`})`
 }
 
 /** Whether `pattern` has a `\p{`, `\P{` or `\u{` whose backslash is not itself escaped. */
@@ -246,7 +246,7 @@ export function regexScope() {
     names.size === 0
       ? expression
       : `((${variables()
-          .map((variable) => `${variable}:RegExp|undefined`)
+          .map((variable) => `${variable}:globalThis.RegExp|undefined`)
           .join(',')})=>${expression})(${variables()
           .map(() => 'undefined')
           .join(',')})`
@@ -254,7 +254,7 @@ export function regexScope() {
     names.size === 0
       ? ''
       : `let ${variables()
-          .map((variable) => `${variable}:RegExp|undefined`)
+          .map((variable) => `${variable}:globalThis.RegExp|undefined`)
           .join(',')};`
   return { name, wrap, declare }
 }

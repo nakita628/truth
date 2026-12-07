@@ -26,7 +26,8 @@ const types = scope({
         [
           'unknown',
           '=>',
-          (data) => (data === undefined || data === null || Array.isArray(data) ? data : [data]),
+          (data) =>
+            data === undefined || data === null || globalThis.Array.isArray(data) ? data : [data],
         ],
         '|>',
         'Tag[] | null',

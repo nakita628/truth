@@ -56,15 +56,15 @@ describe('isEvaluatedKeyExpression', () => {
   it('tests the names, then each pattern', () => {
     const regexes = regexScope()
     expect(isEvaluatedKeyExpression({ names: ['a'], patterns: ['^x-'] }, 'k', regexes)).toBe(
-      '["a"].includes(k)||($re0??=new RegExp("^x-")).test(k)',
+      '["a"].includes(k)||($re0??=new globalThis.RegExp("^x-")).test(k)',
     )
     // The pattern is compiled at most once, on first use, for the check (#257).
-    expect(regexes.wrap('check')).toBe('(($re0:RegExp|undefined)=>check)(undefined)')
+    expect(regexes.wrap('check')).toBe('(($re0:globalThis.RegExp|undefined)=>check)(undefined)')
   })
 
   it('leaves out the lookup when no name is evaluated, as `[].includes(k)` does not type-check (#60)', () => {
     expect(isEvaluatedKeyExpression({ names: [], patterns: ['^x-'] }, 'k', regexScope())).toBe(
-      '($re0??=new RegExp("^x-")).test(k)',
+      '($re0??=new globalThis.RegExp("^x-")).test(k)',
     )
     expect(isEvaluatedKeyExpression({ names: [], patterns: [] }, 'k', regexScope())).toBeUndefined()
   })
@@ -76,36 +76,36 @@ describe('propertyNamesKeyCheck (#90)', () => {
     [true, undefined],
     [{}, undefined],
     [{ pattern: '' }, undefined],
-    [false, 'Object.keys(input).length===0'],
-    [{ const: 'a' }, 'Object.keys(input).every((key)=>["a"].includes(key))'],
-    [{ const: 1 }, 'Object.keys(input).length===0'],
+    [false, 'globalThis.Object.keys(input).length===0'],
+    [{ const: 'a' }, 'globalThis.Object.keys(input).every((key)=>["a"].includes(key))'],
+    [{ const: 1 }, 'globalThis.Object.keys(input).length===0'],
     [
       { pattern: '^[a-z]+$' },
-      '((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^[a-z]+$"))',
+      '((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("^[a-z]+$"))',
     ],
     [
       { pattern: '^\\p{L}+$' },
-      '((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^\\\\p{L}+$","u"))',
+      '((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("^\\\\p{L}+$","u"))',
     ],
     [
       { pattern: '\\\\/' },
-      '((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("\\\\\\\\/"))',
+      '((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("\\\\\\\\/"))',
     ],
     [
       { pattern: 'a\nb' },
-      '((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("a\\nb"))',
+      '((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("a\\nb"))',
     ],
     [
       { minLength: 1, maxLength: 3 },
-      'Object.keys(input).every((key)=>Array.from(key).length>=1)&&Object.keys(input).every((key)=>Array.from(key).length<=3)',
+      'globalThis.Object.keys(input).every((key)=>globalThis.Array.from(key).length>=1)&&globalThis.Object.keys(input).every((key)=>globalThis.Array.from(key).length<=3)',
     ],
     [
       { pattern: '^[a-z]+$', enum: ['a', 'B'] },
-      '((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^[a-z]+$"))&&Object.keys(input).every((key)=>["a","B"].includes(key))',
+      '((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("^[a-z]+$"))&&globalThis.Object.keys(input).every((key)=>["a","B"].includes(key))',
     ],
     [
       { enum: ['a', 'b'], const: 'a' },
-      'Object.keys(input).every((key)=>["a","b"].includes(key))&&Object.keys(input).every((key)=>["a"].includes(key))',
+      'globalThis.Object.keys(input).every((key)=>["a","b"].includes(key))&&globalThis.Object.keys(input).every((key)=>["a"].includes(key))',
     ],
   ])('propertyNamesKeyCheck(%o) → %s', (propertyNames, expected) => {
     expect(propertyNamesKeyCheck(propertyNames, 'input')).toBe(expected)
@@ -132,10 +132,10 @@ describe('propertyNamesKeyCheck (#90)', () => {
 
 describe('propertyNamesEnumCheck', () => {
   it.each<[readonly unknown[], string]>([
-    [['a', 'b'], 'Object.keys(input).every((key)=>["a","b"].includes(key))'],
-    [['a', 1, null], 'Object.keys(input).every((key)=>["a"].includes(key))'],
-    [[], 'Object.keys(input).length===0'],
-    [[1, true], 'Object.keys(input).length===0'],
+    [['a', 'b'], 'globalThis.Object.keys(input).every((key)=>["a","b"].includes(key))'],
+    [['a', 1, null], 'globalThis.Object.keys(input).every((key)=>["a"].includes(key))'],
+    [[], 'globalThis.Object.keys(input).length===0'],
+    [[1, true], 'globalThis.Object.keys(input).length===0'],
   ])('%j → %s', (values, expected) => {
     expect(propertyNamesEnumCheck(values, 'input')).toBe(expected)
   })
@@ -165,7 +165,7 @@ describe('objectEvaluatedKeys', () => {
     })
     expect(hasBranchKeys(keys)).toBe(true)
     expect(isEvaluatedObjectKeyExpression(keys, 'key', 'input', () => 'IF', regexScope())).toBe(
-      '["a"].includes(key)||($re0??=new RegExp("^x-")).test(key)||(IF&&(["flag","c"].includes(key)))||(!(IF)&&(["d"].includes(key)))||(Object.hasOwn(input,"a")&&(["b"].includes(key)))',
+      '["a"].includes(key)||($re0??=new globalThis.RegExp("^x-")).test(key)||(IF&&(["flag","c"].includes(key)))||(!(IF)&&(["d"].includes(key)))||(globalThis.Object.hasOwn(input,"a")&&(["b"].includes(key)))',
     )
   })
 
@@ -217,7 +217,7 @@ describe('objectEvaluatedKeys', () => {
       {},
     )
     expect(isEvaluatedObjectKeyExpression(keys, 'key', 'input', () => 'IF', regexScope())).toBe(
-      'Object.hasOwn(input,"a")',
+      'globalThis.Object.hasOwn(input,"a")',
     )
   })
 })
@@ -276,8 +276,8 @@ describe('withoutShadowedUnevaluated (#93)', () => {
 describe('evaluatedObjectKeysCheck (#94)', () => {
   const every = (isEvaluated: string | undefined) =>
     isEvaluated === undefined
-      ? 'Object.keys(input).length===0'
-      : `Object.keys(input).every((key)=>${isEvaluated})`
+      ? 'globalThis.Object.keys(input).length===0'
+      : `globalThis.Object.keys(input).every((key)=>${isEvaluated})`
 
   it('tests the if schema once per value, outside the per-key callback', () => {
     const keys = objectEvaluatedKeys(
@@ -291,7 +291,7 @@ describe('evaluatedObjectKeysCheck (#94)', () => {
       undefined,
     )
     expect(evaluatedObjectKeysCheck(keys, 'key', 'input', () => 'IF(input)', every)).toBe(
-      '(($ifPassed)=>Object.keys(input).every((key)=>["kind"].includes(key)||($ifPassed&&(["x"].includes(key)))))(IF(input))',
+      '(($ifPassed)=>globalThis.Object.keys(input).every((key)=>["kind"].includes(key)||($ifPassed&&(["x"].includes(key)))))(IF(input))',
     )
   })
 
@@ -307,30 +307,30 @@ describe('evaluatedObjectKeysCheck (#94)', () => {
       undefined,
     )
     expect(evaluatedObjectKeysCheck(keys, 'key', 'input', () => 'IF(input)', every)).toBe(
-      'Object.keys(input).every((key)=>["kind","x"].includes(key))',
+      'globalThis.Object.keys(input).every((key)=>["kind","x"].includes(key))',
     )
   })
 
   it('reads no if test when no branch declares a key', () => {
     const keys = objectEvaluatedKeys({ properties: { a: {} } }, undefined)
     expect(evaluatedObjectKeysCheck(keys, 'key', 'input', () => 'IF(input)', every)).toBe(
-      'Object.keys(input).every((key)=>["a"].includes(key))',
+      'globalThis.Object.keys(input).every((key)=>["a"].includes(key))',
     )
   })
 })
 
 describe('ownKeyCheck / requiredKeysCheck (#94)', () => {
   it.each<[string, readonly string[], string]>([
-    ['a', [], 'Object.hasOwn(val,"a")'],
-    ["it's", [], 'Object.hasOwn(val,"it\'s")'],
+    ['a', [], 'globalThis.Object.hasOwn(val,"a")'],
+    ["it's", [], 'globalThis.Object.hasOwn(val,"it\'s")'],
     ['constructor', ['constructor'], '("constructor" in val)'],
   ])('ownKeyCheck(val, %j, %j) → %s', (key, stripped, expected) => {
     expect(ownKeyCheck('val', key, stripped)).toBe(expected)
   })
 
   it.each<[readonly string[], readonly string[], string]>([
-    [['a', 'toString'], [], '["a","toString"].every((key)=>Object.hasOwn(val,key))'],
-    [['a', '__proto__'], ['__proto__'], 'Object.hasOwn(val,"a")&&("__proto__" in val)'],
+    [['a', 'toString'], [], '["a","toString"].every((key)=>globalThis.Object.hasOwn(val,key))'],
+    [['a', '__proto__'], ['__proto__'], 'globalThis.Object.hasOwn(val,"a")&&("__proto__" in val)'],
   ])('requiredKeysCheck(val, %j, %j) → %s', (required, stripped, expected) => {
     expect(requiredKeysCheck('val', required, stripped)).toBe(expected)
   })
@@ -348,8 +348,8 @@ describe('key patterns read \\p{…} with the u flag (#135)', () => {
       patternProperties: { '^\\p{L}+$': { type: 'string' } },
       additionalProperties: false,
     })
-    expect(out).toContain('new RegExp("^\\\\p{L}+$","u")')
-    expect(out).not.toContain('new RegExp("^\\\\p{L}+$")')
+    expect(out).toContain('new globalThis.RegExp("^\\\\p{L}+$","u")')
+    expect(out).not.toContain('new globalThis.RegExp("^\\\\p{L}+$")')
   })
 })
 
@@ -365,13 +365,13 @@ describe('evaluated-key checks read \\p{…} with the u flag (#135)', () => {
       patternProperties: { '^\\p{L}+$': { type: 'number' } },
       unevaluatedProperties: false,
     })
-    expect(out).toContain('new RegExp("^\\\\p{L}+$","u")')
-    expect(out).not.toContain('new RegExp("^\\\\p{L}+$")')
+    expect(out).toContain('new globalThis.RegExp("^\\\\p{L}+$","u")')
+    expect(out).not.toContain('new globalThis.RegExp("^\\\\p{L}+$")')
   })
 
   it('arktype builds a string pattern with a message as the key patterns are', () => {
     const out = arktype({ type: 'string', pattern: '^\\p{L}+$', 'x-pattern-message': 'letters' })
-    expect(out).toContain('new RegExp("^\\\\p{L}+$","u").test(data)')
+    expect(out).toContain('new globalThis.RegExp("^\\\\p{L}+$","u").test(data)')
   })
 })
 
@@ -387,16 +387,16 @@ describe('each pattern compiled once per check (#257)', () => {
     patternProperties: { '^x-': { type: 'string' } },
     unevaluatedProperties: false,
   } satisfies JSONSchema
-  const compiled = '($re0??=new RegExp("^x-")).test('
+  const compiled = '($re0??=new globalThis.RegExp("^x-")).test('
 
   it.each([
     ['zod', () => zod({ ...beside, allOf: [{ type: 'object' }] })],
     ['valibot', () => valibot({ ...beside, allOf: [{ type: 'object' }] })],
   ])('declares the pattern ahead of the key loop and compiles it on first use in %s', (_, emit) => {
     const out = emit()
-    expect(out).toContain('let $re0:RegExp|undefined;for(const [k,')
+    expect(out).toContain('let $re0:globalThis.RegExp|undefined;for(const [k,')
     expect(out.split(compiled).length - 1).toBe(2)
-    expect(out.split('new RegExp(').length - 1).toBe(2)
+    expect(out.split('new globalThis.RegExp(').length - 1).toBe(2)
   })
 
   it.each([
@@ -406,10 +406,12 @@ describe('each pattern compiled once per check (#257)', () => {
     ['arktype', () => arktype(schema)],
   ])('binds the pattern around the check and compiles it on first use in %s', (_, emit) => {
     const out = emit()
-    expect(out).toContain('(($re0:RegExp|undefined)=>')
+    expect(out).toContain('(($re0:globalThis.RegExp|undefined)=>')
     expect(out).toContain(compiled)
     // Every construction is the cached one, so none runs once per key.
-    expect(out.split('new RegExp(')).toHaveLength(out.split('??=new RegExp(').length)
+    expect(out.split('new globalThis.RegExp(')).toHaveLength(
+      out.split('??=new globalThis.RegExp(').length,
+    )
   })
 
   it('runs a check whose pattern the engine rejects, throwing only once a key reaches it', () => {
@@ -417,8 +419,8 @@ describe('each pattern compiled once per check (#257)', () => {
     const isEvaluated = isEvaluatedKeyExpression({ names: ['a'], patterns: ['('] }, 'key', regexes)
     // The emitted code is TypeScript; its annotations are dropped to run it here.
     const check = regexes
-      .wrap(`Object.keys(input).every((key)=>${isEvaluated})`)
-      .replaceAll(':RegExp|undefined', '')
+      .wrap(`globalThis.Object.keys(input).every((key)=>${isEvaluated})`)
+      .replaceAll(':globalThis.RegExp|undefined', '')
     // oxlint-disable-next-line eslint/no-new-func, typescript/no-implied-eval -- the emitted code is what is under test
     const run = new Function('input', `return ${check}`)
     expect(run({})).toBe(true)
@@ -433,8 +435,8 @@ describe('each pattern compiled once per check (#257)', () => {
       additionalProperties: false,
     })
     // A pattern the engine rejects throws only when a key is tested against it.
-    expect(check).toContain('($re0??=new RegExp("("))')
-    expect(check).not.toContain(')(new RegExp(')
+    expect(check).toContain('($re0??=new globalThis.RegExp("("))')
+    expect(check).not.toContain(')(new globalThis.RegExp(')
   })
 })
 
@@ -447,8 +449,8 @@ describe('a pattern variable beside a schema named like one (#305 review)', () =
       { definitions: { __re0: { type: 'string' } } },
     )
     expect(out).toContain('z.lazy(() => __re0)')
-    expect(out).toContain('(($re0:RegExp|undefined)=>')
-    expect(out).not.toContain('(__re0:RegExp|undefined)')
+    expect(out).toContain('(($re0:globalThis.RegExp|undefined)=>')
+    expect(out).not.toContain('(__re0:globalThis.RegExp|undefined)')
   })
 })
 

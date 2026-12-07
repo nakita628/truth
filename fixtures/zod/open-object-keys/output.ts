@@ -4,7 +4,7 @@ export const Open = z.object({
   open: z.looseObject({ a: z.string().exactOptional() }).exactOptional(),
   counted: z
     .looseObject({})
-    .refine((val) => Object.keys(val).length >= 2)
+    .refine((val) => globalThis.Object.keys(val).length >= 2)
     .exactOptional(),
   merged: z
     .intersection(z.object({ a: z.string() }), z.looseObject({ b: z.string() }))
@@ -20,10 +20,10 @@ export const Open = z.object({
             (val) =>
               typeof val !== 'object' ||
               val === null ||
-              Array.isArray(val) ||
+              globalThis.Array.isArray(val) ||
               z
                 .looseObject({})
-                .refine((val) => ['b'].every((key) => Object.hasOwn(val, key)))
+                .refine((val) => ['b'].every((key) => globalThis.Object.hasOwn(val, key)))
                 .safeParse(val).success,
           )
           .safeParse(val).success,

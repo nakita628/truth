@@ -47,6 +47,7 @@ import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Steps as MultipleOfFraction } from '../multiple-of-fraction/output.ts'
+import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 // valibot 1.3.x internals exposed in issue objects.
 const NAME_REGEX = /^[a-zA-Z]+$/
@@ -1673,5 +1674,13 @@ describe('multiple-of-fraction (#294)', () => {
   it('reports the step message', () => {
     const result = v.safeParse(MultipleOfFraction, { price: 1, half: 0.25, tenth: 1, count: 2 })
     expect(result.issues?.[0]?.message).toBe('half steps')
+  })
+})
+
+describe('shadowed-globals (#337)', () => {
+  it('reads Object through globalThis when a schema is named Object', () => {
+    expect(v.parse(ShadowedObject, { a: 'x', b: 1 })).toStrictEqual({ a: 'x', b: 1 })
+    expect(v.safeParse(ShadowedObject, {}).success).toBe(false)
+    expect(v.safeParse(ShadowedObject, { a: 'x' }).success).toBe(false)
   })
 })

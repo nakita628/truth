@@ -24,7 +24,7 @@ export const Transformed = Schema.Unknown.check(
               Schema.decodeTo(
                 Schema.BigInt,
                 SchemaTransformation.transform({
-                  decode: (input) => BigInt(input),
+                  decode: (input) => globalThis.BigInt(input),
                   encode: (output) => output,
                 }),
               ),

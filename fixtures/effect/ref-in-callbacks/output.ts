@@ -58,24 +58,25 @@ export const Doc: Schema.Schema<_Doc> = Schema.Unknown.check(
   )
   .check(
     Schema.makeFilter((input) =>
-      (($re0: RegExp | undefined) =>
-        Object.entries(input).every(
+      (($re0: globalThis.RegExp | undefined) =>
+        globalThis.Object.entries(input).every(
           ([key, value]) =>
-            !($re0 ??= new RegExp('^p-')).test(key) ||
+            !($re0 ??= new globalThis.RegExp('^p-')).test(key) ||
             Schema.is(Schema.toEncoded(Schema.suspend(() => Base)))(value),
         ))(undefined),
     ),
     Schema.makeFilter((input) =>
-      (($re0: RegExp | undefined) =>
-        Object.entries(input).every(
+      (($re0: globalThis.RegExp | undefined) =>
+        globalThis.Object.entries(input).every(
           ([key, value]) =>
             ['a', 'list', 'kind'].includes(key) ||
-            ($re0 ??= new RegExp('^p-')).test(key) ||
+            ($re0 ??= new globalThis.RegExp('^p-')).test(key) ||
             Schema.is(Schema.toEncoded(Schema.suspend(() => Base)))(value),
         ))(undefined),
     ),
     Schema.makeFilter(
-      (input) => !Object.hasOwn(input, 'a') || Schema.is(Schema.suspend(() => NeedsKind))(input),
+      (input) =>
+        !globalThis.Object.hasOwn(input, 'a') || Schema.is(Schema.suspend(() => NeedsKind))(input),
     ),
   )
 

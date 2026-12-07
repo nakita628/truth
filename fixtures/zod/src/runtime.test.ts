@@ -46,6 +46,7 @@ import { Proto } from '../proto-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
+import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 describe('zod fixtures: error-messages runtime', () => {
   it('valid input passes', () => {
@@ -1080,5 +1081,13 @@ describe('sibling-object-keys: an untyped node merges and keeps its keys (#261)'
 describe('int64-array-default (#265)', () => {
   it('fills the default as bigints', () => {
     expect(Int64ArrayDefault.parse({})).toStrictEqual({ ids: [4n, 5n], nullable: [7n], rows: [{ id: 1n }] })
+  })
+})
+
+describe('shadowed-globals (#337)', () => {
+  it('reads Object through globalThis when a schema is named Object', () => {
+    expect(ShadowedObject.parse({ a: 'x', b: 1 })).toStrictEqual({ a: 'x', b: 1 })
+    expect(ShadowedObject.safeParse({}).success).toBe(false)
+    expect(ShadowedObject.safeParse({ a: 'x' }).success).toBe(false)
   })
 })

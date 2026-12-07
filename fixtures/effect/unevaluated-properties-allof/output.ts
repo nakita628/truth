@@ -11,8 +11,8 @@ export const Bucket: Schema.Schema<_Bucket> = Schema.Unknown.check(
     (input) =>
       typeof input !== 'object' ||
       input === null ||
-      Array.isArray(input) ||
-      Object.entries(input).every(
+      globalThis.Array.isArray(input) ||
+      globalThis.Object.entries(input).every(
         ([k, v]) =>
           ['meta', 'doc_count'].includes(k) ||
           Schema.is(Schema.toEncoded(Schema.suspend(() => Base)))(v),
@@ -35,9 +35,10 @@ export const Bucket: Schema.Schema<_Bucket> = Schema.Unknown.check(
               Effect.mapError((error) => error.issue),
               Effect.flatMap((values) => {
                 const merged = values.every(
-                  (value) => typeof value === 'object' && value !== null && !Array.isArray(value),
+                  (value) =>
+                    typeof value === 'object' && value !== null && !globalThis.Array.isArray(value),
                 )
-                  ? Object.assign({}, ...values)
+                  ? globalThis.Object.assign({}, ...values)
                   : values[0]
                 return isAll(merged)
                   ? Effect.succeed(merged)

@@ -74,19 +74,19 @@ describe('object', () => {
     it.each<[JSONSchema, string]>([
       [
         { type: 'object', propertyNames: { enum: [] } },
-        'type({}).narrow((data) => Object.keys(data).length===0).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+        'type({}).narrow((data) => globalThis.Object.keys(data).length===0).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       ],
       [
         { type: 'object', propertyNames: { pattern: '^a' } },
-        'type({}).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^a"))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+        'type({}).narrow((data) => ((re)=>globalThis.Object.keys(data).every((key)=>re.test(key)))(new globalThis.RegExp("^a"))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       ],
       [
         { type: 'object', additionalProperties: true, propertyNames: { pattern: '^a' } },
-        'type({}).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^a"))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+        'type({}).narrow((data) => ((re)=>globalThis.Object.keys(data).every((key)=>re.test(key)))(new globalThis.RegExp("^a"))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       ],
       [
         { type: 'object', propertyNames: { pattern: '^a' }, minProperties: 1 },
-        'type({}).narrow((data) => globalThis.Object.keys(data).length >= 1).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^a"))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+        'type({}).narrow((data) => globalThis.Object.keys(data).length >= 1).narrow((data) => ((re)=>globalThis.Object.keys(data).every((key)=>re.test(key)))(new globalThis.RegExp("^a"))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       ],
     ])(
       'checks the keys of an object with no properties or additionalProperties schema (#88): %o → %s',
@@ -108,7 +108,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'type({a:"string"}).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^[a-z]+$")))',
+        'type({a:"string"}).narrow((data) => ((re)=>globalThis.Object.keys(data).every((key)=>re.test(key)))(new globalThis.RegExp("^[a-z]+$")))',
       )
     })
 
@@ -125,7 +125,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'type({a:"string"}).narrow((data) => Object.keys(data).every((key)=>["a","b","c"].includes(key)))',
+        'type({a:"string"}).narrow((data) => globalThis.Object.keys(data).every((key)=>["a","b","c"].includes(key)))',
       )
     })
 
@@ -143,7 +143,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'type({a:"string"}).narrow((data, ctx) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^[a-z]+$")) || ctx.mustBe("lowercase only"))',
+        'type({a:"string"}).narrow((data, ctx) => ((re)=>globalThis.Object.keys(data).every((key)=>re.test(key)))(new globalThis.RegExp("^[a-z]+$")) || ctx.mustBe("lowercase only"))',
       )
     })
   })
@@ -162,7 +162,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'type({a:"string"}).narrow((data) => (($re0:RegExp|undefined)=>globalThis.Object.entries(data).every(([key, value]) => !($re0??=new RegExp("^x-")).test(key) || type("string").allows(value)))(undefined))',
+        'type({a:"string"}).narrow((data) => (($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(data).every(([key, value]) => !($re0??=new globalThis.RegExp("^x-")).test(key) || type("string").allows(value)))(undefined))',
       )
     })
 
@@ -178,7 +178,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'type({}).narrow((data) => (($re0:RegExp|undefined)=>globalThis.Object.entries(data).every(([key, value]) => !($re0??=new RegExp("^id_")).test(key) || type("number").allows(value)))(undefined)).narrow((data) => (($re0:RegExp|undefined)=>globalThis.Object.entries(data).every(([key, value]) => ($re0??=new RegExp("^id_")).test(key) || type("string").allows(value)))(undefined)).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+        'type({}).narrow((data) => (($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(data).every(([key, value]) => !($re0??=new globalThis.RegExp("^id_")).test(key) || type("number").allows(value)))(undefined)).narrow((data) => (($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(data).every(([key, value]) => ($re0??=new globalThis.RegExp("^id_")).test(key) || type("string").allows(value)))(undefined)).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       )
     })
   })
@@ -363,7 +363,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         properties: { a: { type: 'string' } },
         propertyNames: { pattern: '^[a-z]+$' },
       },
-      'type({"a?":"string"}).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^[a-z]+$"))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+      'type({"a?":"string"}).narrow((data) => ((re)=>globalThis.Object.keys(data).every((key)=>re.test(key)))(new globalThis.RegExp("^[a-z]+$"))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
     ],
     [
       {
@@ -371,7 +371,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         properties: { a: { type: 'string' } },
         propertyNames: { enum: ['a', 'b'] },
       },
-      'type({"a?":"string"}).narrow((data) => Object.keys(data).every((key)=>["a","b"].includes(key))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+      'type({"a?":"string"}).narrow((data) => globalThis.Object.keys(data).every((key)=>["a","b"].includes(key))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
     ],
     [
       {
@@ -379,7 +379,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         properties: { a: { type: 'string' } },
         patternProperties: { '^x-': { type: 'number' } },
       },
-      'type({"a?":"string"}).narrow((data) => (($re0:RegExp|undefined)=>globalThis.Object.entries(data).every(([key, value]) => !($re0??=new RegExp("^x-")).test(key) || type("number").allows(value)))(undefined)).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+      'type({"a?":"string"}).narrow((data) => (($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(data).every(([key, value]) => !($re0??=new globalThis.RegExp("^x-")).test(key) || type("number").allows(value)))(undefined)).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
     ],
     [
       {
@@ -387,7 +387,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         additionalProperties: { type: 'string' },
         propertyNames: { pattern: '^x' },
       },
-      'type({"[string]":"string"}).narrow((data) => ((re)=>Object.keys(data).every((key)=>re.test(key)))(new RegExp("^x"))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+      'type({"[string]":"string"}).narrow((data) => ((re)=>globalThis.Object.keys(data).every((key)=>re.test(key)))(new globalThis.RegExp("^x"))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
     ],
   ])('object(%o) → %s', (input, expected) => {
     expect(object(input, 'Schema', false)).toBe(expected)

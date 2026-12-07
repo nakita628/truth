@@ -11,7 +11,7 @@ export const Formats = Schema.Struct({
         Schema.decodeTo(
           Schema.BigInt,
           SchemaTransformation.transform({
-            decode: (input) => BigInt(input),
+            decode: (input) => globalThis.BigInt(input),
             encode: (output) => output,
           }),
         ),
@@ -31,7 +31,7 @@ export const Formats = Schema.Struct({
         Schema.decodeTo(
           Schema.BigInt,
           SchemaTransformation.transform({
-            decode: (input) => BigInt(input),
+            decode: (input) => globalThis.BigInt(input),
             encode: (output) => output,
           }),
         ),
@@ -48,7 +48,7 @@ export const Formats = Schema.Struct({
         Schema.decodeTo(
           Schema.BigInt,
           SchemaTransformation.transform({
-            decode: (input) => BigInt(input),
+            decode: (input) => globalThis.BigInt(input),
             encode: (output) => output,
           }),
         ),

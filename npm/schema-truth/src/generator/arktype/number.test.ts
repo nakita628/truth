@@ -14,7 +14,7 @@ describe('arktype number', () => {
     [{ type: 'number', exclusiveMaximum: 100 }, '"number < 100"'],
     [
       { type: 'number', multipleOf: 0.5 },
-      'type("number").narrow((data, ctx) => ((q) => Math.abs(q - Math.round(q)) < 4 * Number.EPSILON * Math.max(Math.abs(q), 1))(data / 0.5) || ctx.mustBe("a multiple of 0.5"))',
+      'type("number").narrow((data, ctx) => ((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(data / 0.5) || ctx.mustBe("a multiple of 0.5"))',
     ],
   ])('number(%o) → %s', (input, expected) => {
     expect(number(input)).toBe(expected)

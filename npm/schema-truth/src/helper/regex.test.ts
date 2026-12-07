@@ -85,7 +85,7 @@ describe('regex flags and literals (#175)', () => {
   it.each([
     ['', '/(?:)/'],
     ['a\\', '/a\\\\/'],
-    ['*a', 'new RegExp("*a")'],
+    ['*a', 'new globalThis.RegExp("*a")'],
   ])('regexLiteral(%j) → %s, one token', (pattern, expected) => {
     expect(regexLiteral(pattern)).toBe(expected)
   })
@@ -100,6 +100,6 @@ describe('regex flags and literals (#175)', () => {
   })
 
   it('keeps u on a constructor, with the identity escapes u refuses written as text', () => {
-    expect(regexConstructor('^\\p{L}\\_$')).toBe('new RegExp("^\\\\p{L}_$","u")')
+    expect(regexConstructor('^\\p{L}\\_$')).toBe('new globalThis.RegExp("^\\\\p{L}_$","u")')
   })
 })

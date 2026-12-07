@@ -176,7 +176,7 @@ function objectKeysCheck(
             ? `addIssue({message:${message === undefined ? `'Unevaluated property: '+k` : JSON.stringify(message)}})`
             : `const result=v.safeParse(${valibot(unevaluatedSchema, rootName, isValibot, options)},val);if(!result.success){${forwardKeyIssues(message)}}`,
         )
-  return `v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||Array.isArray(o))return;${regexes.declare()}for(const [k,val] of Object.entries(o)){${patternChecks}${unevaluatedCheck}}}),${inner})`
+  return `v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;${regexes.declare()}for(const [k,val] of globalThis.Object.entries(o)){${patternChecks}${unevaluatedCheck}}}),${inner})`
 }
 
 /**
@@ -290,7 +290,7 @@ function node(
           'v.string()',
           `v.regex(${pattern})`,
           wireNumberMetadata(kind, schema, values),
-          'v.transform((input)=>Number(input))',
+          'v.transform((input)=>globalThis.Number(input))',
         ]
       }
     }
@@ -558,7 +558,7 @@ function node(
         ? `v.maxLength(${schema.maxItems}${maxArg})`
         : undefined,
       schema.uniqueItems === true
-        ? `v.check((input) => new Set(input).size === input.length${uniqueArg})`
+        ? `v.check((input) => new globalThis.Set(input).size === input.length${uniqueArg})`
         : undefined,
       ...containsActions,
     ].filter((v) => v !== undefined)
@@ -590,7 +590,7 @@ function node(
   if (isUntypedObjectCheck(schema)) {
     const objectSchema = valibot(untypedObjectSchema(schema), rootName, isValibot, options)
     return valibotWrap(
-      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||Array.isArray(input)||v.safeParse(${objectSchema},input).success${valibotErrorPart(schema['x-error-message'])}))`,
+      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(${objectSchema},input).success${valibotErrorPart(schema['x-error-message'])}))`,
       schema,
     )
   }

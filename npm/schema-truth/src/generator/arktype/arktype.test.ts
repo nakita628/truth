@@ -146,7 +146,7 @@ describe('arktype', () => {
       ],
       [
         { not: { type: 'integer' } },
-        `type("unknown").narrow((data: unknown) => typeof data !== 'number' || !Number.isInteger(data))`,
+        `type("unknown").narrow((data: unknown) => typeof data !== 'number' || !globalThis.Number.isInteger(data))`,
       ],
       [
         { not: { type: 'boolean' } },
@@ -167,7 +167,7 @@ describe('arktype', () => {
       ],
       [
         { type: 'integer', format: 'int64', not: { enum: [0] } },
-        'type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => BigInt(data)).narrow((data, ctx) => (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe("an int64")).narrow((data: unknown) => ![0n].includes(data as never))',
+        'type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data, ctx) => (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe("an int64")).narrow((data: unknown) => ![0n].includes(data as never))',
       ],
     ])('arktype(%o) → %s', (input, expected) => {
       expect(arktype(input)).toBe(expected)
@@ -665,13 +665,13 @@ describe('arktype', () => {
   describe('paramIn coercion', () => {
     it('query: number → "string.numeric.parse"', () => {
       expect(arktype({ type: 'number' }, 'Schema', false, { paramIn: 'query' })).toBe(
-        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(data) ? Number(data) : Number.NaN; return Number.isFinite(value) ? value : ctx.error("a number") })',
+        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isFinite(value) ? value : ctx.error("a number") })',
       )
     })
 
     it('query: integer → "string.integer.parse"', () => {
       expect(arktype({ type: 'integer' }, 'Schema', false, { paramIn: 'query' })).toBe(
-        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") })',
+        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })',
       )
     })
 
@@ -695,7 +695,7 @@ describe('arktype', () => {
 
     it('query: integer with minimum → .to() constraint', () => {
       expect(arktype({ type: 'integer', minimum: 1 }, 'Schema', false, { paramIn: 'query' })).toBe(
-        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 1")',
+        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 1")',
       )
     })
 
@@ -705,13 +705,13 @@ describe('arktype', () => {
           paramIn: 'query',
         }),
       ).toBe(
-        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 1 & number.integer <= 100")',
+        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 1 & number.integer <= 100")',
       )
     })
 
     it('query: number with minimum → .to() constraint', () => {
       expect(arktype({ type: 'number', minimum: 0 }, 'Schema', false, { paramIn: 'query' })).toBe(
-        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(data) ? Number(data) : Number.NaN; return Number.isFinite(value) ? value : ctx.error("a number") }).to("number >= 0")',
+        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isFinite(value) ? value : ctx.error("a number") }).to("number >= 0")',
       )
     })
   })
@@ -776,12 +776,12 @@ describe('arktype', () => {
         // A `constructor` key in an object literal is checked against Object's own member.
         { type: 'object', properties: Object.fromEntries([['constructor', { type: 'integer' }]]) },
         { paramIn: 'query' },
-        'type("object").pipe((data)=>(typeof data==="object"&&data!==null&&!Array.isArray(data)?Object.assign(Object.create(null),data):data),type({"constructor?":type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") })})).pipe((data) => ({ ...data }))',
+        'type("object").pipe((data)=>(typeof data==="object"&&data!==null&&!globalThis.Array.isArray(data)?globalThis.Object.assign(globalThis.Object.create(null),data):data),type({"constructor?":type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })})).pipe((data) => ({ ...data }))',
       ],
       [
         { oneOf: [{ type: 'integer' }, { type: 'string' }] },
         { paramIn: 'path' },
-        'type("unknown").pipe((data, ctx) => { for (const branch of [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") }),type("string")]) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") })',
+        'type("unknown").pipe((data, ctx) => { for (const branch of [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),type("string")]) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") })',
       ],
       [
         {
@@ -791,12 +791,12 @@ describe('arktype', () => {
           ],
         },
         { paramIn: 'query' },
-        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 1 & number.integer <= 5")',
+        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 1 & number.integer <= 5")',
       ],
       [
         { anyOf: [{ type: 'number' }, { type: 'string' }] },
         { paramIn: 'query' },
-        'type("unknown").pipe((data, ctx) => { for (const branch of [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(data) ? Number(data) : Number.NaN; return Number.isFinite(value) ? value : ctx.error("a number") }),type("string")]) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") })',
+        'type("unknown").pipe((data, ctx) => { for (const branch of [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isFinite(value) ? value : ctx.error("a number") }),type("string")]) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") })',
       ],
     ])('arktype(%o, %o) → %s', (schema, options, expected) => {
       expect(arktype(schema, 'Schema', false, options)).toBe(expected)
@@ -808,22 +808,22 @@ describe('arktype', () => {
       [
         { type: 'number' },
         { paramIn: 'query' },
-        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(data) ? Number(data) : Number.NaN; return Number.isFinite(value) ? value : ctx.error("a number") })',
+        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isFinite(value) ? value : ctx.error("a number") })',
       ],
       [
         { type: 'integer' },
         { paramIn: 'query' },
-        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") })',
+        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })',
       ],
       [
         { type: 'integer', minimum: 1, maximum: 100 },
         { paramIn: 'query' },
-        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 1 & number.integer <= 100")',
+        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 1 & number.integer <= 100")',
       ],
       [
         { type: 'integer', format: 'int32' },
         { paramIn: 'query' },
-        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= -2147483648 & number.integer <= 2147483647")',
+        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= -2147483648 & number.integer <= 2147483647")',
       ],
       [
         { type: 'number', format: 'float32' },
@@ -833,17 +833,17 @@ describe('arktype', () => {
       [
         { type: 'array', items: { type: 'integer' } },
         { paramIn: 'query' },
-        'type("unknown").pipe((data)=>(data===undefined||Array.isArray(data)?data:[data]),type(type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") })).array())',
+        'type("unknown").pipe((data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data]),type(type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })).array())',
       ],
       [
         { type: 'array', items: { type: 'integer' }, minItems: 1 },
         { paramIn: 'query' },
-        'type("unknown").pipe((data)=>(data===undefined||Array.isArray(data)?data:[data]),type(type(type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") })).array()).and(type("unknown[] >= 1")))',
+        'type("unknown").pipe((data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data]),type(type(type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })).array()).and(type("unknown[] >= 1")))',
       ],
       [
         { type: 'integer', enum: [1, 2] },
         { paramIn: 'query' },
-        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("1 | 2")',
+        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("1 | 2")',
       ],
       [
         { type: 'boolean', const: true },
@@ -858,43 +858,43 @@ describe('arktype', () => {
       [
         { type: 'integer', nullable: true },
         { paramIn: 'query' },
-        'type("unknown").pipe((data)=>(data===\'null\'?null:data),type(type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") })).or("null"))',
+        'type("unknown").pipe((data)=>(data===\'null\'?null:data),type(type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })).or("null"))',
       ],
       [
         { minimum: 1 },
         { paramIn: 'query' },
-        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(data) ? Number(data) : Number.NaN; return Number.isFinite(value) ? value : ctx.error("a number") }).to("number >= 1")',
+        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isFinite(value) ? value : ctx.error("a number") }).to("number >= 1")',
       ],
       [
         { type: 'integer', not: { const: 0 } },
         { paramIn: 'query' },
-        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") }).narrow((data: unknown) => data !== 0)',
+        'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }).narrow((data: unknown) => data !== 0)',
       ],
       [
         { type: ['integer', 'string'] },
         { paramIn: 'query' },
-        'type("unknown").pipe((data, ctx) => { for (const branch of [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") }),type("string")]) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") })',
+        'type("unknown").pipe((data, ctx) => { for (const branch of [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),type("string")]) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") })',
       ],
       [{ type: ['string', 'number'] }, undefined, '"string | number"'],
       [
         { type: 'integer', format: 'int64' },
         { paramIn: 'query' },
-        'type("string").pipe((data, ctx) => (/^-?\\d+$/.test(data) ? BigInt(data) : ctx.error("an integer"))).narrow((data, ctx) => (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe("an int64"))',
+        'type("string").pipe((data, ctx) => (/^-?\\d+$/.test(data) ? globalThis.BigInt(data) : ctx.error("an integer"))).narrow((data, ctx) => (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe("an int64"))',
       ],
       [
         { type: 'integer', format: 'uint64' },
         undefined,
-        'type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => BigInt(data)).narrow((data, ctx) => (data >= 0n && data <= 18446744073709551615n) || ctx.mustBe("a uint64"))',
+        'type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data, ctx) => (data >= 0n && data <= 18446744073709551615n) || ctx.mustBe("a uint64"))',
       ],
       [
         { type: 'integer', format: 'int64', enum: [1, 2] },
         undefined,
-        'type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => BigInt(data)).to("1n | 2n")',
+        'type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).to("1n | 2n")',
       ],
       [
         { type: 'integer', format: 'bigint', minimum: 0 },
         undefined,
-        'type("bigint").narrow((data, ctx) => data >= BigInt(0) || ctx.mustBe("at least 0"))',
+        'type("bigint").narrow((data, ctx) => data >= globalThis.BigInt(0) || ctx.mustBe("at least 0"))',
       ],
       [{ type: 'string', format: 'base64' }, undefined, '"string.base64"'],
       [{ type: 'string', format: 'base64url' }, undefined, '"string.base64.url"'],
@@ -940,12 +940,12 @@ describe('arktype', () => {
       [
         { type: 'array', items: { type: 'integer' } },
         { paramIn: 'query', explode: false },
-        'type("unknown").pipe((data)=>{if(typeof data!==\'string\')return data;const text=data;return (text===\'\'?[]:text.split(","))},type("unknown").pipe((data)=>(data===undefined||Array.isArray(data)?data:[data]),type(type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") })).array()))',
+        'type("unknown").pipe((data)=>{if(typeof data!==\'string\')return data;const text=data;return (text===\'\'?[]:text.split(","))},type("unknown").pipe((data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data]),type(type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })).array()))',
       ],
       [
         { type: 'object', properties: { age: { type: 'integer' } } },
         { paramIn: 'query', style: 'deepObject' },
-        'type("unknown").pipe((data)=>{if(typeof data!==\'object\'||data===null||Array.isArray(data))return data;const out=Object.entries(data).reduce<{[k:string]:unknown}>((acc,[key,value])=>{const name=/^[^[\\]]+\\[([^\\]]+)\\]$/u.exec(key)?.[1];return name===undefined?acc:{...acc,[name]:value}},{});return Object.keys(out).length>0?out:data},type({"age?":type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") })}))',
+        'type("unknown").pipe((data)=>{if(typeof data!==\'object\'||data===null||globalThis.Array.isArray(data))return data;const out=globalThis.Object.entries(data).reduce<{[k:string]:unknown}>((acc,[key,value])=>{const name=/^[^[\\]]+\\[([^\\]]+)\\]$/u.exec(key)?.[1];return name===undefined?acc:{...acc,[name]:value}},{});return globalThis.Object.keys(out).length>0?out:data},type({"age?":type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })}))',
       ],
       [
         { type: 'object', properties: { id: { type: 'integer' } } },
@@ -995,7 +995,7 @@ describe('allOf keyword members', () => {
     [
       { allOf: [{ type: 'integer' }, { minimum: 5 }] },
       { paramIn: 'query' },
-      'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 5")',
+      'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 5")',
     ],
   ])('arktype(%o, %o) → %s', (schema, options, expected) => {
     expect(arktype(schema, 'Schema', false, options)).toBe(expected)
@@ -1110,7 +1110,7 @@ describe('an unevaluatedItems rest that is an expression stays an expression (#5
 describe('arktype const of an int64 beyond 1e21', () => {
   it('spells the literal in digits', () => {
     expect(arktype({ type: 'integer', format: 'int64', const: 1e21 })).toBe(
-      String.raw`type("bigint | number.integer").or(/^-?\d+$/).pipe((data) => BigInt(data)).to("1000000000000000000000n")`,
+      String.raw`type("bigint | number.integer").or(/^-?\d+$/).pipe((data) => globalThis.BigInt(data)).to("1000000000000000000000n")`,
     )
   })
 })
@@ -1195,7 +1195,7 @@ describe('a prefixItems tuple follows JSON Schema 2020-12 (#106)', () => {
     [
       { type: 'array', prefixItems: [{ type: 'string' }], uniqueItems: true },
       false,
-      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[], ctx) => new Set(data).size === data.length)',
+      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[], ctx) => new globalThis.Set(data).size === data.length)',
     ],
   ])('%o (in a scope: %s) → %s', (schema, isArktype, expected) => {
     expect(arktype(schema, 'Schema', isArktype)).toBe(expected)
@@ -1210,7 +1210,7 @@ describe('a prefixItems tuple follows JSON Schema 2020-12 (#106)', () => {
   it('reads a wire tuple through the scope', () => {
     const schema: JSONSchema = { type: 'array', prefixItems: [{ $ref: '#/$defs/A' }] }
     expect(arktype(schema, 'Schema', true, { paramIn: 'query' })).toBe(
-      '[["unknown","=>",(data)=>(data===undefined||Array.isArray(data)?data:[data])],"|>",[["A","?"],"...","unknown[]"]]',
+      '[["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>",[["A","?"],"...","unknown[]"]]',
     )
   })
 })
@@ -1296,7 +1296,7 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
     }
     const out = arktype(schema, 'Schema', true, { paramIn: 'query' })
     expect(out).toContain(
-      '$.type([["unknown","=>",(data)=>(data===undefined||Array.isArray(data)?data:[data])],"|>","A[]"])',
+      '$.type([["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","A[]"])',
     )
   })
 
@@ -1373,7 +1373,7 @@ describe('arktype wire arrays and item keywords (#155)', () => {
         paramIn: 'query',
       }),
     ).toBe(
-      'type("unknown").pipe((data)=>(data===\'null\'?null:data),type("unknown").pipe((data)=>(data===undefined||data===null||Array.isArray(data)?data:[data])).to("string[] | null"))',
+      'type("unknown").pipe((data)=>(data===\'null\'?null:data),type("unknown").pipe((data)=>(data===undefined||data===null||globalThis.Array.isArray(data)?data:[data])).to("string[] | null"))',
     )
   })
 
@@ -1384,7 +1384,7 @@ describe('arktype wire arrays and item keywords (#155)', () => {
         explode: false,
       }),
     ).toBe(
-      '[[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",["unknown","=>",(data)=>{if(typeof data!==\'string\')return data;const text=data;return (text===\'\'?[]:text.split(","))}]],"|>",[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",[["unknown","=>",(data)=>(data===undefined||data===null||Array.isArray(data)?data:[data])],"|>","A[] | null"]]]',
+      '[[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",["unknown","=>",(data)=>{if(typeof data!==\'string\')return data;const text=data;return (text===\'\'?[]:text.split(","))}]],"|>",[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",[["unknown","=>",(data)=>(data===undefined||data===null||globalThis.Array.isArray(data)?data:[data])],"|>","A[] | null"]]]',
     )
   })
 })
@@ -1395,7 +1395,7 @@ describe('ArkType keys beside an allOf (#175)', () => {
       allOf: [{ type: 'object' }],
       patternProperties: { '^\\p{L}+$': { type: 'number' } },
     })
-    expect(out).toContain('($re0??=new RegExp("^\\\\p{L}+$","u")).test(key)')
+    expect(out).toContain('($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(key)')
     expect(out).not.toContain('[/^\\\\p{L}+$/]')
   })
 
@@ -1753,7 +1753,7 @@ describe('#349 review', () => {
 
   it('reports x-error-message for uniqueItems', () => {
     expect(arktype({ type: 'array', uniqueItems: true, 'x-error-message': 'bad' })).toContain(
-      'new Set(data).size === data.length || ctx.mustBe("bad")',
+      'new globalThis.Set(data).size === data.length || ctx.mustBe("bad")',
     )
   })
 })

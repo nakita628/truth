@@ -33,6 +33,7 @@ import { Proto } from '../proto-key/output.ts'
 import { Defaults as DefaultDepth } from '../default-depth/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
+import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 describe('simple', () => {
   it('valid', () => {
@@ -1060,5 +1061,12 @@ describe('sibling-object-keys (#179)', () => {
     { stringOrObject: { a: 1 } },
   ])('rejects %j', (value) => {
     expect(Value.Check(SiblingObjectKeys, value)).toBe(false)
+  })
+})
+
+describe('shadowed-globals (#337)', () => {
+  it('checks a schema named Object', () => {
+    expect(Value.Check(ShadowedObject, { a: 'x', b: 1 })).toBe(true)
+    expect(Value.Check(ShadowedObject, {})).toBe(false)
   })
 })

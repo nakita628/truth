@@ -67,7 +67,7 @@ describe('object', () => {
           'Schema',
           false,
         ),
-      ).toBe('z.looseObject({a:z.string()}).refine((val)=>Object.keys(val).length>=2)')
+      ).toBe('z.looseObject({a:z.string()}).refine((val)=>globalThis.Object.keys(val).length>=2)')
     })
 
     it('emits .refine for maxProperties', () => {
@@ -82,7 +82,7 @@ describe('object', () => {
           'Schema',
           false,
         ),
-      ).toBe('z.looseObject({a:z.string()}).refine((val)=>Object.keys(val).length<=5)')
+      ).toBe('z.looseObject({a:z.string()}).refine((val)=>globalThis.Object.keys(val).length<=5)')
     })
 
     it('emits both with x-minProperties-message / x-maxProperties-message', () => {
@@ -101,7 +101,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({a:z.string()}).refine((val)=>Object.keys(val).length>=1,{error:"too few"}).refine((val)=>Object.keys(val).length<=3,{error:"too many"})',
+        'z.looseObject({a:z.string()}).refine((val)=>globalThis.Object.keys(val).length>=1,{error:"too few"}).refine((val)=>globalThis.Object.keys(val).length<=3,{error:"too many"})',
       )
     })
   })
@@ -110,19 +110,19 @@ describe('object', () => {
     it.each<[JSONSchema, string]>([
       [
         { type: 'object', propertyNames: { enum: [] } },
-        'z.looseObject({}).refine((val)=>Object.keys(val).length===0)',
+        'z.looseObject({}).refine((val)=>globalThis.Object.keys(val).length===0)',
       ],
       [
         { type: 'object', propertyNames: { pattern: '^a' } },
-        'z.looseObject({}).refine((val)=>((re)=>Object.keys(val).every((key)=>re.test(key)))(new RegExp("^a")))',
+        'z.looseObject({}).refine((val)=>((re)=>globalThis.Object.keys(val).every((key)=>re.test(key)))(new globalThis.RegExp("^a")))',
       ],
       [
         { type: 'object', additionalProperties: true, propertyNames: { pattern: '^a' } },
-        'z.looseObject({}).refine((val)=>((re)=>Object.keys(val).every((key)=>re.test(key)))(new RegExp("^a")))',
+        'z.looseObject({}).refine((val)=>((re)=>globalThis.Object.keys(val).every((key)=>re.test(key)))(new globalThis.RegExp("^a")))',
       ],
       [
         { type: 'object', propertyNames: { pattern: '^a' }, minProperties: 1 },
-        'z.looseObject({}).refine((val)=>Object.keys(val).length>=1).refine((val)=>((re)=>Object.keys(val).every((key)=>re.test(key)))(new RegExp("^a")))',
+        'z.looseObject({}).refine((val)=>globalThis.Object.keys(val).length>=1).refine((val)=>((re)=>globalThis.Object.keys(val).every((key)=>re.test(key)))(new globalThis.RegExp("^a")))',
       ],
     ])(
       'checks the keys of an object with no properties or additionalProperties schema (#88): %o → %s',
@@ -144,7 +144,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({a:z.string()}).refine((val)=>((re)=>Object.keys(val).every((key)=>re.test(key)))(new RegExp("^[a-z]+$")))',
+        'z.looseObject({a:z.string()}).refine((val)=>((re)=>globalThis.Object.keys(val).every((key)=>re.test(key)))(new globalThis.RegExp("^[a-z]+$")))',
       )
     })
 
@@ -161,7 +161,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({a:z.string()}).refine((val)=>Object.keys(val).every((key)=>["a","b","c"].includes(key)))',
+        'z.looseObject({a:z.string()}).refine((val)=>globalThis.Object.keys(val).every((key)=>["a","b","c"].includes(key)))',
       )
     })
 
@@ -179,7 +179,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({a:z.string()}).refine((val)=>((re)=>Object.keys(val).every((key)=>re.test(key)))(new RegExp("^[a-z]+$")),{error:"lowercase only"})',
+        'z.looseObject({a:z.string()}).refine((val)=>((re)=>globalThis.Object.keys(val).every((key)=>re.test(key)))(new globalThis.RegExp("^[a-z]+$")),{error:"lowercase only"})',
       )
     })
   })
@@ -198,7 +198,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({a:z.string()}).refine((val)=>(($re0:RegExp|undefined)=>Object.entries(val).every(([key,value])=>!($re0??=new RegExp("^x-")).test(key)||z.string().safeParse(value).success))(undefined))',
+        'z.looseObject({a:z.string()}).refine((val)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(val).every(([key,value])=>!($re0??=new globalThis.RegExp("^x-")).test(key)||z.string().safeParse(value).success))(undefined))',
       )
     })
 
@@ -214,7 +214,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({}).refine((val)=>(($re0:RegExp|undefined)=>Object.entries(val).every(([key,value])=>!($re0??=new RegExp("^id_")).test(key)||z.number().safeParse(value).success))(undefined)).refine((val)=>(($re0:RegExp|undefined)=>Object.entries(val).every(([key,value])=>($re0??=new RegExp("^id_")).test(key)||z.string().safeParse(value).success))(undefined))',
+        'z.looseObject({}).refine((val)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(val).every(([key,value])=>!($re0??=new globalThis.RegExp("^id_")).test(key)||z.number().safeParse(value).success))(undefined)).refine((val)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(val).every(([key,value])=>($re0??=new globalThis.RegExp("^id_")).test(key)||z.string().safeParse(value).success))(undefined))',
       )
     })
   })
@@ -236,7 +236,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({card:z.string(),billing:z.string().exactOptional()}).refine((val)=>!Object.hasOwn(val,"card")||(Object.hasOwn(val,"billing")))',
+        'z.looseObject({card:z.string(),billing:z.string().exactOptional()}).refine((val)=>!globalThis.Object.hasOwn(val,"card")||(globalThis.Object.hasOwn(val,"billing")))',
       )
     })
 
@@ -257,7 +257,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({a:z.string().exactOptional(),b:z.string().exactOptional(),c:z.string().exactOptional()}).refine((val)=>!Object.hasOwn(val,"a")||(Object.hasOwn(val,"b")&&Object.hasOwn(val,"c")),{error:"a needs b and c"})',
+        'z.looseObject({a:z.string().exactOptional(),b:z.string().exactOptional(),c:z.string().exactOptional()}).refine((val)=>!globalThis.Object.hasOwn(val,"a")||(globalThis.Object.hasOwn(val,"b")&&globalThis.Object.hasOwn(val,"c")),{error:"a needs b and c"})',
       )
     })
   })
@@ -311,7 +311,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        '(()=>{const Schema=z.looseObject({a:z.string()});return z.unknown().check((ctx)=>{const result=Schema.safeParse(ctx.value);if(!result.success){for(const issue of result.error.issues){if(issue.code===\'invalid_type\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'too_big\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'too_small\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_format\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'not_multiple_of\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'unrecognized_keys\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_union\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_key\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_element\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_value\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'custom\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}}}}).pipe(Schema)})().refine((val)=>Object.keys(val).length>=1)',
+        '(()=>{const Schema=z.looseObject({a:z.string()});return z.unknown().check((ctx)=>{const result=Schema.safeParse(ctx.value);if(!result.success){for(const issue of result.error.issues){if(issue.code===\'invalid_type\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'too_big\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'too_small\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_format\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'not_multiple_of\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'unrecognized_keys\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_union\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_key\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_element\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_value\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'custom\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}}}}).pipe(Schema)})().refine((val)=>globalThis.Object.keys(val).length>=1)',
       )
     })
   })
@@ -324,11 +324,11 @@ describe('object', () => {
     it.each<[JSONSchema, string]>([
       [
         { type: 'object', patternProperties: {}, additionalProperties: false },
-        'z.looseObject({}).refine((val)=>Object.keys(val).length===0)',
+        'z.looseObject({}).refine((val)=>globalThis.Object.keys(val).length===0)',
       ],
       [
         { type: 'object', properties: {}, additionalProperties: { type: 'string' } },
-        'z.looseObject({}).refine((val)=>Object.values(val).every((value)=>z.string().safeParse(value).success))',
+        'z.looseObject({}).refine((val)=>globalThis.Object.values(val).every((value)=>z.string().safeParse(value).success))',
       ],
     ])('reads no key it does not need: %j', (schema, expected) => {
       expect(object(schema, 'Schema', false)).toBe(expected)

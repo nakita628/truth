@@ -21,7 +21,7 @@ export const Item: Schema.Schema<_Item> = Schema.Struct({
             Schema.decodeTo(
               Schema.BigInt,
               SchemaTransformation.transform({
-                decode: (input) => BigInt(input),
+                decode: (input) => globalThis.BigInt(input),
                 encode: (output) => output,
               }),
             ),
@@ -46,9 +46,10 @@ export const Item: Schema.Schema<_Item> = Schema.Struct({
             Effect.mapError((error) => error.issue),
             Effect.flatMap((values) => {
               const merged = values.every(
-                (value) => typeof value === 'object' && value !== null && !Array.isArray(value),
+                (value) =>
+                  typeof value === 'object' && value !== null && !globalThis.Array.isArray(value),
               )
-                ? Object.assign({}, ...values)
+                ? globalThis.Object.assign({}, ...values)
                 : values[0]
               return isAll(merged)
                 ? Effect.succeed(merged)

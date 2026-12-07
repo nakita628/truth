@@ -9,7 +9,8 @@ export const Closed = Schema.Struct({
             Schema.Union([
               Schema.Unknown.check(
                 Schema.makeFilter(
-                  (input) => typeof input !== 'object' || input === null || Array.isArray(input),
+                  (input) =>
+                    typeof input !== 'object' || input === null || globalThis.Array.isArray(input),
                 ),
               ),
               Schema.Unknown.check(
@@ -17,8 +18,8 @@ export const Closed = Schema.Struct({
                   (input) =>
                     typeof input !== 'object' ||
                     input === null ||
-                    Array.isArray(input) ||
-                    Object.keys(input).every((k) => ['a', 'b'].includes(k)),
+                    globalThis.Array.isArray(input) ||
+                    globalThis.Object.keys(input).every((k) => ['a', 'b'].includes(k)),
                 ),
               ).pipe(Schema.decodeTo(Schema.Struct({}))),
             ]),
@@ -62,7 +63,8 @@ export const Closed = Schema.Struct({
             Schema.Union([
               Schema.Unknown.check(
                 Schema.makeFilter(
-                  (input) => typeof input !== 'object' || input === null || Array.isArray(input),
+                  (input) =>
+                    typeof input !== 'object' || input === null || globalThis.Array.isArray(input),
                 ),
               ),
               Schema.Unknown.check(
@@ -70,8 +72,8 @@ export const Closed = Schema.Struct({
                   (input) =>
                     typeof input !== 'object' ||
                     input === null ||
-                    Array.isArray(input) ||
-                    Object.keys(input).every((k) => ['a'].includes(k)),
+                    globalThis.Array.isArray(input) ||
+                    globalThis.Object.keys(input).every((k) => ['a'].includes(k)),
                 ),
               ).pipe(Schema.decodeTo(Schema.Struct({}))),
             ]),
@@ -110,7 +112,8 @@ export const Closed = Schema.Struct({
           Schema.Union([
             Schema.Unknown.check(
               Schema.makeFilter(
-                (input) => typeof input !== 'object' || input === null || Array.isArray(input),
+                (input) =>
+                  typeof input !== 'object' || input === null || globalThis.Array.isArray(input),
               ),
             ),
             Schema.Unknown.check(
@@ -118,8 +121,8 @@ export const Closed = Schema.Struct({
                 (input) =>
                   typeof input !== 'object' ||
                   input === null ||
-                  Array.isArray(input) ||
-                  Object.keys(input).length === 0,
+                  globalThis.Array.isArray(input) ||
+                  globalThis.Object.keys(input).length === 0,
               ),
             ).pipe(Schema.decodeTo(Schema.Struct({}))),
           ]),
@@ -138,7 +141,10 @@ export const Closed = Schema.Struct({
               Schema.Union([
                 Schema.Unknown.check(
                   Schema.makeFilter(
-                    (input) => typeof input !== 'object' || input === null || Array.isArray(input),
+                    (input) =>
+                      typeof input !== 'object' ||
+                      input === null ||
+                      globalThis.Array.isArray(input),
                   ),
                 ),
                 Schema.Unknown.check(
@@ -146,8 +152,8 @@ export const Closed = Schema.Struct({
                     (input) =>
                       typeof input !== 'object' ||
                       input === null ||
-                      Array.isArray(input) ||
-                      Object.keys(input).every((k) => ['a'].includes(k)),
+                      globalThis.Array.isArray(input) ||
+                      globalThis.Object.keys(input).every((k) => ['a'].includes(k)),
                   ),
                 ).pipe(Schema.decodeTo(Schema.Struct({}))),
               ]),
@@ -183,7 +189,8 @@ export const Closed = Schema.Struct({
             Schema.Union([
               Schema.Unknown.check(
                 Schema.makeFilter(
-                  (input) => typeof input !== 'object' || input === null || Array.isArray(input),
+                  (input) =>
+                    typeof input !== 'object' || input === null || globalThis.Array.isArray(input),
                 ),
               ),
               Schema.Unknown.check(
@@ -191,8 +198,8 @@ export const Closed = Schema.Struct({
                   (input) =>
                     typeof input !== 'object' ||
                     input === null ||
-                    Array.isArray(input) ||
-                    Object.entries(input).every(
+                    globalThis.Array.isArray(input) ||
+                    globalThis.Object.entries(input).every(
                       ([k, v]) =>
                         ['a'].includes(k) || Schema.is(Schema.toEncoded(Schema.Number))(v),
                     ),
@@ -231,7 +238,10 @@ export const Closed = Schema.Struct({
               Schema.Union([
                 Schema.Unknown.check(
                   Schema.makeFilter(
-                    (input) => typeof input !== 'object' || input === null || Array.isArray(input),
+                    (input) =>
+                      typeof input !== 'object' ||
+                      input === null ||
+                      globalThis.Array.isArray(input),
                   ),
                 ),
                 Schema.Unknown.check(
@@ -239,8 +249,8 @@ export const Closed = Schema.Struct({
                     (input) =>
                       typeof input !== 'object' ||
                       input === null ||
-                      Array.isArray(input) ||
-                      Object.keys(input).every((k) => ['a'].includes(k)),
+                      globalThis.Array.isArray(input) ||
+                      globalThis.Object.keys(input).every((k) => ['a'].includes(k)),
                   ),
                 ).pipe(Schema.decodeTo(Schema.Struct({}))),
               ]),

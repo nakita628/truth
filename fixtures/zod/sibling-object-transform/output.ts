@@ -8,7 +8,7 @@ export const Transformed = z
       z.object({
         id: z
           .union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)])
-          .transform((val) => BigInt(val))
+          .transform((val) => globalThis.BigInt(val))
           .pipe(z.int64())
           .exactOptional(),
       }),

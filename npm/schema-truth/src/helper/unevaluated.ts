@@ -106,8 +106,8 @@ export function unlessEvaluated(isEvaluated: string | undefined, body: string) {
 export function propertyNamesEnumCheck(values: readonly unknown[], input: string) {
   const names = values.filter((value) => typeof value === 'string')
   return names.length === 0
-    ? `Object.keys(${input}).length===0`
-    : `Object.keys(${input}).every((key)=>${JSON.stringify(names)}.includes(key))`
+    ? `globalThis.Object.keys(${input}).length===0`
+    : `globalThis.Object.keys(${input}).every((key)=>${JSON.stringify(names)}.includes(key))`
 }
 
 /**
@@ -124,14 +124,18 @@ export function propertyNamesKeyCheck(
   if (propertyNames === false) return propertyNamesEnumCheck([], input)
   if (typeof propertyNames !== 'object') return undefined
   const { pattern, enum: values, const: constValue, minLength, maxLength } = propertyNames
-  const every = (predicate: string) => `Object.keys(${input}).every((key)=>${predicate})`
+  const every = (predicate: string) => `globalThis.Object.keys(${input}).every((key)=>${predicate})`
   const checks = [
     // The pattern is compiled once per check, outside the per-key callback.
     ...(typeof pattern === 'string' && pattern !== ''
       ? [`((re)=>${every('re.test(key)')})(${regexConstructor(pattern)})`]
       : []),
-    ...(typeof minLength === 'number' ? [every(`Array.from(key).length>=${minLength}`)] : []),
-    ...(typeof maxLength === 'number' ? [every(`Array.from(key).length<=${maxLength}`)] : []),
+    ...(typeof minLength === 'number'
+      ? [every(`globalThis.Array.from(key).length>=${minLength}`)]
+      : []),
+    ...(typeof maxLength === 'number'
+      ? [every(`globalThis.Array.from(key).length<=${maxLength}`)]
+      : []),
     ...(Array.isArray(values) ? [propertyNamesEnumCheck(values, input)] : []),
     ...(constValue !== undefined ? [propertyNamesEnumCheck([constValue], input)] : []),
   ]
@@ -174,7 +178,7 @@ export function withoutShadowedUnevaluated(schema: JSONSchema): JSONSchema {
 export function ownKeyCheck(input: string, key: string, stripped: readonly string[] = []) {
   return stripped.includes(key)
     ? `(${JSON.stringify(key)} in ${input})`
-    : `Object.hasOwn(${input},${JSON.stringify(key)})`
+    : `globalThis.Object.hasOwn(${input},${JSON.stringify(key)})`
 }
 
 /**
@@ -188,7 +192,7 @@ export function requiredKeysCheck(
 ) {
   return required.some((key) => stripped.includes(key))
     ? required.map((key) => ownKeyCheck(input, key, stripped)).join('&&')
-    : `${JSON.stringify(required)}.every((key)=>Object.hasOwn(${input},key))`
+    : `${JSON.stringify(required)}.every((key)=>globalThis.Object.hasOwn(${input},key))`
 }
 
 /** The keys a branch evaluates when it applies, or `all` when every key then is. */
@@ -371,7 +375,7 @@ export function isEvaluatedObjectKeyExpression(
         ]),
     ...keys.dependent.map(([dependentKey, evaluated]) =>
       branchCheck(
-        () => `Object.hasOwn(${input},${JSON.stringify(dependentKey)})`,
+        () => `globalThis.Object.hasOwn(${input},${JSON.stringify(dependentKey)})`,
         evaluated,
         key,
         regexes,

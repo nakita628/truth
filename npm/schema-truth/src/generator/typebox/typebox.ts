@@ -200,17 +200,21 @@ function bigintChecks(schema: JSONSchema): readonly NumericBound[] {
     bounds.push(
       exclusiveMinimum === true
         ? [
-            `BigInt(value)>${bigintLiteral(minimum)}`,
+            `globalThis.BigInt(value)>${bigintLiteral(minimum)}`,
             'exclusiveMinimum',
             `must be > ${BigInt(minimum)}`,
           ]
-        : [`BigInt(value)>=${bigintLiteral(minimum)}`, 'minimum', `must be >= ${BigInt(minimum)}`],
+        : [
+            `globalThis.BigInt(value)>=${bigintLiteral(minimum)}`,
+            'minimum',
+            `must be >= ${BigInt(minimum)}`,
+          ],
     )
   }
   if (typeof exclusiveMinimum === 'number') {
     lowers.push(BigInt(exclusiveMinimum))
     bounds.push([
-      `BigInt(value)>${bigintLiteral(exclusiveMinimum)}`,
+      `globalThis.BigInt(value)>${bigintLiteral(exclusiveMinimum)}`,
       'exclusiveMinimum',
       `must be > ${BigInt(exclusiveMinimum)}`,
     ])
@@ -220,24 +224,28 @@ function bigintChecks(schema: JSONSchema): readonly NumericBound[] {
     bounds.push(
       exclusiveMaximum === true
         ? [
-            `BigInt(value)<${bigintLiteral(maximum)}`,
+            `globalThis.BigInt(value)<${bigintLiteral(maximum)}`,
             'exclusiveMaximum',
             `must be < ${BigInt(maximum)}`,
           ]
-        : [`BigInt(value)<=${bigintLiteral(maximum)}`, 'maximum', `must be <= ${BigInt(maximum)}`],
+        : [
+            `globalThis.BigInt(value)<=${bigintLiteral(maximum)}`,
+            'maximum',
+            `must be <= ${BigInt(maximum)}`,
+          ],
     )
   }
   if (typeof exclusiveMaximum === 'number') {
     uppers.push(BigInt(exclusiveMaximum))
     bounds.push([
-      `BigInt(value)<${bigintLiteral(exclusiveMaximum)}`,
+      `globalThis.BigInt(value)<${bigintLiteral(exclusiveMaximum)}`,
       'exclusiveMaximum',
       `must be < ${BigInt(exclusiveMaximum)}`,
     ])
   }
   if (multipleOf !== undefined) {
     bounds.push([
-      `BigInt(value)%${bigintLiteral(multipleOf)}===0n`,
+      `globalThis.BigInt(value)%${bigintLiteral(multipleOf)}===0n`,
       'multipleOf',
       `must be multiple of ${BigInt(multipleOf)}`,
     ])
@@ -252,10 +260,10 @@ function bigintChecks(schema: JSONSchema): readonly NumericBound[] {
   return [
     ...(lowers.some((bound) => bound >= BigInt(low))
       ? []
-      : [[`BigInt(value)>=${range.minimum}`, 'error', `must be >= ${low}`] as const]),
+      : [[`globalThis.BigInt(value)>=${range.minimum}`, 'error', `must be >= ${low}`] as const]),
     ...(uppers.some((bound) => bound <= BigInt(high))
       ? []
-      : [[`BigInt(value)<=${range.maximum}`, 'error', `must be <= ${high}`] as const]),
+      : [[`globalThis.BigInt(value)<=${range.maximum}`, 'error', `must be <= ${high}`] as const]),
     ...bounds,
   ]
 }
@@ -270,8 +278,12 @@ type NumericBound = readonly [
 /** The check that `Number(value)` is finite, or a safe integer for an integer wire. */
 function numericRange(kind: 'integer' | 'number'): NumericBound {
   return kind === 'integer'
-    ? ['Number.isSafeInteger(Number(value))', 'error', 'must be a safe integer']
-    : ['Number.isFinite(Number(value))', 'error', 'must be a finite number']
+    ? [
+        'globalThis.Number.isSafeInteger(globalThis.Number(value))',
+        'error',
+        'must be a safe integer',
+      ]
+    : ['globalThis.Number.isFinite(globalThis.Number(value))', 'error', 'must be a finite number']
 }
 
 /**
@@ -286,10 +298,10 @@ function formatRange(schema: JSONSchema, kind: 'integer' | 'number'): readonly N
   return [
     ...(minimum === undefined
       ? []
-      : [[`Number(value)>=${minimum}`, 'error', `must be >= ${minimum}`] as const]),
+      : [[`globalThis.Number(value)>=${minimum}`, 'error', `must be >= ${minimum}`] as const]),
     ...(maximum === undefined
       ? []
-      : [[`Number(value)<=${maximum}`, 'error', `must be <= ${maximum}`] as const]),
+      : [[`globalThis.Number(value)<=${maximum}`, 'error', `must be <= ${maximum}`] as const]),
   ]
 }
 
@@ -300,13 +312,13 @@ function numericBounds(schema: JSONSchema) {
   if (minimum !== undefined) {
     bounds.push(
       exclusiveMinimum === true
-        ? [`Number(value)>${minimum}`, 'exclusiveMinimum', `must be > ${minimum}`]
-        : [`Number(value)>=${minimum}`, 'minimum', `must be >= ${minimum}`],
+        ? [`globalThis.Number(value)>${minimum}`, 'exclusiveMinimum', `must be > ${minimum}`]
+        : [`globalThis.Number(value)>=${minimum}`, 'minimum', `must be >= ${minimum}`],
     )
   }
   if (typeof exclusiveMinimum === 'number') {
     bounds.push([
-      `Number(value)>${exclusiveMinimum}`,
+      `globalThis.Number(value)>${exclusiveMinimum}`,
       'exclusiveMinimum',
       `must be > ${exclusiveMinimum}`,
     ])
@@ -314,13 +326,13 @@ function numericBounds(schema: JSONSchema) {
   if (maximum !== undefined) {
     bounds.push(
       exclusiveMaximum === true
-        ? [`Number(value)<${maximum}`, 'exclusiveMaximum', `must be < ${maximum}`]
-        : [`Number(value)<=${maximum}`, 'maximum', `must be <= ${maximum}`],
+        ? [`globalThis.Number(value)<${maximum}`, 'exclusiveMaximum', `must be < ${maximum}`]
+        : [`globalThis.Number(value)<=${maximum}`, 'maximum', `must be <= ${maximum}`],
     )
   }
   if (typeof exclusiveMaximum === 'number') {
     bounds.push([
-      `Number(value)<${exclusiveMaximum}`,
+      `globalThis.Number(value)<${exclusiveMaximum}`,
       'exclusiveMaximum',
       `must be < ${exclusiveMaximum}`,
     ])
@@ -329,7 +341,7 @@ function numericBounds(schema: JSONSchema) {
     // TypeBox's own `multipleOf` check: an integer passes a divisor of the form 1/n
     // outright, and any other value within its tolerance for binary fractions.
     bounds.push([
-      `((number)=>(Number.isInteger(number)&&(1/${multipleOf})%1===0)||((remainder)=>Math.min(Math.abs(remainder),Math.abs(remainder-${multipleOf}),Math.abs(remainder+${multipleOf}))<1e-10)(number%${multipleOf}))(Number(value))`,
+      `((number)=>(globalThis.Number.isInteger(number)&&(1/${multipleOf})%1===0)||((remainder)=>globalThis.Math.min(globalThis.Math.abs(remainder),globalThis.Math.abs(remainder-${multipleOf}),globalThis.Math.abs(remainder+${multipleOf}))<1e-10)(number%${multipleOf}))(globalThis.Number(value))`,
       'multipleOf',
       `must be multiple of ${multipleOf}`,
     ])
@@ -612,7 +624,7 @@ export function typebox(
     if (isStringWireParam) {
       const wire = numericWire(schema, 'number', hostRef)
       return typeboxWrap(
-        `Codec(${wire}).Decode((value)=>Number(value)).Encode((value)=>String(value))`,
+        `Codec(${wire}).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))`,
         schema,
         undefined,
         { stringWire: true },
@@ -623,7 +635,7 @@ export function typebox(
   if (types.includes('integer')) {
     if (isStringWireParam && isBigintWire(schema)) {
       return typeboxWrap(
-        `Codec(${bigintWire(schema, hostRef)}).Decode((value)=>BigInt(value)).Encode((value)=>String(value))`,
+        `Codec(${bigintWire(schema, hostRef)}).Decode((value)=>globalThis.BigInt(value)).Encode((value)=>globalThis.String(value))`,
         schema,
         undefined,
         { stringWire: true },
@@ -632,7 +644,7 @@ export function typebox(
     if (isStringWireParam) {
       const wire = numericWire(schema, 'integer', hostRef)
       return typeboxWrap(
-        `Codec(${wire}).Decode((value)=>Number(value)).Encode((value)=>String(value))`,
+        `Codec(${wire}).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))`,
         schema,
         undefined,
         { stringWire: true },

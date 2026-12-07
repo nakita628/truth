@@ -30,7 +30,7 @@ const STRIPPED_KEYS = ['__proto__']
  * member. Copied onto a null-prototype object, it holds only what the request carried.
  */
 const OWN_PROPERTIES_PREPROCESS =
-  '(val)=>(typeof val==="object"&&val!==null&&!Array.isArray(val)?Object.assign(Object.create(null),val):val)'
+  '(val)=>(typeof val==="object"&&val!==null&&!globalThis.Array.isArray(val)?globalThis.Object.assign(globalThis.Object.create(null),val):val)'
 
 /**
  * Generate a Zod object schema for a JSON Schema object node.
@@ -167,17 +167,17 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
 
   const minProperties =
     typeof schema.minProperties === 'number'
-      ? `.refine((val)=>Object.keys(val).length>=${schema.minProperties}${minErrorArg})`
+      ? `.refine((val)=>globalThis.Object.keys(val).length>=${schema.minProperties}${minErrorArg})`
       : ''
   const maxProperties =
     typeof schema.maxProperties === 'number'
-      ? `.refine((val)=>Object.keys(val).length<=${schema.maxProperties}${maxErrorArg})`
+      ? `.refine((val)=>globalThis.Object.keys(val).length<=${schema.maxProperties}${maxErrorArg})`
       : ''
   const patternProperties = schema.patternProperties
     ? Object.entries(schema.patternProperties)
         .map(([pattern, propSchema]) => {
           const z = zod(propSchema, rootName, isZod, options)
-          return `.refine((val)=>${withRegex(pattern, (re) => `Object.entries(val).every(([key,value])=>!${re}.test(key)||${z}.safeParse(value).success)`)}${patternErrorArg})`
+          return `.refine((val)=>${withRegex(pattern, (re) => `globalThis.Object.entries(val).every(([key,value])=>!${re}.test(key)||${z}.safeParse(value).success)`)}${patternErrorArg})`
         })
         .join('')
     : ''
@@ -248,9 +248,9 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
       check,
     )
   const unevaluatedKeys = closedByCheck
-    ? `.refine((val)=>${keysCheck((isEvaluated) => (isEvaluated === undefined ? 'Object.keys(val).length===0' : `Object.keys(val).every((key)=>${isEvaluated})`))}${zodErrorPart(strictMessage ?? errorMessage)})`
+    ? `.refine((val)=>${keysCheck((isEvaluated) => (isEvaluated === undefined ? 'globalThis.Object.keys(val).length===0' : `globalThis.Object.keys(val).every((key)=>${isEvaluated})`))}${zodErrorPart(strictMessage ?? errorMessage)})`
     : extraSchema !== undefined
-      ? `.refine((val)=>${keysCheck((isEvaluated) => `${isEvaluated === undefined ? 'Object.values(val).every((value)=>' : `Object.entries(val).every(([key,value])=>${isEvaluated}||`}${zod(extraSchema, rootName, isZod, options)}.safeParse(value).success)`)}${zodErrorPart(extraMessage ?? errorMessage)})`
+      ? `.refine((val)=>${keysCheck((isEvaluated) => `${isEvaluated === undefined ? 'globalThis.Object.values(val).every((value)=>' : `globalThis.Object.entries(val).every(([key,value])=>${isEvaluated}||`}${zod(extraSchema, rootName, isZod, options)}.safeParse(value).success)`)}${zodErrorPart(extraMessage ?? errorMessage)})`
       : ''
   const objectExpr = `${partialBase}${minProperties}${maxProperties}${propertyNamesRefine}${patternProperties}${requiredPresent}${unevaluatedKeys}${dependentRequired}${dependentSchemas}${ifThenElse}`
   const hasInheritedName = Object.keys(properties).some(isObjectPrototypeProperty)

@@ -4,20 +4,20 @@ export const KeyRules = Schema.StructWithRest(Schema.Struct({ a: Schema.String }
   Schema.Record(Schema.String, Schema.Unknown),
 ]).check(
   Schema.makeFilter((input) =>
-    (($re0: RegExp | undefined) =>
-      Object.entries(input).every(
+    (($re0: globalThis.RegExp | undefined) =>
+      globalThis.Object.entries(input).every(
         ([key, value]) =>
-          !($re0 ??= new RegExp('^x-')).test(key) ||
+          !($re0 ??= new globalThis.RegExp('^x-')).test(key) ||
           Schema.is(Schema.toEncoded(Schema.String))(value),
       ))(undefined),
   ),
-  Schema.makeFilter((input) => ['kind'].every((key) => Object.hasOwn(input, key))),
+  Schema.makeFilter((input) => ['kind'].every((key) => globalThis.Object.hasOwn(input, key))),
   Schema.makeFilter((input) =>
-    (($re0: RegExp | undefined) =>
-      Object.entries(input).every(
+    (($re0: globalThis.RegExp | undefined) =>
+      globalThis.Object.entries(input).every(
         ([key, value]) =>
           ['a'].includes(key) ||
-          ($re0 ??= new RegExp('^x-')).test(key) ||
+          ($re0 ??= new globalThis.RegExp('^x-')).test(key) ||
           Schema.is(Schema.toEncoded(Schema.Number.check(Schema.isInt())))(value),
       ))(undefined),
   ),

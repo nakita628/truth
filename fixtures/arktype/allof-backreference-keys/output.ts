@@ -20,17 +20,17 @@ export const Backref = type({
   ).and(
     type('object').narrow((data, ctx) =>
       ((
-        $re0: RegExp | undefined,
-        $re1: RegExp | undefined,
-        $re2: RegExp | undefined,
-        $re3: RegExp | undefined,
+        $re0: globalThis.RegExp | undefined,
+        $re1: globalThis.RegExp | undefined,
+        $re2: globalThis.RegExp | undefined,
+        $re3: globalThis.RegExp | undefined,
       ) =>
         globalThis.Object.entries(data).every(
           ([key, value]) =>
-            ($re0 ??= new RegExp('^(a)\\1$')).test(key) ||
-            ($re1 ??= new RegExp('^(b)\\1$')).test(key) ||
-            ($re2 ??= new RegExp('^(?<x>c)\\k<x>$')).test(key) ||
-            ($re3 ??= new RegExp('^(?<x>d)\\k<x>$')).test(key) ||
+            ($re0 ??= new globalThis.RegExp('^(a)\\1$')).test(key) ||
+            ($re1 ??= new globalThis.RegExp('^(b)\\1$')).test(key) ||
+            ($re2 ??= new globalThis.RegExp('^(?<x>c)\\k<x>$')).test(key) ||
+            ($re3 ??= new globalThis.RegExp('^(?<x>d)\\k<x>$')).test(key) ||
             ctx.reject({ relativePath: [key], expected: 'removed', actual: '' }),
         ))(undefined, undefined, undefined, undefined),
     ),

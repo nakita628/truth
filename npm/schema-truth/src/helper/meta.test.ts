@@ -244,7 +244,7 @@ describe('a 64-bit or bigint default', () => {
   const allOf = { allOf: [{ $ref: '#/$defs/Long' }], default: 7 } satisfies JSONSchema
   it('zodWrap', () => {
     expect(zodWrap('S', long)).toBe('S.default(1000000000000000000000n)')
-    expect(zodWrap('S', big, { definitions })).toBe('S.default(BigInt(5))')
+    expect(zodWrap('S', big, { definitions })).toBe('S.default(globalThis.BigInt(5))')
     expect(zodWrap('S', allOf, { definitions })).toBe('S.default(7n)')
     expect(zodWrap('S', level, { definitions })).toBe('S.default(1)')
     expect(
@@ -259,7 +259,7 @@ describe('a 64-bit or bigint default', () => {
   })
   it('valibotWrap', () => {
     expect(valibotWrap('S', long)).toBe('v.optional(S,1000000000000000000000n)')
-    expect(valibotWrap('S', big, { definitions })).toBe('v.optional(S,BigInt(5))')
+    expect(valibotWrap('S', big, { definitions })).toBe('v.optional(S,globalThis.BigInt(5))')
     expect(valibotWrap('S', level, { definitions })).toBe('v.optional(S,1)')
   })
   it('effectWrap', () => {
@@ -267,7 +267,7 @@ describe('a 64-bit or bigint default', () => {
       'S.pipe(Schema.withDecodingDefault(Effect.succeed(1000000000000000000000n)))',
     )
     expect(effectWrap('S', big, { definitions })).toBe(
-      'S.pipe(Schema.withDecodingDefault(Effect.succeed(BigInt(5))))',
+      'S.pipe(Schema.withDecodingDefault(Effect.succeed(globalThis.BigInt(5))))',
     )
     expect(effectWrap('S', level, { definitions })).toBe(
       'S.pipe(Schema.withDecodingDefault(Effect.succeed(1)))',

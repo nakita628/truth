@@ -46,7 +46,9 @@ export const Siblings = z.object({
     .exactOptional(),
   either: z
     .intersection(
-      z.looseObject({}).refine((val) => ['kind'].every((key) => Object.hasOwn(val, key))),
+      z
+        .looseObject({})
+        .refine((val) => ['kind'].every((key) => globalThis.Object.hasOwn(val, key))),
       z.xor([z.object({ a: z.string() }), z.object({ b: z.string() })]),
     )
     .exactOptional(),

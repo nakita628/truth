@@ -30,9 +30,10 @@ const KafkaConnection: Schema.Schema<_KafkaConnection> = (() => {
           Effect.mapError((error) => error.issue),
           Effect.flatMap((values) => {
             const merged = values.every(
-              (value) => typeof value === 'object' && value !== null && !Array.isArray(value),
+              (value) =>
+                typeof value === 'object' && value !== null && !globalThis.Array.isArray(value),
             )
-              ? Object.assign({}, ...values)
+              ? globalThis.Object.assign({}, ...values)
               : values[0]
             return isAll(merged)
               ? Effect.succeed(merged)
@@ -73,9 +74,11 @@ const Connection: Schema.Schema<_Connection> = Schema.StructWithRest(
                   Effect.flatMap((values) => {
                     const merged = values.every(
                       (value) =>
-                        typeof value === 'object' && value !== null && !Array.isArray(value),
+                        typeof value === 'object' &&
+                        value !== null &&
+                        !globalThis.Array.isArray(value),
                     )
-                      ? Object.assign({}, ...values)
+                      ? globalThis.Object.assign({}, ...values)
                       : values[0]
                     return isAll(merged)
                       ? Effect.succeed(merged)
@@ -103,9 +106,11 @@ const Connection: Schema.Schema<_Connection> = Schema.StructWithRest(
                   Effect.flatMap((values) => {
                     const merged = values.every(
                       (value) =>
-                        typeof value === 'object' && value !== null && !Array.isArray(value),
+                        typeof value === 'object' &&
+                        value !== null &&
+                        !globalThis.Array.isArray(value),
                     )
-                      ? Object.assign({}, ...values)
+                      ? globalThis.Object.assign({}, ...values)
                       : values[0]
                     return isAll(merged)
                       ? Effect.succeed(merged)

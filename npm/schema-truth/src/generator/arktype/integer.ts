@@ -28,9 +28,9 @@ export function isInt64(schema: JSONSchema) {
 export function bigintMorph(isWire: boolean) {
   const digits = regexSource(INTEGER_TEXT_PATTERN)
   if (isWire) {
-    return `type("string").pipe((data, ctx) => (${digits}.test(data) ? BigInt(data) : ctx.error("an integer")))`
+    return `type("string").pipe((data, ctx) => (${digits}.test(data) ? globalThis.BigInt(data) : ctx.error("an integer")))`
   }
-  return `type("bigint | number.integer").or(${digits}).pipe((data) => BigInt(data))`
+  return `type("bigint | number.integer").or(${digits}).pipe((data) => globalThis.BigInt(data))`
 }
 
 /**
