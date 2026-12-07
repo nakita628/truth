@@ -1,5 +1,15 @@
 # schema-truth
 
+## 0.15.33
+
+### Patch Changes
+
+- [#363](https://github.com/nakita628/truth/pull/363) [`fd286be`](https://github.com/nakita628/truth/commit/fd286be26fa932ad65b0ce6bce4849a9295b20e3) Thanks [@nakita628](https://github.com/nakita628)! - A `format: binary` string reads `File` through `globalThis`, so a schema named `File` no longer shadows it ([#356](https://github.com/nakita628/truth/issues/356)).
+
+  - ArkType checks it with `["instanceof",globalThis.File]` inside a scope.
+  - Effect emits `Schema.instanceOf(globalThis.File)`.
+  - Zod, Valibot and Effect declare it as `globalThis.File` instead of `string`, matching the schema that checks a file.
+
 ## 0.15.32
 
 ### Patch Changes
