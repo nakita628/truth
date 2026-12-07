@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.26
+
+### Patch Changes
+
+- [#339](https://github.com/nakita628/truth/pull/339) [`f60ae3c`](https://github.com/nakita628/truth/commit/f60ae3c39e7f4155254fdac105c8467dbae19d4a) Thanks [@nakita628](https://github.com/nakita628)! - - **ArkType, default numeric messages:** when another numeric keyword has its own message, a bound without one now reads `must be at least 1` / `must be a multiple of 2`, not `must be must be >= 1`. `ctx.mustBe` already writes the leading "must be".
+
 ## 0.15.25
 
 ### Patch Changes
