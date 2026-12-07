@@ -20,6 +20,7 @@ import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { Query as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { Query as WireConstUnion } from '../wire-const-union/output.ts'
+import { Query as WireConstUnionMixed } from '../wire-const-union-mixed/output.ts'
 import { Query as WireDefaultReader } from '../wire-default-reader/output.ts'
 import { Query as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
 import { Filter as DiscriminatorOwnValuesFilter } from '../discriminator-own-values/output.ts'
@@ -1338,5 +1339,24 @@ describe('allof-member-default: a default in an allOf member of its own (#412)',
       label: 'none',
     })
     expect(AllOfMemberDefault.safeParse({ mode: 'fast' }).success).toBe(false)
+  })
+})
+
+describe('wire-const-union-mixed: a union of consts and other members reads in member order (#423)', () => {
+  it('fills a missing parameter with the default member', () => {
+    expect(WireConstUnionMixed.parse({})).toStrictEqual({ level: 1, rank: 1, count: 1 })
+  })
+  it('reads each text as the first member that takes it', () => {
+    expect(
+      WireConstUnionMixed.parse({ level: '1', rank: '1', count: '1', flag: '1' }),
+    ).toStrictEqual({ level: '1', rank: '1', count: '1', flag: true })
+    expect(
+      WireConstUnionMixed.parse({ level: 'yes', rank: '2', count: '2', flag: 'no' }),
+    ).toStrictEqual({ level: true, rank: 2, count: 2, flag: false })
+    expect(WireConstUnionMixed.parse({ count: 'none' }).count).toBe('none')
+  })
+  it('refuses a text no member reads', () => {
+    expect(WireConstUnionMixed.safeParse({ level: '2' }).success).toBe(false)
+    expect(WireConstUnionMixed.safeParse({ flag: '2' }).success).toBe(false)
   })
 })

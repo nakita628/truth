@@ -2094,3 +2094,53 @@ describe('#421: a default on a union member written as a $ref or a one-value enu
     expect(valibot(schema, 'Schema', false, options)).toBe(expected)
   })
 })
+
+describe('#423: a default on a union member whose text an earlier member of any kind reads', () => {
+  const integerMember = (value: number) =>
+    `v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer',enum:[${value}]}),v.transform((input)=>globalThis.Number(input)),v.literal(${value}))`
+  const integerReader =
+    "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())"
+  const booleanReader =
+    'v.pipe(v.string(),v.metadata({type:"boolean"}),v.pipe(v.string(),v.regex(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i),v.transform((input)=>/^(?:true|1|yes|on|y|enabled)$/i.test(input))))'
+  const booleanMember = (value: boolean) =>
+    `v.pipe(v.string(),v.metadata({const:${value}}),v.pipe(v.string(),v.regex(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i),v.transform((input)=>/^(?:true|1|yes|on|y|enabled)$/i.test(input)),v.literal(${value})))`
+  it.each<[JSONSchema, string]>([
+    // The const 1 after the earlier "1" takes its value beside a boolean member, which reads
+    // neither "true" nor "false" as another value, so it stays as it is.
+    [
+      { anyOf: [{ const: '1' }, { const: 1 }, { type: 'boolean' }], default: 1 },
+      `v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{const:"1"},{const:1},{type:"boolean"}]}),v.union([v.literal("1"),v.union([${integerMember(1)},v.literal(1)]),${booleanReader}])),1)`,
+    ],
+    // A nested union holding the hidden const takes its value, in the member that holds it.
+    [
+      { anyOf: [{ const: '1' }, { anyOf: [{ const: 1 }, { const: 2 }] }], default: 1 },
+      `v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{const:"1"},{anyOf:[{const:1},{const:2}]}]}),v.union([v.literal("1"),v.union([v.pipe(v.unknown(),v.metadata({anyOf:[{const:1},{const:2}]}),v.union([${integerMember(1)},${integerMember(2)}])),v.literal(1)])])),1)`,
+    ],
+    // A boolean ahead reads "1" as `true`.
+    [
+      { anyOf: [{ type: 'boolean' }, { const: 1 }], default: 1 },
+      `v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{type:"boolean"},{const:1}]}),v.union([${booleanReader},v.union([${integerMember(1)},v.literal(1)])])),1)`,
+    ],
+    // A const ahead shadows the integer it spells, and the boolean spelling it is.
+    [
+      { anyOf: [{ const: '1' }, { type: 'integer' }], default: 1 },
+      `v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{const:"1"},{type:"integer"}]}),v.union([v.literal("1"),v.union([${integerReader},v.literal(1)])])),1)`,
+    ],
+    [
+      { anyOf: [{ const: 'false' }, { type: 'boolean' }], default: false },
+      `v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{const:"false"},{type:"boolean"}]}),v.union([v.literal("false"),v.union([${booleanReader},v.literal(false)])])),false)`,
+    ],
+    // `true` and `false` both: a boolean const reads "1" as `true`, and "0" as `false`.
+    [
+      { anyOf: [{ const: true }, { const: false }, { type: 'integer' }] },
+      `v.pipe(v.unknown(),v.metadata({anyOf:[{const:true},{const:false},{type:"integer"}]}),v.union([${booleanMember(true)},${booleanMember(false)},v.union([${integerReader},v.literal(1),v.literal(0)])]))`,
+    ],
+    // A default a text reads back as stays that text.
+    [
+      { anyOf: [{ const: '1' }, { type: 'integer' }], default: 2 },
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{const:"1"},{type:"integer"}]}),v.union([v.literal("1"),v.union([${integerReader},v.literal(1)])])),"2"),v.metadata({default:2}))`,
+    ],
+  ])('valibot(%o) -> %s', (schema, expected) => {
+    expect(valibot(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
+  })
+})
