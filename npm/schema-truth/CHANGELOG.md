@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.28
+
+### Patch Changes
+
+- [#346](https://github.com/nakita628/truth/pull/346) [`dc97e1a`](https://github.com/nakita628/truth/commit/dc97e1aac55e53e39cda78e5dc249d9210d66564) Thanks [@nakita628](https://github.com/nakita628)! - - **ArkType, message fallbacks:** an empty array, string-length or fractional-step message now counts as none, instead of an empty `must be  (was …)`. A string length bound no longer falls back to `x-required-message`. A bigint / int64 / uint64 bound reads its own per-keyword message and `x-error-message`. A count of one reads `1 item`.
+
 ## 0.15.27
 
 ### Patch Changes
