@@ -152,6 +152,18 @@ function objectBody(
     const wrapped = isArktypeDefinition(expr) ? `type(${expr})` : expr
     return `${wrapped}.and(type("object").narrow(${guard}))`
   }
+  // An empty message is none: it writes no `.describe("")` (#350). It describes every form
+  // of the object, the early returns below included, as the node drops its `description`
+  // for it (#367 review).
+  const propsMessage = nonEmptyMessage(schema['x-properties-message'])
+  const describedBy = (expr: string) => {
+    if (propsMessage === undefined) return expr
+    if (isArktype && isArktypeDefinition(expr)) {
+      return `[${expr},"@",${JSON.stringify(propsMessage)}]`
+    }
+    const wrapped = isArktypeDefinition(expr) ? `type(${expr})` : expr
+    return `${wrapped}.describe(${JSON.stringify(propsMessage)})`
+  }
   const errorMessage = nonEmptyMessage(schema['x-error-message'])
   // A key-set keyword with no message of its own reads `x-error-message`, as the untyped
   // object-key check does. An empty message is none (#350).
@@ -199,8 +211,10 @@ function objectBody(
   ) {
     const innerLiteral = `{"[string]":${arktype(schema.additionalProperties, rootName, isArktype, options)}}`
     const narrows = [propertyNamesNarrow()].filter((a) => a !== '')
-    if (narrows.length > 0) return guarded(composeNarrows(innerLiteral, narrows, isArktype))
-    return guarded(isArktype ? innerLiteral : `type(${innerLiteral})`)
+    if (narrows.length > 0) {
+      return describedBy(guarded(composeNarrows(innerLiteral, narrows, isArktype)))
+    }
+    return describedBy(guarded(isArktype ? innerLiteral : `type(${innerLiteral})`))
   }
 
   const properties = schema.properties ?? {}
@@ -210,7 +224,7 @@ function objectBody(
   )
   // With no `properties`, an object no keyword reads the keys of is any object, open or not.
   if (!schema.properties && !readsObjectKeys(schema)) {
-    return guarded(isArktype ? '{}' : 'type({})')
+    return describedBy(guarded(isArktype ? '{}' : 'type({})'))
   }
 
   // A key a declared property or a `patternProperties` pattern covers is evaluated, and for
@@ -433,16 +447,7 @@ function objectBody(
         ? innerLiteral
         : `type(${innerLiteral})`,
   )
-  // An empty message is none: it writes no `.describe("")` (#350).
-  const propsMessage = nonEmptyMessage(schema['x-properties-message'])
-  const described = (() => {
-    if (propsMessage === undefined) return baseExpr
-    if (isArktype && isArktypeDefinition(baseExpr)) {
-      return `[${baseExpr},"@",${JSON.stringify(propsMessage)}]`
-    }
-    const wrapped = isArktypeDefinition(baseExpr) ? `type(${baseExpr})` : baseExpr
-    return `${wrapped}.describe(${JSON.stringify(propsMessage)})`
-  })()
+  const described = describedBy(baseExpr)
   // A parameter object answers an `Object.prototype` name it was not sent with the
   // inherited member, so it is copied onto a null-prototype object before the check, and
   // back onto a plain one after it.

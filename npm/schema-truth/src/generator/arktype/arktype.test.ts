@@ -1983,4 +1983,14 @@ describe('extra-keys and object messages (#361)', () => {
     expect(out).not.toContain('"Desc"')
     expect(arktype({ ...closed, description: 'Desc' })).toContain('.describe("Desc")')
   })
+
+  it.each<JSONSchema>([
+    { type: 'object', additionalProperties: { type: 'string' } },
+    { type: 'object' },
+    { additionalProperties: { type: 'string' } },
+  ])('describes an object with no properties by x-properties-message: %j (#367 review)', (base) => {
+    const out = arktype({ ...base, description: 'D', 'x-properties-message': 'm' })
+    expect(out).toContain('.describe("m")')
+    expect(out).not.toContain('"D"')
+  })
 })
