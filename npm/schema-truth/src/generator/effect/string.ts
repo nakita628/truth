@@ -105,8 +105,9 @@ export function string(schema: JSONSchema) {
   const annotate = (code: string) =>
     errorMessage ? `${code}.annotate(${effectError(errorMessage)})` : code
   const formatName = schema.format?.toLowerCase()
-  // A `binary` string is a file, not text.
-  if (formatName === 'binary') return annotate('Schema.instanceOf(File)')
+  // A `binary` string is a file, not text. `File` is read off `globalThis`, as a schema may
+  // be named `File` (#356).
+  if (formatName === 'binary') return annotate('Schema.instanceOf(globalThis.File)')
   const patternMessage = schema['x-pattern-message']
   const patternErrorPart = effectErrorPart(patternMessage)
   const lengthMessage = schema['x-minLength-message'] ?? schema['x-maxLength-message']

@@ -740,7 +740,7 @@ function node(
 
   const types = normalizeTypes(schema.type)
   const primitive = (primitiveType: string) => {
-    if (primitiveType === 'string') return string(schema)
+    if (primitiveType === 'string') return string(schema, isArktype)
     if (primitiveType === 'number') {
       const definition = number(schema)
       return isWireCoerced

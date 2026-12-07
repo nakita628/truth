@@ -1337,7 +1337,7 @@ describe('effect contains / minContains / maxContains', () => {
         undefined,
         'Schema.String.check(Schema.isUUID())',
       ],
-      [{ type: 'string', format: 'binary' }, undefined, 'Schema.instanceOf(File)'],
+      [{ type: 'string', format: 'binary' }, undefined, 'Schema.instanceOf(globalThis.File)'],
       [{ type: 'string', format: 'trim' }, undefined, 'Schema.Trim'],
       [
         { type: 'string', format: 'toLowerCase' },

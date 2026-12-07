@@ -2,6 +2,7 @@ import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
 import { User as DefsUser } from '../$defs/output.ts'
 import { Config as AdditionalConfig } from '../additional-properties/output.ts'
+import { Upload as BinaryFileUpload } from '../binary-file-def/output.ts'
 import { B as ScopeWrappers } from '../scope-wrappers/output.ts'
 import { Both } from '../allof-morph-objects/output.ts'
 import { Bounded } from '../allof-keyword/output.ts'
@@ -1520,5 +1521,13 @@ describe('shadowed-globals (#320)', () => {
     expect(ShadowedObject({ a: 'x', b: 1 })).toStrictEqual({ a: 'x', b: 1 })
     expect(ShadowedObject({})).toBeInstanceOf(type.errors)
     expect(ShadowedObject({ a: 'x' })).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('binary-file-def (#356)', () => {
+  it('checks a binary string against the File class, not a $defs entry named File', () => {
+    const file = new globalThis.File(['x'], 'x.txt')
+    expect(BinaryFileUpload({ blob: file, meta: { name: 'x' } })).not.toBeInstanceOf(type.errors)
+    expect(BinaryFileUpload({ blob: { name: 'x' } })).toBeInstanceOf(type.errors)
   })
 })

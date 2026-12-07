@@ -9,6 +9,7 @@ import { Filters } from '../object-default/output.ts'
 import { Headers } from '../param-header-array/output.ts'
 import { Metadata } from '../pattern-hex/output.ts'
 import { Combined } from '../allof/output.ts'
+import { Upload as BinaryFileUpload } from '../binary-file-def/output.ts'
 import { Holder as AllOfNullableRefHolder } from '../allof-nullable-ref/output.ts'
 import { Merged } from '../allof-message/output.ts'
 import { StringOrNumber } from '../anyof/output.ts'
@@ -943,5 +944,13 @@ describe('shadowed-globals (#337)', () => {
     expect(Schema.decodeUnknownSync(ShadowedObject)({ a: 'x', b: 1 })).toStrictEqual({ a: 'x', b: 1 })
     expect(Result.isSuccess(decode(ShadowedObject, {}))).toBe(false)
     expect(Result.isSuccess(decode(ShadowedObject, { a: 'x' }))).toBe(false)
+  })
+})
+
+describe('binary-file-def (#356)', () => {
+  it('checks a binary string against the File class, not a $defs entry named File', () => {
+    const file = new globalThis.File(['x'], 'x.txt')
+    expect(Result.isSuccess(Schema.decodeUnknownResult(BinaryFileUpload)({ blob: file, meta: { name: 'x' } }))).toBe(true)
+    expect(Result.isSuccess(Schema.decodeUnknownResult(BinaryFileUpload)({ blob: { name: 'x' } }))).toBe(false)
   })
 })

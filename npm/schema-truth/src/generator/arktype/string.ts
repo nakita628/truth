@@ -1,4 +1,4 @@
-import { hasFixedLength, isArktypeDefinition, isQuoted } from '../../guard/index.js'
+import { hasFixedLength, isArktypeDefinition } from '../../guard/index.js'
 import { formatPattern } from '../../helper/format.js'
 import { regexConstructor, regexLiteral } from '../../helper/regex.js'
 import type { JSONSchema } from '../../parser/index.js'
@@ -33,9 +33,11 @@ const TRANSFORM_KEYWORD: { readonly [k: string]: string } = {
 const HTTP_URL_PATTERN = String.raw`/^https?:\/\//`
 
 /** The definition checking a string `format`: a keyword, a pattern, or `"string"` for none. */
-function formatDefinition(schema: JSONSchema, format: string | undefined) {
+function formatDefinition(schema: JSONSchema, format: string | undefined, inScope: boolean) {
   if (format === undefined) return '"string"'
-  if (format === 'binary') return '"File"'
+  // In a scope, an alias named `File` takes over the keyword, so the instance check reads the
+  // global constructor instead (#356).
+  if (format === 'binary') return inScope ? '["instanceof",globalThis.File]' : '"File"'
   if (format === 'httpurl') return `type("string.url").and(${HTTP_URL_PATTERN})`
   if (format === 'uuid' && typeof schema['x-uuidVersion'] === 'string') {
     return `"string.uuid.${schema['x-uuidVersion']}"`
@@ -65,7 +67,7 @@ function validateWith(expr: string, definition: string) {
  * Schema does, so a narrow over `[...data]` stands in for the `string >= n` DSL, which
  * counts UTF-16 units.
  */
-export function string(schema: JSONSchema) {
+export function string(schema: JSONSchema, inScope = false) {
   const errorMessage = nonEmptyMessage(schema['x-error-message']) ?? schema['x-required-message']
   const describe = errorMessage ? `.describe(${JSON.stringify(errorMessage)})` : ''
   // An empty message is none, and a length bound falls back to `x-error-message` alone:
@@ -90,7 +92,11 @@ export function string(schema: JSONSchema) {
       ? `string.normalize.${schema['x-normalize']}`
       : undefined,
   ].filter((transform) => transform !== undefined)
-  const format = formatDefinition(schema, transformFormat === undefined ? formatName : undefined)
+  const format = formatDefinition(
+    schema,
+    transformFormat === undefined ? formatName : undefined,
+    inScope,
+  )
   const hasMorph = transforms.length > 0
   // After a morph the checks apply to its output, so a pattern is validated with `.to()`
   // rather than intersected into the input.
@@ -150,9 +156,12 @@ export function string(schema: JSONSchema) {
     morphed === undefined ? format : format === '"string"' ? morphed : validateWith(morphed, format)
   const patterned =
     schema.pattern && !patternMessage
-      ? constrain(isQuoted(based) ? `type(${based})` : based, regexLiteral(schema.pattern))
+      ? constrain(
+          isArktypeDefinition(based) ? `type(${based})` : based,
+          regexLiteral(schema.pattern),
+        )
       : based
   if (narrows.length === 0 && !errorMessage) return patterned
-  const runtime = isQuoted(patterned) ? `type(${patterned})` : patterned
+  const runtime = isArktypeDefinition(patterned) ? `type(${patterned})` : patterned
   return `${runtime}${narrows.join('')}${describe}`
 }

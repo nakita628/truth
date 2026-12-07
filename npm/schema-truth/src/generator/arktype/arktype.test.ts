@@ -1940,3 +1940,18 @@ describe('object bounds and empty messages (#350)', () => {
     expect(out).not.toContain('.describe("Pair")')
   })
 })
+
+describe('File in a scope (#356)', () => {
+  it('checks a binary string through the global constructor in a scope', () => {
+    expect(arktype({ type: 'string', format: 'binary' }, 'Schema', true)).toBe(
+      '["instanceof",globalThis.File]',
+    )
+    expect(arktype({ type: 'string', format: 'binary' })).toBe('"File"')
+  })
+
+  it('keeps a described binary string a runtime type in a scope', () => {
+    expect(
+      arktype({ type: 'string', format: 'binary', 'x-error-message': 'a file' }, 'Schema', true),
+    ).toBe('type(["instanceof",globalThis.File]).describe("a file")')
+  })
+})
