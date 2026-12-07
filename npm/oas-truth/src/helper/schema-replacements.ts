@@ -83,12 +83,22 @@ function isDataPath(path: readonly string[]) {
  * by: its location, `style`, `explode` and `allowEmptyValue`, as `components.parameters`
  * reads it (#301).
  */
-function parameterSlot(v: unknown, path: readonly string[]) {
+function parameterSlot(
+  v: unknown,
+  path: readonly string[],
+  identifiers: ReadonlyMap<string, string> | undefined,
+) {
   if (!isRecord(v) || path.at(-2) !== 'parameters' || !isParamIn(v.in) || isDataPath(path)) {
     return undefined
   }
   const { schema } = v
-  if (!isInlineSchema(schema) && !(isRecord(schema) && typeof schema.$ref === 'string')) {
+  // Any schema, as `components.parameters` reads it; a `$ref` only when it names a
+  // component schema, which the module declares.
+  if (!isRecord(schema)) return undefined
+  if (
+    '$ref' in schema &&
+    (typeof schema.$ref !== 'string' || !makeSchemaVarName(schema.$ref, identifiers))
+  ) {
     return undefined
   }
   return {
@@ -179,10 +189,10 @@ function makeEntries(
   if (content !== undefined && isRecord(v)) {
     return [[v, contentSlotCode(v, content, adapter, seen, path, options)]]
   }
-  const parameter = parameterSlot(v, path)
+  const parameter = parameterSlot(v, path, options?.identifiers)
   if (parameter !== undefined && isRecord(v)) {
     const schemaPath = [...path, 'schema']
-    if (isInlineSchema(parameter.schema)) {
+    if (!('$ref' in parameter.schema)) {
       assertAcyclicSchema(
         parameter.schema,
         [...(options?.label === undefined ? [] : [options.label]), ...schemaPath].join('.'),
@@ -196,11 +206,23 @@ function makeEntries(
     const expr = adapter.wrapSchema
       ? adapter.wrapSchema(raw, slotAt(schemaPath, options?.slot))
       : raw
+    // The expression depends on the parameter, not on the schema alone, which another slot
+    // may share, so the replacement is the parameter's own object (as `contentSlotCode`).
     const { schema: _schema, ...rest } = v
     seen.add(v)
     const nested = makeEntries(rest, adapter, seen, path, options)
     seen.delete(v)
-    return [...nested, [parameter.schema, expr]]
+    const schemaSlot = {}
+    return [
+      [
+        v,
+        valueToCode(
+          { ...rest, schema: schemaSlot },
+          new Map([...nested, [schemaSlot, expr]]),
+          options?.identifiers,
+        ),
+      ],
+    ]
   }
   seen.add(v)
   const entries = Array.isArray(v)

@@ -318,24 +318,17 @@ describe('makeSchemaReplacements inline parameters and unread content (#301)', (
   it('reads an inline parameter schema with its location, style, explode and allowEmptyValue', () => {
     calls.length = 0
     const schema = { type: 'array', items: { type: 'integer' } }
-    const map = makeSchemaReplacements(
-      {
-        get: {
-          parameters: [
-            {
-              name: 'ids',
-              in: 'query',
-              style: 'form',
-              explode: false,
-              allowEmptyValue: true,
-              schema,
-            },
-          ],
-        },
-      },
-      adapter,
-    )
-    expect(map.get(schema)).toBe('EXPR')
+    const parameter = {
+      name: 'ids',
+      in: 'query',
+      style: 'form',
+      explode: false,
+      allowEmptyValue: true,
+      schema,
+    }
+    const map = makeSchemaReplacements({ get: { parameters: [parameter] } }, adapter)
+    expect(map.get(parameter)).toContain('schema:EXPR')
+    expect(map.has(schema)).toBe(false)
     expect(calls).toStrictEqual([
       [schema, 'query', { style: 'form', explode: false, allowEmptyValue: true }],
     ])
@@ -346,6 +339,38 @@ describe('makeSchemaReplacements inline parameters and unread content (#301)', (
     const schema = { $ref: '#/components/schemas/Id' }
     makeSchemaReplacements({ parameters: [{ name: 'id', in: 'path', schema }] }, adapter)
     expect(calls).toStrictEqual([[schema, 'path', {}]])
+  })
+
+  it('keys the replacement on the parameter, so a schema it shares with a body keeps its own (#330 review)', () => {
+    calls.length = 0
+    const schema = { type: 'array', items: { type: 'integer' } }
+    const parameter = { name: 'ids', in: 'query', explode: false, schema }
+    const map = makeSchemaReplacements(
+      { parameters: [parameter], requestBody: { content: { 'application/json': { schema } } } },
+      adapter,
+    )
+    expect(map.get(parameter)).toContain('schema:EXPR')
+    expect(map.get(schema)).toBe('EXPR')
+    expect(calls).toContainEqual([schema, 'query', { explode: false }])
+    expect(calls).toContainEqual([schema])
+  })
+
+  it('reads a typeless parameter schema too, as components.parameters does (#330 review)', () => {
+    calls.length = 0
+    const schema = { format: 'uuid' }
+    makeSchemaReplacements({ parameters: [{ name: 'id', in: 'path', schema }] }, adapter)
+    expect(calls).toStrictEqual([[schema, 'path', {}]])
+  })
+
+  it('leaves a parameter $ref to a non-component schema as before (#330 review)', () => {
+    calls.length = 0
+    const schema = { $ref: '#/paths/~1x/get/parameters/0/schema' }
+    const map = makeSchemaReplacements(
+      { parameters: [{ name: 'id', in: 'path', schema }] },
+      adapter,
+    )
+    expect(calls).toStrictEqual([])
+    expect(map.size).toBe(0)
   })
 
   it('leaves a content header or parameter as data for an adapter that cannot read it', () => {
