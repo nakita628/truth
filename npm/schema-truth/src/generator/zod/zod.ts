@@ -253,7 +253,7 @@ function node(
     }
     const texts = isWireCoerced ? mixedWireTexts(values) : undefined
     if (texts !== undefined && texts.length > 0) {
-      return `z.preprocess((val)=>${mixedWireRead(texts, 'val')},${literal})`
+      return `z.preprocess((val)=>${mixedWireRead(texts, 'val', isInt64(schema))},${literal})`
     }
     return undefined
   }

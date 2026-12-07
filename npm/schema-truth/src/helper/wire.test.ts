@@ -86,6 +86,22 @@ describe('mixedWireRead (#217)', () => {
       ),
     ).toBe('v==="1"?1:v==="true"?true:v')
   })
+
+  it("reads a 64-bit enum's number members as the bigints its literals hold (#407)", () => {
+    expect(
+      mixedWireRead(
+        [
+          ['-1', -1],
+          ['2', 2],
+          ['true', true],
+          // A fraction has no bigint, and its literal stays a number.
+          ['1.5', 1.5],
+        ],
+        'v',
+        true,
+      ),
+    ).toBe('v==="-1"?-1n:v==="2"?2n:v==="true"?true:v==="1.5"?1.5:v')
+  })
 })
 
 describe('shadowedWireMemberComments (#292)', () => {

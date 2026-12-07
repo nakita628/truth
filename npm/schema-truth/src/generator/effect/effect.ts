@@ -475,7 +475,13 @@ function node(
     if (isWireCoerced && values.every((v) => typeof v === 'boolean')) return stringbool()
     const texts = isWireCoerced ? mixedWireTexts(values) : undefined
     if (texts !== undefined && texts.length > 0) {
-      return `Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,Schema.Number,Schema.Boolean]),SchemaTransformation.transform<string | number | boolean, string>({decode:(input)=>${mixedWireRead(texts, 'input')},encode:(output)=>globalThis.String(output)})))`
+      // A 64-bit enum's number members are bigints, so its texts read as bigints (#407). A
+      // fraction has no bigint and stays a number, as its literal does.
+      const isBigint = isInt64(schema)
+      const [numberSchemas, numberTypes] = isBigint
+        ? ['Schema.Number,Schema.BigInt', 'number | bigint']
+        : ['Schema.Number', 'number']
+      return `Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,${numberSchemas},Schema.Boolean]),SchemaTransformation.transform<string | ${numberTypes} | boolean, string>({decode:(input)=>${mixedWireRead(texts, 'input', isBigint)},encode:(output)=>globalThis.String(output)})))`
     }
     return undefined
   }

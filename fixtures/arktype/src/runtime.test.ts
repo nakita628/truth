@@ -41,6 +41,7 @@ import { Schema as SimpleSchema } from '../simple/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
 import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
+import { Query as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { Tags as WireScopeArrayTags } from '../wire-scope-array/output.ts'
 import { Query as WireScopeUnionQuery } from '../wire-scope-union/output.ts'
 import { Query as WireScopeNullableQuery } from '../wire-scope-nullable/output.ts'
@@ -1682,5 +1683,20 @@ describe('wire-enum-shadowed: a member a string member spells (#292)', () => {
 describe('wire-allof-default: a default in an allOf member of its own (#406)', () => {
   it('reads the text', () => {
     expect(WireAllOfDefault({ page: '2', level: '2' })).toStrictEqual({ page: 2, level: 2 })
+  })
+})
+
+describe('wire-enum-int64: a 64-bit enum of strings and numbers (#407)', () => {
+  it('reads each number text as the bigint its member is', () => {
+    expect(WireEnumInt64({ rank: '-1', count: '0' })).toStrictEqual({ rank: -1n, count: 0n })
+  })
+  it('reads the other texts as their members', () => {
+    expect(WireEnumInt64({ rank: 'none', count: 'true' })).toStrictEqual({
+      rank: 'none',
+      count: true,
+    })
+  })
+  it('refuses a text no member spells', () => {
+    expect(WireEnumInt64({ rank: '3' }) instanceof type.errors).toBe(true)
   })
 })

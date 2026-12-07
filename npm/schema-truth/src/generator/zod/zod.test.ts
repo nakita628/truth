@@ -2463,3 +2463,19 @@ describe('#217: an enum of strings and numbers on the wire', () => {
     )
   })
 })
+
+describe('#407: a 64-bit enum of strings and numbers on the wire', () => {
+  it.each<[JSONSchema, string]>([
+    // Each number text reads as the bigint its literal holds.
+    [
+      { type: ['string', 'integer'], format: 'int64', enum: ['none', -1, 2], default: 2 },
+      'z.preprocess((val)=>val==="-1"?-1n:val==="2"?2n:val,z.union([z.literal(\'none\'),z.literal(-1n),z.literal(2n)])).default(2n)',
+    ],
+    [
+      { type: ['string', 'integer', 'boolean'], format: 'uint64', enum: ['all', 0, true] },
+      'z.preprocess((val)=>val==="0"?0n:val==="true"?true:val,z.union([z.literal(\'all\'),z.literal(0n),z.literal(true)]))',
+    ],
+  ])('zod(%o) -> %s', (schema, expected) => {
+    expect(zod(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
+  })
+})

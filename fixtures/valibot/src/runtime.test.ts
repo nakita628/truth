@@ -33,6 +33,7 @@ import { User as TitleUser } from '../title/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
 import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
+import { Query as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
 import { Schema as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
 import { Query as WireNumberQuery } from '../wire-number/output.ts'
@@ -1838,5 +1839,26 @@ describe('wire-allof-default: a default in an allOf member of its own (#406)', (
       page: 2,
       level: 2,
     })
+  })
+})
+
+describe('wire-enum-int64: a 64-bit enum of strings and numbers (#407)', () => {
+  it('reads each number text as the bigint its member is', () => {
+    expect(v.parse(WireEnumInt64, { rank: '-1', count: '0' })).toStrictEqual({
+      rank: -1n,
+      count: 0n,
+    })
+  })
+  it('reads the other texts as their members', () => {
+    expect(v.parse(WireEnumInt64, { rank: 'none', count: 'true' })).toStrictEqual({
+      rank: 'none',
+      count: true,
+    })
+  })
+  it('fills a missing parameter with the default', () => {
+    expect(v.parse(WireEnumInt64, {})).toStrictEqual({ rank: 2n })
+  })
+  it('refuses a text no member spells', () => {
+    expect(v.safeParse(WireEnumInt64, { rank: '3' }).success).toBe(false)
   })
 })

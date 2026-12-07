@@ -319,7 +319,7 @@ function node(
       // takes it too.
       return [
         shadowedWireMembers(values).length > 0 ? 'v.unknown()' : 'v.string()',
-        `v.transform((input)=>${mixedWireRead(texts, 'input')})`,
+        `v.transform((input)=>${mixedWireRead(texts, 'input', isInt64(schema))})`,
       ]
     }
     return undefined

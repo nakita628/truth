@@ -1520,6 +1520,27 @@ describe('#217: an enum of strings and numbers on the wire', () => {
   })
 })
 
+describe('#407: a 64-bit enum of strings and numbers on the wire', () => {
+  it.each<[JSONSchema, string]>([
+    // Each number text reads as the bigint its literal holds.
+    [
+      { type: ['string', 'integer'], format: 'int64', enum: ['none', -1, 2], default: 2 },
+      'Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,Schema.Number,Schema.BigInt,Schema.Boolean]),SchemaTransformation.transform<string | number | bigint | boolean, string>({decode:(input)=>input==="-1"?-1n:input==="2"?2n:input,encode:(output)=>globalThis.String(output)}))).pipe(Schema.decodeTo(Schema.Literals(["none",-1n,2n]))).pipe(Schema.withDecodingDefaultType(Effect.succeed(2n)))',
+    ],
+    [
+      { type: ['string', 'integer', 'boolean'], format: 'uint64', enum: ['all', 0, true] },
+      'Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,Schema.Number,Schema.BigInt,Schema.Boolean]),SchemaTransformation.transform<string | number | bigint | boolean, string>({decode:(input)=>input==="0"?0n:input==="true"?true:input,encode:(output)=>globalThis.String(output)}))).pipe(Schema.decodeTo(Schema.Literals(["all",0n,true])))',
+    ],
+    // A fraction has no bigint, so it stays a number, as its literal does.
+    [
+      { type: ['string', 'number'], format: 'int64', enum: ['none', 1.5, 2] },
+      'Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,Schema.Number,Schema.BigInt,Schema.Boolean]),SchemaTransformation.transform<string | number | bigint | boolean, string>({decode:(input)=>input==="1.5"?1.5:input==="2"?2n:input,encode:(output)=>globalThis.String(output)}))).pipe(Schema.decodeTo(Schema.Literals(["none",1.5,2n])))',
+    ],
+  ])('effect(%o) -> %s', (schema, expected) => {
+    expect(effect(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
+  })
+})
+
 describe('#177: additionalProperties beside a combinator', () => {
   it('reports x-additionalProperties-message from the key check', () => {
     expect(

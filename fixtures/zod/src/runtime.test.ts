@@ -18,6 +18,7 @@ import { Formats as StringFormats } from '../string-formats/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
 import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
+import { Query as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { Filter as DiscriminatorOwnValuesFilter } from '../discriminator-own-values/output.ts'
 import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
 import { Schema as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
@@ -1237,5 +1238,23 @@ describe('wire-allof-default: a default in an allOf member of its own (#406)', (
   })
   it('reads the text', () => {
     expect(WireAllOfDefault.parse({ page: '2', level: '2' })).toStrictEqual({ page: 2, level: 2 })
+  })
+})
+
+describe('wire-enum-int64: a 64-bit enum of strings and numbers (#407)', () => {
+  it('reads each number text as the bigint its member is', () => {
+    expect(WireEnumInt64.parse({ rank: '-1', count: '0' })).toStrictEqual({ rank: -1n, count: 0n })
+  })
+  it('reads the other texts as their members', () => {
+    expect(WireEnumInt64.parse({ rank: 'none', count: 'true' })).toStrictEqual({
+      rank: 'none',
+      count: true,
+    })
+  })
+  it('fills a missing parameter with the default', () => {
+    expect(WireEnumInt64.parse({})).toStrictEqual({ rank: 2n })
+  })
+  it('refuses a text no member spells', () => {
+    expect(WireEnumInt64.safeParse({ rank: '3' }).success).toBe(false)
   })
 })

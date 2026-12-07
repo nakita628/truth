@@ -570,7 +570,7 @@ function node(
     if (isWireCoerced && values.every((v) => typeof v === 'boolean')) return stringbool()
     const texts = isWireCoerced ? mixedWireTexts(values) : undefined
     if (texts !== undefined && texts.length > 0) {
-      return `type("string").pipe((data) => ${mixedWireRead(texts, 'data')})`
+      return `type("string").pipe((data) => ${mixedWireRead(texts, 'data', isInt64(schema))})`
     }
     return undefined
   }

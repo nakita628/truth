@@ -18,6 +18,7 @@ import {
 import type { EmitOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { definitionOf, normalizeTypes } from '../utils/index.js'
+import { bigintValueLiteral } from './bigint.js'
 import { regexSource } from './format.js'
 import { withoutParameterSerialization } from './parameter.js'
 import { itemsSchemaOf } from './schema.js'
@@ -346,13 +347,19 @@ export function shadowedWireMemberComments(schema: JSONSchema, options: EmitOpti
   return [...comments]
 }
 
-/** An expression that reads `param` as the member its wire text spells, else as itself. */
+/**
+ * An expression that reads `param` as the member its wire text spells, else as itself. The
+ * number members of a 64-bit enum (`isBigint`) are read as the bigint literals its members are
+ * written with (#407).
+ */
 export function mixedWireRead(
   texts: readonly (readonly [string, number | boolean])[],
   param: string,
+  isBigint = false,
 ) {
   return texts.reduceRight(
-    (rest, [text, value]) => `${param}===${JSON.stringify(text)}?${String(value)}:${rest}`,
+    (rest, [text, value]) =>
+      `${param}===${JSON.stringify(text)}?${typeof value === 'number' && isBigint ? bigintValueLiteral(value) : String(value)}:${rest}`,
     param,
   )
 }
