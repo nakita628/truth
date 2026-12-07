@@ -68,6 +68,7 @@ import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 
 import { Backref as AllofBackreferenceKeys } from '../allof-backreference-keys/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
+import { Steps as MultipleOfFraction } from '../multiple-of-fraction/output.ts'
 
 const issues = (result: unknown) => {
   if (!(result instanceof type.errors)) {
@@ -1478,4 +1479,20 @@ describe('items-list (#242)', () => {
   it.each([[[1]], [['a', 'b']], [['a', 1, 'c']]])('invalid: %j', (value) => {
     expect(ItemsListPair(value)).toBeInstanceOf(type.errors)
   })
+})
+
+describe('multiple-of-fraction (#294)', () => {
+  it.each([[{ price: 0.3, half: 1.5, tenth: 3, count: 4 }], [{ price: 19.99, half: -0.5, tenth: 0, count: 0 }]])(
+    'valid: %j',
+    (value) => {
+      expect(MultipleOfFraction(value)).toStrictEqual(value)
+    },
+  )
+
+  it.each([[{ price: 0.005, half: 1, tenth: 1, count: 2 }], [{ price: 1, half: 0.25, tenth: 1, count: 2 }], [{ price: 1, half: 1, tenth: 1, count: 3 }]])(
+    'invalid: %j',
+    (value) => {
+      expect(MultipleOfFraction(value)).toBeInstanceOf(type.errors)
+    },
+  )
 })

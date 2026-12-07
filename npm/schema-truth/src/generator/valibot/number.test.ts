@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
+import { fractionalMultipleOfTest } from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { number, wireNumberMetadata } from './number.js'
 
@@ -12,7 +13,10 @@ describe('valibot number', () => {
       { type: 'number', minimum: 0, maximum: 100 },
       'v.pipe(v.number(),v.minValue(0),v.maxValue(100))',
     ],
-    [{ type: 'number', multipleOf: 0.5 }, 'v.pipe(v.number(),v.multipleOf(0.5))'],
+    [
+      { type: 'number', multipleOf: 0.5 },
+      'v.pipe(v.number(),v.check((input)=>((q) => Math.abs(q - Math.round(q)) < 4 * Number.EPSILON * Math.max(Math.abs(q), 1))(input / 0.5)))',
+    ],
   ])('number(%o) → %s', (input, expected) => {
     expect(number(input)).toBe(expected)
   })
@@ -42,7 +46,7 @@ describe('valibot number', () => {
           multipleOf: 0.5,
           'x-multipleOf-message': 'Must be a multiple of 0.5',
         },
-        'v.pipe(v.number(),v.multipleOf(0.5,"Must be a multiple of 0.5"))',
+        'v.pipe(v.number(),v.check((input)=>((q) => Math.abs(q - Math.round(q)) < 4 * Number.EPSILON * Math.max(Math.abs(q), 1))(input / 0.5),"Must be a multiple of 0.5"))',
       ],
       [
         {
@@ -123,5 +127,19 @@ describe('valibot wireNumberMetadata', () => {
     ],
   ])('number(%o, { wire: true }) → %s', (input, expected) => {
     expect(number(input, { wire: true })).toBe(expected)
+  })
+})
+
+describe('valibot number with a fractional multipleOf (#294)', () => {
+  it('holds the step with a float-tolerant check, not the plain-remainder v.multipleOf', () => {
+    const out = number({ type: 'number', multipleOf: 0.1, 'x-multipleOf-message': 'm' })
+    expect(out).not.toContain('v.multipleOf(0.1')
+    expect(out).toBe(
+      `v.pipe(v.number(),v.check((input)=>${fractionalMultipleOfTest('input', 0.1)},"m"))`,
+    )
+  })
+
+  it('keeps v.multipleOf for an integer step', () => {
+    expect(number({ type: 'number', multipleOf: 2 })).toContain('v.multipleOf(2)')
   })
 })

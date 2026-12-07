@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
+import { fractionalMultipleOfTest } from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { number } from './number.js'
 
@@ -11,7 +12,10 @@ describe('arktype number', () => {
     [{ type: 'number', minimum: 0, maximum: 100 }, '"number >= 0 & number <= 100"'],
     [{ type: 'number', exclusiveMinimum: 0 }, '"number > 0"'],
     [{ type: 'number', exclusiveMaximum: 100 }, '"number < 100"'],
-    [{ type: 'number', multipleOf: 0.5 }, '"number % 0.5"'],
+    [
+      { type: 'number', multipleOf: 0.5 },
+      'type("number").narrow((data, ctx) => ((q) => Math.abs(q - Math.round(q)) < 4 * Number.EPSILON * Math.max(Math.abs(q), 1))(data / 0.5) || ctx.mustBe("a multiple of 0.5"))',
+    ],
   ])('number(%o) → %s', (input, expected) => {
     expect(number(input)).toBe(expected)
   })
@@ -124,5 +128,24 @@ describe('arktype number keeps the stricter of an inclusive and a numeric exclus
     [{ type: 'number', maximum: 8, exclusiveMaximum: 10 }, '"number <= 8"'],
   ])('number(%o) → %s', (input, expected) => {
     expect(number(input)).toBe(expected)
+  })
+})
+
+describe('arktype number with a fractional multipleOf (#294)', () => {
+  it('holds the step with a float-tolerant narrow, not the integer-only %', () => {
+    const out = number({ type: 'number', multipleOf: 0.1 })
+    expect(out).not.toContain('% 0.1')
+    expect(out).toContain('data / 0.1')
+  })
+
+  it('uses the float-tolerant test under a keyword message too', () => {
+    const out = number({ type: 'number', multipleOf: 0.1, 'x-multipleOf-message': 'm' })
+    expect(out).toBe(
+      `type("number").narrow((data, ctx) => ${fractionalMultipleOfTest('data', 0.1)} || ctx.mustBe("m"))`,
+    )
+  })
+
+  it('keeps % for an integer step', () => {
+    expect(number({ type: 'number', multipleOf: 2 })).toBe('"number % 2"')
   })
 })

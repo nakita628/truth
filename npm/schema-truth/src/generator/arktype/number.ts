@@ -1,5 +1,10 @@
 import { NUMBER_RANGES } from '../../constants/index.js'
-import { integerWirePattern, numberWirePattern } from '../../helper/index.js'
+import {
+  fractionalMultipleOfTest,
+  integerWirePattern,
+  isFractionalStep,
+  numberWirePattern,
+} from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 
 /** One numeric comparator. `value` is the source literal, which may be exponent notation. */
@@ -35,8 +40,10 @@ export function numericConstraints(schema: JSONSchema) {
             op: schema.exclusiveMaximum === true ? '<' : '<=',
             value: String(schema.maximum),
           } as const)
+  // ArkType's `%` takes an integer divisor only, so a fractional step is a narrow instead
+  // (`fractionalStepNarrow`, #294).
   const multipleOf =
-    schema.multipleOf !== undefined
+    schema.multipleOf !== undefined && !isFractionalStep(schema.multipleOf)
       ? ({ op: '%', value: String(schema.multipleOf) } as const)
       : undefined
   return [minimum, maximum, multipleOf].filter((bound) => bound !== undefined)
@@ -124,11 +131,24 @@ export function numericNarrows(schema: JSONSchema, errorMessage: string | undefi
   }
   if (schema.multipleOf !== undefined) {
     const msg = multipleOfMessage ?? errorMessage ?? `must be a multiple of ${schema.multipleOf}`
-    narrows.push(
-      `.narrow((data, ctx) => data % ${schema.multipleOf} === 0 || ctx.mustBe(${JSON.stringify(msg)}))`,
-    )
+    const step = schema.multipleOf
+    const test = isFractionalStep(step)
+      ? fractionalMultipleOfTest('data', step)
+      : `data % ${String(step)} === 0`
+    narrows.push(`.narrow((data, ctx) => ${test} || ctx.mustBe(${JSON.stringify(msg)}))`)
   }
   return narrows.join('')
+}
+
+/**
+ * The narrow holding a number to a fractional `multipleOf`, which the comparators leave
+ * out: ArkType's `%` takes an integer divisor only, and a remainder test rejects `0.3`
+ * for a step of `0.1` (#294).
+ */
+export function fractionalStepNarrow(schema: JSONSchema) {
+  if (!isFractionalStep(schema.multipleOf)) return ''
+  const msg = `a multiple of ${schema.multipleOf}`
+  return `.narrow((data, ctx) => ${fractionalMultipleOfTest('data', schema.multipleOf)} || ctx.mustBe(${JSON.stringify(msg)}))`
 }
 
 /** Whether any bound of a numeric node carries a message of its own. */
@@ -171,9 +191,10 @@ export function number(schema: JSONSchema) {
       : `type(${constraintDefinition('number', range)})`
     return `${base}${numericNarrows(schema, errorMessage)}${describe}`
   }
-  if (usesExponent(constraints)) return `${methodChain('number', constraints)}${describe}`
+  const step = fractionalStepNarrow(schema)
+  if (usesExponent(constraints)) return `${methodChain('number', constraints)}${step}${describe}`
   const definition = constraintDefinition('number', constraints)
-  if (errorMessage) return `type(${definition})${describe}`
+  if (errorMessage || step) return `type(${definition})${step}${describe}`
   return definition
 }
 
