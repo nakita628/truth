@@ -13,7 +13,7 @@ export const Messaged = type({
   's?': type('unknown').narrow(
     (data, ctx) =>
       ((typeof data !== 'string' || [...data].length >= 3) &&
-        (typeof data !== 'string' || new RegExp('^a').test(data))) ||
+        (typeof data !== 'string' || new globalThis.RegExp('^a').test(data))) ||
       ctx.mustBe('bad'),
   ),
 }).and(

@@ -2,6 +2,7 @@ import { NUMERIC_KEYWORDS, STRING_KEYWORDS } from '../constants/index.js'
 import { hasCombinator, hasNumericKeyword, hasStringKeyword } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { bigintDivisor, bigintLiteral } from './bigint.js'
+import { fractionalMultipleOfTest } from './multiple-of.js'
 import { regexConstructor } from './regex.js'
 
 /**
@@ -52,7 +53,7 @@ export function isKeywordOnlyMember(schema: JSONSchema) {
 function multipleOfCondition(param: string, multipleOf: number) {
   const number = Number.isInteger(multipleOf)
     ? `${param} % ${multipleOf} === 0`
-    : `((q) => Math.abs(q - Math.round(q)) < 4 * Number.EPSILON * Math.max(Math.abs(q), 1))(${param} / ${multipleOf})`
+    : fractionalMultipleOfTest(param, multipleOf)
   const divisor = bigintDivisor(multipleOf)
   if (divisor === undefined) return number
   return `(typeof ${param} === 'bigint' ? ${param} % ${bigintLiteral(divisor)} === 0n : ${number})`

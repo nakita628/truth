@@ -15,7 +15,7 @@ export const Messaged = z.object({
     .refine(
       (val) =>
         (typeof val !== 'string' || [...val].length >= 3) &&
-        (typeof val !== 'string' || new RegExp('^a').test(val)),
+        (typeof val !== 'string' || new globalThis.RegExp('^a').test(val)),
       { error: 'bad' },
     )
     .exactOptional(),

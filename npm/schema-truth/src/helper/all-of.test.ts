@@ -257,6 +257,14 @@ describe('constraintChecks reads values as the typed nodes do (#186)', () => {
 
   it('builds a pattern the engine rejects only when the check runs', () => {
     const [check] = constraintChecks({ pattern: '(' }, 'v')
-    expect(check?.predicate).toBe(`(typeof v !== 'string' || new RegExp("(").test(v))`)
+    expect(check?.predicate).toBe(`(typeof v !== 'string' || new globalThis.RegExp("(").test(v))`)
+  })
+
+  it('reads Math, Number and RegExp through globalThis, which a schema named after one shadows', () => {
+    const [check] = constraintChecks({ multipleOf: 0.1, pattern: '^0' }, 'v')
+    // oxlint-disable-next-line eslint/no-new-func, typescript/no-implied-eval -- the emitted code is what is under test
+    const run = new Function('Math', 'Number', 'RegExp', 'v', `return ${check?.predicate}`)
+    expect(run(undefined, undefined, undefined, 0.3)).toBe(true)
+    expect(run(undefined, undefined, undefined, '0x')).toBe(true)
   })
 })

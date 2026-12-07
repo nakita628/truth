@@ -18,7 +18,7 @@ export const Messaged = v.partial(
       v.check(
         (input) =>
           (typeof input !== 'string' || [...input].length >= 3) &&
-          (typeof input !== 'string' || new RegExp('^a').test(input)),
+          (typeof input !== 'string' || new globalThis.RegExp('^a').test(input)),
         'bad',
       ),
     ),

@@ -2307,7 +2307,7 @@ describe('allOf keyword members', () => {
         ],
       },
       undefined,
-      'z.any().refine((val) => (typeof val !== \'string\' || [...val].length >= 3) && (typeof val !== \'string\' || new RegExp("^a").test(val)),{error:"bad"}).refine((val) => (typeof val !== \'string\' || [...val].length <= 9),{error:"long"})',
+      'z.any().refine((val) => (typeof val !== \'string\' || [...val].length >= 3) && (typeof val !== \'string\' || new globalThis.RegExp("^a").test(val)),{error:"bad"}).refine((val) => (typeof val !== \'string\' || [...val].length <= 9),{error:"long"})',
     ],
     [
       { allOf: [{ minimum: 5, exclusiveMinimum: true, 'x-minimum-message': 'low' }] },
