@@ -277,8 +277,31 @@ describe('wireInputOf with the default known (#415)', () => {
     [[{ anyOf: [{ $ref: '#/$defs/Count' }, { type: 'boolean' }] }], true, 'text'],
     [[{ anyOf: [{ $ref: '#/$defs/Count' }, { type: 'boolean' }] }], 1, 'value'],
     [[{ anyOf: [{ type: 'integer', 'x-coerce': false }, { type: 'null' }] }], 1, 'value'],
-    // `'5'` is not 5 as written, so the integer member is the one it is for.
-    [[{ oneOf: [{ type: 'string', 'x-coerce': false }, { type: 'integer' }] }], 5, 'text'],
+    // The string member takes 5 only as `'5'`, so the integer member is the one it is meant for.
+    [[{ oneOf: [{ type: 'string' }, { type: 'integer', 'x-coerce': false }] }], 5, 'value'],
+    // A definition that isn't there takes anything, and reads nothing known.
+    [[{ anyOf: [{ $ref: '#/$defs/Missing' }, { type: 'integer' }] }], 1, 'text'],
+    [[{ anyOf: [{ $ref: '#/$defs/Missing' }, { type: 'boolean' }] }], 1, 'any'],
+    // Members that take it and read the wire differently leave it to their constraints, which
+    // aren't checked here, so the union reads it as its own `x-coerce` says.
+    [
+      [
+        {
+          anyOf: [
+            { type: 'integer', minimum: 5 },
+            { type: 'integer', 'x-coerce': false },
+          ],
+          'x-coerce': false,
+        },
+      ],
+      1,
+      'value',
+    ],
+    [
+      [{ anyOf: [{ type: 'integer', 'x-coerce': false, minimum: 5 }, { type: 'integer' }] }],
+      1,
+      'text',
+    ],
     // One no member takes as it is reaches them all.
     [[valueOrBoolean], 'x', 'value'],
     // Every `allOf` member reads it, a union inside one through the member it is for.

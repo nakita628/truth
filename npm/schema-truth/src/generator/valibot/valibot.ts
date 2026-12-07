@@ -402,7 +402,9 @@ function node(
         : `v.union([${schemas.join(',')}]${errorPart})`
     return valibotWrap(objectKeysCheck(expr, schema, rootName, isValibot, options), schema, {
       typedDefault: isTypedDefault,
-      readers: [{ oneOf: schema.oneOf }],
+      readers: [
+        { oneOf: schema.oneOf, ...(schema['x-coerce'] === false && { 'x-coerce': false }) },
+      ],
     })
   }
 
@@ -422,7 +424,12 @@ function node(
         options,
       ),
       schema,
-      { typedDefault: isTypedDefault, readers: [{ anyOf: schema.anyOf }] },
+      {
+        typedDefault: isTypedDefault,
+        readers: [
+          { anyOf: schema.anyOf, ...(schema['x-coerce'] === false && { 'x-coerce': false }) },
+        ],
+      },
     )
   }
 

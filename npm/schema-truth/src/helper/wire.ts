@@ -401,15 +401,17 @@ function nodeWireInput(
       ? 'any'
       : nodeWireInput(target, definitions, new Set([...reading, ref]), value)
   }
-  // Every `allOf` member reads the input. A union reads a known default through the first
-  // member that takes it as it is written, the one it is meant for; any member may read
-  // another one.
-  const unionInputs = (members: readonly JSONSchema[]) => {
-    const taker =
-      value === undefined
-        ? undefined
-        : members.find((member) => isTakenAsIs(member, value, definitions))
-    return taker === undefined ? members.map((member) => read(member, value)) : [read(taker, value)]
+  // Every `allOf` member reads the input. A union needs one member to read a known default: one
+  // that takes it as it is written, so the others are left out. When those read the wire
+  // differently, which one reads it is up to constraints this doesn't check (`minimum`, a
+  // `pattern`), so the union reads it as its own `x-coerce` says, as a node with a reader of its
+  // own does.
+  const unionInputs = (members: readonly JSONSchema[]): readonly WireInput[] => {
+    const takers =
+      value === undefined ? [] : members.filter((member) => isTakenAsIs(member, value, definitions))
+    const inputs = (takers.length > 0 ? takers : members).map((member) => read(member, value))
+    if (takers.length === 0 || !inputs.includes('text') || !inputs.includes('value')) return inputs
+    return [schema['x-coerce'] === false ? 'value' : 'text']
   }
   const memberInputs = [
     ...(schema.allOf ?? []).map((member) => read(member, value)),
@@ -459,9 +461,10 @@ function nodeWireInput(
  * and `any` when none reads anything, so no text would be read back. A `$ref` reads as the
  * definition it names, a combinator as its members and an array as its items, so an
  * `x-coerce` beside any of them is not looked at (#415). With the default `value` known, a
- * union reads it through the first member that takes it as it is written, and an array each
- * element through the position it lands on. A definition `definitions` lacks, or a reference
- * already being followed, reads nothing known.
+ * union reads it through the members that take it as it is written (as its own `x-coerce` says
+ * when those read the wire differently), and an array each element through the position it
+ * lands on. A definition `definitions` lacks, or a reference already being followed, reads
+ * nothing known.
  */
 export function wireInputOf(
   nodes: readonly JSONSchema[],

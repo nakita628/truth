@@ -1887,6 +1887,31 @@ describe('#415: a default beside a $ref, a combinator or an array on the wire', 
       `v.pipe(v.optional(${valueOrBooleanReader},"true"),v.metadata({default:true}))`,
     ],
     [{ ...valueOrBoolean, default: 1 }, `v.optional(${valueOrBooleanReader},1)`],
+    // Members that take it and read the wire differently leave it to their constraints, so the
+    // union spells it as its own `x-coerce` says, as before.
+    [
+      {
+        anyOf: [
+          { type: 'integer', minimum: 5 },
+          { type: 'integer', 'x-coerce': false },
+        ],
+        'x-coerce': false,
+        default: 1,
+      },
+      "v.optional(v.union([v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer',minimum:5}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger(),v.minValue(5)),v.pipe(v.number(),v.integer())]),1)",
+    ],
+    [
+      {
+        oneOf: [{ type: 'integer', 'x-coerce': false, minimum: 5 }, { type: 'integer' }],
+        default: 1,
+      },
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({oneOf:[{type:"integer",minimum:5},{type:"integer"}]}),v.union([v.pipe(v.number(),v.integer(),v.minValue(5)),${integerReader}])),"1"),v.metadata({default:1}))`,
+    ],
+    // A definition the options don't hold takes anything, and reads nothing known.
+    [
+      { anyOf: [{ $ref: '#/$defs/Missing' }, { type: 'integer' }], default: 1 },
+      `v.pipe(v.optional(v.union([MissingSchema,${integerReader}]),"1"),v.metadata({default:1}))`,
+    ],
     [
       { allOf: [valueOrBoolean, { default: true }] },
       `v.pipe(v.optional(${valueOrBooleanReader},"true"),v.metadata({default:true}))`,
