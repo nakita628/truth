@@ -48,6 +48,7 @@ import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Beside } from '../combinator-beside/output.ts'
 import { Shadowed } from '../allof-shadowed-key/output.ts'
 import { Unevaluated } from '../unevaluated-union/output.ts'
+import { Checked } from '../allof-object-checks/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Steps as MultipleOfFraction } from '../multiple-of-fraction/output.ts'
 import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
@@ -1754,6 +1755,20 @@ describe('unevaluated-union (#381)', () => {
     { beside: { a: 'x', b: 'y', z: 1 } },
     { beside: { a: 'x' } },
   ])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+})
+
+describe('allof-object-checks (#384)', () => {
+  const passes = (value: unknown) => v.safeParse(Checked, value).success
+  it.each([{ sized: { b: 'x', c: 1 } }, { dependent: { b: 'x', c: 'y' } }, { dependent: { c: 'y' } }])(
+    'accepts %j',
+    (value) => {
+      expect(passes(value)).toBe(true)
+    },
+  )
+
+  it.each([{ sized: { b: 'x' } }, { dependent: { b: 'x' } }])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
   })
 })

@@ -213,6 +213,40 @@ function isEmptySchema(schema: unknown) {
 }
 
 /**
+ * The keywords a struct carries as checks of its own, beside its fields, which a struct merge
+ * that spreads `.fields` leaves behind (#384).
+ */
+const OBJECT_CHECK_KEYS: readonly string[] = [
+  'minProperties',
+  'maxProperties',
+  'propertyNames',
+  'dependentRequired',
+  'dependentSchemas',
+  'patternProperties',
+  'if',
+  'then',
+  'else',
+  'not',
+]
+
+/**
+ * For each `allOf` member, an open object schema of the checks it carries beside its fields
+ * (`minProperties`, `propertyNames`, `if`, ...), with the messages they report, which a
+ * struct merge drops with the member's struct (#384). `undefined` for a member with none.
+ */
+function memberObjectChecks(members: readonly JSONSchema[]) {
+  return members.map((member): JSONSchema | undefined => {
+    const keys = OBJECT_CHECK_KEYS.filter((key) => Object.hasOwn(member, key))
+    if (keys.length === 0) return undefined
+    const carried = Object.entries(member).filter(([key]) => {
+      const keyword = /^x-(.+)-message$/u.exec(key)?.[1] ?? key
+      return keys.includes(keyword)
+    })
+    return { ...Object.fromEntries(carried), type: 'object', additionalProperties: true }
+  })
+}
+
+/**
  * For each `allOf` member, the object schema of the keys a later member declares too, whose
  * field a struct merge replaces with the later one's (#378): the member's schemas for those
  * keys, and the ones it requires. A key either side transforms is left out, as the merged
@@ -565,10 +599,13 @@ function node(
         : intersect(
             schemas,
             // On the wire the merged field is the later member's text, which the shadowed
-            // member's decoded type would refuse.
+            // member's decoded type would refuse; its own checks are left as before there too.
             isWireCoerced
               ? []
-              : shadowedKeys(members, options?.definitions).flatMap((keys) =>
+              : [
+                  ...shadowedKeys(members, options?.definitions),
+                  ...memberObjectChecks(members),
+                ].flatMap((keys) =>
                   keys === undefined ? [] : [effect(keys, rootName, isEffect, options)],
                 ),
           )

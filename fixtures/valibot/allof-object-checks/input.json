@@ -1,0 +1,22 @@
+{
+  "title": "Checked",
+  "type": "object",
+  "properties": {
+    "sized": {
+      "allOf": [
+        { "type": "object", "properties": { "b": { "type": "string" } }, "minProperties": 2 },
+        { "type": "object", "properties": { "c": {} } }
+      ]
+    },
+    "dependent": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": { "b": { "type": "string" }, "c": { "type": "string" } },
+          "dependentRequired": { "b": ["c"] }
+        },
+        { "type": "object", "properties": { "d": {} } }
+      ]
+    }
+  }
+}
