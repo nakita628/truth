@@ -62,6 +62,7 @@ import { regexScope } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import {
+  coerceDefault,
   issueMessageExpression,
   normalizeTypes,
   valibotError,
@@ -255,15 +256,27 @@ function node(
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
   // `v.optional` feeds its default through the schema. A default no wire text reads back as
   // (an enum member a string member spells, #292) is given as the member, which the enum's
-  // reader lets through.
-  const isTypedDefault = isWireCoerced && isShadowedWireDefault(schema, options.definitions)
+  // reader lets through. The enum may sit behind a `$ref` or a combinator, which reads the wire
+  // through what it holds whatever `x-coerce` the node itself carries (#415).
+  const isTypedDefault = isStringWireParam && isShadowedWireDefault(schema, options.definitions)
   const codeExtOpts: ValibotWrapOptions =
     options?.unsafeCodeExtensions === true ? { unsafeCodeExtensions: true } : {}
   // On the wire every node's input is text, so its default is spelled as text, and the
-  // text `null` is read ahead of a node that takes `null` but no string.
-  const wireOptions = (s: JSONSchema) => {
-    if (!isStringWireParam || s['x-coerce'] === false) return {}
-    return { stringWire: true, ...(isNullTextRead(s) && { nullText: true }) }
+  // text `null` is read ahead of a node that takes `null` but no string. A `$ref`, a
+  // combinator and an array read through what they hold (`readers`: the definition, the
+  // members, the items), so their default is spelled as text only when those read text and
+  // none takes the value, whatever `x-coerce` the node itself carries (#415).
+  const wireOptions = (s: JSONSchema, readers: readonly JSONSchema[] | undefined) => {
+    if (!isStringWireParam) return {}
+    // The default as `valibotWrap` writes it: a union reads it through the member it is for.
+    const value =
+      s.default === undefined ? undefined : coerceDefault(s, s.default, options.definitions).value
+    const isTextDefault =
+      readers === undefined
+        ? s['x-coerce'] !== false
+        : wireInputOf(readers, options.definitions, value) === 'text'
+    const isNullText = s['x-coerce'] !== false && isNullTextRead(s)
+    return { ...(isTextDefault && { stringWire: true }), ...(isNullText && { nullText: true }) }
   }
   const valibotWrap = (
     valibotStr: string,
@@ -272,13 +285,14 @@ function node(
       readonly nullSchema?: boolean
       readonly documented?: boolean
       readonly typedDefault?: boolean
+      readonly readers?: readonly JSONSchema[]
     },
   ) =>
     _valibotWrap(valibotStr, s, {
       ...(extra?.nullSchema === true && { nullSchema: true }),
       ...(extra?.typedDefault === true && { typedDefault: true }),
       ...codeExtOpts,
-      ...wireOptions(s),
+      ...wireOptions(s, extra?.readers),
       ...(isWireCoerced &&
         extra?.documented !== true &&
         readsWireText(valibotStr) && { wireDocument: true }),
@@ -351,9 +365,9 @@ function node(
     }
     const items = itemsSchemaOf(schema.items)
     if (schema.type === 'array' && items?.$ref) {
-      return `v.array(${valibotWrap(ref(items), items)})`
+      return `v.array(${valibotWrap(ref(items), items, { readers: [items] })})`
     }
-    return valibotWrap(ref(schema), schema, { typedDefault: isTypedDefault })
+    return valibotWrap(ref(schema), schema, { typedDefault: isTypedDefault, readers: [schema] })
   }
 
   // On the wire a value is text whatever its schema, so a typeless constraint says which
@@ -364,7 +378,7 @@ function node(
   }
 
   if (schema.oneOf) {
-    if (schema.oneOf.length === 0) return valibotWrap('v.any()', schema)
+    if (schema.oneOf.length === 0) return valibotWrap('v.any()', schema, { readers: [] })
     const discriminator = schema.discriminator?.propertyName
     const hasRefOrAllOf = schema.oneOf.some((s) => s.$ref !== undefined || s.allOf !== undefined)
     // A union wrapped in its key check is no object a discriminated union can read (#381).
@@ -395,11 +409,14 @@ function node(
         : `v.union([${schemas.join(',')}]${errorPart})`
     return valibotWrap(objectKeysCheck(expr, schema, rootName, isValibot, options), schema, {
       typedDefault: isTypedDefault,
+      readers: [
+        { oneOf: schema.oneOf, ...(schema['x-coerce'] === false && { 'x-coerce': false }) },
+      ],
     })
   }
 
   if (schema.anyOf) {
-    if (schema.anyOf.length === 0) return valibotWrap('v.any()', schema)
+    if (schema.anyOf.length === 0) return valibotWrap('v.any()', schema, { readers: [] })
     const shadowed = isStringWireParam
       ? textShadowedMemberValues(schema.anyOf, options.definitions)
       : []
@@ -416,22 +433,29 @@ function node(
         options,
       ),
       schema,
-      { typedDefault: isTypedDefault },
+      {
+        typedDefault: isTypedDefault,
+        readers: [
+          { anyOf: schema.anyOf, ...(schema['x-coerce'] === false && { 'x-coerce': false }) },
+        ],
+      },
     )
   }
 
   if (schema.allOf) {
-    if (schema.allOf.length === 0) return valibotWrap('v.any()', schema)
+    if (schema.allOf.length === 0) return valibotWrap('v.any()', schema, { readers: [] })
     const nullable = isNullable(schema) || schema.allOf.some(isNullTypeMember)
     const defaultValue = schema.allOf.find(isDefaultOnlyMember)?.default
     const members = foldAllOfMembers(
       schema.allOf.filter((s) => !isShapelessMember(s)),
       isWireCoerced,
     )
+    // The members that read the input: a keyword-only one stays a check, which takes any value.
+    const readers = members.filter((member) => !isKeywordOnlyMember(member))
     const schemas = members.map((s) =>
       isKeywordOnlyMember(s) ? keywordConstraint(s) : valibot(s, rootName, isValibot, options),
     )
-    if (schemas.length === 0) return valibotWrap('v.any()', { ...schema, nullable })
+    if (schemas.length === 0) return valibotWrap('v.any()', { ...schema, nullable }, { readers })
     const intersected =
       schemas.length === 1 && schemas[0] !== undefined
         ? schemas[0]
@@ -451,10 +475,9 @@ function node(
       // writes one beside the `allOf`. It stays the value when a member takes the value
       // (`x-coerce: false`), when none reads text (a keyword check takes any value), and when
       // no text reads back as it (#292).
-      const readers = members.filter((member) => !isKeywordOnlyMember(member))
       const isTextDefault =
         isStringWireParam &&
-        wireInputOf(readers, options.definitions) === 'text' &&
+        wireInputOf(readers, options.definitions, defaultValue) === 'text' &&
         !isShadowedWireDefault({ ...schema, default: defaultValue }, options.definitions)
       if (!isTextDefault) return `v.optional(${withNullable},${jsLiteral(defaultValue)})`
       const optional = `v.optional(${withNullable},${jsLiteral(wireDefaultValue(defaultValue))})`
@@ -467,7 +490,7 @@ function node(
         ? `v.pipe(${optional},v.metadata(${serializeJSValue({ default: defaultValue })}))`
         : optional
     }
-    return valibotWrap(checked, { ...schema, nullable }, { typedDefault: isTypedDefault })
+    return valibotWrap(checked, { ...schema, nullable }, { typedDefault: isTypedDefault, readers })
   }
 
   if (schema.not) {
@@ -582,7 +605,7 @@ function node(
       const wrapped = prefixItemsMessage
         ? elementMessageWrap(tupleExpr, prefixItemsMessage)
         : tupleExpr
-      return readonly(valibotWrap(wireArray(wrapped), schema))
+      return readonly(valibotWrap(wireArray(wrapped), schema, { readers: [schema] }))
     }
     const itemSchema = itemsSchemaOf(schema.items)
     const items = itemSchema ? valibot(itemSchema, rootName, isValibot, options) : 'v.any()'
@@ -650,7 +673,7 @@ function node(
       ...containsActions,
     ].filter((v) => v !== undefined)
     const arrayExpr = actions.length > 0 ? `v.pipe(${base},${actions.join(',')})` : base
-    return readonly(valibotWrap(wireArray(arrayExpr), schema))
+    return readonly(valibotWrap(wireArray(arrayExpr), schema, { readers: [schema] }))
   }
 
   if (types.includes('object')) {

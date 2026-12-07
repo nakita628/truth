@@ -1550,8 +1550,17 @@ describe('valibot contains / minContains / maxContains', () => {
           type: 'object',
           properties: { ref_def: { $ref: '#/components/schemas/Count', default: 3 } },
         },
-        { paramIn: 'query' },
+        { paramIn: 'query', definitions: { Count: { type: 'integer' } } },
         'v.object({ref_def:v.pipe(v.optional(CountSchema,"3"),v.metadata({default:3}))})',
+      ],
+      // A definition the options don't hold is not known to read text (#415).
+      [
+        {
+          type: 'object',
+          properties: { ref_def: { $ref: '#/components/schemas/Count', default: 3 } },
+        },
+        { paramIn: 'query' },
+        'v.object({ref_def:v.optional(CountSchema,3)})',
       ],
       [{ $ref: '#/components/schemas/Count', default: 3 }, undefined, 'v.optional(CountSchema,3)'],
       [
@@ -1800,6 +1809,159 @@ describe('#409: a default on a union member whose text an earlier member reads',
     ],
   ])('valibot(%o) -> %s', (schema, expected) => {
     expect(valibot(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
+  })
+})
+
+describe('#415: a default beside a $ref, a combinator or an array on the wire', () => {
+  const options: EmitOptions = {
+    paramIn: 'query',
+    definitions: {
+      Count: { type: 'integer', 'x-coerce': false },
+      Text: { type: 'integer' },
+      Level: { type: 'string', enum: ['1', 1, 2] },
+    },
+  }
+  const integerReader =
+    "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())"
+  const nullReader =
+    'v.pipe(v.unknown(),v.metadata({type:"null"}),v.transform((input)=>(input===\'null\'?null:input)),v.null())'
+  const arrayOnce =
+    'v.transform((input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input]))'
+  const valueOrBoolean: JSONSchema = {
+    anyOf: [{ type: 'integer', 'x-coerce': false }, { type: 'boolean' }],
+  }
+  const valueOrBooleanReader =
+    'v.pipe(v.unknown(),v.metadata({anyOf:[{type:"integer"},{type:"boolean"}]}),v.union([v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.metadata({type:"boolean"}),v.pipe(v.string(),v.regex(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i),v.transform((input)=>/^(?:true|1|yes|on|y|enabled)$/i.test(input))))]))'
+  it.each<[JSONSchema, string]>([
+    // A `$ref` reads as its definition, whatever `x-coerce` sits beside it.
+    [{ $ref: '#/$defs/Count', default: 1 }, 'v.optional(CountSchema,1)'],
+    [
+      { $ref: '#/$defs/Text', 'x-coerce': false, default: 1 },
+      'v.pipe(v.optional(TextSchema,"1"),v.metadata({default:1}))',
+    ],
+    // A member no wire text reads as is given as itself (#292); one a text reads as, as its text.
+    [{ $ref: '#/$defs/Level', 'x-coerce': false, default: 1 }, 'v.optional(LevelSchema,1)'],
+    [
+      { $ref: '#/$defs/Level', 'x-coerce': false, default: 2 },
+      'v.pipe(v.optional(LevelSchema,"2"),v.metadata({default:2}))',
+    ],
+    // A definition the options don't hold (oas-truth passes none) is not known to read text.
+    [{ $ref: '#/$defs/Missing', default: 1 }, 'v.optional(MissingSchema,1)'],
+    // An `allOf` reads as its members, as a default in a member of its own does (#406).
+    [
+      { allOf: [{ type: 'integer', 'x-coerce': false }], default: 1 },
+      'v.optional(v.pipe(v.number(),v.integer()),1)',
+    ],
+    [
+      { allOf: [{ type: 'integer' }], 'x-coerce': false, default: 1 },
+      `v.pipe(v.optional(${integerReader},"1"),v.metadata({default:1}))`,
+    ],
+    // A keyword member the `allOf` leaves a check takes any value, so nothing reads the text.
+    [
+      { allOf: [{ minimum: 1 }], 'x-coerce': false, default: 1 },
+      "v.optional(v.pipe(v.any(),v.check((input) => (typeof input !== 'number' && typeof input !== 'bigint' || input >= 1))),1)",
+    ],
+    [{ allOf: [], default: 1 }, 'v.optional(v.any(),1)'],
+    // A union reads as its members: the value when one takes it.
+    [
+      { anyOf: [{ type: 'integer', 'x-coerce': false }, { type: 'null' }], default: 1 },
+      `v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{type:"integer"},{type:"null"}]}),v.transform((input)=>(input==='null'?null:input)),v.nullable(v.union([v.pipe(v.number(),v.integer()),${nullReader}]))),1)`,
+    ],
+    [
+      { anyOf: [{ type: 'integer' }, { type: 'null' }], 'x-coerce': false, default: 1 },
+      `v.pipe(v.optional(v.union([${integerReader},${nullReader}]),"1"),v.metadata({default:1}))`,
+    ],
+    [
+      {
+        oneOf: [
+          { type: 'integer', 'x-coerce': false },
+          { type: 'string', 'x-coerce': false },
+        ],
+        default: 1,
+      },
+      'v.optional(v.union([v.pipe(v.number(),v.integer()),v.string()]),1)',
+    ],
+    // Only one member has to read the default: the first that takes it as it is written.
+    [
+      { ...valueOrBoolean, default: true },
+      `v.pipe(v.optional(${valueOrBooleanReader},"true"),v.metadata({default:true}))`,
+    ],
+    [{ ...valueOrBoolean, default: 1 }, `v.optional(${valueOrBooleanReader},1)`],
+    // Members that take it and read the wire differently leave it to their constraints, so the
+    // union spells it as its own `x-coerce` says, as before.
+    [
+      {
+        anyOf: [
+          { type: 'integer', minimum: 5 },
+          { type: 'integer', 'x-coerce': false },
+        ],
+        'x-coerce': false,
+        default: 1,
+      },
+      "v.optional(v.union([v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer',minimum:5}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger(),v.minValue(5)),v.pipe(v.number(),v.integer())]),1)",
+    ],
+    [
+      {
+        oneOf: [{ type: 'integer', 'x-coerce': false, minimum: 5 }, { type: 'integer' }],
+        default: 1,
+      },
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({oneOf:[{type:"integer",minimum:5},{type:"integer"}]}),v.union([v.pipe(v.number(),v.integer(),v.minValue(5)),${integerReader}])),"1"),v.metadata({default:1}))`,
+    ],
+    // A definition the options don't hold takes anything, and reads nothing known.
+    [
+      { anyOf: [{ $ref: '#/$defs/Missing' }, { type: 'integer' }], default: 1 },
+      `v.pipe(v.optional(v.union([MissingSchema,${integerReader}]),"1"),v.metadata({default:1}))`,
+    ],
+    [
+      { allOf: [valueOrBoolean, { default: true }] },
+      `v.pipe(v.optional(${valueOrBooleanReader},"true"),v.metadata({default:true}))`,
+    ],
+    [
+      { type: 'array', items: valueOrBoolean, default: [true] },
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({type:"array",items:{anyOf:[{type:"integer"},{type:"boolean"}]}}),${arrayOnce},v.array(${valueOrBooleanReader})),["true"]),v.metadata({default:[true]}))`,
+    ],
+    // An array's elements are read by its items, whatever `x-coerce` the array itself carries.
+    [
+      { type: 'array', items: { type: 'integer' }, 'x-coerce': false, default: [1] },
+      `v.pipe(v.optional(v.pipe(v.unknown(),${arrayOnce},v.array(${integerReader})),["1"]),v.metadata({default:[1]}))`,
+    ],
+    [
+      { type: 'array', prefixItems: [{ type: 'integer' }], 'x-coerce': false, default: [1] },
+      `v.pipe(v.optional(v.pipe(v.unknown(),${arrayOnce},v.tuple([${integerReader}])),["1"]),v.metadata({default:[1]}))`,
+    ],
+    // A tuple reads its elements by its positions and an `unevaluatedItems` schema, not `items`.
+    [
+      {
+        type: 'array',
+        prefixItems: [{ type: 'integer' }],
+        items: { type: 'integer', 'x-coerce': false },
+        default: [1],
+      },
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({type:"array",prefixItems:[{type:"integer"}],items:{type:"integer"}}),${arrayOnce},v.tuple([${integerReader}])),["1"]),v.metadata({default:[1]}))`,
+    ],
+    [
+      {
+        type: 'array',
+        prefixItems: [{ type: 'string' }],
+        unevaluatedItems: { type: 'integer', 'x-coerce': false },
+        default: ['a', 2],
+      },
+      `v.optional(v.pipe(v.unknown(),v.metadata({type:"array",prefixItems:[{type:"string"}],unevaluatedItems:{type:"integer"}}),${arrayOnce},v.tupleWithRest([v.string()],v.pipe(v.number(),v.integer()))),["a",2])`,
+    ],
+    [
+      { type: 'array', items: { type: 'integer', 'x-coerce': false }, default: [1] },
+      `v.optional(v.pipe(v.unknown(),v.metadata({type:"array",items:{type:"integer"}}),${arrayOnce},v.array(v.pipe(v.number(),v.integer()))),[1])`,
+    ],
+    [
+      { type: 'array', items: { $ref: '#/$defs/Count' }, default: [1] },
+      `v.optional(v.pipe(v.unknown(),${arrayOnce},v.array(CountSchema)),[1])`,
+    ],
+    [
+      { $ref: '#/$defs/List', type: 'array', items: { $ref: '#/$defs/Count', default: 1 } },
+      'v.array(v.optional(CountSchema,1))',
+    ],
+  ])('valibot(%o) -> %s', (schema, expected) => {
+    expect(valibot(schema, 'Schema', false, options)).toBe(expected)
   })
 })
 

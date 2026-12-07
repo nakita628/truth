@@ -226,6 +226,28 @@ describe('wireInputOf (#406)', () => {
     [[{ type: 'array', items: { type: 'integer', 'x-coerce': false } }], 'value'],
     [[{ type: 'array', prefixItems: [{ type: 'integer' }] }], 'text'],
     [[{ type: 'array' }], 'any'],
+    // A tuple's elements are read by its positions and an `unevaluatedItems` schema; the
+    // generators read no `items` beside `prefixItems` (#415).
+    [
+      [
+        {
+          type: 'array',
+          prefixItems: [{ type: 'integer' }],
+          items: { type: 'integer', 'x-coerce': false },
+        },
+      ],
+      'text',
+    ],
+    [
+      [
+        {
+          type: 'array',
+          prefixItems: [{ type: 'integer' }],
+          unevaluatedItems: { type: 'integer', 'x-coerce': false },
+        },
+      ],
+      'value',
+    ],
     // Nodes given the same input: the value when one takes it, else the text when one reads it.
     [[{ type: 'integer' }, { type: 'integer', 'x-coerce': false }], 'value'],
     [[{ type: 'integer' }, { description: 'x' }], 'text'],
@@ -238,6 +260,70 @@ describe('wireInputOf (#406)', () => {
     [[], 'any'],
   ])('%j → %s', (nodes, expected) => {
     expect(wireInputOf(nodes, definitions)).toBe(expected)
+  })
+})
+
+describe('wireInputOf with the default known (#415)', () => {
+  const definitions = {
+    Count: { type: 'integer', 'x-coerce': false },
+  } satisfies { readonly [name: string]: JSONSchema }
+  const valueOrBoolean: JSONSchema = {
+    anyOf: [{ type: 'integer', 'x-coerce': false }, { type: 'boolean' }],
+  }
+  it.each<[JSONSchema[], unknown, string]>([
+    // A union reads the default through the first member that takes it as it is written.
+    [[valueOrBoolean], true, 'text'],
+    [[valueOrBoolean], 1, 'value'],
+    [[{ anyOf: [{ $ref: '#/$defs/Count' }, { type: 'boolean' }] }], true, 'text'],
+    [[{ anyOf: [{ $ref: '#/$defs/Count' }, { type: 'boolean' }] }], 1, 'value'],
+    [[{ anyOf: [{ type: 'integer', 'x-coerce': false }, { type: 'null' }] }], 1, 'value'],
+    // The string member takes 5 only as `'5'`, so the integer member is the one it is meant for.
+    [[{ oneOf: [{ type: 'string' }, { type: 'integer', 'x-coerce': false }] }], 5, 'value'],
+    // A definition that isn't there takes anything, and reads nothing known.
+    [[{ anyOf: [{ $ref: '#/$defs/Missing' }, { type: 'integer' }] }], 1, 'text'],
+    [[{ anyOf: [{ $ref: '#/$defs/Missing' }, { type: 'boolean' }] }], 1, 'any'],
+    // Members that take it and read the wire differently leave it to their constraints, which
+    // aren't checked here, so the union reads it as its own `x-coerce` says.
+    [
+      [
+        {
+          anyOf: [
+            { type: 'integer', minimum: 5 },
+            { type: 'integer', 'x-coerce': false },
+          ],
+          'x-coerce': false,
+        },
+      ],
+      1,
+      'value',
+    ],
+    [
+      [{ anyOf: [{ type: 'integer', 'x-coerce': false, minimum: 5 }, { type: 'integer' }] }],
+      1,
+      'text',
+    ],
+    // One no member takes as it is reaches them all.
+    [[valueOrBoolean], 'x', 'value'],
+    // Every `allOf` member reads it, a union inside one through the member it is for.
+    [[{ allOf: [valueOrBoolean] }], true, 'text'],
+    [[{ allOf: [valueOrBoolean, { type: 'integer', 'x-coerce': false }] }], true, 'value'],
+    // An array's elements are each read by the position they land on.
+    [[{ type: 'array', items: valueOrBoolean }], [true], 'text'],
+    [[{ type: 'array', items: valueOrBoolean }], [1, true], 'value'],
+    [[{ type: 'array', prefixItems: [{ type: 'integer' }] }], [1, 2], 'text'],
+    [
+      [
+        {
+          type: 'array',
+          prefixItems: [{ type: 'string' }],
+          unevaluatedItems: { type: 'integer', 'x-coerce': false },
+        },
+      ],
+      ['a'],
+      'text',
+    ],
+  ])('%j with %j → %s', (nodes, value, expected) => {
+    expect(wireInputOf(nodes, definitions, value)).toBe(expected)
   })
 })
 

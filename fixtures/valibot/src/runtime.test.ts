@@ -36,6 +36,7 @@ import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { Query as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { Query as WireConstUnion } from '../wire-const-union/output.ts'
 import { Query as WireConstUnionMixed } from '../wire-const-union-mixed/output.ts'
+import { Query as WireDefaultReader } from '../wire-default-reader/output.ts'
 import { Query as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
 import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
 import { Schema as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
@@ -1883,6 +1884,22 @@ describe('wire-const-union: a union of consts reads each text as its first membe
   })
   it('refuses a text no member reads', () => {
     expect(v.safeParse(WireConstUnion, { level: '3' }).success).toBe(false)
+  })
+})
+
+describe('wire-default-reader: a default beside a $ref, an allOf or an array (#415)', () => {
+  it('fills a missing parameter with the default its reader takes', () => {
+    expect(v.parse(WireDefaultReader, {})).toStrictEqual({
+      count: 1,
+      limit: 10,
+      page: 1,
+      ids: [1, 2],
+    })
+  })
+  it('reads the text where the reader reads text, and the value where it takes it', () => {
+    expect(
+      v.parse(WireDefaultReader, { count: 2, limit: 20, page: '2', ids: ['3'] }),
+    ).toStrictEqual({ count: 2, limit: 20, page: 2, ids: [3] })
   })
 })
 
