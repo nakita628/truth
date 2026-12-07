@@ -1,4 +1,5 @@
 import { Result, Schema } from 'effect'
+import { Settings as NestedDefaultOptional } from '../nested-default-optional/output.ts'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { Config as AdditionalPropsConfig } from '../additional-properties/output.ts'
@@ -926,5 +927,17 @@ describe('additional-beside-allof: additionalProperties beside a combinator (#17
   it('reports x-additionalProperties-message', () => {
     const result = decode(Closed, { messaged: { c: 1 } })
     expect(Result.isFailure(result) && result.failure.message.includes('no extra keys')).toBe(true)
+  })
+})
+
+describe('nested-default-optional (#262)', () => {
+  it('leaves out a property whose oneOf member carries a default', () => {
+    expect(Schema.decodeUnknownSync(NestedDefaultOptional)({})).toStrictEqual({})
+  })
+
+  it('fills the member default when that member is given', () => {
+    expect(Schema.decodeUnknownSync(NestedDefaultOptional)({ mode: {} })).toStrictEqual({
+      mode: { level: 'low' },
+    })
   })
 })

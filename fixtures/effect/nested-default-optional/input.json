@@ -1,0 +1,12 @@
+{
+  "title": "Settings",
+  "type": "object",
+  "properties": {
+    "mode": {
+      "oneOf": [
+        { "type": "object", "properties": { "level": { "type": "string", "default": "low" } } },
+        { "type": "string" }
+      ]
+    }
+  }
+}

@@ -14,6 +14,7 @@ import {
   propertyEmitOptions,
   propertyNamesKeyCheck,
   withoutShadowedUnevaluated,
+  isOptionalByDefault,
 } from '../../helper/index.js'
 import { withRegex } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
@@ -140,9 +141,12 @@ export function object(
       if (!parsed) return null
       const safeKey = makeOwnKey(key)
       const isRequired = required.has(key)
-      // `Schema.withDecodingDefault` already makes the encoded key optional, so
-      // a defaulted property must not be wrapped again.
-      const hasDecodingDefault = parsed.includes('Schema.withDecodingDefault')
+      // `Schema.withDecodingDefault` already makes the encoded key optional, so a property
+      // carrying its own default must not be wrapped again. A default inside it (a `oneOf`
+      // member's) leaves the key optional, so the emitted code alone does not tell.
+      const hasDecodingDefault =
+        isOptionalByDefault(propSchema, options?.definitions) &&
+        parsed.includes('Schema.withDecodingDefault')
       // An optional property may be left out, not set to `undefined`: JSON has no
       // `undefined`, so `Schema.optionalKey` (`a?: T`, as Zod's `.exactOptional()`) and not
       // `Schema.optional` (`a?: T | undefined`).

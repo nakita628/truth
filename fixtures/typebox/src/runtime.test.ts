@@ -1,4 +1,5 @@
 import { Value } from 'typebox/value'
+import { Labels as RecordRequired } from '../record-required/output.ts'
 import { describe, expect, it } from 'vite-plus/test'
 import { User as DefsUser } from '../$defs/output.ts'
 import { Config as AdditionalConfig } from '../additional-properties/output.ts'
@@ -1060,5 +1061,15 @@ describe('sibling-object-keys (#179)', () => {
     { stringOrObject: { a: 1 } },
   ])('rejects %j', (value) => {
     expect(Value.Check(SiblingObjectKeys, value)).toBe(false)
+  })
+})
+
+describe('record-required (#262)', () => {
+  it.each([[{ name: 'a' }], [{ name: 'a', other: 'b' }]])('accepts %j', (value) => {
+    expect(Value.Check(RecordRequired, value)).toBe(true)
+  })
+
+  it.each([[{}], [{ other: 'b' }], [{ name: 1 }]])('refuses %j', (value) => {
+    expect(Value.Check(RecordRequired, value)).toBe(false)
   })
 })

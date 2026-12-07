@@ -38,15 +38,26 @@ export function object(
     schema.patternProperties === undefined
   ) {
     const value = typebox(schema.additionalProperties, rootName, isTypebox, childOptions)
+    // A record ignores a `required` option, so the required keys are held by an object of
+    // them beside it, their values left to the record. The intersection then carries the
+    // `ref` option a reference resolves to (#262).
+    const requiredKeys = schema.required ?? []
+    const refOpts = typeboxRefOpt(options?.ref)
     const recordOpts = [
-      ...typeboxRefOpt(options?.ref),
+      ...(requiredKeys.length === 0 ? refOpts : []),
       ...buildAdvancedOpts(schema, rootName, isTypebox, childOptions),
       ...typeboxMetaOpts(schema),
       ...typeboxDefaultOpt(schema, false, options?.definitions),
     ].filter((v) => v !== undefined)
-    return recordOpts.length === 0
-      ? `Type.Record(Type.String(),${value})`
-      : `Type.Record(Type.String(),${value},{${recordOpts.join(',')}})`
+    const record =
+      recordOpts.length === 0
+        ? `Type.Record(Type.String(),${value})`
+        : `Type.Record(Type.String(),${value},{${recordOpts.join(',')}})`
+    if (requiredKeys.length === 0) return record
+    const keys = `Type.Object({${requiredKeys.map((key) => `${makeOwnKey(key)}:Type.Unknown()`).join(',')}})`
+    return refOpts.length === 0
+      ? `Type.Intersect([${record},${keys}])`
+      : `Type.Intersect([${record},${keys}],{${refOpts.join(',')}})`
   }
 
   // TypeBox reads `required` from the properties: with none, a required key is declared as

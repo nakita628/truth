@@ -283,3 +283,34 @@ describe('object', () => {
     })
   })
 })
+
+describe('an optional property with a default inside it (#262)', () => {
+  it('stays optional when only a oneOf member carries a default', () => {
+    const out = object(
+      {
+        type: 'object',
+        properties: {
+          p: {
+            oneOf: [
+              { type: 'object', properties: { x: { type: 'string', default: 'd' } } },
+              { type: 'string' },
+            ],
+          },
+        },
+      },
+      'Schema',
+      false,
+    )
+    expect(out).toContain('p:Schema.optionalKey(Schema.Union([')
+  })
+
+  it('leaves a property carrying its own default to its decoding default', () => {
+    const out = object(
+      { type: 'object', properties: { p: { type: 'string', default: 'd' } } },
+      'Schema',
+      false,
+    )
+    expect(out).toContain('p:Schema.String.pipe(Schema.withDecodingDefault(')
+    expect(out).not.toContain('optionalKey')
+  })
+})

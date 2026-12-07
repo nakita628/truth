@@ -229,3 +229,33 @@ describe('typebox propertyNames checks the keys (#134)', () => {
     expect(typebox({ type: 'object', propertyNames } as JSONSchema)).toBe(expected)
   })
 })
+
+describe('required beside a record (#262)', () => {
+  it('holds the required keys in an object beside the record', () => {
+    expect(
+      object(
+        { type: 'object', additionalProperties: { type: 'string' }, required: ['a'] },
+        'Schema',
+        false,
+      ),
+    ).toBe(
+      'Type.Intersect([Type.Record(Type.String(),Type.String(),{required:["a"]}),Type.Object({a:Type.Unknown()})])',
+    )
+  })
+
+  it('puts the ref a reference resolves to on the intersection', () => {
+    const out = object(
+      { type: 'object', additionalProperties: { type: 'string' }, required: ['a'] },
+      'Schema',
+      false,
+      { ref: 'Schema' },
+    )
+    expect(out.endsWith(`Type.Object({a:Type.Unknown()})],{ref:"Schema"})`)).toBe(true)
+  })
+
+  it('keeps a record without required keys as it was', () => {
+    expect(
+      object({ type: 'object', additionalProperties: { type: 'string' } }, 'Schema', false),
+    ).toBe('Type.Record(Type.String(),Type.String())')
+  })
+})
