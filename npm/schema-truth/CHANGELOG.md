@@ -1,5 +1,12 @@
 # schema-truth
 
+## 0.15.25
+
+### Patch Changes
+
+- [#338](https://github.com/nakita628/truth/pull/338) [`88dfb34`](https://github.com/nakita628/truth/commit/88dfb342ae9159c98fc08d8fc41ebdc5e9ba4479) Thanks [@nakita628](https://github.com/nakita628)! - - **ArkType, `type: 'object'` beside untyped members:** a node typed `object` whose fields sit in untyped `allOf` / `anyOf` / `oneOf` members now refuses arrays and functions, as an object node does.
+  - **ArkType, shadowed globals:** the object-key checks the ArkType generator emits (`minProperties` / `maxProperties`, `dependentRequired` / `dependentSchemas`, `patternProperties`, additional and unevaluated keys) read `Object` and `Array` through `globalThis`, so a schema named `Object` or `Array` no longer shadows them there. Checks from shared helpers (`propertyNames`, and others) follow in [#337](https://github.com/nakita628/truth/issues/337).
+
 ## 0.15.24
 
 ### Patch Changes
