@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.47
+
+### Patch Changes
+
+- [#429](https://github.com/nakita628/truth/pull/429) [`487585e`](https://github.com/nakita628/truth/commit/487585e363afcc5e23a389a9fcbd0dac8710921e) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, a union member written as a `$ref` to a `const`, or as a one-value `enum` with no `null`, now reads as that `const` when schema-truth works out which member each text reaches ([#421](https://github.com/nakita628/truth/issues/421)). So `anyOf: [{ $ref: '#/$defs/One' }, { const: 1 }]` with `One: { const: '1' }`, or `anyOf: [{ enum: ['1'] }, { const: 1 }]`, now gets the `// ⚠️ union member 1 is never read from the wire` comment in Zod, Valibot, ArkType and Effect, as a union of inline `const`s does ([#409](https://github.com/nakita628/truth/issues/409)). In Valibot, the member `1` also takes its own value there, and a `default: 1` on such a union is given as `1`, as in Zod and Effect, instead of the text `"1"`, which read as `'1'`.
+
 ## 0.15.46
 
 ### Patch Changes
