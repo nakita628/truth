@@ -21,6 +21,7 @@ import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { Query as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { Query as WireConstUnion } from '../wire-const-union/output.ts'
 import { Query as WireDefaultReader } from '../wire-default-reader/output.ts'
+import { Query as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
 import { Filter as DiscriminatorOwnValuesFilter } from '../discriminator-own-values/output.ts'
 import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
 import { Schema as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
@@ -1297,5 +1298,30 @@ describe('wire-default-reader: a default beside a $ref, an allOf or an array (#4
       page: 2,
       ids: [3],
     })
+  })
+})
+
+describe('wire-const-union-ref-enum: a $ref or one-value enum member reads as its const (#421)', () => {
+  it('fills a missing parameter with the default member', () => {
+    expect(WireConstUnionRefEnum.parse({})).toStrictEqual({
+      level: 1,
+      rank: 1,
+      mode: 1,
+      flag: true,
+    })
+  })
+  it('reads each text as the first member that takes it', () => {
+    expect(
+      WireConstUnionRefEnum.parse({ level: '1', rank: '1', mode: '1', flag: 'true' }),
+    ).toStrictEqual({ level: '1', rank: '1', mode: '1', flag: 'true' })
+    expect(WireConstUnionRefEnum.parse({ rank: '2', flag: 'yes' })).toStrictEqual({
+      level: 1,
+      rank: 2,
+      mode: 1,
+      flag: true,
+    })
+  })
+  it('refuses a text no member reads', () => {
+    expect(WireConstUnionRefEnum.safeParse({ level: '2' }).success).toBe(false)
   })
 })

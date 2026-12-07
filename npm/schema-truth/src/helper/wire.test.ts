@@ -366,6 +366,59 @@ describe('shadowedWireMemberComments for a union of consts (#409)', () => {
   })
 })
 
+describe('shadowedWireMemberComments for a union with a $ref or one-value enum member (#421)', () => {
+  const definitions = {
+    One: { const: '1' },
+    Num: { const: 1 },
+    Alias: { $ref: '#/$defs/One' },
+    Single: { enum: [1] },
+    Loop: { $ref: '#/$defs/Loop' },
+  } satisfies { readonly [name: string]: JSONSchema }
+  const comment = (member: string, text: string, earlier: string) =>
+    `// ⚠️ union member ${member} is never read from the wire: its text ${text} reads as the earlier member ${earlier}`
+  it.each<[JSONSchema, readonly string[]]>([
+    // A `$ref` reads as the definition it names, through a chain of them too.
+    [{ anyOf: [{ $ref: '#/$defs/One' }, { const: 1 }] }, [comment('1', '"1"', '"1"')]],
+    [{ oneOf: [{ const: '1' }, { $ref: '#/$defs/Num' }] }, [comment('1', '"1"', '"1"')]],
+    [{ anyOf: [{ $ref: '#/$defs/Alias' }, { const: 1 }] }, [comment('1', '"1"', '"1"')]],
+    [{ anyOf: [{ const: '1' }, { $ref: '#/$defs/Single' }] }, [comment('1', '"1"', '"1"')]],
+    // A one-value `enum` with no `null` reads as a `const` of that value.
+    [{ anyOf: [{ enum: ['1'] }, { const: 1 }] }, [comment('1', '"1"', '"1"')]],
+    [{ anyOf: [{ const: 1 }, { type: 'string', enum: ['1'] }] }, [comment('"1"', '"1"', '1')]],
+    [{ anyOf: [{ const: '1' }, { type: 'integer', enum: [1] }] }, [comment('1', '"1"', '"1"')]],
+    // A cycle or a definition that isn't there ends the walk, and a `$ref` with something
+    // beside it that reads, or an enum of more values or with `null`, is no lone const.
+    [{ anyOf: [{ $ref: '#/$defs/Loop' }, { const: 1 }] }, []],
+    [{ anyOf: [{ $ref: '#/$defs/Missing' }, { const: 1 }] }, []],
+    [{ anyOf: [{ $ref: '#/$defs/One', nullable: true }, { const: 1 }] }, []],
+    // A `type` beside a `$ref` is read by some generators: an array of `$ref` items is.
+    [
+      {
+        anyOf: [
+          { $ref: '#/$defs/One', type: 'array', items: { $ref: '#/$defs/Num' } },
+          { const: 1 },
+        ],
+      },
+      [],
+    ],
+    [{ anyOf: [{ enum: ['1', null] }, { const: 1 }] }, []],
+    [{ anyOf: [{ enum: ['1', '2'] }, { const: 1 }] }, []],
+  ])('%j → %j', (schema, expected) => {
+    expect(shadowedWireMemberComments(schema, { paramIn: 'query', definitions })).toStrictEqual(
+      expected,
+    )
+  })
+
+  it('reads no definition without them', () => {
+    expect(
+      shadowedWireMemberComments(
+        { anyOf: [{ $ref: '#/$defs/One' }, { const: 1 }] },
+        { paramIn: 'query' },
+      ),
+    ).toStrictEqual([])
+  })
+})
+
 describe('isShadowedWireDefault for a union of consts (#409)', () => {
   const definitions = {
     Union: { anyOf: [{ const: '1' }, { const: 1 }] },
@@ -382,6 +435,28 @@ describe('isShadowedWireDefault for a union of consts (#409)', () => {
     [{ anyOf: [{ const: '2' }, { const: 1 }], default: 1 }, false],
     [{ anyOf: [{ const: 1 }, { const: 1 }], default: 1 }, false],
     [{ anyOf: [{ const: '1' }, { const: 1, format: 'int64' }], default: 1 }, false],
+  ])('%j → %j', (schema, expected) => {
+    expect(isShadowedWireDefault(schema, definitions)).toBe(expected)
+  })
+})
+
+describe('isShadowedWireDefault for a union with a $ref or one-value enum member (#421)', () => {
+  const definitions = {
+    One: { const: '1' },
+    Num: { const: 1 },
+    Union: { anyOf: [{ $ref: '#/$defs/One' }, { enum: [1] }] },
+    Loop: { $ref: '#/$defs/Loop' },
+  } satisfies { readonly [name: string]: JSONSchema }
+  it.each<[JSONSchema, boolean]>([
+    // The text of the default reads as an earlier member, so it is given as the member.
+    [{ anyOf: [{ $ref: '#/$defs/One' }, { const: 1 }], default: 1 }, true],
+    [{ anyOf: [{ const: '1' }, { $ref: '#/$defs/Num' }], default: 1 }, true],
+    [{ anyOf: [{ enum: ['1'] }, { const: 1 }], default: 1 }, true],
+    [{ oneOf: [{ const: 'true' }, { enum: [true] }], default: true }, true],
+    [{ $ref: '#/$defs/Union', default: 1 }, true],
+    // A union the walk can't work out keeps the text.
+    [{ anyOf: [{ $ref: '#/$defs/Loop' }, { const: 1 }], default: 1 }, false],
+    [{ anyOf: [{ enum: ['1', null] }, { const: 1 }], default: 1 }, false],
   ])('%j → %j', (schema, expected) => {
     expect(isShadowedWireDefault(schema, definitions)).toBe(expected)
   })
