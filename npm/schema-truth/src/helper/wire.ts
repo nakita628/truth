@@ -240,9 +240,10 @@ type ConstReader = { readonly kind: ConstWireKind | undefined; readonly value: u
  * How a union member reads the string wire when it reads like a lone `const` (#409): the `null`
  * type (with no `const` or `const: null`) as "null", a `const` with nothing else that reads as
  * its value's text, and a one-value `enum` with no `null` as a `const` of that value (#421). A
- * `$ref` with nothing beside it that reads is the definition it names (#421); a definition
- * `definitions` lacks, or a reference already being followed, ends the walk. `undefined` for
- * any other member: a bare `nullable: true` takes any text, so it is no lone const.
+ * `$ref` with nothing beside it that reads (no `type`, which an array of `$ref` items is read
+ * by) is the definition it names (#421); a definition `definitions` lacks, or a reference
+ * already being followed, ends the walk. `undefined` for any other member: a bare
+ * `nullable: true` takes any text, so it is no lone const.
  */
 function constReaderOf(
   member: JSONSchema,
@@ -253,7 +254,7 @@ function constReaderOf(
   if (typeof member !== 'object' || member === null) return undefined
   const ref = member.$ref
   if (ref !== undefined) {
-    const isAlone = member.const === undefined && isReadAlone(member)
+    const isAlone = member.const === undefined && member.type === undefined && isReadAlone(member)
     const target = !isAlone || reading.has(ref) ? undefined : definitionOf(ref, definitions)
     return target === undefined
       ? undefined

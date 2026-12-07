@@ -305,6 +305,16 @@ describe('shadowedWireMemberComments for a union with a $ref or one-value enum m
     [{ anyOf: [{ $ref: '#/$defs/Loop' }, { const: 1 }] }, []],
     [{ anyOf: [{ $ref: '#/$defs/Missing' }, { const: 1 }] }, []],
     [{ anyOf: [{ $ref: '#/$defs/One', nullable: true }, { const: 1 }] }, []],
+    // A `type` beside a `$ref` is read by some generators: an array of `$ref` items is.
+    [
+      {
+        anyOf: [
+          { $ref: '#/$defs/One', type: 'array', items: { $ref: '#/$defs/Num' } },
+          { const: 1 },
+        ],
+      },
+      [],
+    ],
     [{ anyOf: [{ enum: ['1', null] }, { const: 1 }] }, []],
     [{ anyOf: [{ enum: ['1', '2'] }, { const: 1 }] }, []],
   ])('%j → %j', (schema, expected) => {
