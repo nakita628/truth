@@ -69,6 +69,7 @@ import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Keys as AllofUnicodeKeys } from '../allof-unicode-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Beside } from '../combinator-beside/output.ts'
+import { Shadowed } from '../allof-shadowed-key/output.ts'
 
 import { Backref as AllofBackreferenceKeys } from '../allof-backreference-keys/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
@@ -1575,6 +1576,20 @@ describe('combinator-beside (#321)', () => {
     { either: true },
     { any: 1 },
   ])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+})
+
+describe('allof-shadowed-key (#378)', () => {
+  const passes = (value: unknown) => !(Shadowed(value) instanceof type.errors)
+  it.each([{ merged: { b: 'x' } }, { beside: { b: 'x' } }, { merged: {} }, { beside: {} }])(
+    'accepts %j',
+    (value) => {
+      expect(passes(value)).toBe(true)
+    },
+  )
+
+  it.each([{ merged: { b: 1 } }, { beside: { b: 1 } }])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
   })
 })

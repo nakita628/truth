@@ -34,6 +34,7 @@ import { Defaults as DefaultDepth } from '../default-depth/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Beside } from '../combinator-beside/output.ts'
+import { Shadowed } from '../allof-shadowed-key/output.ts'
 import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 describe('simple', () => {
@@ -1091,6 +1092,20 @@ describe('combinator-beside (#321)', () => {
     { either: true },
     { any: 1 },
   ])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+})
+
+describe('allof-shadowed-key (#378)', () => {
+  const passes = (value: unknown) => Value.Check(Shadowed, value)
+  it.each([{ merged: { b: 'x' } }, { beside: { b: 'x' } }, { merged: {} }, { beside: {} }])(
+    'accepts %j',
+    (value) => {
+      expect(passes(value)).toBe(true)
+    },
+  )
+
+  it.each([{ merged: { b: 1 } }, { beside: { b: 1 } }])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
   })
 })

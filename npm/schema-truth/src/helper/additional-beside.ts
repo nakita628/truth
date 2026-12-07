@@ -377,7 +377,7 @@ const REPLACING_KEYS = ['x-catch', 'x-prefault', 'x-fallback'] as const
  * code extension that replaces or maps the value. Only schema keywords are followed, so a
  * property named `default` is no keyword; a `$ref` is read as its target, once per walk.
  */
-function transformsValues(
+export function transformsValues(
   schema: unknown,
   definitions?: SchemaDefinitions,
   visited = new Set<string>(),
