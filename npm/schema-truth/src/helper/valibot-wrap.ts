@@ -11,7 +11,7 @@ import {
 import { readCodeExtension } from './code-extensions.js'
 import type { CodeExtensionOptions } from './code-extensions.js'
 import { serializeJSValue } from './meta.js'
-import { examplesOf } from './schema.js'
+import { examplesOf, isOptionalByKeptDefault } from './schema.js'
 import type { SchemaDefinitions } from './schema.js'
 import { jsLiteral } from './value.js'
 import { isNullMatchedFirst, wireDefaultValue, wireNullText } from './wire.js'
@@ -117,16 +117,6 @@ function entriesOf(value: unknown): [string, unknown][] {
     : []
 }
 
-/** Whether a schema carries a `default`, beside it or in an `allOf` member of its own. */
-function hasDefaultEntry(schema: unknown) {
-  if (!isSchemaNode(schema)) return false
-  return (
-    schema.default !== undefined ||
-    (Array.isArray(schema.allOf) &&
-      schema.allOf.some((member) => isSchemaNode(member) && isDefaultOnlyMember(member)))
-  )
-}
-
 /**
  * The spec's own schema of a wire node as a JSON Schema document: `x-` extensions and the
  * OpenAPI-only keywords left out, OpenAPI 3.0's `nullable` written as a `null` type and
@@ -173,14 +163,15 @@ export function wireDocument(
     if (!record.has('examples') && record.has('example')) {
       out.set('examples', [record.get('example')])
     }
-    // A property with a default, beside it or in an `allOf` member of its own (#412), may be
-    // left out, as `v.optional` lets it.
+    // A property whose default is kept, beside it or in an `allOf` member of its own (#412),
+    // may be left out, as `v.optional` lets it; the object reads it the same way.
     const required: unknown = out.get('required')
     if (Array.isArray(required)) {
       const properties = new Map(entriesOf(record.get('properties')))
-      const kept = required.filter(
-        (name: unknown) => typeof name !== 'string' || !hasDefaultEntry(properties.get(name)),
-      )
+      const kept = required.filter((name: unknown) => {
+        const property = typeof name === 'string' ? properties.get(name) : undefined
+        return !(isSchemaNode(property) && isOptionalByKeptDefault(property))
+      })
       if (kept.length > 0) out.set('required', kept)
       else out.delete('required')
     }

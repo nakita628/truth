@@ -121,6 +121,27 @@ describe('wireDocument (#77)', () => {
       },
     })
   })
+
+  it('keeps a property required when the default it carries is dropped (#412)', () => {
+    // The object emitter drops a default the property can't take, so the key stays required.
+    expect(
+      wireDocument({
+        type: 'object',
+        required: ['a', 'b'],
+        properties: {
+          a: { allOf: [{ type: 'integer' }, { default: 'abc' }] },
+          b: { type: 'integer', default: 'abc' },
+        },
+      }),
+    ).toStrictEqual({
+      type: 'object',
+      required: ['a', 'b'],
+      properties: {
+        a: { allOf: [{ type: 'integer' }, { default: 'abc' }] },
+        b: { type: 'integer', default: 'abc' },
+      },
+    })
+  })
 })
 
 describe('valibotWrap wireDocument', () => {
