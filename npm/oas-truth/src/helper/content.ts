@@ -1,0 +1,37 @@
+import type { Components, Schema } from '../openapi/index.js'
+import { isRecord } from '../utils/index.js'
+
+/** The prefix of a reference to a Media Type Object under `components.mediaTypes`. */
+const MEDIA_TYPE_REF_PREFIX = '#/components/mediaTypes/'
+
+/**
+ * The Media Type Object `entry` stands for: itself, or what its `$ref` names under
+ * `components.mediaTypes`, followed through further references. A reference to anything
+ * else, or one that leads back to itself, stands for none.
+ */
+function resolveMedia(
+  entry: unknown,
+  mediaTypes: Components['mediaTypes'],
+  seen: ReadonlySet<string> = new Set(),
+): { readonly [k: string]: unknown } | undefined {
+  if (!isRecord(entry)) return undefined
+  const ref = entry.$ref
+  if (typeof ref !== 'string') return entry
+  if (!ref.startsWith(MEDIA_TYPE_REF_PREFIX) || seen.has(ref)) return undefined
+  // RFC 6901: `~1` is `/` and `~0` is `~` in a reference token.
+  const name = ref.slice(MEDIA_TYPE_REF_PREFIX.length).replaceAll('~1', '/').replaceAll('~0', '~')
+  return resolveMedia(mediaTypes?.[name], mediaTypes, new Set([...seen, ref]))
+}
+
+/**
+ * The schema of a header or parameter given by `content` (a map of one media type) instead
+ * of `schema`, with that media type. A media type given by a `$ref` is read from
+ * `components.mediaTypes`.
+ */
+export function contentSchema(content: unknown, mediaTypes?: Components['mediaTypes']) {
+  const [mediaType, entry] = isRecord(content) ? (Object.entries(content)[0] ?? []) : []
+  const media = resolveMedia(entry, mediaTypes)
+  if (mediaType === undefined || media === undefined || !isRecord(media.schema)) return undefined
+  const schema: Schema = media.schema
+  return { mediaType, schema }
+}

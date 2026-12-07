@@ -192,7 +192,12 @@ export function parameterReaders(
   options: EmitOptions | undefined,
   param: string,
 ) {
-  const style = options?.style ?? defaultStyle(options?.paramIn)
+  // A parameter given by `content` is serialized as its media type, not by a style: JSON
+  // is parsed, and any other media type is read as the text it is.
+  const style =
+    options?.contentType === undefined
+      ? (options?.style ?? defaultStyle(options?.paramIn))
+      : undefined
   const reader = isJsonMediaType(options?.contentType)
     ? jsonReader(param)
     : style === undefined

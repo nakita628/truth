@@ -323,3 +323,21 @@ describe('a parameter given by content (#158 second review)', () => {
     expect(styled).toBe(plain)
   })
 })
+
+describe('a parameter given by content named from components.mediaTypes (#246)', () => {
+  it('declares the schema of the media type its $ref names', () => {
+    const components = {
+      mediaTypes: { 'a/b': { schema: { type: 'object', properties: { a: { type: 'integer' } } } } },
+      parameters: {
+        Filter: {
+          name: 'filter',
+          in: 'query',
+          content: { 'application/json': { $ref: '#/components/mediaTypes/a~1b' } },
+        },
+      },
+    } as unknown as Components
+    const code = makeParametersDeclarations(components, zod)[0]?.code ?? ''
+    expect(code.startsWith('export const FilterParamsSchema=')).toBe(true)
+    expect(code).toContain('JSON.parse')
+  })
+})

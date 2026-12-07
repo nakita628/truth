@@ -1,6 +1,7 @@
-import type { ComponentAdapter, SchemaSlot } from '../adapter/index.js'
-import type { Schema } from '../openapi/index.js'
+import type { ComponentAdapter, ParamIn, SchemaSlot } from '../adapter/index.js'
+import type { Components, Schema } from '../openapi/index.js'
 import { isRecord, makeSchemaVarName } from '../utils/index.js'
+import { contentSchema } from './content.js'
 import { assertAcyclicSchema } from './cycle.js'
 import { prepareInlineSchema, schemaIdentifiersOf } from './discriminator.js'
 
@@ -30,6 +31,40 @@ export type SchemaReplacementsOptions = {
   readonly schemas?: { readonly [k: string]: Schema }
   /** Where `value` sits (`components.responses.Ok`), which a circular schema's error names. */
   readonly label?: string
+  /** The document's `components.mediaTypes`, which a header's or parameter's `content` may name. */
+  readonly mediaTypes?: Components['mediaTypes']
+}
+
+/** The locations a Parameter Object's `in` names. */
+const PARAM_INS: readonly string[] = ['query', 'path', 'header', 'cookie'] satisfies ParamIn[]
+
+function isParamIn(value: unknown): value is ParamIn {
+  return typeof value === 'string' && PARAM_INS.includes(value)
+}
+
+/**
+ * The schema of a header or parameter at `path` given by inline `content`, with the options
+ * its text is read by: the media type (JSON parsed before the check) and, for a parameter,
+ * its location. As `components.headers` and `components.parameters` read it.
+ */
+function contentSlot(
+  v: unknown,
+  path: readonly string[],
+  adapter: ComponentAdapter,
+  options: SchemaReplacementsOptions | undefined,
+) {
+  if (adapter.readsContentType !== true || !isRecord(v) || isRecord(v.schema)) return undefined
+  const owner = path.at(-2)
+  if (owner !== 'headers' && owner !== 'parameters') return undefined
+  const content = contentSchema(v.content, options?.mediaTypes)
+  // A media type given by a `$ref` is emitted as a reference to its declaration.
+  if (content === undefined || !isRecord(v.content) || !isRecord(v.content[content.mediaType])) {
+    return undefined
+  }
+  const media = v.content[content.mediaType]
+  if (!isRecord(media) || media.schema !== content.schema) return undefined
+  const paramIn = owner === 'parameters' && isParamIn(v.in) ? v.in : undefined
+  return { ...content, paramIn }
 }
 
 function slotAt(path: readonly string[], fallback?: SchemaSlot) {
@@ -91,7 +126,33 @@ function makeEntries(
       if (varName) return [[v, wrap(varName)]]
     }
   }
+  const content = contentSlot(v, path, adapter, options)
+  const contentEntries: readonly (readonly [unknown, string])[] =
+    content === undefined
+      ? []
+      : (() => {
+          const contentPath = [...path, 'content', content.mediaType, 'schema']
+          assertAcyclicSchema(
+            content.schema,
+            [...(options?.label === undefined ? [] : [options.label]), ...contentPath].join('.'),
+          )
+          const raw = adapter.toExpression(
+            prepareInlineSchema(content.schema, options?.schemas, options?.identifiers),
+            content.paramIn,
+            { contentType: content.mediaType },
+          )
+          return [
+            [
+              content.schema,
+              adapter.wrapSchema
+                ? adapter.wrapSchema(raw, slotAt(contentPath, options?.slot))
+                : raw,
+            ],
+          ]
+        })()
   seen.add(v)
+  // The content's schema has its entry already: the walk below leaves it.
+  if (content !== undefined) seen.add(content.schema)
   const entries = Array.isArray(v)
     ? v.flatMap((item, index) =>
         makeEntries(item, adapter, seen, [...path, String(index)], options),
@@ -102,5 +163,6 @@ function makeEntries(
         )
       : []
   seen.delete(v)
-  return entries
+  if (content !== undefined) seen.delete(content.schema)
+  return [...contentEntries, ...entries]
 }

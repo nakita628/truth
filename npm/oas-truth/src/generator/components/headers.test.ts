@@ -309,3 +309,33 @@ describe('the #158 second review', () => {
     expect(makeHeadersDeclarations(components, zod)[0]?.code).not.toContain('Bar2')
   })
 })
+
+describe('a header given by content named from components.mediaTypes (#246)', () => {
+  it('declares the schema of the media type its $ref names', () => {
+    const components = {
+      mediaTypes: {
+        Meta: { schema: { type: 'object', properties: { a: { type: 'string' } } } },
+        Alias: { $ref: '#/components/mediaTypes/Meta' },
+      },
+      headers: {
+        Meta: { content: { 'application/json': { $ref: '#/components/mediaTypes/Alias' } } },
+      },
+    } as unknown as Components
+    const code = makeHeadersDeclarations(components, zod)[0]?.code ?? ''
+    expect(code.startsWith('export const MetaHeaderSchema=')).toBe(true)
+    expect(code).toContain('JSON.parse')
+    expect(code).toContain('z.object({a:z.string().exactOptional()})')
+  })
+
+  it.each([
+    [{ Loop: { $ref: '#/components/mediaTypes/Loop' } }, '#/components/mediaTypes/Loop'],
+    [{}, '#/components/mediaTypes/Missing'],
+    [{}, '#/components/schemas/Meta'],
+  ])('declares nothing for a $ref that leads to no media type: %o, %s', (mediaTypes, $ref) => {
+    const components = {
+      mediaTypes,
+      headers: { Meta: { content: { 'application/json': { $ref } } } },
+    } as unknown as Components
+    expect(makeHeadersDeclarations(components, zod)).toStrictEqual([])
+  })
+})

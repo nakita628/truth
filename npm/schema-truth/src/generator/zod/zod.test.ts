@@ -2189,6 +2189,12 @@ describe('zod parameter serialization', () => {
       { paramIn: 'query', contentType: 'text/plain' },
       "z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?Number(val):val,z.number().int())",
     ],
+    // A non-JSON `content` reads the text as it is: the header's `simple` style does not split it (#246).
+    [
+      { type: 'array', items: { type: 'string' } },
+      { paramIn: 'header', contentType: 'text/plain' },
+      'z.preprocess((val)=>(val===undefined||Array.isArray(val)?val:[val]),z.array(z.string()))',
+    ],
   ])('zod(%o, %o) → %s', (schema, options, expected) => {
     expect(zod(schema, 'Schema', false, options)).toBe(expected)
   })

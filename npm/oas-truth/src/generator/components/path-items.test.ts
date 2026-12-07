@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import { makeAdapter } from '../../adapter/index.js'
 import type { Components } from '../../openapi/index.js'
+import { makeParametersDeclarations } from './parameters.js'
 import { makePathItemsCode, makePathItemsDeclarations } from './path-items.js'
 
 const zod = makeAdapter('zod')
@@ -127,5 +128,42 @@ describe("an inline discriminator takes its members' own values (#109)", () => {
     const code = makePathItemsCode(components, zod, false)
     expect(code).toContain(ownValues)
     expect(code).not.toContain('"ComparisonFilter"')
+  })
+})
+
+describe('headers and parameters given by content in a path item (#246)', () => {
+  const content = {
+    'application/json': { schema: { type: 'object', properties: { a: { type: 'integer' } } } },
+  }
+
+  it('reads a JSON parameter and a JSON response header as the component ones are read', () => {
+    const components = {
+      pathItems: {
+        Item: {
+          parameters: [{ name: 'filter', in: 'query', content }],
+          get: {
+            responses: { '200': { description: 'OK', headers: { 'X-Meta': { content } } } },
+          },
+        },
+      },
+    } as unknown as Components
+    const code = makePathItemsCode(components, zod, false)
+    expect(code.match(/JSON\.parse/gu)).toHaveLength(2)
+    const component = (
+      makeParametersDeclarations(
+        {
+          parameters: { Filter: { name: 'filter', in: 'query', content } },
+        } as unknown as Components,
+        zod,
+      )[0]?.code ?? ''
+    ).replace('export const FilterParamsSchema=', '')
+    expect(code).toContain(component)
+  })
+
+  it('keeps the schema slot of a parameter given by content for an adapter that cannot parse it', () => {
+    const components = {
+      pathItems: { Item: { parameters: [{ name: 'filter', in: 'query', content }] } },
+    } as unknown as Components
+    expect(makePathItemsCode(components, makeAdapter('typebox'), false)).not.toContain('JSON.parse')
   })
 })
