@@ -324,43 +324,49 @@ function nestedUnionMembers(member: JSONSchema) {
   return isPlain ? members : undefined
 }
 
-/**
- * The readers a union member reads the string wire with, in the order its union tries them,
- * `undefined` standing for one the walk can't work out (#409, #421, #423). A `$ref` with
- * nothing beside it that reads (no `type`, which an array of `$ref` items is read by) is the
- * definition it names; a definition `definitions` lacks, or a reference already being
- * followed, ends the walk. A nested union reads what its members read.
- */
-function memberReaders(
-  member: JSONSchema,
-  definitions: SchemaDefinitions | undefined,
-  reading: ReadonlySet<string>,
-): readonly (WireReader | undefined)[] {
-  // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
-  if (typeof member !== 'object' || member === null) return [undefined]
-  const ref = member.$ref
-  if (ref !== undefined) {
-    const isAlone = member.const === undefined && member.type === undefined && isReadAlone(member)
-    const target = !isAlone || reading.has(ref) ? undefined : definitionOf(ref, definitions)
-    return target === undefined
-      ? [undefined]
-      : memberReaders(target, definitions, new Set([...reading, ref]))
-  }
-  const members = nestedUnionMembers(member)
-  if (members !== undefined) {
-    return members.flatMap((each) => memberReaders(each, definitions, reading))
-  }
-  return [constReaderOf(member) ?? typeReaderOf(member)]
-}
+/** One reader of a union, with the index of the member it belongs to. */
+type UnionReader = { readonly index: number; readonly reader: WireReader | undefined }
 
 /**
- * Every reader of a union's members, in the order the union tries them, each with the index of
- * the member it belongs to: a text is read by the first reader that takes it (#409).
+ * Every reader of a union's members, in the order the union tries them: a text is read by the
+ * first reader that takes it (#409). `undefined` stands for a reader the walk can't work out.
+ * A `$ref` with nothing beside it that reads (no `type`, which an array of `$ref` items is read
+ * by) is the definition it names (#421); a definition `definitions` lacks, or a reference
+ * already being followed, can't be worked out, and a definition read already reads nothing the
+ * first one left, so each is read once. A nested union reads what its members read (#423):
+ * `nested` holds each one written in place, with the position its readers start at.
  */
-function unionReaders(members: readonly JSONSchema[], definitions: SchemaDefinitions | undefined) {
-  return members.flatMap((member, index) =>
-    memberReaders(member, definitions, new Set()).map((reader) => ({ index, reader })),
-  )
+function unionWalk(members: readonly JSONSchema[], definitions: SchemaDefinitions | undefined) {
+  const readers: UnionReader[] = []
+  const nested: { readonly node: JSONSchema; readonly start: number }[] = []
+  const done = new Set<string>()
+  function visit(member: JSONSchema, index: number, following: ReadonlySet<string>) {
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
+    if (typeof member !== 'object' || member === null) {
+      readers.push({ index, reader: undefined })
+      return
+    }
+    const ref = member.$ref
+    if (ref !== undefined) {
+      const isAlone = member.const === undefined && member.type === undefined && isReadAlone(member)
+      if (isAlone && done.has(ref)) return
+      const target = !isAlone || following.has(ref) ? undefined : definitionOf(ref, definitions)
+      if (target === undefined) readers.push({ index, reader: undefined })
+      else visit(target, index, new Set([...following, ref]))
+      if (target !== undefined) done.add(ref)
+      return
+    }
+    const union = nestedUnionMembers(member)
+    if (union === undefined) {
+      readers.push({ index, reader: constReaderOf(member) ?? typeReaderOf(member) })
+      return
+    }
+    // A definition is read on its own as well, so only a union written in place is this one's.
+    if (following.size === 0) nested.push({ node: member, start: readers.length })
+    for (const each of union) visit(each, index, following)
+  }
+  for (const [index, member] of members.entries()) visit(member, index, new Set())
+  return { readers, nested }
 }
 
 /** The value `reader` reads `text` as, or `undefined` when it does not take the text. */
@@ -418,14 +424,9 @@ function spelledReader(reader: WireReader, value: unknown) {
 /**
  * The comment lines for the `const` members of a union that no wire text reads as (#409):
  * every text such a member reads reaches an earlier reader with another value first, whatever
- * other members the union holds (#423). A `$ref` member reads as what `definitions` holds for
- * it (#421).
+ * other members the union holds (#423). `readers` is the union's {@link unionWalk}.
  */
-function hiddenConstMemberComments(
-  members: readonly JSONSchema[],
-  definitions: SchemaDefinitions | undefined,
-) {
-  const readers = unionReaders(members, definitions)
+function hiddenConstMemberComments(readers: readonly UnionReader[]) {
   return readers.flatMap(({ reader }, position) => {
     if (reader?.reads !== 'const') return []
     const earlier = readers.slice(0, position).map((each) => each.reader)
@@ -502,7 +503,7 @@ export function textShadowedMemberValues(
   members: readonly JSONSchema[],
   definitions: SchemaDefinitions | undefined,
 ) {
-  const readers = unionReaders(members, definitions)
+  const { readers } = unionWalk(members, definitions)
   const shadowed = readers.flatMap(({ index, reader }, position) => {
     const member = members[index]
     if (member === undefined || reader === undefined) return []
@@ -519,24 +520,24 @@ export function textShadowedMemberValues(
 /**
  * Whether `schema` checks `value` against an enum that no wire text reads it as, or against a
  * union whose member reads it from a text an earlier member takes first (#409, #423): its own,
- * its `$ref` target's, or an `allOf` / `anyOf` / `oneOf` member's. A reference already being
- * followed ends the walk, so a cycle does too.
+ * its `$ref` target's, or an `allOf` / `anyOf` / `oneOf` member's. A reference in `visited` was
+ * walked already, or is being walked, and found nothing, so each definition is walked once and
+ * a cycle ends there.
  */
 function hasShadowedMember(
   schema: JSONSchema,
   value: number | boolean,
   definitions: SchemaDefinitions | undefined,
-  reading: ReadonlySet<string>,
+  visited: Set<string>,
 ): boolean {
   // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
   if (typeof schema !== 'object' || schema === null) return false
   const ref = schema.$ref
   if (ref !== undefined) {
-    const target = reading.has(ref) ? undefined : definitionOf(ref, definitions)
-    return (
-      target !== undefined &&
-      hasShadowedMember(target, value, definitions, new Set([...reading, ref]))
-    )
+    if (visited.has(ref)) return false
+    visited.add(ref)
+    const target = definitionOf(ref, definitions)
+    return target !== undefined && hasShadowedMember(target, value, definitions, visited)
   }
   const values = schema.enum?.filter((member) => member !== null) ?? []
   if (shadowedWireMembers(values).includes(value)) return true
@@ -545,7 +546,7 @@ function hasShadowedMember(
     textShadowedMemberValues(members, definitions).some((shadowed) => shadowed.value === value)
   if (isUnionMember(schema.anyOf) || isUnionMember(schema.oneOf)) return true
   return [...(schema.allOf ?? []), ...(schema.anyOf ?? []), ...(schema.oneOf ?? [])].some(
-    (member) => hasShadowedMember(member, value, definitions, reading),
+    (member) => hasShadowedMember(member, value, definitions, visited),
   )
 }
 
@@ -685,6 +686,8 @@ export function shadowedWireMemberComments(schema: JSONSchema, options: EmitOpti
   // The nodes of a parameter whose text is a JSON document read no wire text.
   if (!isStringWireLocation(withoutParameterSerialization(options).paramIn)) return []
   const comments = new Set<string>()
+  // The nested unions an outer union reads in full: their members are named as it reads them.
+  const covered = new Set<unknown>()
   for (const node of wireNodes(schema)) {
     const values: unknown = node.enum
     if (Array.isArray(values) && node['x-coerce'] !== false) {
@@ -697,10 +700,14 @@ export function shadowedWireMemberComments(schema: JSONSchema, options: EmitOpti
     }
     // With `x-coerce: false` on the union itself, Zod reads a `oneOf` as an exclusive `z.xor`
     // and ArkType's union is unordered, so member order decides nothing there.
-    for (const members of node['x-coerce'] === false ? [] : [node.anyOf, node.oneOf]) {
+    const unions = covered.has(node) || node['x-coerce'] === false ? [] : [node.anyOf, node.oneOf]
+    for (const members of unions) {
       if (!Array.isArray(members) || !members.every(isSchemaNode)) continue
-      for (const comment of hiddenConstMemberComments(members, options?.definitions)) {
-        comments.add(comment)
+      const { readers, nested } = unionWalk(members, options?.definitions)
+      for (const comment of hiddenConstMemberComments(readers)) comments.add(comment)
+      // A reader ahead that the walk can't work out may take a text before the nested union.
+      for (const { node: union, start } of nested) {
+        if (readers.slice(0, start).every(({ reader }) => reader !== undefined)) covered.add(union)
       }
     }
   }

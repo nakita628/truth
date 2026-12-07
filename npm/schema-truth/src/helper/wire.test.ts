@@ -449,10 +449,52 @@ describe('shadowedWireMemberComments for a union with other members (#423)', () 
     [{ anyOf: [{ $ref: '#/$defs/Loop' }, { const: '1' }] }, []],
     // A union of no members takes any value, so it takes "1" first.
     [{ anyOf: [{ anyOf: [] }, { const: '1' }, { const: 1 }] }, []],
+    // A nested union written in place is read only as the outer union reads it, unless a
+    // member ahead of it can't be worked out; a definition is read on its own too.
+    [
+      { anyOf: [{ type: 'boolean' }, { anyOf: [{ const: '1' }, { const: 1 }] }] },
+      [comment('"1"', '"1"', 'boolean member'), comment('1', '"1"', 'boolean member')],
+    ],
+    [
+      { anyOf: [{ type: 'integer', minimum: 5 }, { anyOf: [{ const: '1' }, { const: 1 }] }] },
+      [comment('1', '"1"', 'member "1"')],
+    ],
+    [
+      {
+        $defs: { Pair: { anyOf: [{ const: '1' }, { const: 1 }] } },
+        anyOf: [{ type: 'boolean' }, { $ref: '#/$defs/Pair' }],
+      },
+      [
+        comment('"1"', '"1"', 'boolean member'),
+        comment('1', '"1"', 'boolean member'),
+        comment('1', '"1"', 'member "1"'),
+      ],
+    ],
   ])('%j → %j', (schema, expected) => {
-    expect(shadowedWireMemberComments(schema, { paramIn: 'query', definitions })).toStrictEqual(
-      expected,
+    expect(
+      shadowedWireMemberComments(schema, {
+        paramIn: 'query',
+        definitions: { ...definitions, Pair: { anyOf: [{ const: '1' }, { const: 1 }] } },
+      }),
+    ).toStrictEqual(expected)
+  })
+
+  it('reads a definition met again in a union once', () => {
+    // Each definition names the next one twice, so reading every one where it is met would
+    // take 2^30 readers.
+    const chain = Object.fromEntries(
+      Array.from({ length: 30 }, (_, i) => [
+        `D${i}`,
+        { anyOf: [{ $ref: `#/$defs/D${i + 1}` }, { $ref: `#/$defs/D${i + 1}` }] },
+      ]),
     )
+    const deep = { ...chain, D30: { const: 1 } }
+    const union: JSONSchema = { anyOf: [{ const: '1' }, { $ref: '#/$defs/D0' }] }
+    expect(
+      shadowedWireMemberComments(union, { paramIn: 'query', definitions: deep }),
+    ).toStrictEqual([comment('1', '"1"', 'member "1"')])
+    expect(isShadowedWireDefault({ ...union, default: 1 }, deep)).toBe(true)
+    expect(isShadowedWireDefault({ $ref: '#/$defs/D0', default: 1 }, deep)).toBe(false)
   })
 })
 
