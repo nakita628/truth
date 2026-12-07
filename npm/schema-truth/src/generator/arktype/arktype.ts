@@ -175,6 +175,12 @@ function isMorph(source: string) {
   return source.includes('.pipe(') || source.includes('"=>"')
 }
 
+/** The schema without its OpenAPI `description`, for a node whose own message describes it. */
+function withoutDescription(schema: JSONSchema): JSONSchema {
+  const { description: _description, ...rest } = schema
+  return rest
+}
+
 /** Whether an expression transforms its input: a morph, a `.to()` transform or a parsing keyword. */
 function readsInput(source: string) {
   return isMorph(source) || source.includes('.to(') || source.includes('.parse')
@@ -984,14 +990,14 @@ function node(
       uniqueExpr,
     )
     const isWireNullable = isStringWireParam && isNullable(schema)
+    // `x-error-message` covers a value that is not an array too (#350); the narrows and
+    // the elements keep their own messages under a description.
+    const arrayMessage = nonEmptyMessage(schema['x-items-message']) ?? arrayError
     const wrapped = arktypeWrap(
-      // `x-error-message` covers a value that is not an array too (#350); the narrows and
-      // the elements keep their own messages under a description.
-      wireArray(
-        describeWithMessage(arrayExpr, nonEmptyMessage(schema['x-items-message']) ?? arrayError),
-        isWireNullable,
-      ),
-      schema,
+      wireArray(describeWithMessage(arrayExpr, arrayMessage), isWireNullable),
+      // An outer `description` would replace the message, so the message goes without it
+      // (#359 review).
+      arrayMessage === undefined ? schema : withoutDescription(schema),
       // The pipe target has taken `null` already.
       { nullSchema: isWireNullable },
     )

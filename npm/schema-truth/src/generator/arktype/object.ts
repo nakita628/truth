@@ -352,7 +352,7 @@ function objectBody(
   const additionalPropertiesNarrow =
     schema.additionalProperties === false &&
     (addlPropsMessage !== undefined || schema.patternProperties !== undefined)
-      ? narrowPredicate(onlyEvaluatedKeys, addlPropsMessage)
+      ? narrowPredicate(onlyEvaluatedKeys, addlPropsMessage ?? errorMessage)
       : ''
   const unevaluatedPropertiesNarrow = (() => {
     // `additionalProperties` as a schema holds the keys no property or pattern covers, as
@@ -362,8 +362,11 @@ function objectBody(
         ? schema.additionalProperties
         : schema.unevaluatedProperties
     if (restSchema === undefined || restSchema === true) return ''
+    // A narrow emitted anyway reads `x-error-message` without a message of its own (#359 review).
     const message =
-      typeof schema.additionalProperties === 'object' ? addlPropsMessage : unevalPropsRawMessage
+      (typeof schema.additionalProperties === 'object'
+        ? addlPropsMessage
+        : unevalPropsRawMessage) ?? errorMessage
     if (restSchema === false) {
       return narrowPredicate(onlyEvaluatedKeys, message)
     }

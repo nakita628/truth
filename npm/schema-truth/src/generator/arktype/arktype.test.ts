@@ -1774,6 +1774,7 @@ describe('object bounds and empty messages (#350)', () => {
       arktype({
         type: 'object',
         properties: { a: { type: 'string' } },
+        required: ['a'],
         [keyword]: 1,
         'x-error-message': 'bad',
       }),
@@ -1784,11 +1785,12 @@ describe('object bounds and empty messages (#350)', () => {
     const out = arktype({
       type: 'object',
       properties: { a: { type: 'string' } },
+      required: ['a'],
       patternProperties: { '^x-': { type: 'string' } },
       propertyNames: { maxLength: 5 },
       'x-error-message': 'bad',
     })
-    expect(out.match(/ctx\.mustBe\("bad"\)/g)?.length).toBeGreaterThanOrEqual(2)
+    expect(out.match(/ctx\.mustBe\("bad"\)/g)?.length).toBe(2)
   })
 
   it('prefers the keyword message, and reads an empty one as none', () => {
@@ -1796,6 +1798,7 @@ describe('object bounds and empty messages (#350)', () => {
       arktype({
         type: 'object',
         properties: { a: { type: 'string' } },
+        required: ['a'],
         minProperties: 1,
         'x-minProperties-message': 'few',
         'x-error-message': 'bad',
@@ -1805,6 +1808,7 @@ describe('object bounds and empty messages (#350)', () => {
       arktype({
         type: 'object',
         properties: { a: { type: 'string' } },
+        required: ['a'],
         minProperties: 1,
         'x-minProperties-message': '',
         'x-error-message': 'bad',
@@ -1817,6 +1821,7 @@ describe('object bounds and empty messages (#350)', () => {
       arktype({
         type: 'object',
         properties: { a: { type: 'string' } },
+        required: ['a'],
         'x-properties-message': '',
       }),
     ).not.toContain('"@",""')
@@ -1824,6 +1829,7 @@ describe('object bounds and empty messages (#350)', () => {
       arktype({
         type: 'object',
         properties: { a: { type: 'string' } },
+        required: ['a'],
         'x-properties-message': '',
       }),
     ).not.toContain('.describe("")')
@@ -1834,6 +1840,7 @@ describe('object bounds and empty messages (#350)', () => {
       arktype({
         type: 'object',
         properties: { a: { type: 'string' } },
+        required: ['a'],
         additionalProperties: false,
         'x-additionalProperties-message': '',
       }),
@@ -1841,6 +1848,7 @@ describe('object bounds and empty messages (#350)', () => {
       arktype({
         type: 'object',
         properties: { a: { type: 'string' } },
+        required: ['a'],
         additionalProperties: false,
       }),
     )
@@ -1880,5 +1888,42 @@ describe('object bounds and empty messages (#350)', () => {
     ).toContain(
       'data.slice(1).every((item) => type("number").pipe((n) => n).allows(item)) || ctx.mustBe("bad")',
     )
+  })
+
+  it('keeps an array message ahead of an OpenAPI description (#359 review)', () => {
+    const out = arktype({
+      type: 'array',
+      items: { type: 'string' },
+      description: 'Tags',
+      'x-error-message': 'bad',
+    })
+    expect(out).toContain('.describe("bad")')
+    expect(out).not.toContain('.describe("Tags")')
+    expect(arktype({ type: 'array', items: { type: 'string' }, description: 'Tags' })).toContain(
+      '.describe("Tags")',
+    )
+  })
+
+  it('falls back to x-error-message for the extra-keys narrows (#359 review)', () => {
+    expect(
+      arktype({
+        type: 'object',
+        properties: { a: { type: 'string' } },
+        required: ['a'],
+        patternProperties: { '^x-': { type: 'string' } },
+        additionalProperties: false,
+        'x-patternProperties-message': 'pattern',
+        'x-error-message': 'bad',
+      }).match(/ctx\.mustBe\("bad"\)/g)?.length,
+    ).toBe(1)
+    expect(
+      arktype({
+        type: 'object',
+        properties: { a: { type: 'string' } },
+        required: ['a'],
+        unevaluatedProperties: false,
+        'x-error-message': 'bad',
+      }),
+    ).toContain('ctx.mustBe("bad")')
   })
 })
