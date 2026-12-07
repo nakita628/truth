@@ -601,7 +601,7 @@ function node(
     })
     return unionOf(
       schemas,
-      schema['x-oneOf-message'],
+      nonEmptyMessage(schema['x-oneOf-message']),
       objectGuardMember(schema, schema.oneOf, isArktype, options, true),
     )
   }
@@ -610,7 +610,7 @@ function node(
     if (schema.anyOf.length === 0) return arktypeWrap('"unknown"', schema)
     const schemas = schema.anyOf.map((s) => arktype(s, rootName, isArktype, options))
     const anyOfMessage =
-      nonEmptyMessage(schema['x-implication-message']) ?? schema['x-anyOf-message']
+      nonEmptyMessage(schema['x-implication-message']) ?? nonEmptyMessage(schema['x-anyOf-message'])
     return unionOf(
       schemas,
       anyOfMessage,
@@ -867,6 +867,8 @@ function node(
       containsMessage,
       minContainsMessage,
       maxContainsMessage,
+      // `x-error-message` alone reaches the bounds through a narrow too (#349 review).
+      arrayError,
     ].some(Boolean)
     // ArkType refuses an unsatisfiable intersection when the module loads, so a closed tuple
     // shorter than `minItems` checks the length in a narrow, which rejects every value.
@@ -918,7 +920,7 @@ function node(
       schema.uniqueItems === true
         ? narrowWith(
             lengthExpr,
-            `(data: unknown[], ctx) => new Set(data).size === data.length${uniqueItemsMessage ? ` || ctx.mustBe(${JSON.stringify(uniqueItemsMessage)})` : ''}`,
+            `(data: unknown[], ctx) => new Set(data).size === data.length${(uniqueItemsMessage ?? arrayError) ? ` || ctx.mustBe(${JSON.stringify(uniqueItemsMessage ?? arrayError)})` : ''}`,
           )
         : lengthExpr
     const containsRt = schema.contains

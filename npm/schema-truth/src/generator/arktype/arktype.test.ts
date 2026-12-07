@@ -1743,3 +1743,17 @@ describe('remaining empty messages and the array fallback (#347)', () => {
     )
   })
 })
+
+describe('#349 review', () => {
+  it('reports x-error-message for an array bound when it is the only message', () => {
+    expect(arktype({ type: 'array', minItems: 2, 'x-error-message': 'bad' })).toContain(
+      'data.length >= 2 || ctx.mustBe("bad")',
+    )
+  })
+
+  it('reports x-error-message for uniqueItems', () => {
+    expect(arktype({ type: 'array', uniqueItems: true, 'x-error-message': 'bad' })).toContain(
+      'new Set(data).size === data.length || ctx.mustBe("bad")',
+    )
+  })
+})
