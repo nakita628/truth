@@ -1,5 +1,13 @@
 # schema-truth
 
+## 0.15.29
+
+### Patch Changes
+
+- [#349](https://github.com/nakita628/truth/pull/349) [`d4128e4`](https://github.com/nakita628/truth/commit/d4128e42046e6e77d012dc9f161c75e72ebe709e) Thanks [@nakita628](https://github.com/nakita628)! - - **ArkType, more message fallbacks:**
+  - An empty message now counts as none in the remaining places: an untyped object-key check, `x-items-message` / `x-prefixItems-message`, `x-const-message`, `x-implication-message`, the `enum` message, `x-dependentRequired` / `x-dependentSchemas` / `x-then` / `x-else-message`. Before, it hid the fallback or wrote an empty error.
+  - An array bound with no message of its own (item counts, `contains`, `uniqueItems`) falls back to `x-error-message`.
+
 ## 0.15.28
 
 ### Patch Changes
