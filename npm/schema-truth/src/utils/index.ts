@@ -692,7 +692,10 @@ export function bigintDigits(
   return n.toString()
 }
 
-/** Whether `value` is the canonical digits {@link bigintDigits} keeps. */
+/**
+ * Whether `value` is digit text, `-?\d+`: the spelling {@link bigintDigits} reads. It need not
+ * be canonical (`"07"`, `"-0"`) or past 2^53 (`"7"`), which the callers check.
+ */
 export function isBigintDigits(value: unknown): value is string {
   return typeof value === 'string' && /^-?\d+$/u.test(value)
 }
