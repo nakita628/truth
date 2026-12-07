@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.38
+
+### Patch Changes
+
+- [#387](https://github.com/nakita628/truth/pull/387) [`388b908`](https://github.com/nakita628/truth/commit/388b908a7d350548cc2534cccfe5b7a384de308d) Thanks [@nakita628](https://github.com/nakita628)! - Check `unevaluatedProperties` beside an `anyOf` or `oneOf` in every target (TypeBox: `false` only), refusing a key that no member names. A key that any member names counts as evaluated, even when only a failing member names it, so a valid value is never refused.
+
 ## 0.15.37
 
 ### Patch Changes
