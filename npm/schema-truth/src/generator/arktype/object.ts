@@ -203,8 +203,13 @@ function objectBody(
   // are own already.
   const isInheritedOptional = (key: string) =>
     !required.has(key) && isObjectPrototypeProperty(key) && !isStringWireLocation(options?.paramIn)
-  // The type of each such key, which the narrow below checks it against.
+  // A required key of that kind would report its inherited member's type when it is absent
+  // (`toString must be a string (was Function)`), so it is read in a narrow too (#272).
+  const isInheritedRequired = (key: string) =>
+    required.has(key) && isObjectPrototypeProperty(key) && !isStringWireLocation(options?.paramIn)
+  // The type of each such key, which the narrows below check it against.
   const inheritedOptionalTypes = new Map<string, string>()
+  const inheritedRequiredTypes = new Map<string, string>()
   const props = [
     ...Object.entries(properties)
       .map(([key, propSchema]) => {
@@ -228,6 +233,11 @@ function objectBody(
           inheritedOptionalTypes.set(key, parsed)
           return `${safeKey}:"unknown"`
         }
+        // An untyped one (`unknown`) has nothing to report but its absence.
+        if (isInheritedRequired(key) && parsed !== '"unknown"') {
+          inheritedRequiredTypes.set(key, parsed)
+          return `${safeKey}:"unknown"`
+        }
         return `${safeKey}:${parsed}`
       })
       .filter((p) => p !== null),
@@ -249,7 +259,9 @@ function objectBody(
   // ArkType reads a declared key through the prototype chain, so an absent key named like
   // an `Object.prototype` member (`toString`, `constructor`) finds the inherited one and
   // passes; such a required key is checked as an own key, as the other targets do (#140).
-  const inheritedRequired = [...required].filter(isObjectPrototypeProperty)
+  const inheritedRequired = [...required].filter(
+    (key) => isObjectPrototypeProperty(key) && !inheritedRequiredTypes.has(key),
+  )
   const inheritedRequiredNarrow =
     inheritedRequired.length > 0
       ? narrowPredicate(
@@ -268,6 +280,18 @@ function objectBody(
     return callbackReturn(
       '(data, ctx)',
       `!Object.hasOwn(data,${name}) || ${valueType}.allows(data[${name}]) || ${rejectKey(expected, name)}`,
+    )
+  })
+  // A declared one is refused as missing when it is not own, else held to its type.
+  const inheritedRequiredTypeNarrows = [...inheritedRequiredTypes].map(([key, parsed]) => {
+    const name = JSON.stringify(key)
+    const valueType = callbackType(parsed, isArktype)
+    const expected =
+      errorMessage === undefined ? `${valueType}.description` : JSON.stringify(errorMessage)
+    const missing = errorMessage === undefined ? '"present"' : JSON.stringify(errorMessage)
+    return callbackReturn(
+      '(data, ctx)',
+      `Object.hasOwn(data,${name}) ? ${valueType}.allows(data[${name}]) || ${rejectKey(expected, name)} : ${rejectKey(missing, name)}`,
     )
   })
   const dependentRequiredNarrows: readonly string[] = schema.dependentRequired
@@ -356,6 +380,7 @@ function objectBody(
     minPropertiesNarrow,
     maxPropertiesNarrow,
     inheritedRequiredNarrow,
+    ...inheritedRequiredTypeNarrows,
     ...inheritedOptionalNarrows,
     propertyNamesNarrow(),
     ...patternPropertiesNarrows(),

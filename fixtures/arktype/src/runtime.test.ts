@@ -60,6 +60,7 @@ import { OwnKeys as DependentOwnKeys } from '../dependent-own-keys/output.ts'
 import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
 import { Inherited } from '../required-inherited-key/output.ts'
+import { Named as RequiredInheritedTyped } from '../required-inherited-typed/output.ts'
 import { Proto } from '../proto-key/output.ts'
 import { Optional as OptionalInherited } from '../optional-inherited-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
@@ -1477,5 +1478,21 @@ describe('items-list (#242)', () => {
 
   it.each([[[1]], [['a', 'b']], [['a', 1, 'c']]])('invalid: %j', (value) => {
     expect(ItemsListPair(value)).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('required-inherited-typed (#272)', () => {
+  it('accepts an own key of its type', () => {
+    expect(RequiredInheritedTyped({ toString: 'a' })).toStrictEqual({ toString: 'a' })
+  })
+
+  it('reports a missing key as missing, not as the inherited member', () => {
+    expect(issues(RequiredInheritedTyped({}))).toStrictEqual([
+      { path: ['toString'], code: 'predicate', message: 'toString must be present' },
+    ])
+  })
+
+  it('reports an own key of the wrong type', () => {
+    expect(issues(RequiredInheritedTyped({ toString: 1 }))[0]?.path).toStrictEqual(['toString'])
   })
 })

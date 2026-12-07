@@ -1,0 +1,6 @@
+{
+  "title": "Named",
+  "type": "object",
+  "properties": { "toString": { "type": "string" } },
+  "required": ["toString"]
+}

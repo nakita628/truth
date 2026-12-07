@@ -450,3 +450,20 @@ describe('a pattern variable beside a schema named like one (#305 review)', () =
     expect(out).not.toContain('(__re0:RegExp|undefined)')
   })
 })
+
+describe('an if that requires a defaulted key (#272)', () => {
+  it('leaves the branch keys unevaluated, as for an if that declares it', () => {
+    const keys = objectEvaluatedKeys(
+      {
+        type: 'object',
+        properties: { a: { type: 'string', default: 'x' }, b: {} },
+        if: { required: ['a'] },
+        // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
+        then: { properties: { c: {} } },
+        unevaluatedProperties: false,
+      },
+      undefined,
+    )
+    expect(keys.conditional).toBeUndefined()
+  })
+})

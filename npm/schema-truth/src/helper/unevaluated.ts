@@ -252,8 +252,10 @@ export function objectEvaluatedKeys(
     const property = schema.properties?.[key]
     return typeof property === 'object' && property.default !== undefined
   }
+  // Both the keys `if` declares and those it requires read the parsed value (#272).
   const ifReadsDefault =
-    typeof schema.if === 'object' && Object.keys(schema.if.properties ?? {}).some(isDefaulted)
+    typeof schema.if === 'object' &&
+    [...Object.keys(schema.if.properties ?? {}), ...(schema.if.required ?? [])].some(isDefaulted)
   // `then` and `else` do nothing without an `if`.
   const conditional =
     schema.if === undefined || ifReadsDefault
