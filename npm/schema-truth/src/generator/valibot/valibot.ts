@@ -440,7 +440,16 @@ function node(
   if (schema.allOf) {
     if (schema.allOf.length === 0) return valibotWrap('v.any()', schema, { readers: [] })
     const nullable = isNullable(schema) || schema.allOf.some(isNullTypeMember)
+    // A default in a member of its own is the node's, as one beside the `allOf` is (and wins
+    // over that one, as in Zod), so it is wrapped the same way, with the keywords beside the
+    // `allOf` (#412). `v.optional` feeds it through the members, which decide whether it is
+    // spelled as text on the wire (#406).
     const defaultValue = schema.allOf.find(isDefaultOnlyMember)?.default
+    const merged: JSONSchema = {
+      ...schema,
+      nullable,
+      ...(defaultValue !== undefined && { default: defaultValue }),
+    }
     const members = foldAllOfMembers(
       schema.allOf.filter((s) => !isShapelessMember(s)),
       isWireCoerced,
@@ -450,7 +459,7 @@ function node(
     const schemas = members.map((s) =>
       isKeywordOnlyMember(s) ? keywordConstraint(s) : valibot(s, rootName, isValibot, options),
     )
-    if (schemas.length === 0) return valibotWrap('v.any()', { ...schema, nullable }, { readers })
+    if (schemas.length === 0) return valibotWrap('v.any()', merged, { readers })
     const intersected =
       schemas.length === 1 && schemas[0] !== undefined
         ? schemas[0]
@@ -463,15 +472,6 @@ function node(
         })()
       : intersected
     const checked = objectKeysCheck(baseResult, schema, rootName, isValibot, options)
-    // A default in a member of its own is the node's, as one beside the `allOf` is (and wins
-    // over that one, as in Zod), so it is wrapped the same way, with the keywords beside the
-    // `allOf` (#412). `v.optional` feeds it through the members, which decide whether it is
-    // spelled as text on the wire (#406).
-    const merged: JSONSchema = {
-      ...schema,
-      nullable,
-      ...(defaultValue !== undefined && { default: defaultValue }),
-    }
     return valibotWrap(checked, merged, {
       typedDefault: isStringWireParam && isShadowedWireDefault(merged, options.definitions),
       readers,

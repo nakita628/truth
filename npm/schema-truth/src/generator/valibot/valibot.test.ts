@@ -1822,6 +1822,33 @@ describe('#412: a default in an allOf member of its own is wrapped as the node d
       },
       `v.object({a:v.optional(v.nullable(${integer}),null)})`,
     ],
+    // So does a `null` default beside an `allOf` that a `{ type: 'null' }` member makes nullable.
+    [
+      {
+        type: 'object',
+        properties: { a: { allOf: [{ type: 'integer' }, { type: 'null' }], default: null } },
+      },
+      `v.object({a:v.optional(v.nullable(${integer}),null)})`,
+    ],
+    // With no member of a shape, the default still fills the key.
+    [{ allOf: [{ default: 1 }] }, 'v.optional(v.any(),1)'],
+    [
+      { type: 'object', properties: { a: { allOf: [{ default: 1 }] } } },
+      'v.object({a:v.optional(v.any(),1)})',
+    ],
+    // A dropped member default fills no key, so a branch that reads the key is evaluated, as
+    // with a dropped default beside the `allOf`.
+    [
+      {
+        type: 'object',
+        properties: { a: { allOf: [{ type: 'integer' }, { default: 'abc' }] } },
+        if: { properties: { a: { const: 1 } } },
+        // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
+        then: { properties: { b: { type: 'string' } } },
+        unevaluatedProperties: false,
+      },
+      `v.pipe(v.partial(v.looseObject({a:${integer}})),v.check((input)=>(($ifPassed)=>globalThis.Object.keys(input).every((key)=>["a"].includes(key)||($ifPassed&&(["b"].includes(key)))))(v.safeParse(v.partial(v.object({a:v.literal(1)})),input).success)),v.check((input)=>!v.safeParse(v.partial(v.object({a:v.literal(1)})),input).success||v.safeParse(v.partial(v.object({b:v.string()})),input).success))`,
+    ],
   ])('valibot(%o) -> %s', (schema, expected) => {
     expect(valibot(schema)).toBe(expected)
   })

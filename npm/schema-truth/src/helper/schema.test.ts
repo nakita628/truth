@@ -54,8 +54,9 @@ describe('isOptionalByKeptDefault (#412)', () => {
     // It wins over a default beside the `allOf`, kept or not.
     [{ allOf: [{ type: 'integer' }, { default: 'abc' }], default: 1 }, false],
     [{ allOf: [{ type: 'integer' }, { default: 2 }], default: 'abc' }, true],
-    // A `{ type: 'null' }` member makes the node take a `null` default.
+    // A `{ type: 'null' }` member makes the node take a `null` default, in a member or beside.
     [{ allOf: [{ type: 'integer' }, { type: 'null' }, { default: null }] }, true],
+    [{ allOf: [{ type: 'integer' }, { type: 'null' }], default: null }, true],
     [{ allOf: [{ type: 'integer' }, { default: null }] }, false],
   ])('isOptionalByKeptDefault(%j) → %s', (schema, expected) => {
     expect(isOptionalByKeptDefault(schema, definitions)).toBe(expected)

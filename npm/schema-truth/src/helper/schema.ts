@@ -68,16 +68,19 @@ export function isOptionalByDefault(schema: JSONSchema, definitions?: SchemaDefi
 /**
  * {@link isOptionalByDefault} for an emitter that wraps an `allOf` member's default as the
  * node's own (Valibot, #412): a member that only carries a `default` stands for the node's
- * `default`, which it wins over, and counts only when it is kept, read against the node,
- * which a `{ type: 'null' }` member makes nullable. A dropped one leaves the node to its
- * object's optional wrapper, as a dropped default beside the `allOf` does.
+ * `default`, which it wins over. The default counts only when it is kept, read against the
+ * node as that emitter wraps it: nullable when a `{ type: 'null' }` member says so. A dropped
+ * one leaves the node to its object's optional wrapper.
  */
 export function isOptionalByKeptDefault(schema: JSONSchema, definitions?: SchemaDefinitions) {
   const memberDefault = schema.allOf?.find(isDefaultOnlyMember)?.default
-  if (memberDefault === undefined) return hasKeptDefault(schema, definitions)
   const isNullableByMember = schema.allOf?.some(isNullTypeMember) === true
   return hasKeptDefault(
-    { ...schema, ...(isNullableByMember && { nullable: true }), default: memberDefault },
+    {
+      ...schema,
+      ...(isNullableByMember && { nullable: true }),
+      ...(memberDefault !== undefined && { default: memberDefault }),
+    },
     definitions,
   )
 }

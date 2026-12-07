@@ -109,7 +109,7 @@ export function object(
     (key) => !Object.hasOwn(properties, key),
   )
   // The keys the key check counts as evaluated, branch by branch.
-  const evaluatedKeys = objectEvaluatedKeys(schema, options?.definitions)
+  const evaluatedKeys = objectEvaluatedKeys(schema, options?.definitions, isOptionalByKeptDefault)
   const unevaluated = schema.unevaluatedProperties
   const closed = schema.additionalProperties === false || unevaluated === false
   // A key outside `properties` is still allowed when a pattern, a schema or a branch

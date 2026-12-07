@@ -276,10 +276,19 @@ function requiredNames(required: unknown): readonly string[] {
     : []
 }
 
-/** The keys an object's own key check reads, branch by branch ({@link ObjectEvaluatedKeys}). */
+/**
+ * The keys an object's own key check reads, branch by branch ({@link ObjectEvaluatedKeys}).
+ * `isOwnDefault` says whether a property's emitter fills it with a default, by default
+ * {@link isOptionalByDefault}; Valibot, which drops a member default it can't take, passes
+ * `isOptionalByKeptDefault` (#412).
+ */
 export function objectEvaluatedKeys(
   schema: JSONSchema,
   definitions: SchemaDefinitions | undefined,
+  isOwnDefault: (
+    property: JSONSchema,
+    definitions?: SchemaDefinitions,
+  ) => boolean = isOptionalByDefault,
 ): ObjectEvaluatedKeys {
   const own = {
     names: Object.keys(schema.properties ?? {}),
@@ -297,7 +306,7 @@ export function objectEvaluatedKeys(
     const property = schema.properties?.[key]
     return (
       typeof property === 'object' &&
-      (isOptionalByDefault(property, definitions) || property['x-prefault'] !== undefined)
+      (isOwnDefault(property, definitions) || property['x-prefault'] !== undefined)
     )
   }
   const defaultedNames = Object.keys(schema.properties ?? {}).filter(isDefaulted)
