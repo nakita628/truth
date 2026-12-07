@@ -191,7 +191,8 @@ export function number(schema: JSONSchema) {
       : `type(${constraintDefinition('number', range)})`
     return `${base}${numericNarrows(schema, errorMessage)}${describe}`
   }
-  const step = fractionalStepNarrow(schema, errorMessage)
+  // The required message is not a reason a step fails, so only `x-error-message` stands in.
+  const step = fractionalStepNarrow(schema, schema['x-error-message'])
   if (usesExponent(constraints)) return `${methodChain('number', constraints)}${step}${describe}`
   const definition = constraintDefinition('number', constraints)
   if (errorMessage || step) return `type(${definition})${step}${describe}`

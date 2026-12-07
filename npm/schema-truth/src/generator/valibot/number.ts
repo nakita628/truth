@@ -59,7 +59,7 @@ export function numberActions(
     schema.multipleOf === undefined
       ? undefined
       : isFractionalStep(schema.multipleOf) && !isBinaryExactStep(schema.multipleOf)
-        ? `v.check((input)=>${fractionalMultipleOfTest('input', schema.multipleOf)}${multipleOfErrorPart})`
+        ? `v.check((input)=>${fractionalMultipleOfTest('input', schema.multipleOf)}${multipleOfErrorPart === '' ? valibotErrorPart(`Invalid multiple: Expected a multiple of ${schema.multipleOf}`) : multipleOfErrorPart})`
         : `v.multipleOf(${lit(schema.multipleOf)}${multipleOfErrorPart})`
   return [minimum, exclusiveMinimum, maximum, exclusiveMaximum, multipleOf].filter(
     (v) => v !== undefined,

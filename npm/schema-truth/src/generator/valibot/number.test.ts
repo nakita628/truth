@@ -136,6 +136,12 @@ describe('valibot number with a fractional multipleOf (#294)', () => {
     )
   })
 
+  it('gives the step a default message (#325 review)', () => {
+    expect(number({ type: 'number', multipleOf: 0.1 })).toBe(
+      `v.pipe(v.number(),v.check((input)=>${fractionalMultipleOfTest('input', 0.1)},"Invalid multiple: Expected a multiple of 0.1"))`,
+    )
+  })
+
   it('keeps v.multipleOf for an integer step', () => {
     expect(number({ type: 'number', multipleOf: 2 })).toContain('v.multipleOf(2)')
   })

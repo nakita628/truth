@@ -151,6 +151,12 @@ describe('arktype number with a fractional multipleOf (#294)', () => {
     expect(out).not.toContain('a multiple of 0.1')
   })
 
+  it('does not report the required message for a fractional step (#325 review)', () => {
+    const out = number({ type: 'number', multipleOf: 0.1, 'x-required-message': 'required' })
+    expect(out).toContain('ctx.mustBe("a multiple of 0.1")')
+    expect(out).not.toContain('ctx.mustBe("required")')
+  })
+
   it('keeps % for an integer step', () => {
     expect(number({ type: 'number', multipleOf: 2 })).toBe('"number % 2"')
   })
