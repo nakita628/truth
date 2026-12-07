@@ -231,26 +231,36 @@ describe('typebox propertyNames checks the keys (#134)', () => {
 })
 
 describe('required beside a record (#262)', () => {
-  it('holds the required keys in an object beside the record', () => {
+  it('holds the required keys in one object, with additionalProperties for the rest', () => {
     expect(
       object(
         { type: 'object', additionalProperties: { type: 'string' }, required: ['a'] },
         'Schema',
         false,
       ),
-    ).toBe(
-      'Type.Intersect([Type.Record(Type.String(),Type.String(),{required:["a"]}),Type.Object({a:Type.Unknown()})])',
-    )
+    ).toBe('Type.Object({a:Type.String()},{additionalProperties:Type.String()})')
   })
 
-  it('puts the ref a reference resolves to on the intersection', () => {
+  it('keeps the ref, metadata and default on that object', () => {
     const out = object(
-      { type: 'object', additionalProperties: { type: 'string' }, required: ['a'] },
+      {
+        type: 'object',
+        additionalProperties: { type: 'string' },
+        required: ['a'],
+        description: 'labels',
+        default: { a: 'x' },
+      },
       'Schema',
       false,
       { ref: 'Schema' },
     )
-    expect(out.endsWith(`Type.Object({a:Type.Unknown()})],{ref:"Schema"})`)).toBe(true)
+    expect(
+      out.startsWith('Type.Object({a:Type.String()},{additionalProperties:Type.String(),'),
+    ).toBe(true)
+    expect(out).toContain('ref:"Schema"')
+    expect(out).toContain('description:"labels"')
+    expect(out).toContain('default:{"a":"x"}')
+    expect(out).not.toContain('required:')
   })
 
   it('keeps a record without required keys as it was', () => {

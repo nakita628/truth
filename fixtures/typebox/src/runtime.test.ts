@@ -1065,11 +1065,21 @@ describe('sibling-object-keys (#179)', () => {
 })
 
 describe('record-required (#262)', () => {
-  it.each([[{ name: 'a' }], [{ name: 'a', other: 'b' }]])('accepts %j', (value) => {
-    expect(Value.Check(RecordRequired, value)).toBe(true)
+  it.each([[{ name: 'a' }], [{ name: 'a', other: 'b' }]])('accepts tags %j', (tags) => {
+    expect(Value.Check(RecordRequired, { tags })).toBe(true)
   })
 
-  it.each([[{}], [{ other: 'b' }], [{ name: 1 }]])('refuses %j', (value) => {
-    expect(Value.Check(RecordRequired, value)).toBe(false)
+  it.each([[{}], [{ other: 'b' }], [{ name: 1 }]])('refuses tags %j', (tags) => {
+    expect(Value.Check(RecordRequired, { tags })).toBe(false)
+  })
+
+  it('keeps the entries the record holds through Value.Clean', () => {
+    expect(Value.Clean(RecordRequired, { tags: { name: 'a', other: 'b' } })).toStrictEqual({
+      tags: { name: 'a', other: 'b' },
+    })
+  })
+
+  it('fills the default through Value.Default', () => {
+    expect(Value.Default(RecordRequired, {})).toStrictEqual({ tags: { name: 'x' } })
   })
 })

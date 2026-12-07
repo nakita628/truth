@@ -304,6 +304,23 @@ describe('an optional property with a default inside it (#262)', () => {
     expect(out).toContain('p:Schema.optionalKey(Schema.Union([')
   })
 
+  it('stays optional when the allOf default beside it is not kept', () => {
+    const out = object(
+      {
+        type: 'object',
+        properties: {
+          p: {
+            properties: { x: { type: 'string', default: 'a' } },
+            allOf: [{ type: 'object' }, { default: 5 }],
+          },
+        },
+      },
+      'Schema',
+      false,
+    )
+    expect(out).toContain('p:Schema.optionalKey(')
+  })
+
   it('leaves a property carrying its own default to its decoding default', () => {
     const out = object(
       { type: 'object', properties: { p: { type: 'string', default: 'd' } } },

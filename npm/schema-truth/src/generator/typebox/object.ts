@@ -38,26 +38,25 @@ export function object(
     schema.patternProperties === undefined
   ) {
     const value = typebox(schema.additionalProperties, rootName, isTypebox, childOptions)
-    // A record ignores a `required` option, so the required keys are held by an object of
-    // them beside it, their values left to the record. The intersection then carries the
-    // `ref` option a reference resolves to (#262).
-    const requiredKeys = schema.required ?? []
-    const refOpts = typeboxRefOpt(options?.ref)
     const recordOpts = [
-      ...(requiredKeys.length === 0 ? refOpts : []),
+      ...typeboxRefOpt(options?.ref),
       ...buildAdvancedOpts(schema, rootName, isTypebox, childOptions),
       ...typeboxMetaOpts(schema),
       ...typeboxDefaultOpt(schema, false, options?.definitions),
     ].filter((v) => v !== undefined)
-    const record =
-      recordOpts.length === 0
-        ? `Type.Record(Type.String(),${value})`
-        : `Type.Record(Type.String(),${value},{${recordOpts.join(',')}})`
-    if (requiredKeys.length === 0) return record
-    const keys = `Type.Object({${requiredKeys.map((key) => `${makeOwnKey(key)}:Type.Unknown()`).join(',')}})`
-    return refOpts.length === 0
-      ? `Type.Intersect([${record},${keys}])`
-      : `Type.Intersect([${record},${keys}],{${refOpts.join(',')}})`
+    // A record ignores a `required` option, so with required keys it is an object of them,
+    // each held to the record's value schema, and `additionalProperties` holds the rest.
+    // One object, not an intersection, so `Value.Clean` and `Value.Default` keep the
+    // entries and read the node's default (#262).
+    const requiredKeys = schema.required ?? []
+    if (requiredKeys.length > 0) {
+      const keys = requiredKeys.map((key) => `${makeOwnKey(key)}:${value}`).join(',')
+      const objectOpts = recordOpts.filter((opt) => !opt.startsWith('required:'))
+      return `Type.Object({${keys}},{${[`additionalProperties:${value}`, ...objectOpts].join(',')}})`
+    }
+    return recordOpts.length === 0
+      ? `Type.Record(Type.String(),${value})`
+      : `Type.Record(Type.String(),${value},{${recordOpts.join(',')}})`
   }
 
   // TypeBox reads `required` from the properties: with none, a required key is declared as

@@ -1,6 +1,12 @@
 {
   "title": "Labels",
   "type": "object",
-  "additionalProperties": { "type": "string" },
-  "required": ["name"]
+  "properties": {
+    "tags": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "required": ["name"],
+      "default": { "name": "x" }
+    }
+  }
 }
