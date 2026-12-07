@@ -22,10 +22,10 @@ const $ = scope({
           {},
           ':',
           (data): boolean =>
-            ((__re0: RegExp | undefined) =>
+            (($re0: RegExp | undefined) =>
               Object.entries(data).every(
                 ([key, value]) =>
-                  !(__re0 ??= new RegExp('^k')).test(key) ||
+                  !($re0 ??= new RegExp('^k')).test(key) ||
                   (() => $.type('string').brand('Val'))().allows(value),
               ))(undefined),
         ],

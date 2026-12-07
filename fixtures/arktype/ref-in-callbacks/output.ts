@@ -34,10 +34,10 @@ const $ = scope({
             },
             ':',
             (data): boolean =>
-              ((__re0: RegExp | undefined) =>
+              (($re0: RegExp | undefined) =>
                 Object.entries(data).every(
                   ([key, value]) =>
-                    !(__re0 ??= new RegExp('^p-')).test(key) || $.type('Base').allows(value),
+                    !($re0 ??= new RegExp('^p-')).test(key) || $.type('Base').allows(value),
                 ))(undefined),
           ],
           ':',
@@ -45,11 +45,11 @@ const $ = scope({
         ],
         ':',
         (data): boolean =>
-          ((__re0: RegExp | undefined) =>
+          (($re0: RegExp | undefined) =>
             Object.entries(data).every(
               ([key, value]) =>
                 ['a', 'list', 'kind'].includes(key) ||
-                (__re0 ??= new RegExp('^p-')).test(key) ||
+                ($re0 ??= new RegExp('^p-')).test(key) ||
                 $.type('Base').allows(value),
             ))(undefined),
       ],

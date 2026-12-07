@@ -28,16 +28,16 @@ export const KeyChecks = Schema.Struct({
   letters: Schema.optionalKey(
     Schema.StructWithRest(Schema.Struct({}), [Schema.Record(Schema.String, Schema.Unknown)]).check(
       Schema.makeFilter((input) =>
-        ((__re0: RegExp | undefined) =>
+        (($re0: RegExp | undefined) =>
           Object.entries(input).every(
             ([key, value]) =>
-              !(__re0 ??= new RegExp('^\\p{L}+$', 'u')).test(key) ||
+              !($re0 ??= new RegExp('^\\p{L}+$', 'u')).test(key) ||
               Schema.is(Schema.toEncoded(Schema.String))(value),
           ))(undefined),
       ),
       Schema.makeFilter((input) =>
-        ((__re0: RegExp | undefined) =>
-          Object.keys(input).every((key) => (__re0 ??= new RegExp('^\\p{L}+$', 'u')).test(key)))(
+        (($re0: RegExp | undefined) =>
+          Object.keys(input).every((key) => ($re0 ??= new RegExp('^\\p{L}+$', 'u')).test(key)))(
           undefined,
         ),
       ),

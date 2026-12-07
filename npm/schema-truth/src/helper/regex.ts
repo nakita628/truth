@@ -221,8 +221,8 @@ function rewriteBracedHex(pattern: string) {
 /**
  * The patterns one emitted check tests keys against, each compiled at most once for the
  * check rather than once per key. `name` gives the expression a pattern is tested with:
- * its variable (`__re0`, `__re1`, ... in the order first asked for, a prefix no schema
- * identifier takes, as `__ifPassed`), compiled on first use. `wrap` binds the variables
+ * its variable (`$re0`, `$re1`, ... in the order first asked for; a schema identifier never
+ * holds a `$`, as `toPascalCase` and `toIdentifierPascalCase` drop it), compiled on first use. `wrap` binds the variables
  * around an expression in an immediately called arrow, and `declare` writes them as one `let`
  * ahead of a loop. A pattern is compiled only when a key reaches it, so a pattern the engine
  * rejects still throws only then, as when it was compiled per key.
@@ -231,13 +231,13 @@ function rewriteBracedHex(pattern: string) {
  * ```ts
  * const scope = regexScope()
  * scope.wrap(`keys.every((key)=>${scope.name('^a')}.test(key))`)
- * // '((__re0:RegExp|undefined)=>keys.every((key)=>(__re0??=new RegExp("^a")).test(key)))(undefined)'
+ * // '(($re0:RegExp|undefined)=>keys.every((key)=>($re0??=new RegExp("^a")).test(key)))(undefined)'
  * ```
  */
 export function regexScope() {
   const names = new Map<string, string>()
   const name = (pattern: string) => {
-    const known = names.get(pattern) ?? `__re${names.size}`
+    const known = names.get(pattern) ?? `$re${names.size}`
     names.set(pattern, known)
     return `(${known}??=${regexConstructor(pattern)})`
   }

@@ -183,7 +183,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'v.pipe(v.looseObject({a:v.string()}),v.check((input)=>((__re0:RegExp|undefined)=>Object.entries(input).every(([key,value])=>!(__re0??=new RegExp("^x-")).test(key)||v.safeParse(v.string(),value).success))(undefined)))',
+        'v.pipe(v.looseObject({a:v.string()}),v.check((input)=>(($re0:RegExp|undefined)=>Object.entries(input).every(([key,value])=>!($re0??=new RegExp("^x-")).test(key)||v.safeParse(v.string(),value).success))(undefined)))',
       )
     })
 
@@ -199,7 +199,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>((__re0:RegExp|undefined)=>Object.entries(input).every(([key,value])=>!(__re0??=new RegExp("^id_")).test(key)||v.safeParse(v.number(),value).success))(undefined)),v.check((input)=>((__re0:RegExp|undefined)=>Object.entries(input).every(([key,value])=>(__re0??=new RegExp("^id_")).test(key)||v.safeParse(v.string(),value).success))(undefined)))',
+        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>(($re0:RegExp|undefined)=>Object.entries(input).every(([key,value])=>!($re0??=new RegExp("^id_")).test(key)||v.safeParse(v.number(),value).success))(undefined)),v.check((input)=>(($re0:RegExp|undefined)=>Object.entries(input).every(([key,value])=>($re0??=new RegExp("^id_")).test(key)||v.safeParse(v.string(),value).success))(undefined)))',
       )
     })
   })
