@@ -1,5 +1,13 @@
 # schema-truth
 
+## 0.15.31
+
+### Patch Changes
+
+- [#355](https://github.com/nakita628/truth/pull/355) [`4df33f2`](https://github.com/nakita628/truth/commit/4df33f2fcd9955b6a1785b589b4eb60a051b6379) Thanks [@nakita628](https://github.com/nakita628)! - - **Zod, Valibot and Effect, declared types:** a `type: date` node is declared as `globalThis.Date`, so a schema named `Date` no longer shadows it in a recursive schema's type.
+  - **ArkType, scope:** a `type: date` node in a scope checks `["instanceof", globalThis.Date]`, since a `$defs` entry named `Date` takes over the `"Date"` keyword there.
+  - **Effect, `allOf` merge:** decoded members are merged by defining each own key, so an own `__proto__` key is kept rather than run through the setter.
+
 ## 0.15.30
 
 ### Patch Changes
