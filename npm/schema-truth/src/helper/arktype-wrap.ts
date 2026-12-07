@@ -173,8 +173,9 @@ export function arktypeWrap(arktypeStr: string, schema: JSONSchema, options?: Ar
   const isReadonlyNullable =
     schema['x-readonly'] === true && isNullable(schema) && options?.nullSchema !== true
   if (isReadonlyNullable) {
-    const readonlyBase =
-      inScope && isDefinition(arktypeStr)
+    const readonlyBase = isArktypeScopeThunk(arktypeStr)
+      ? `${arktypeStr}.readonly()`
+      : inScope && isDefinition(arktypeStr)
         ? `() => $.type(${arktypeStr}).readonly()`
         : `${isDefinition(arktypeStr) ? `type(${arktypeStr})` : arktypeStr}.readonly()`
     const nullableReadonly = inScope ? `[${readonlyBase},"|","null"]` : `${readonlyBase}.or("null")`
@@ -217,7 +218,10 @@ export function arktypeWrap(arktypeStr: string, schema: JSONSchema, options?: Ar
   if (inScope && chain !== '' && isDefinition(withNullable)) {
     const described =
       schema.description === undefined ? '' : `.describe(${JSON.stringify(schema.description)})`
-    return `() => $.type(${withNullable})${chain}${described}`
+    // A thunk already goes through the scope, so the chain goes on it as it is.
+    return isArktypeScopeThunk(withNullable)
+      ? `${withNullable}${chain}${described}`
+      : `() => $.type(${withNullable})${chain}${described}`
   }
   const withCodeExts =
     chain === ''

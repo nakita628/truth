@@ -471,12 +471,16 @@ function node(
   }
   // Inside a scope a definition goes through the scope in a thunk, which has `.readonly()`;
   // a definition (a tuple, an object literal) has none (#285).
+  // Applied before `arktypeWrap` adds `null`, as `.readonly()` exists on an object type and
+  // not on a union with `null`; a scope thunk takes it as it is.
   const readonly = (v: string) =>
     !options?.readonly
       ? v
-      : isArktype && isArktypeDefinition(v)
-        ? `() => $.type(${v}).readonly()`
-        : `${isArktypeDefinition(v) ? `type(${v})` : v}.readonly()`
+      : isArktypeScopeThunk(v)
+        ? `${v}.readonly()`
+        : isArktype && isArktypeDefinition(v)
+          ? `() => $.type(${v}).readonly()`
+          : `${isArktypeDefinition(v) ? `type(${v})` : v}.readonly()`
   const isStringWireParam = isStringWireLocation(options?.paramIn)
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
   // A nullable wire array takes `null` as it is (the text `null` is read into it first), so
@@ -689,7 +693,7 @@ function node(
     return arktypeWrap(piped, { ...schema, nullable: hasNull || isNullable(schema) })
   }
   if (schema.properties) {
-    return readonly(arktypeWrap(object(schema, rootName, isArktype, options), schema))
+    return arktypeWrap(readonly(object(schema, rootName, isArktype, options)), schema)
   }
 
   const types = normalizeTypes(schema.type)
@@ -953,7 +957,7 @@ function node(
   }
 
   if (types.includes('object')) {
-    return readonly(arktypeWrap(object(schema, rootName, isArktype, options), schema))
+    return arktypeWrap(readonly(object(schema, rootName, isArktype, options)), schema)
   }
   if (types.includes('date')) {
     if (isWireCoerced) return arktypeWrap('"string.date.parse"', schema)
@@ -965,7 +969,7 @@ function node(
 
   // An `allOf` member that is only `additionalProperties` still constrains every value.
   if (typeof schema.additionalProperties === 'object') {
-    return readonly(arktypeWrap(object(schema, rootName, isArktype, options), schema))
+    return arktypeWrap(readonly(object(schema, rootName, isArktype, options)), schema)
   }
   // Keywords that read an object's keys, with no `type`, hold only when the value is one.
   if (isUntypedObjectCheck(schema)) {
