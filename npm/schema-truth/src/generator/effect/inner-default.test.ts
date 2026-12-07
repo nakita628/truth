@@ -30,6 +30,8 @@ describe('effect: a property default (#391)', () => {
       { type: 'string', default: 'a', description: 'use .pipe(Schema.withDecodingDefault(x))' },
     ],
     ['in a default-only allOf member', { allOf: [{ type: 'string' }, { default: 'a' }] }],
+    ['on a typed allOf member', { allOf: [{ type: 'string', default: 'a' }] }],
+    ['in a nested allOf', { allOf: [{ allOf: [{ type: 'string', default: 'a' }] }] }],
   ])('leaves its own default %s unwrapped', (_, p) => {
     expect(effect(object(p))).not.toContain('Schema.optionalKey(')
   })
@@ -40,5 +42,17 @@ describe('effect: a property default (#391)', () => {
         paramIn: 'query',
       }),
     ).not.toContain('Schema.optionalKey(')
+  })
+
+  it('keeps the property optional when its own default is dropped', () => {
+    expect(
+      effect(
+        object({
+          type: 'object',
+          default: null,
+          properties: { c: { type: 'string', default: 'd' } },
+        }),
+      ).startsWith('Schema.Struct({p:Schema.optionalKey('),
+    ).toBe(true)
   })
 })

@@ -1067,6 +1067,10 @@ describe('unevaluated-union-keys (#388)', () => {
 })
 
 describe('allof-inner-default (#391)', () => {
+  it('fills the inner default when the property is given', () => {
+    expect(Schema.decodeUnknownSync(InnerDefault)({ p: {} })).toStrictEqual({ p: { c: 'd' } })
+  })
+
   const passes = (value: unknown) => Result.isSuccess(Schema.decodeUnknownResult(InnerDefault)(value))
   it.each([{}, { p: {} }, { p: { b: 'x' } }])('accepts %j', (value) => {
     expect(passes(value)).toBe(true)
