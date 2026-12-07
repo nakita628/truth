@@ -303,3 +303,75 @@ describe('makeSchemaReplacements discriminator values (#109)', () => {
     expect(map.get(ref)).toBe('FooBar2Schema')
   })
 })
+
+describe('makeSchemaReplacements inline parameters and unread content (#301)', () => {
+  const calls: unknown[][] = []
+  const adapter = {
+    renderImport: () => '',
+    toExpression: (...args: unknown[]) => {
+      calls.push(args)
+      return 'EXPR'
+    },
+    renderTypeInfer: () => '',
+  }
+
+  it('reads an inline parameter schema with its location, style, explode and allowEmptyValue', () => {
+    calls.length = 0
+    const schema = { type: 'array', items: { type: 'integer' } }
+    const map = makeSchemaReplacements(
+      {
+        get: {
+          parameters: [
+            {
+              name: 'ids',
+              in: 'query',
+              style: 'form',
+              explode: false,
+              allowEmptyValue: true,
+              schema,
+            },
+          ],
+        },
+      },
+      adapter,
+    )
+    expect(map.get(schema)).toBe('EXPR')
+    expect(calls).toStrictEqual([
+      [schema, 'query', { style: 'form', explode: false, allowEmptyValue: true }],
+    ])
+  })
+
+  it('reads a $ref parameter schema with its location too', () => {
+    calls.length = 0
+    const schema = { $ref: '#/components/schemas/Id' }
+    makeSchemaReplacements({ parameters: [{ name: 'id', in: 'path', schema }] }, adapter)
+    expect(calls).toStrictEqual([[schema, 'path', {}]])
+  })
+
+  it('leaves a content header or parameter as data for an adapter that cannot read it', () => {
+    calls.length = 0
+    const header = { type: 'object', properties: { a: { type: 'string' } } }
+    const param = { type: 'object' }
+    const map = makeSchemaReplacements(
+      {
+        headers: { X: { content: { 'application/json': { schema: header } } } },
+        parameters: [
+          { name: 'q', in: 'query', content: { 'application/json': { schema: param } } },
+        ],
+      },
+      adapter,
+    )
+    expect(map.size).toBe(0)
+    expect(calls).toStrictEqual([])
+  })
+
+  it('still reads a body schema under content', () => {
+    calls.length = 0
+    const body = { type: 'object' }
+    const map = makeSchemaReplacements(
+      { content: { 'application/json': { schema: body } } },
+      adapter,
+    )
+    expect(map.get(body)).toBe('EXPR')
+  })
+})

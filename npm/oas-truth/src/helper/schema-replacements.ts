@@ -1,4 +1,5 @@
 import type { ComponentAdapter, ParamIn, SchemaSlot } from '../adapter/index.js'
+import { isParamStyle } from '../adapter/index.js'
 import type { Components, Schema } from '../openapi/index.js'
 import { isRecord, makeSchemaVarName } from '../utils/index.js'
 import { contentSchema } from './content.js'
@@ -60,9 +61,7 @@ function contentSlot(
   // A Parameter Object names its location; an example's value or a Link Object's
   // `parameters` is data, not a Header or Parameter Object.
   if (owner === 'parameters' && !isParamIn(v.in)) return undefined
-  if (path.some((key) => key === 'examples' || key === 'example' || key === 'links')) {
-    return undefined
-  }
+  if (isDataPath(path)) return undefined
   const content = contentSchema(v.content, options?.mediaTypes)
   if (content === undefined || !isRecord(content.entry)) return undefined
   const isParameter = owner === 'parameters'
@@ -72,6 +71,48 @@ function contentSlot(
     paramIn: isParameter && isParamIn(v.in) ? v.in : undefined,
     allowEmptyValue: isParameter && v.allowEmptyValue === true,
   }
+}
+
+/** Whether `path` reaches data (an example's value, a Link Object) rather than a slot. */
+function isDataPath(path: readonly string[]) {
+  return path.some((key) => key === 'examples' || key === 'example' || key === 'links')
+}
+
+/**
+ * The Parameter Object `v` at `path` given by `schema`, with the options its text is read
+ * by: its location, `style`, `explode` and `allowEmptyValue`, as `components.parameters`
+ * reads it (#301).
+ */
+function parameterSlot(v: unknown, path: readonly string[]) {
+  if (!isRecord(v) || path.at(-2) !== 'parameters' || !isParamIn(v.in) || isDataPath(path)) {
+    return undefined
+  }
+  const { schema } = v
+  if (!isInlineSchema(schema) && !(isRecord(schema) && typeof schema.$ref === 'string')) {
+    return undefined
+  }
+  return {
+    schema,
+    paramIn: v.in,
+    options: {
+      ...(typeof v.style === 'string' && isParamStyle(v.style) && { style: v.style }),
+      ...(typeof v.explode === 'boolean' && { explode: v.explode }),
+      ...(typeof v.allowEmptyValue === 'boolean' && { allowEmptyValue: v.allowEmptyValue }),
+    },
+  }
+}
+
+/**
+ * Whether `path` is the schema of a header's or parameter's `content` that the adapter cannot
+ * read: it stays data, as `components.headers` and `components.parameters` leave such a slot
+ * undeclared, rather than a schema checking the raw text (#301).
+ */
+function isUnreadContentSchema(path: readonly string[], adapter: ComponentAdapter) {
+  if (adapter.readsContentType === true || path.at(-1) !== 'schema' || path.at(-3) !== 'content') {
+    return false
+  }
+  const owner = path.at(-5)
+  return (owner === 'headers' || owner === 'parameters') && !isDataPath(path)
 }
 
 function slotAt(path: readonly string[], fallback?: SchemaSlot) {
@@ -112,6 +153,7 @@ function makeEntries(
   if (seen.has(v)) return []
   const wrap = (expr: string) =>
     adapter.wrapSchema ? adapter.wrapSchema(expr, slotAt(path, options?.slot)) : expr
+  if (isUnreadContentSchema(path, adapter)) return []
   if (path.at(-1) === 'schema') {
     if (isInlineSchema(v)) {
       // A circular schema never reaches a generator.
@@ -136,6 +178,29 @@ function makeEntries(
   const content = contentSlot(v, path, adapter, options)
   if (content !== undefined && isRecord(v)) {
     return [[v, contentSlotCode(v, content, adapter, seen, path, options)]]
+  }
+  const parameter = parameterSlot(v, path)
+  if (parameter !== undefined && isRecord(v)) {
+    const schemaPath = [...path, 'schema']
+    if (isInlineSchema(parameter.schema)) {
+      assertAcyclicSchema(
+        parameter.schema,
+        [...(options?.label === undefined ? [] : [options.label]), ...schemaPath].join('.'),
+      )
+    }
+    const raw = adapter.toExpression(
+      prepareInlineSchema(parameter.schema, options?.schemas, options?.identifiers),
+      parameter.paramIn,
+      parameter.options,
+    )
+    const expr = adapter.wrapSchema
+      ? adapter.wrapSchema(raw, slotAt(schemaPath, options?.slot))
+      : raw
+    const { schema: _schema, ...rest } = v
+    seen.add(v)
+    const nested = makeEntries(rest, adapter, seen, path, options)
+    seen.delete(v)
+    return [...nested, [parameter.schema, expr]]
   }
   seen.add(v)
   const entries = Array.isArray(v)
