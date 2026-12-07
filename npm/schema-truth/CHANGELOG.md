@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.17
+
+### Patch Changes
+
+- [#300](https://github.com/nakita628/truth/pull/300) [`a2fcde8`](https://github.com/nakita628/truth/commit/a2fcde8ed97de383c6432d420e1bab82c778e981) Thanks [@nakita628](https://github.com/nakita628)! - A header or parameter given by `content` now reads the same in every slot. Inside a response, request body, path item or callback, a JSON `content` header or parameter is parsed before the check, as `components.headers` and `components.parameters` already parse it. A `content` entry that is a `$ref` to `components.mediaTypes` is resolved. A parameter whose `content` is not JSON is read as plain text, not split by its location's default style.
+
 ## 0.15.16
 
 ### Patch Changes
