@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { checkOnlySplit, objectBesideCombinator } from './additional-beside.js'
+import {
+  checkOnlySplit,
+  combinatorWithObjectKeys,
+  objectBesideCombinator,
+} from './additional-beside.js'
 
 describe('objectBesideCombinator (#179)', () => {
   it('splits sibling object keywords into an allOf member that applies to objects', () => {
@@ -210,13 +214,18 @@ describe('objectBesideCombinator narrowToObjects (#321)', () => {
     ).toStrictEqual(member)
   })
 
-  it.each<[string, { [key: string]: JSONSchema }]>([
+  it.each<[string, { [key: string]: JSONSchema }, JSONSchema?]>([
     ['a member that is nullable', { B: { type: 'object', nullable: true } }],
+    [
+      'a reference with nullable beside it',
+      { B: { type: 'object' } },
+      { ...schema, oneOf: [{ type: 'object' }, { $ref: '#/$defs/B', nullable: true }] },
+    ],
     ['a member that is not an object', { B: { type: 'string' } }],
     ['a reference it cannot read', {}],
-  ])('keeps the alternatives for %s', (_, definitions) => {
+  ])('keeps the alternatives for %s', (_, definitions, node = schema) => {
     expect(
-      objectBesideCombinator(schema, definitions, true)?.allOf?.[0]?.anyOf?.at(-1),
+      objectBesideCombinator(node, definitions, true)?.allOf?.[0]?.anyOf?.at(-1),
     ).toStrictEqual(member)
   })
 
@@ -224,5 +233,39 @@ describe('objectBesideCombinator narrowToObjects (#321)', () => {
     expect(
       objectBesideCombinator(schema, { B: { type: 'object' } })?.allOf?.[0]?.anyOf,
     ).toHaveLength(7)
+  })
+})
+
+describe('objectBesideCombinator narrowToObjects beside unevaluatedProperties (#321)', () => {
+  it('leaves the node as it is when the combinator takes other values too', () => {
+    expect(
+      objectBesideCombinator(
+        {
+          allOf: [{ properties: { a: { type: 'string' } } }],
+          properties: { b: { type: 'string' } },
+          required: ['b'],
+          unevaluatedProperties: false,
+        },
+        undefined,
+        true,
+      ),
+    ).toBeUndefined()
+  })
+})
+
+describe('combinatorWithObjectKeys (#321)', () => {
+  it('leaves out a key a member declares, which keeps its own field', () => {
+    const split = objectBesideCombinator({
+      type: 'object',
+      allOf: [{ type: 'object', properties: { a: { type: 'string' } } }],
+      properties: { a: { maxLength: 3 }, b: { type: 'string' } },
+      required: ['a', 'b'],
+      unevaluatedProperties: false,
+    })
+    expect(split && combinatorWithObjectKeys(split)?.allOf?.at(-1)).toStrictEqual({
+      type: 'object',
+      properties: { b: { type: 'string' } },
+      required: ['b'],
+    })
   })
 })

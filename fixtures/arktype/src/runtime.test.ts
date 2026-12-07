@@ -1062,6 +1062,7 @@ describe('union-operand', () => {
     { tags: ['a', 'b'] },
     { names: ['x', null] },
     { tuple: ['s', 'a', 'b'] },
+    { both: 'x' },
     { both: 1 },
     { longNullable: ['a', 'p'] },
     { longNullable: null },

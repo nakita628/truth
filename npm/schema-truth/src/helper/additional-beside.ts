@@ -3,7 +3,7 @@ import { isDefaultOnlyMember, isJSONValue, isRecord } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { coerceDefault, definitionOf, normalizeTypes } from '../utils/index.js'
 import type { SchemaDefinitions } from './schema.js'
-import { withoutShadowedUnevaluated } from './unevaluated.js'
+import { evaluatedProperties, withoutShadowedUnevaluated } from './unevaluated.js'
 
 /**
  * The keywords that wrap the whole node (its default, fallbacks, brand, code extensions and
@@ -183,6 +183,12 @@ export function objectBesideCombinator(
   // A key a `dependentSchemas` member evaluates cannot be named on the combinator, which
   // reads the member's own keys only when it applies.
   if (restricts && schema.dependentSchemas !== undefined) return undefined
+  // TypeBox reads `unevaluatedProperties` against the intersection's members, so the names
+  // join it as an object member, which only a combinator that takes objects alone allows;
+  // otherwise the split would refuse the keys the node names.
+  if (restricts && narrowToObjects && !combinatorTakesObjectsOnly(schema, definitions)) {
+    return undefined
+  }
   // Beside `unevaluatedProperties` the generators read `patternProperties` with it, as one.
   const movesOut = (key: string) =>
     isSiblingObjectKey(key) && !(restricts && isPatternPropertiesKey(key))
@@ -266,16 +272,43 @@ export function combinatorWithObjectKeys(split: JSONSchema, definitions?: Schema
   const [objectMember, combinator] = split.allOf ?? []
   if (objectMember === undefined || combinator?.allOf === undefined) return undefined
   if (!combinatorTakesObjectsOnly(combinator, definitions)) return undefined
+  // A key a member also declares keeps the member's field: a merge keeps one field per key,
+  // and the input check already holds the key to the node's schema.
+  const declared = evaluatedProperties({ allOf: combinator.allOf }, definitions)
+  if (declared === undefined) return undefined
   // Open as a member, it would evaluate every key and leave `unevaluatedProperties` nothing.
-  const { additionalProperties: _open, ...keys } = objectMember.anyOf?.at(-1) ?? objectMember
-  return { ...combinator, allOf: [...combinator.allOf, keys] }
+  const {
+    additionalProperties: _open,
+    properties,
+    required,
+    ...keys
+  } = objectMember.anyOf?.at(-1) ?? objectMember
+  const isOwn = (name: string) => !declared.names.includes(name)
+  const own = Object.entries(properties ?? {}).filter(([name]) => isOwn(name))
+  const ownRequired = required?.filter(isOwn)
+  const joined: JSONSchema = {
+    ...keys,
+    ...(own.length > 0 && { properties: Object.fromEntries(own) }),
+    ...(ownRequired !== undefined && ownRequired.length > 0 && { required: ownRequired }),
+  }
+  return { ...combinator, allOf: [...combinator.allOf, joined] }
 }
 
-/** Whether `member` holds only objects: `type: 'object'`, not nullable, or a `$ref` to one. */
+/** Whether `schema` is `type: 'object'` and not nullable. */
+function isObjectType(schema: JSONSchema) {
+  const types = normalizeTypes(schema.type)
+  return types.length === 1 && types[0] === 'object' && schema.nullable !== true
+}
+
+/**
+ * Whether `member` holds only objects: `type: 'object'`, not nullable, or a `$ref` to one
+ * with no `nullable` or other `type` of its own beside it.
+ */
 function isObjectOnly(member: JSONSchema, definitions: SchemaDefinitions | undefined) {
-  const target = member.$ref === undefined ? member : (definitionOf(member.$ref, definitions) ?? {})
-  const types = normalizeTypes(target.type)
-  return types.length === 1 && types[0] === 'object' && target.nullable !== true
+  if (member.$ref === undefined) return isObjectType(member)
+  if (member.nullable === true) return false
+  if (member.type !== undefined && !isObjectType(member)) return false
+  return isObjectType(definitionOf(member.$ref, definitions) ?? {})
 }
 
 /**
