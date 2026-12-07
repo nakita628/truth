@@ -22,7 +22,8 @@ export type BigintSchema = Omit<JSONSchema, 'multipleOf'> & {
 
 /**
  * Digits for a bigint past 2^53 (#312) as the literal of a node of `format`, written from
- * their canonical form (`9223372036854775807n`, or `BigInt("...")` for `format: bigint`).
+ * their canonical form (`9223372036854775807n`, or `globalThis.BigInt("...")` for
+ * `format: bigint`).
  * `undefined` for any other value or format, or for digits outside an `int64` / `uint64`
  * range.
  */
@@ -31,7 +32,7 @@ export function bigintDigitsLiteral(format: string | undefined, value: unknown) 
   if (format !== 'int64' && format !== 'uint64' && format !== 'bigint') return undefined
   const digits = bigintDigits(format, value)
   if (typeof digits !== 'string') return undefined
-  return format === 'bigint' ? `BigInt(${JSON.stringify(digits)})` : `${digits}n`
+  return format === 'bigint' ? `globalThis.BigInt(${JSON.stringify(digits)})` : `${digits}n`
 }
 
 /**

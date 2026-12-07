@@ -2477,7 +2477,7 @@ describe('a 64-bit digit-string default (#312)', () => {
       }),
     ).toMatch(/\.default\(\[9223372036854775807n\]\)$/u)
     expect(zod({ type: 'integer', format: 'bigint', default: '123456789012345678901' })).toMatch(
-      /\.default\(BigInt\("123456789012345678901"\)\)$/u,
+      /\.default\(globalThis\.BigInt\("123456789012345678901"\)\)$/u,
     )
   })
 
