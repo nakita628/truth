@@ -919,7 +919,7 @@ function node(
     const containsRt = schema.contains
       ? callbackType(arktype(schema.contains, rootName, isArktype, options), isArktype)
       : undefined
-    const unevalItemsMessage = schema['x-unevaluatedItems-message']
+    const unevalItemsMessage = nonEmptyMessage(schema['x-unevaluatedItems-message'])
     const unevaluatedNarrows = (() => {
       if (!isContainsRestNarrowed || containsRt === undefined) return []
       const restRt = isSchemaObject(restSchema)

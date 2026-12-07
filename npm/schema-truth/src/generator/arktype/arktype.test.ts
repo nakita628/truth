@@ -1693,3 +1693,23 @@ describe('narrow message fallbacks (#344)', () => {
     )
   })
 })
+
+describe('#346 review', () => {
+  it('keeps the required message in describe when x-error-message is empty', () => {
+    expect(
+      arktype({ type: 'string', minLength: 3, 'x-error-message': '', 'x-required-message': 'req' }),
+    ).toContain('.describe("req")')
+  })
+
+  it('reads x-error-message for a fixed string length', () => {
+    expect(
+      arktype({ type: 'string', minLength: 3, maxLength: 3, 'x-error-message': 'bad' }),
+    ).toContain('ctx.mustBe("bad")')
+  })
+
+  it('reads x-error-message for the int64 range', () => {
+    expect(
+      arktype({ type: 'integer', format: 'int64', minimum: 1, 'x-error-message': 'bad' }),
+    ).not.toContain('ctx.mustBe("an int64")')
+  })
+})

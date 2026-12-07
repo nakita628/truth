@@ -50,7 +50,7 @@ function bigintNarrows(schema: BigintSchema, lit: (n: number | bigint) => string
   const narrows = [
     range === undefined
       ? undefined
-      : `.narrow((data, ctx) => (data >= ${range.minimum} && data <= ${range.maximum}) || ctx.mustBe(${JSON.stringify(schema.format === 'uint64' ? 'a uint64' : 'an int64')}))`,
+      : `.narrow((data, ctx) => (data >= ${range.minimum} && data <= ${range.maximum}) || ctx.mustBe(${JSON.stringify(errorMessage ?? (schema.format === 'uint64' ? 'a uint64' : 'an int64'))}))`,
     schema.minimum === undefined
       ? undefined
       : schema.exclusiveMinimum === true
@@ -80,7 +80,7 @@ function bigintNarrows(schema: BigintSchema, lit: (n: number | bigint) => string
  * wherever they come from, and `bigint` is one too; their bounds are narrows.
  */
 export function integer(schema: JSONSchema, options?: { readonly wire?: boolean }) {
-  const errorMessage = schema['x-error-message'] ?? schema['x-required-message']
+  const errorMessage = nonEmptyMessage(schema['x-error-message']) ?? schema['x-required-message']
   const describe = errorMessage ? `.describe(${JSON.stringify(errorMessage)})` : ''
 
   if (schema.format === 'bigint') {

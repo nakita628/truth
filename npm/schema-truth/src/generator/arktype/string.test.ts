@@ -63,7 +63,7 @@ describe('arktype string', () => {
           maxLength: 5,
           'x-error-message': 'Exact 5',
         },
-        'type("string").narrow((data, ctx) => [...data].length === 5 || ctx.mustBe("exactly 5 characters")).describe("Exact 5")',
+        'type("string").narrow((data, ctx) => [...data].length === 5 || ctx.mustBe("Exact 5")).describe("Exact 5")',
       ],
       [
         {

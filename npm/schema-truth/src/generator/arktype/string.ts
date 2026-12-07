@@ -66,7 +66,7 @@ function validateWith(expr: string, definition: string) {
  * counts UTF-16 units.
  */
 export function string(schema: JSONSchema) {
-  const errorMessage = schema['x-error-message'] ?? schema['x-required-message']
+  const errorMessage = nonEmptyMessage(schema['x-error-message']) ?? schema['x-required-message']
   const describe = errorMessage ? `.describe(${JSON.stringify(errorMessage)})` : ''
   // An empty message is none, and a length bound falls back to `x-error-message` alone:
   // the required message is not why a length fails (#344).
@@ -104,7 +104,7 @@ export function string(schema: JSONSchema) {
     )
   }
   if (hasFixedLength(schema)) {
-    const msg = lengthMessage ?? `exactly ${characters(schema.minLength)}`
+    const msg = lengthMessage ?? boundMessage ?? `exactly ${characters(schema.minLength)}`
     narrows.push(
       `.narrow((data, ctx) => [...data].length === ${schema.minLength} || ctx.mustBe(${JSON.stringify(msg)}))`,
     )

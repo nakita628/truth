@@ -188,7 +188,7 @@ export function numberMorph(guard: 'isFinite' | 'isSafeInteger', expected: strin
  * `.narrow()` chain instead.
  */
 export function number(schema: JSONSchema) {
-  const errorMessage = schema['x-error-message'] ?? schema['x-required-message']
+  const errorMessage = nonEmptyMessage(schema['x-error-message']) ?? schema['x-required-message']
   const describe = errorMessage ? `.describe(${JSON.stringify(errorMessage)})` : ''
   const isFloat32 = schema.format === 'float' || schema.format === 'float32'
   const range = rangeConstraints(isFloat32 ? 'float32' : undefined)
