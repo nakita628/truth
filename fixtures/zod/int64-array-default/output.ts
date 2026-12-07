@@ -10,6 +10,30 @@ export const Ids = z.object({
     )
     .default([4n, 5n])
     .exactOptional(),
+  nullable: z
+    .union([
+      z.array(
+        z
+          .union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)])
+          .transform((val) => BigInt(val))
+          .pipe(z.int64()),
+      ),
+      z.null(),
+    ])
+    .default([7n])
+    .exactOptional(),
+  rows: z
+    .array(
+      z.object({
+        id: z
+          .union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)])
+          .transform((val) => BigInt(val))
+          .pipe(z.int64())
+          .exactOptional(),
+      }),
+    )
+    .default([{ id: 1n }])
+    .exactOptional(),
 })
 
 export type Ids = z.infer<typeof Ids>

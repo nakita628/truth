@@ -1079,6 +1079,6 @@ describe('sibling-object-keys: an untyped node merges and keeps its keys (#261)'
 
 describe('int64-array-default (#265)', () => {
   it('fills the default as bigints', () => {
-    expect(Int64ArrayDefault.parse({})).toStrictEqual({ ids: [4n, 5n] })
+    expect(Int64ArrayDefault.parse({})).toStrictEqual({ ids: [4n, 5n], nullable: [7n], rows: [{ id: 1n }] })
   })
 })

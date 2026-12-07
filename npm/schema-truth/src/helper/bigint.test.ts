@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
 import {
-  bigintArrayLiteral,
+  bigintDefaultLiteral,
   bigintBounds,
   bigintDivisor,
   bigintFormatOf,
@@ -110,18 +110,39 @@ describe('bigintFormatOf', () => {
   })
 })
 
-describe('bigintArrayLiteral (#265)', () => {
+describe('bigintDefaultLiteral (#265)', () => {
   const int64 = { type: 'integer', format: 'int64' } as const
+  const definitions = { Ids: { type: 'array', items: int64 }, Id: int64 }
   it.each<[JSONSchema, unknown, string | null | undefined]>([
     [{ type: 'array', items: int64 }, [4, 5], '[4n,5n]'],
     [{ type: 'array', items: { type: 'integer', format: 'bigint' } }, [4], '[BigInt(4)]'],
-    [{ type: 'array', items: [int64, { type: 'string' }] }, [4, 'a'], '[4n,"a"]'],
-    [{ type: 'array', prefixItems: [{ type: 'string' }], items: int64 }, ['a', 4], '["a",4n]'],
+    // A draft-04 list reads every item by its first schema, as the generators emit it.
+    [{ type: 'array', items: [int64] }, [4, 5], '[4n,5n]'],
+    // A tuple's rest is `unevaluatedItems`; `items` beside a prefix holds nothing.
+    [
+      { type: 'array', prefixItems: [{ type: 'string' }], unevaluatedItems: int64 },
+      ['a', 4],
+      '["a",4n]',
+    ],
+    [{ type: 'array', prefixItems: [{ type: 'string' }], items: int64 }, ['a', 4], undefined],
     [{ type: 'array', items: { type: 'array', items: int64 } }, [[1], [2, 3]], '[[1n],[2n,3n]]'],
+    [{ anyOf: [{ type: 'array', items: int64 }, { type: 'null' }] }, [4], '[4n]'],
+    [{ allOf: [{ type: 'array', items: int64 }] }, [4], '[4n]'],
+    [{ $ref: '#/$defs/Ids' }, [4], '[4n]'],
+    [{ type: 'array', items: { $ref: '#/$defs/Id' } }, [4], '[4n]'],
+    [{ type: 'array', items: { anyOf: [int64, { type: 'string' }] } }, [4, 'a'], '[4n,"a"]'],
+    [
+      { type: 'array', items: { type: 'object', properties: { id: int64 } } },
+      [{ id: 4 }],
+      '[{"id":4n}]',
+    ],
+    [{ type: 'object', additionalProperties: int64 }, { a: 1 }, '{"a":1n}'],
     [{ type: 'array', items: int64 }, [1.5], null],
     [{ type: 'array', items: { type: 'integer' } }, [4], undefined],
     [{ type: 'array', items: int64 }, 'x', undefined],
   ])('%o with %j → %s', (schema, value, expected) => {
-    expect(bigintArrayLiteral(schema, value, undefined, (v) => JSON.stringify(v))).toBe(expected)
+    expect(bigintDefaultLiteral(schema, value, definitions, (v) => JSON.stringify(v))).toBe(
+      expected,
+    )
   })
 })

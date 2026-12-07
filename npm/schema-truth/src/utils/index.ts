@@ -392,20 +392,20 @@ function typeOf(value: unknown) {
   return undefined
 }
 
-function isDefaultSchemaObject(
+export function isDefaultSchemaObject(
   value: DefaultSchema | readonly DefaultSchema[] | boolean | undefined,
 ): value is DefaultSchema {
   return typeof value === 'object' && !Array.isArray(value)
 }
 
-function isDefaultSchemaList(
+export function isDefaultSchemaList(
   value: DefaultSchema | readonly DefaultSchema[] | boolean | undefined,
 ): value is readonly DefaultSchema[] {
   return Array.isArray(value)
 }
 
 /** A list's first schema, as `itemsSchemaOf` reads it: a boolean entry checks nothing. */
-function firstSchemaOf(list: readonly DefaultSchema[]) {
+export function firstSchemaOf(list: readonly DefaultSchema[]) {
   const [first] = list
   return isDefaultSchemaObject(first) ? first : undefined
 }
@@ -415,7 +415,7 @@ function isDeclaredObject(value: unknown): value is { readonly [key: string]: un
 }
 
 /** Whether `key` matches a `patternProperties` pattern; a pattern RegExp cannot read matches none. */
-function isPatternMatch(pattern: string, key: string) {
+export function isPatternMatch(pattern: string, key: string) {
   // As the emitted validators build it: with the `u` flag when the pattern compiles with it,
   // without it otherwise (`^x\-`).
   for (const flags of ['u', '']) {

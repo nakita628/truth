@@ -1650,6 +1650,6 @@ describe('sibling-object-transform: a transforming combinator is parsed alone (#
 
 describe('int64-array-default (#265)', () => {
   it('fills the default as bigints', () => {
-    expect(v.parse(Int64ArrayDefault, {})).toStrictEqual({ ids: [4n, 5n] })
+    expect(v.parse(Int64ArrayDefault, {})).toStrictEqual({ ids: [4n, 5n], nullable: [7n], rows: [{ id: 1n }] })
   })
 })
