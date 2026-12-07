@@ -262,9 +262,11 @@ describe('shadowedWireMemberComments for a union of consts (#409)', () => {
     // A repeated member reads as the same value, and `x-coerce: false` takes the value.
     [{ anyOf: [{ const: 1 }, { const: 1 }] }, []],
     [{ anyOf: [{ const: '1' }, { const: 1, 'x-coerce': false }] }, []],
-    // A union with a member that is no lone const is not worked out.
+    // A union with a member that is no lone const is not worked out: a bare `nullable: true`
+    // takes any text, not only "null".
     [{ anyOf: [{ const: '1' }, { type: 'integer' }, { const: 1 }] }, []],
     [{ anyOf: [{ const: '1' }, { const: 1, enum: [1] }] }, []],
+    [{ anyOf: [{ nullable: true }, { const: 'null' }] }, []],
   ])('%j → %j', (schema, expected) => {
     expect(shadowedWireMemberComments(schema, { paramIn: 'query' })).toStrictEqual(expected)
   })

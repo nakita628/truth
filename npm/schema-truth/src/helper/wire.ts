@@ -13,7 +13,6 @@ import {
   hasNumericKeyword,
   hasStringKeyword,
   isNullable,
-  isNullTypeMember,
   isRecord,
   isSchemaNode,
   isStringWireLocation,
@@ -255,9 +254,14 @@ function constUnionReads(members: readonly JSONSchema[]) {
   for (const member of members) {
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
     if (typeof member !== 'object' || member === null) return undefined
-    if (isNullTypeMember(member)) readers.push({ kind: 'null', value: null })
-    else if (isLoneConst(member)) readers.push({ kind: constWireKind(member), value: member.const })
-    else return undefined
+    // `type: 'null'` reads only "null"; a bare `nullable: true` takes any value, so it is no
+    // lone const.
+    const types = normalizeTypes(member.type)
+    if (types.length === 1 && types[0] === 'null' && member.const === undefined) {
+      readers.push({ kind: member['x-coerce'] === false ? undefined : 'null', value: null })
+    } else if (isLoneConst(member)) {
+      readers.push({ kind: constWireKind(member), value: member.const })
+    } else return undefined
   }
   return readers.map(({ kind, value }, index) => {
     const earlier = readers.slice(0, index)
