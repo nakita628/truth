@@ -419,6 +419,26 @@ function node(
   ) {
     return node(split, rootName, isEffect, options)
   }
+  // Beside an `anyOf` / `oneOf`, which no struct merge joins the node's keys into, the merge
+  // is kept and the key check runs on the input ahead of it (#381).
+  const [splitMember, splitCombinator] = split?.allOf ?? []
+  if (
+    split !== undefined &&
+    splitMember !== undefined &&
+    splitCombinator !== undefined &&
+    splitCombinator.allOf === undefined &&
+    checkOnlySplit(split, options?.definitions) === undefined
+  ) {
+    const {
+      unevaluatedProperties: _unevaluated,
+      'x-unevaluatedProperties-message': _message,
+      patternProperties: _patterns,
+      'x-patternProperties-message': _patternMessage,
+      ...open
+    } = splitCombinator
+    const merged = node({ ...split, allOf: [splitMember, open] }, rootName, isEffect, options)
+    return objectKeysCheck(merged, splitCombinator, rootName, isEffect, options)
+  }
   if (split !== undefined) {
     const { allOf: members = [], ...outer } = split
     const [objectMember, combinator] = members

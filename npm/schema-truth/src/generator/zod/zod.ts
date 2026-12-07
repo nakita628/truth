@@ -19,6 +19,7 @@ import {
   deepEqualExpression,
   discriminatedMembers,
   evaluatedProperties,
+  isKeyCheckedUnion,
   foldAllOfMembers,
   impliedWireType,
   isKeywordOnlyMember,
@@ -281,6 +282,8 @@ function node(
     // ZodIntersection (from allOf) is not compatible with discriminatedUnion, so
     // fall back to xor when oneOf contains a $ref or allOf member.
     const hasRefOrAllOf = schema.oneOf.some((s) => s.$ref !== undefined || s.allOf !== undefined)
+    // A union wrapped in its key check is no object a discriminated union can read (#381).
+    const isDiscriminable = !hasRefOrAllOf && !schema.oneOf.some(isKeyCheckedUnion)
     // A referenced member is held to the discriminator values that select it, so members
     // that overlap (subtypes of one base) do not both match.
     const discriminated = hasRefOrAllOf
@@ -301,7 +304,7 @@ function node(
     // The text `1` is both a number and a stringbool once coerced, so on the wire the
     // first member that reads it wins rather than every match failing the other.
     const z =
-      discriminator && !hasRefOrAllOf
+      discriminator && isDiscriminable
         ? `z.discriminatedUnion('${discriminator}',[${schemas.join(',')}]${errorPart})`
         : isWireCoerced
           ? `z.union([${schemas.join(',')}]${errorPart})`

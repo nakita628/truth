@@ -90,6 +90,18 @@ export function isEvaluatedKeyExpression(
 }
 
 /**
+ * Whether `member` is an `anyOf` / `oneOf` that a key check wraps (#381): with
+ * `unevaluatedProperties` or `patternProperties` beside it, it is emitted as a check on the
+ * input piped into the union, which a discriminated union cannot take as an option.
+ */
+export function isKeyCheckedUnion(member: JSONSchema) {
+  return (
+    (member.anyOf !== undefined || member.oneOf !== undefined) &&
+    (member.unevaluatedProperties !== undefined || member.patternProperties !== undefined)
+  )
+}
+
+/**
  * The emitted test that `key` is evaluated, inline: a lookup in the names, or a `RegExp`
  * built in place per pattern, for a check with no scope to declare the patterns in. `false`
  * when no key is evaluated.

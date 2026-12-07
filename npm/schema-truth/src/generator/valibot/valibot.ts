@@ -41,6 +41,7 @@ import {
   wireNumericKind,
   withoutParameterSerialization,
   evaluatedProperties,
+  isKeyCheckedUnion,
   isEvaluatedKeyExpression,
   unlessEvaluated,
   discriminatedMembers,
@@ -327,6 +328,8 @@ function node(
     if (schema.oneOf.length === 0) return valibotWrap('v.any()', schema)
     const discriminator = schema.discriminator?.propertyName
     const hasRefOrAllOf = schema.oneOf.some((s) => s.$ref !== undefined || s.allOf !== undefined)
+    // A union wrapped in its key check is no object a discriminated union can read (#381).
+    const isDiscriminable = !hasRefOrAllOf && !schema.oneOf.some(isKeyCheckedUnion)
     // A referenced member is held to the discriminator values that select it, so members
     // that overlap (subtypes of one base) do not both match.
     const discriminated = hasRefOrAllOf
@@ -345,7 +348,7 @@ function node(
     const oneOfMessage = schema['x-oneOf-message'] ?? schema['x-error-message']
     const errorPart = valibotErrorPart(oneOfMessage)
     const expr =
-      discriminator && !hasRefOrAllOf
+      discriminator && isDiscriminable
         ? `v.variant('${discriminator}',[${schemas.join(',')}]${errorPart})`
         : `v.union([${schemas.join(',')}]${errorPart})`
     return valibotWrap(objectKeysCheck(expr, schema, rootName, isValibot, options), schema)

@@ -340,7 +340,7 @@ function unionGuard(
   const keyGuard =
     keys === undefined || combinatorTakesObjectsOnly(schema, options?.definitions)
       ? keys
-      : `${keys.startsWith('{') ? `type(${keys})` : asRuntime(keys)}.or(${NON_OBJECT_TYPES})`
+      : unionStr([keys, NON_OBJECT_TYPES], isArktype)
   const guards = [objectGuard, keyGuard].filter((guard) => guard !== undefined)
   return guards.length === 0 ? undefined : intersectionStr(guards, isArktype)
 }

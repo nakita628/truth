@@ -42,6 +42,39 @@ describe('unevaluatedProperties beside a union (#381)', () => {
     )
   })
 
+  it('arktype: joins the other value types as a scope tuple in scope mode', () => {
+    const code = arktype(
+      {
+        anyOf: [{ type: 'string' }, ...members],
+        patternProperties: { '^x': { type: 'string' } },
+        unevaluatedProperties: false,
+      },
+      'Root',
+      true,
+    )
+    expect(code.endsWith(',"|","string | number | boolean | null | unknown[] | bigint"]]')).toBe(
+      true,
+    )
+    expect(code).not.toContain('.or(')
+  })
+
+  it.each<[string, (schema: JSONSchema) => string, string]>([
+    ['zod', zod, 'z.xor(['],
+    ['valibot', valibot, 'v.union(['],
+  ])(
+    '%s: a discriminated oneOf with a key-checked union member is no discriminated union',
+    (_, generate, expected) => {
+      const code = generate({
+        discriminator: { propertyName: 'k' },
+        oneOf: [
+          { anyOf: members, unevaluatedProperties: false },
+          { type: 'object', properties: { k: { const: 'b' } } },
+        ],
+      })
+      expect(code.startsWith(expected)).toBe(true)
+    },
+  )
+
   it('typebox: reports x-unevaluatedProperties-message', () => {
     expect(
       typebox({

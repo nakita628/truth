@@ -1013,6 +1013,12 @@ describe('allof-shadowed-key (#378)', () => {
 })
 
 describe('unevaluated-union (#381)', () => {
+  it('keeps the keys written beside the union in the decoded value', () => {
+    expect(Schema.decodeUnknownSync(Unevaluated)({ beside: { a: 'x', b: 'y' } })).toStrictEqual({
+      beside: { a: 'x', b: 'y' },
+    })
+  })
+
   const passes = (value: unknown) => Result.isSuccess(Schema.decodeUnknownResult(Unevaluated)(value))
   it.each([
     { either: { a: 'x' } },
