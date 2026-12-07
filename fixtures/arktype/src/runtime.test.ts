@@ -70,6 +70,8 @@ import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Backref as AllofBackreferenceKeys } from '../allof-backreference-keys/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Steps as MultipleOfFraction } from '../multiple-of-fraction/output.ts'
+import { Guarded as ObjectGuardCombinator } from '../object-guard-combinator/output.ts'
+import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 const issues = (result: unknown) => {
   if (!(result instanceof type.errors)) {
@@ -1504,4 +1506,19 @@ describe('multiple-of-fraction (#294)', () => {
       expect(MultipleOfFraction(value)).toBeInstanceOf(type.errors)
     },
   )
+})
+
+describe('object-guard-combinator (#320)', () => {
+  it('refuses an array where the fields sit in an untyped allOf member', () => {
+    expect(ObjectGuardCombinator({ a: 'x' })).toStrictEqual({ a: 'x' })
+    expect(ObjectGuardCombinator([])).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('shadowed-globals (#320)', () => {
+  it('reads Object through globalThis when a schema is named Object', () => {
+    expect(ShadowedObject({ a: 'x', b: 1 })).toStrictEqual({ a: 'x', b: 1 })
+    expect(ShadowedObject({})).toBeInstanceOf(type.errors)
+    expect(ShadowedObject({ a: 'x' })).toBeInstanceOf(type.errors)
+  })
 })

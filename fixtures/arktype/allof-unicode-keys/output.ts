@@ -13,7 +13,7 @@ export const Keys = type(
     ).and(
       type('object').narrow((data, ctx) =>
         (($re0: RegExp | undefined) =>
-          Object.entries(data).every(
+          globalThis.Object.entries(data).every(
             ([key, value]) =>
               !($re0 ??= new RegExp('^\\p{L}+$', 'u')).test(key) ||
               type('number').allows(value) ||
@@ -25,7 +25,7 @@ export const Keys = type(
 ).and(
   type('object').narrow((data, ctx) =>
     (($re0: RegExp | undefined, $re1: RegExp | undefined) =>
-      Object.entries(data).every(
+      globalThis.Object.entries(data).every(
         ([key, value]) =>
           ($re0 ??= new RegExp('^\\p{L}+$', 'u')).test(key) ||
           ($re1 ??= new RegExp('^a\\/b$')).test(key) ||

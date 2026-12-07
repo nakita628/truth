@@ -25,7 +25,7 @@ export const Backref = type({
         $re2: RegExp | undefined,
         $re3: RegExp | undefined,
       ) =>
-        Object.entries(data).every(
+        globalThis.Object.entries(data).every(
           ([key, value]) =>
             ($re0 ??= new RegExp('^(a)\\1$')).test(key) ||
             ($re1 ??= new RegExp('^(b)\\1$')).test(key) ||

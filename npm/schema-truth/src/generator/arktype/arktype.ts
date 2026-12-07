@@ -67,7 +67,7 @@ import { normalizeTypes, resolveOpenAPIRef } from '../../utils/index.js'
 import { _enum, isDslLiteralUnion } from './enum.js'
 import { bigintMorph, integer, isInt64 } from './integer.js'
 import { number, numberMorph } from './number.js'
-import { object } from './object.js'
+import { object, objectGuardMember } from './object.js'
 import { string } from './string.js'
 
 /**
@@ -332,7 +332,7 @@ function objectKeysMembers(
             withRegex(
               pattern,
               (re) =>
-                `Object.entries(data).every(([key, value]) => !${re}.test(key) || ${callbackType(value, isArktype)}.allows(value) || ${rejectKey(`${callbackType(value, isArktype)}.description`)})`,
+                `globalThis.Object.entries(data).every(([key, value]) => !${re}.test(key) || ${callbackType(value, isArktype)}.allows(value) || ${rejectKey(`${callbackType(value, isArktype)}.description`)})`,
             ),
           )
     },
@@ -362,7 +362,7 @@ function objectKeysMembers(
       ...patternMembers,
       objectNarrow(
         regexes.wrap(
-          `Object.entries(data).every(([key, value]) => ${isEvaluated === undefined ? '' : `${isEvaluated} || `}${rest})`,
+          `globalThis.Object.entries(data).every(([key, value]) => ${isEvaluated === undefined ? '' : `${isEvaluated} || `}${rest})`,
         ),
       ),
     ]
@@ -574,6 +574,12 @@ function node(
     return node({ ...schema, type: impliedType }, rootName, isArktype, options)
   }
 
+  // A node typed `object` refuses an array its untyped members would let in (#320).
+  const guardObject = (union: string, members: readonly JSONSchema[]) => {
+    const guard = objectGuardMember(schema, members, isArktype, options)
+    return guard === undefined ? union : intersectionStr([union, guard], isArktype)
+  }
+
   if (schema.oneOf) {
     if (schema.oneOf.length === 0) return arktypeWrap('"unknown"', schema)
     // A referenced member is held to the discriminator values that select it, so members
@@ -589,14 +595,14 @@ function node(
         isArktype,
       )
     })
-    return unionOf(schemas, schema['x-oneOf-message'])
+    return guardObject(unionOf(schemas, schema['x-oneOf-message']), schema.oneOf)
   }
 
   if (schema.anyOf) {
     if (schema.anyOf.length === 0) return arktypeWrap('"unknown"', schema)
     const schemas = schema.anyOf.map((s) => arktype(s, rootName, isArktype, options))
     const anyOfMessage = schema['x-implication-message'] ?? schema['x-anyOf-message']
-    return unionOf(schemas, anyOfMessage)
+    return guardObject(unionOf(schemas, anyOfMessage), schema.anyOf)
   }
 
   if (schema.allOf) {
@@ -632,7 +638,12 @@ function node(
       isKeywordOnlyMember(s) ? keywordConstraint(s) : arktype(s, rootName, isArktype, options),
     )
     if (schemas.length === 0) return arktypeWrap('"unknown"', { ...schema, nullable })
-    const intersected = [...schemas, ...objectKeysMembers(schema, rootName, isArktype, options)]
+    const guard = objectGuardMember(schema, schema.allOf, isArktype, options)
+    const intersected = [
+      ...schemas,
+      ...objectKeysMembers(schema, rootName, isArktype, options),
+      ...(guard === undefined ? [] : [guard]),
+    ]
     const baseResult =
       intersected.length === 1 && intersected[0] !== undefined
         ? intersected[0]
@@ -993,7 +1004,7 @@ function node(
       isArktype,
     )
     const message = schema['x-error-message']
-    const check = `typeof data !== 'object' || data === null || Array.isArray(data) || ${objectSchema}.allows(data)`
+    const check = `typeof data !== 'object' || data === null || globalThis.Array.isArray(data) || ${objectSchema}.allows(data)`
     return arktypeWrap(
       `type("unknown").narrow(${
         message === undefined

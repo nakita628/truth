@@ -2,7 +2,7 @@ import { type } from 'arktype'
 
 export const KeyChecks = type({
   'counted?': type({})
-    .narrow((data) => Object.keys(data).length >= 2)
+    .narrow((data) => globalThis.Object.keys(data).length >= 2)
     .and(
       type('object').narrow(
         (data, ctx) =>
@@ -11,7 +11,7 @@ export const KeyChecks = type({
       ),
     ),
   'loose?': type({})
-    .narrow((data) => Object.keys(data).length <= 1)
+    .narrow((data) => globalThis.Object.keys(data).length <= 1)
     .and(
       type('object').narrow(
         (data, ctx) =>
@@ -20,7 +20,7 @@ export const KeyChecks = type({
       ),
     ),
   'dep?': type({})
-    .narrow((data) => !Object.hasOwn(data, 'a') || Object.hasOwn(data, 'b'))
+    .narrow((data) => !globalThis.Object.hasOwn(data, 'a') || globalThis.Object.hasOwn(data, 'b'))
     .and(
       type('object').narrow(
         (data, ctx) =>
@@ -35,7 +35,7 @@ export const KeyChecks = type({
     ),
   ),
   'strings?': type({})
-    .narrow((data) => Object.keys(data).length >= 1)
+    .narrow((data) => globalThis.Object.keys(data).length >= 1)
     .narrow((data) => Object.values(data).every((value) => type('string').allows(value)))
     .and(
       type('object').narrow(
@@ -47,16 +47,16 @@ export const KeyChecks = type({
   'letters?': type({})
     .narrow((data) =>
       (($re0: RegExp | undefined) =>
-        Object.entries(data).every(
+        globalThis.Object.entries(data).every(
           ([key, value]) =>
             !($re0 ??= new RegExp('^\\p{L}+$', 'u')).test(key) || type('string').allows(value),
         ))(undefined),
     )
     .narrow((data) =>
       (($re0: RegExp | undefined) =>
-        Object.keys(data).every((key) => ($re0 ??= new RegExp('^\\p{L}+$', 'u')).test(key)))(
-        undefined,
-      ),
+        globalThis.Object.keys(data).every((key) =>
+          ($re0 ??= new RegExp('^\\p{L}+$', 'u')).test(key),
+        ))(undefined),
     )
     .and(
       type('object').narrow(

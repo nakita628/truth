@@ -1,11 +1,14 @@
 import { type } from 'arktype'
 
 export const Schema = type({ 'a?': 'number', 'kind?': 'string' })
-  .narrow((data) => !Object.hasOwn(data, 'a') || type({ 'b?': 'number' }).allows(data))
-  .narrow((data) => !Object.hasOwn(data, 'constructor') || type({ 'c2?': 'number' }).allows(data))
+  .narrow((data) => !globalThis.Object.hasOwn(data, 'a') || type({ 'b?': 'number' }).allows(data))
+  .narrow(
+    (data) =>
+      !globalThis.Object.hasOwn(data, 'constructor') || type({ 'c2?': 'number' }).allows(data),
+  )
   .narrow((data) =>
     (($ifPassed) =>
-      Object.keys(data).every(
+      globalThis.Object.keys(data).every(
         (key) =>
           ['a', 'kind'].includes(key) ||
           ($ifPassed && ['flag', 'x'].includes(key)) ||

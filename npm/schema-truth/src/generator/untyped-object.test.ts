@@ -13,7 +13,11 @@ describe('an untyped node of object keywords is an object check (#170)', () => {
     ['zod', zod, "typeof val!=='object'||val===null||Array.isArray(val)||"],
     ['valibot', valibot, "typeof input!=='object'||input===null||Array.isArray(input)||"],
     ['effect', effect, "typeof input!=='object'||input===null||Array.isArray(input)||"],
-    ['arktype', arktype, "typeof data !== 'object' || data === null || Array.isArray(data) ||"],
+    [
+      'arktype',
+      arktype,
+      "typeof data !== 'object' || data === null || globalThis.Array.isArray(data) ||",
+    ],
     [
       'typebox',
       typebox,

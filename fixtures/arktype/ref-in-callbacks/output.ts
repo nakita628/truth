@@ -35,18 +35,19 @@ const $ = scope({
             ':',
             (data): boolean =>
               (($re0: RegExp | undefined) =>
-                Object.entries(data).every(
+                globalThis.Object.entries(data).every(
                   ([key, value]) =>
                     !($re0 ??= new RegExp('^p-')).test(key) || $.type('Base').allows(value),
                 ))(undefined),
           ],
           ':',
-          (data): boolean => !Object.hasOwn(data, 'a') || $.type('NeedsKind').allows(data),
+          (data): boolean =>
+            !globalThis.Object.hasOwn(data, 'a') || $.type('NeedsKind').allows(data),
         ],
         ':',
         (data): boolean =>
           (($re0: RegExp | undefined) =>
-            Object.entries(data).every(
+            globalThis.Object.entries(data).every(
               ([key, value]) =>
                 ['a', 'list', 'kind'].includes(key) ||
                 ($re0 ??= new RegExp('^p-')).test(key) ||
