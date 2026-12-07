@@ -2,23 +2,26 @@ import * as z from 'zod'
 
 export const Query = z.preprocess(
   (val) =>
-    typeof val === 'object' && val !== null && !Array.isArray(val)
-      ? Object.assign(Object.create(null), val)
+    typeof val === 'object' && val !== null && !globalThis.Array.isArray(val)
+      ? globalThis.Object.assign(globalThis.Object.create(null), val)
       : val,
   z.object({
     page: z
       .preprocess(
-        (val) => (typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? Number(val) : val),
+        (val) =>
+          typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? globalThis.Number(val) : val,
         z.number().int().min(1),
       )
       .default(1),
     ids: z
       .preprocess(
-        (val) => (val === undefined || Array.isArray(val) ? val : [val]),
+        (val) => (val === undefined || globalThis.Array.isArray(val) ? val : [val]),
         z.array(
           z.preprocess(
             (val) =>
-              typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? Number(val) : val,
+              typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val)
+                ? globalThis.Number(val)
+                : val,
             z.number().int(),
           ),
         ),
@@ -26,7 +29,8 @@ export const Query = z.preprocess(
       .exactOptional(),
     sort: z
       .preprocess(
-        (val) => (typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? Number(val) : val),
+        (val) =>
+          typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? globalThis.Number(val) : val,
         z.union([z.literal(1), z.literal(-1)]),
       )
       .exactOptional(),
@@ -37,7 +41,9 @@ export const Query = z.preprocess(
         z
           .preprocess(
             (val) =>
-              typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? Number(val) : val,
+              typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val)
+                ? globalThis.Number(val)
+                : val,
             z.number().int(),
           )
           .nullable(),
@@ -48,14 +54,15 @@ export const Query = z.preprocess(
       .preprocess(
         (val) =>
           typeof val === 'string' && /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(val)
-            ? Number(val)
+            ? globalThis.Number(val)
             : val,
         z.number().min(0),
       )
       .exactOptional(),
     skip: z
       .preprocess(
-        (val) => (typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? Number(val) : val),
+        (val) =>
+          typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? globalThis.Number(val) : val,
         z.number().int(),
       )
       .refine((val) => val !== 0)
@@ -63,7 +70,10 @@ export const Query = z.preprocess(
     flag: z
       .union([
         z.preprocess(
-          (val) => (typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? Number(val) : val),
+          (val) =>
+            typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val)
+              ? globalThis.Number(val)
+              : val,
           z.number().int(),
         ),
         z.stringbool(),
@@ -71,7 +81,8 @@ export const Query = z.preprocess(
       .exactOptional(),
     constructor: z
       .preprocess(
-        (val) => (typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? Number(val) : val),
+        (val) =>
+          typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? globalThis.Number(val) : val,
         z.number().int(),
       )
       .exactOptional(),

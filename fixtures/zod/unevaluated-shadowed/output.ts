@@ -4,7 +4,7 @@ export const Shadowed = z.object({
   typed: z
     .looseObject({ a: z.string().exactOptional() })
     .refine((val) =>
-      Object.entries(val).every(
+      globalThis.Object.entries(val).every(
         ([key, value]) => ['a'].includes(key) || z.string().safeParse(value).success,
       ),
     )

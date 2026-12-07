@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { effect } from './effect.js'
+import { schemaToEffect } from './index.js'
 
 describe('effect', () => {
   describe('ref', () => {
@@ -276,7 +277,7 @@ describe('effect', () => {
       ],
       [
         { not: { type: 'integer' } },
-        "Schema.Unknown.check(Schema.makeFilter((input) => typeof input !== 'number' || !Number.isInteger(input)))",
+        "Schema.Unknown.check(Schema.makeFilter((input) => typeof input !== 'number' || !globalThis.Number.isInteger(input)))",
       ],
       [
         { not: { type: 'boolean' } },
@@ -297,7 +298,7 @@ describe('effect', () => {
       ],
       [
         { type: 'integer', format: 'int64', not: { enum: [0] } },
-        'Schema.Union([Schema.BigInt,Schema.Number.check(Schema.isInt()),Schema.String.check(Schema.isPattern(/^-?\\d+$/))]).pipe(Schema.decodeTo(Schema.BigInt,SchemaTransformation.transform({decode:(input)=>BigInt(input),encode:(output)=>output}))).check(Schema.isBetweenBigInt({minimum:-9223372036854775808n,maximum:9223372036854775807n})).check(Schema.makeFilter((input) => ![0n].some((item) => item === input)))',
+        'Schema.Union([Schema.BigInt,Schema.Number.check(Schema.isInt()),Schema.String.check(Schema.isPattern(/^-?\\d+$/))]).pipe(Schema.decodeTo(Schema.BigInt,SchemaTransformation.transform({decode:(input)=>globalThis.BigInt(input),encode:(output)=>output}))).check(Schema.isBetweenBigInt({minimum:-9223372036854775808n,maximum:9223372036854775807n})).check(Schema.makeFilter((input) => ![0n].some((item) => item === input)))',
       ],
     ])('effect(%o) → %s', (input, expected) => {
       expect(effect(input)).toBe(expected)
@@ -428,7 +429,7 @@ describe('effect', () => {
       [{ type: 'string', format: 'ulid' }, 'Schema.String.check(Schema.isULID())'],
       [
         { type: 'string', format: 'uri' },
-        'Schema.String.check(Schema.makeFilter((input)=>URL.canParse(input)))',
+        'Schema.String.check(Schema.makeFilter((input)=>globalThis.URL.canParse(input)))',
       ],
       [
         { type: 'string', format: 'ipv4' },
@@ -548,15 +549,15 @@ describe('effect', () => {
         [{ type: ['integer', 'null'], format: 'bigint' }, 'Schema.NullOr(Schema.BigInt)'],
         [
           { type: 'integer', format: 'bigint', minimum: 0 },
-          'Schema.BigInt.check(Schema.isGreaterThanOrEqualToBigInt(BigInt(0)))',
+          'Schema.BigInt.check(Schema.isGreaterThanOrEqualToBigInt(globalThis.BigInt(0)))',
         ],
         [
           { type: 'integer', format: 'bigint', maximum: 100 },
-          'Schema.BigInt.check(Schema.isLessThanOrEqualToBigInt(BigInt(100)))',
+          'Schema.BigInt.check(Schema.isLessThanOrEqualToBigInt(globalThis.BigInt(100)))',
         ],
         [
           { type: 'integer', format: 'bigint', minimum: 0, maximum: 100 },
-          'Schema.BigInt.check(Schema.isGreaterThanOrEqualToBigInt(BigInt(0)),Schema.isLessThanOrEqualToBigInt(BigInt(100)))',
+          'Schema.BigInt.check(Schema.isGreaterThanOrEqualToBigInt(globalThis.BigInt(0)),Schema.isLessThanOrEqualToBigInt(globalThis.BigInt(100)))',
         ],
       ])('effect(%o) → %s', (input, expected) => {
         expect(effect(input)).toBe(expected)
@@ -1006,7 +1007,7 @@ describe('effect', () => {
   describe('paramIn coercion', () => {
     it('query: number → Schema.NumberFromString', () => {
       expect(effect({ type: 'number' }, 'Schema', false, { paramIn: 'query' })).toBe(
-        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)})))',
+        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)})))',
       )
     })
 
@@ -1040,7 +1041,7 @@ describe('effect', () => {
           'x-unevaluatedProperties-message': 'no extras',
         }),
       ).toBe(
-        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>Object.keys(input).every((key)=>["a"].includes(key)),{message:"no extras"}))',
+        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>globalThis.Object.keys(input).every((key)=>["a"].includes(key)),{message:"no extras"}))',
       )
     })
   })
@@ -1082,11 +1083,11 @@ describe('effect not: type arrays / message', () => {
     ],
     [
       { not: { type: 'array' } },
-      'Schema.Unknown.check(Schema.makeFilter((input) => !Array.isArray(input)))',
+      'Schema.Unknown.check(Schema.makeFilter((input) => !globalThis.Array.isArray(input)))',
     ],
     [
       { not: { type: 'object' } },
-      "Schema.Unknown.check(Schema.makeFilter((input) => typeof input !== 'object' || input === null || Array.isArray(input)))",
+      "Schema.Unknown.check(Schema.makeFilter((input) => typeof input !== 'object' || input === null || globalThis.Array.isArray(input)))",
     ],
     [
       { not: { type: 'null' } },
@@ -1158,7 +1159,7 @@ describe('effect contains / minContains / maxContains', () => {
       [
         { type: 'integer', default: 1 },
         { paramIn: 'query' },
-        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)}))).check(Schema.isInt()).pipe(Schema.withDecodingDefaultType(Effect.succeed(1)))',
+        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt()).pipe(Schema.withDecodingDefaultType(Effect.succeed(1)))',
       ],
       [
         { type: 'boolean', default: true },
@@ -1168,7 +1169,7 @@ describe('effect contains / minContains / maxContains', () => {
       [
         { type: 'array', items: { type: 'integer' }, default: [1, 2] },
         { paramIn: 'query' },
-        'Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>(input===undefined||Array.isArray(input)?input:[input]),encode:(output)=>output})),Schema.decodeTo(Schema.Array(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)}))).check(Schema.isInt())))).pipe(Schema.withDecodingDefaultType(Effect.succeed([1,2])))',
+        'Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input]),encode:(output)=>output})),Schema.decodeTo(Schema.Array(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt())))).pipe(Schema.withDecodingDefaultType(Effect.succeed([1,2])))',
       ],
       [
         { type: 'string', format: 'ipv6' },
@@ -1196,22 +1197,22 @@ describe('effect contains / minContains / maxContains', () => {
       [
         { type: 'number' },
         { paramIn: 'query' },
-        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)})))',
+        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)})))',
       ],
       [
         { type: 'integer' },
         { paramIn: 'query' },
-        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)}))).check(Schema.isInt())',
+        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt())',
       ],
       [
         { type: 'array', items: { type: 'integer' } },
         { paramIn: 'query' },
-        'Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>(input===undefined||Array.isArray(input)?input:[input]),encode:(output)=>output})),Schema.decodeTo(Schema.Array(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)}))).check(Schema.isInt()))))',
+        'Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input]),encode:(output)=>output})),Schema.decodeTo(Schema.Array(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt()))))',
       ],
       [
         { type: 'integer', enum: [1, 2] },
         { paramIn: 'query' },
-        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)}))).pipe(Schema.decodeTo(Schema.Literals([1,2])))',
+        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).pipe(Schema.decodeTo(Schema.Literals([1,2])))',
       ],
       [
         { type: 'boolean', const: true },
@@ -1221,22 +1222,22 @@ describe('effect contains / minContains / maxContains', () => {
       [
         { type: 'integer', nullable: true },
         { paramIn: 'query' },
-        "Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>(input==='null'?null:input),encode:(output)=>output})),Schema.decodeTo(Schema.NullOr(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)}))).check(Schema.isInt()))))",
+        "Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>(input==='null'?null:input),encode:(output)=>output})),Schema.decodeTo(Schema.NullOr(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt()))))",
       ],
       [
         { minimum: 1 },
         { paramIn: 'query' },
-        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)}))).check(Schema.isGreaterThanOrEqualTo(1))',
+        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isGreaterThanOrEqualTo(1))',
       ],
       [
         { type: 'integer', not: { const: 0 } },
         { paramIn: 'query' },
-        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)}))).check(Schema.isInt()).check(Schema.makeFilter((input) => input !== 0))',
+        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt()).check(Schema.makeFilter((input) => input !== 0))',
       ],
       [
         { type: ['number', 'boolean'] },
         { paramIn: 'query' },
-        'Schema.Union([Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)}))),Schema.String.check(Schema.isPattern(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i)).pipe(Schema.decodeTo(Schema.Boolean,SchemaTransformation.transform({decode:(input)=>/^(?:true|1|yes|on|y|enabled)$/i.test(input),encode:(output)=>output?"true":"false"})))])',
+        'Schema.Union([Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))),Schema.String.check(Schema.isPattern(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i)).pipe(Schema.decodeTo(Schema.Boolean,SchemaTransformation.transform({decode:(input)=>/^(?:true|1|yes|on|y|enabled)$/i.test(input),encode:(output)=>output?"true":"false"})))])',
       ],
       [
         { type: 'integer', format: 'int64' },
@@ -1246,18 +1247,18 @@ describe('effect contains / minContains / maxContains', () => {
       [
         { type: 'integer', format: 'uint64' },
         undefined,
-        'Schema.Union([Schema.BigInt,Schema.Number.check(Schema.isInt()),Schema.String.check(Schema.isPattern(/^-?\\d+$/))]).pipe(Schema.decodeTo(Schema.BigInt,SchemaTransformation.transform({decode:(input)=>BigInt(input),encode:(output)=>output}))).check(Schema.isBetweenBigInt({minimum:0n,maximum:18446744073709551615n}))',
+        'Schema.Union([Schema.BigInt,Schema.Number.check(Schema.isInt()),Schema.String.check(Schema.isPattern(/^-?\\d+$/))]).pipe(Schema.decodeTo(Schema.BigInt,SchemaTransformation.transform({decode:(input)=>globalThis.BigInt(input),encode:(output)=>output}))).check(Schema.isBetweenBigInt({minimum:0n,maximum:18446744073709551615n}))',
       ],
       [
         { type: 'integer', format: 'int64', enum: [1, 2] },
         undefined,
-        'Schema.Union([Schema.BigInt,Schema.Number.check(Schema.isInt()),Schema.String.check(Schema.isPattern(/^-?\\d+$/))]).pipe(Schema.decodeTo(Schema.BigInt,SchemaTransformation.transform({decode:(input)=>BigInt(input),encode:(output)=>output}))).pipe(Schema.decodeTo(Schema.Literals([1n,2n])))',
+        'Schema.Union([Schema.BigInt,Schema.Number.check(Schema.isInt()),Schema.String.check(Schema.isPattern(/^-?\\d+$/))]).pipe(Schema.decodeTo(Schema.BigInt,SchemaTransformation.transform({decode:(input)=>globalThis.BigInt(input),encode:(output)=>output}))).pipe(Schema.decodeTo(Schema.Literals([1n,2n])))',
       ],
       [{ type: 'integer', format: 'int32' }, undefined, 'Schema.Number.check(Schema.isInt32())'],
       [
         { type: 'integer', format: 'uint32' },
         { paramIn: 'query' },
-        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)}))).check(Schema.isUint32())',
+        'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isUint32())',
       ],
       [
         { type: 'number', format: 'float32' },
@@ -1278,12 +1279,12 @@ describe('effect contains / minContains / maxContains', () => {
       [
         { type: 'string', format: 'url' },
         undefined,
-        'Schema.String.check(Schema.makeFilter((input)=>URL.canParse(input)))',
+        'Schema.String.check(Schema.makeFilter((input)=>globalThis.URL.canParse(input)))',
       ],
       [
         { type: 'string', format: 'httpUrl' },
         undefined,
-        'Schema.String.check(Schema.makeFilter((input)=>URL.canParse(input)&&/^https?:\\/\\//.test(input)))',
+        'Schema.String.check(Schema.makeFilter((input)=>globalThis.URL.canParse(input)&&/^https?:\\/\\//.test(input)))',
       ],
       [
         { type: 'string', format: 'hostname' },
@@ -1336,7 +1337,7 @@ describe('effect contains / minContains / maxContains', () => {
         undefined,
         'Schema.String.check(Schema.isUUID())',
       ],
-      [{ type: 'string', format: 'binary' }, undefined, 'Schema.instanceOf(File)'],
+      [{ type: 'string', format: 'binary' }, undefined, 'Schema.instanceOf(globalThis.File)'],
       [{ type: 'string', format: 'trim' }, undefined, 'Schema.Trim'],
       [
         { type: 'string', format: 'toLowerCase' },
@@ -1357,7 +1358,7 @@ describe('effect contains / minContains / maxContains', () => {
         // A `constructor` key in an object literal is checked against Object's own member.
         { type: 'object', properties: Object.fromEntries([['constructor', { type: 'integer' }]]) },
         { paramIn: 'query' },
-        'Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>(typeof input==="object"&&input!==null&&!Array.isArray(input)?Object.assign(Object.create(null),input):input),encode:(output)=>output})),Schema.decodeTo(Schema.Struct({constructor:Schema.optionalKey(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)}))).check(Schema.isInt()))})))',
+        'Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>(typeof input==="object"&&input!==null&&!globalThis.Array.isArray(input)?globalThis.Object.assign(globalThis.Object.create(null),input):input),encode:(output)=>output})),Schema.decodeTo(Schema.Struct({constructor:Schema.optionalKey(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt()))})))',
       ],
       [
         { type: 'string', format: 'date' },
@@ -1382,22 +1383,22 @@ describe('effect contains / minContains / maxContains', () => {
       [
         { type: 'string', format: 'uri' },
         undefined,
-        'Schema.String.check(Schema.makeFilter((input)=>URL.canParse(input)))',
+        'Schema.String.check(Schema.makeFilter((input)=>globalThis.URL.canParse(input)))',
       ],
       [
         { type: 'array', items: { type: 'integer' } },
         { paramIn: 'query', explode: false },
-        "Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return input;const text=input;return (text===''?[]:text.split(\",\"))},encode:(output)=>output})),Schema.decodeTo(Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>(input===undefined||Array.isArray(input)?input:[input]),encode:(output)=>output})),Schema.decodeTo(Schema.Array(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)}))).check(Schema.isInt()))))))",
+        "Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return input;const text=input;return (text===''?[]:text.split(\",\"))},encode:(output)=>output})),Schema.decodeTo(Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input]),encode:(output)=>output})),Schema.decodeTo(Schema.Array(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt()))))))",
       ],
       [
         { type: 'object', properties: { age: { type: 'integer' } } },
         { paramIn: 'query', style: 'deepObject' },
-        "Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>{if(typeof input!=='object'||input===null||Array.isArray(input))return input;const out=Object.entries(input).reduce<{[k:string]:unknown}>((acc,[key,value])=>{const name=/^[^[\\]]+\\[([^\\]]+)\\]$/u.exec(key)?.[1];return name===undefined?acc:{...acc,[name]:value}},{});return Object.keys(out).length>0?out:input},encode:(output)=>output})),Schema.decodeTo(Schema.Struct({age:Schema.optionalKey(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)}))).check(Schema.isInt()))})))",
+        "Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>{if(typeof input!=='object'||input===null||globalThis.Array.isArray(input))return input;const out=globalThis.Object.entries(input).reduce<{[k:string]:unknown}>((acc,[key,value])=>{const name=/^[^[\\]]+\\[([^\\]]+)\\]$/u.exec(key)?.[1];return name===undefined?acc:{...acc,[name]:value}},{});return globalThis.Object.keys(out).length>0?out:input},encode:(output)=>output})),Schema.decodeTo(Schema.Struct({age:Schema.optionalKey(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt()))})))",
       ],
       [
         { type: 'object', properties: { id: { type: 'integer' } } },
         { paramIn: 'query', contentType: 'application/json' },
-        "Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return input;try{return JSON.parse(input)}catch{return input}},encode:(output)=>output})),Schema.decodeTo(Schema.Struct({id:Schema.optionalKey(Schema.Number.check(Schema.isInt()))})))",
+        "Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{return input}},encode:(output)=>output})),Schema.decodeTo(Schema.Struct({id:Schema.optionalKey(Schema.Number.check(Schema.isInt()))})))",
       ],
     ])('effect(%o, %o) → %s', (schema, options, expected) => {
       expect(effect(schema, 'Schema', false, options)).toBe(expected)
@@ -1457,7 +1458,7 @@ describe('allOf keyword members', () => {
     [
       { allOf: [{ type: 'integer' }, { minimum: 5 }] },
       { paramIn: 'query' },
-      'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)}))).check(Schema.isInt(),Schema.isGreaterThanOrEqualTo(5))',
+      'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt(),Schema.isGreaterThanOrEqualTo(5))',
     ],
   ])('effect(%o, %o) → %s', (schema, options, expected) => {
     expect(effect(schema, 'Schema', false, options)).toBe(expected)
@@ -1483,7 +1484,7 @@ describe('a null member and a null enum value are emitted once (#16, #20)', () =
       expect(
         effect({ allOf: [{ type: 'object' }], unevaluatedProperties: false }, 'Schema', false),
       ).toBe(
-        "Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||Object.keys(input).length===0)).pipe(Schema.decodeTo(Schema.Struct({})))",
+        "Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||globalThis.Object.keys(input).length===0)).pipe(Schema.decodeTo(Schema.Struct({})))",
       )
     })
   })
@@ -1492,7 +1493,7 @@ describe('a null member and a null enum value are emitted once (#16, #20)', () =
 describe('effect const of an int64 beyond 1e21', () => {
   it('spells the literal in digits', () => {
     expect(effect({ type: 'integer', format: 'int64', const: 1e21 })).toBe(
-      String.raw`Schema.Union([Schema.BigInt,Schema.Number.check(Schema.isInt()),Schema.String.check(Schema.isPattern(/^-?\d+$/))]).pipe(Schema.decodeTo(Schema.BigInt,SchemaTransformation.transform({decode:(input)=>BigInt(input),encode:(output)=>output}))).pipe(Schema.decodeTo(Schema.Literal(1000000000000000000000n)))`,
+      String.raw`Schema.Union([Schema.BigInt,Schema.Number.check(Schema.isInt()),Schema.String.check(Schema.isPattern(/^-?\d+$/))]).pipe(Schema.decodeTo(Schema.BigInt,SchemaTransformation.transform({decode:(input)=>globalThis.BigInt(input),encode:(output)=>output}))).pipe(Schema.decodeTo(Schema.Literal(1000000000000000000000n)))`,
     )
   })
 })
@@ -1532,7 +1533,45 @@ describe('#177: additionalProperties beside a combinator', () => {
         'Schema',
       ),
     ).toBe(
-      "Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.toEncoded(Schema.Union([Schema.Unknown.check(Schema.makeFilter((input) => typeof input !== 'object' || input === null || Array.isArray(input))),Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||Object.keys(input).length===0)).pipe(Schema.decodeTo(Schema.Struct({})))])))(input))).pipe(Schema.decodeTo(Schema.Struct({a:Schema.optionalKey(Schema.String)})))",
+      "Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.toEncoded(Schema.Union([Schema.Unknown.check(Schema.makeFilter((input) => typeof input !== 'object' || input === null || globalThis.Array.isArray(input))),Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||globalThis.Object.keys(input).length===0)).pipe(Schema.decodeTo(Schema.Struct({})))])))(input))).pipe(Schema.decodeTo(Schema.Struct({a:Schema.optionalKey(Schema.String)})))",
     )
+  })
+})
+
+describe('additionalProperties beside a combinator: messages (#309)', () => {
+  const base: JSONSchema = {
+    type: 'object',
+    allOf: [{ type: 'object', properties: { a: { type: 'string' } } }],
+    properties: { b: { type: 'string' } },
+    additionalProperties: { type: 'integer' },
+  }
+
+  it('emits x-additionalProperties-message once, on the filter that reports it', () => {
+    const out = effect({ ...base, 'x-additionalProperties-message': 'extra' })
+    expect(out.match(/message:"extra"/gu)).toHaveLength(1)
+  })
+
+  it('falls back to x-error-message for a refused key', () => {
+    const out = effect({ ...base, 'x-error-message': 'bad' })
+    expect(out).toContain('(input),{message:"bad"}))')
+  })
+})
+
+describe('allOf merge keeps own keys (#353)', () => {
+  it('defines each member key instead of assigning it', () => {
+    const out = schemaToEffect({
+      type: 'object',
+      properties: {
+        detail: {
+          allOf: [
+            { $ref: '#/$defs/D' },
+            { type: 'object', properties: { id: { type: 'integer', format: 'int64' } } },
+          ],
+        },
+      },
+      $defs: { D: { type: 'object', properties: { text: { type: 'string', default: 'x' } } } },
+    })
+    expect(out).toContain('globalThis.Reflect.ownKeys(source)')
+    expect(out).not.toContain('Object.assign({},...values)')
   })
 })

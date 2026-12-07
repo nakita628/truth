@@ -5,7 +5,11 @@ const types = scope({
     {
       'label?': 'string',
       'reference?': 'E',
-      'flags?': ['string[]', ':', (data: unknown[], ctx) => new Set(data).size === data.length],
+      'flags?': [
+        'string[]',
+        ':',
+        (data: unknown[], ctx) => new globalThis.Set(data).size === data.length,
+      ],
       'meta?': [
         { '[string]': 'string' },
         '&',

@@ -168,6 +168,27 @@ export function arktypePreprocess(
 export function arktypeWrap(arktypeStr: string, schema: JSONSchema, options?: ArktypeWrapOptions) {
   const inScope = options?.scopeMode === true
   const isDefinition = isArktypeDefinition
+  // `.readonly()` exists on an object or array type, not on a union with `null`, so a
+  // nullable readonly node is made readonly before `null` joins it (#285).
+  const isReadonlyNullable =
+    schema['x-readonly'] === true && isNullable(schema) && options?.nullSchema !== true
+  if (isReadonlyNullable) {
+    const readonlyBase = isArktypeScopeThunk(arktypeStr)
+      ? `${arktypeStr}.readonly()`
+      : inScope && isDefinition(arktypeStr)
+        ? `() => $.type(${arktypeStr}).readonly()`
+        : `${isDefinition(arktypeStr) ? `type(${arktypeStr})` : arktypeStr}.readonly()`
+    const nullableReadonly = inScope ? `[${readonlyBase},"|","null"]` : `${readonlyBase}.or("null")`
+    const { 'x-readonly': _readonly, nullable: _nullable, type: types, ...rest } = schema
+    const [first, ...others] = (typeof types === 'string' ? [types] : (types ?? [])).filter(
+      (type) => type !== 'null',
+    )
+    return arktypeWrap(
+      nullableReadonly,
+      first === undefined ? rest : { ...rest, type: [first, ...others] },
+      options,
+    )
+  }
   // A quoted definition takes the string-union shortcut instead of `.or`, unless the
   // union with `null` would be too long for the string DSL.
   const withNullable =
@@ -197,7 +218,10 @@ export function arktypeWrap(arktypeStr: string, schema: JSONSchema, options?: Ar
   if (inScope && chain !== '' && isDefinition(withNullable)) {
     const described =
       schema.description === undefined ? '' : `.describe(${JSON.stringify(schema.description)})`
-    return `() => $.type(${withNullable})${chain}${described}`
+    // A thunk already goes through the scope, so the chain goes on it as it is.
+    return isArktypeScopeThunk(withNullable)
+      ? `${withNullable}${chain}${described}`
+      : `() => $.type(${withNullable})${chain}${described}`
   }
   const withCodeExts =
     chain === ''

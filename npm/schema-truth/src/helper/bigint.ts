@@ -1,5 +1,13 @@
 import type { JSONSchema } from '../parser/index.js'
-import { definitionOf, normalizeTypes } from '../utils/index.js'
+import {
+  coerceDefault,
+  definitionOf,
+  firstSchemaOf,
+  isDefaultSchemaList,
+  isDefaultSchemaObject,
+  isPatternMatch,
+  normalizeTypes,
+} from '../utils/index.js'
 import type { DefaultSchema } from '../utils/index.js'
 
 /**
@@ -26,11 +34,11 @@ export function bigintValueLiteral(n: number) {
 }
 
 /**
- * A `BigInt(5)` call, the spelling `format: bigint` has always used. A divisor a number
+ * A `globalThis.BigInt(5)` call, the spelling `format: bigint` has always used. A divisor a number
  * cannot hold exactly is written as a literal, `12345678901234567n`, which keeps every digit.
  */
 export function bigintCall(n: number | bigint) {
-  return typeof n === 'bigint' ? `${n}n` : `BigInt(${n})`
+  return typeof n === 'bigint' ? `${n}n` : `globalThis.BigInt(${n})`
 }
 
 /**
@@ -194,4 +202,161 @@ export function isBigintWire(schema: JSONSchema) {
 export function bigintWireText(value: unknown) {
   if (typeof value === 'number' && Number.isInteger(value)) return String(BigInt(value))
   return String(value)
+}
+
+/** Whether `value` is a plain object a default holds, not an array or `null`. */
+function isRecordValue(value: unknown): value is { readonly [key: string]: unknown } {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** An object literal key, a `__proto__` one computed so it stays an own key. */
+function objectKey(key: string) {
+  return key === '__proto__' ? '["__proto__"]' : JSON.stringify(key)
+}
+
+/**
+ * A default written with bigint literals wherever a 64-bit integer node holds one of its
+ * numbers (`[4n]`, `{"id":4n}`): `literal` spells every other value. The value is walked as
+ * {@link coerceDefault} reads it: a `$ref` through its definition, a union through the
+ * member that keeps the value, an `allOf` through its members, a tuple's rest through
+ * `unevaluatedItems`, a draft-04 `items` list as its first schema, and an object through
+ * its properties, patterns and `additionalProperties`. `undefined` when no number is a
+ * bigint (the caller writes the value as it is), and `null` when one is a fraction, which
+ * no bigint spells, so the default is dropped (#265).
+ */
+export function bigintDefaultLiteral(
+  schema: DefaultSchema,
+  value: unknown,
+  definitions: { readonly [name: string]: DefaultSchema } | undefined,
+  literal: (value: unknown) => string,
+): string | null | undefined {
+  /** A part of the default as written, with whether it holds a bigint, or a dropped one. */
+  type Written = { readonly text: string; readonly bigint: boolean; readonly dropped: boolean }
+  const plain = (item: unknown): Written => ({ text: literal(item), bigint: false, dropped: false })
+  const joined = (parts: readonly Written[], text: string): Written => ({
+    text,
+    bigint: parts.some((part) => part.bigint),
+    dropped: parts.some((part) => part.dropped),
+  })
+  /** `node` with its `$ref`s followed, or `undefined` past a reference already being read. */
+  const resolve = (
+    node: DefaultSchema,
+    reading: ReadonlySet<string>,
+  ): DefaultSchema | undefined => {
+    if (node.$ref === undefined) return node
+    const target = reading.has(node.$ref) ? undefined : definitionOf(node.$ref, definitions)
+    if (target === undefined) return undefined
+    const { $ref, ...beside } = node
+    return resolve({ ...target, ...beside }, new Set([...reading, $ref]))
+  }
+  function write(
+    node: DefaultSchema | undefined,
+    item: unknown,
+    reading: ReadonlySet<string>,
+  ): Written {
+    if (node === undefined) return plain(item)
+    if (node.$ref !== undefined) {
+      const target = reading.has(node.$ref) ? undefined : definitionOf(node.$ref, definitions)
+      if (target === undefined) return plain(item)
+      const { $ref, ...beside } = node
+      return write({ ...target, ...beside }, item, new Set([...reading, $ref]))
+    }
+    const members = node.oneOf ?? node.anyOf
+    if (members !== undefined && members.length > 0) {
+      // The member that keeps the value as it is, else the first that keeps it.
+      const kept = members.filter((member) => coerceDefault(member, item, definitions).keep)
+      const member =
+        kept.find((candidate) => coerceDefault(candidate, item, definitions).value === item) ??
+        kept[0]
+      return write(member, item, reading)
+    }
+    if (typeof item === 'number') {
+      const format = bigintFormatOf(node, definitions, isBigintSchema)
+      if (format === undefined) return plain(item)
+      return {
+        text: format === 'bigint' ? `globalThis.BigInt(${item})` : bigintValueLiteral(item),
+        bigint: true,
+        // A fraction has no bigint spelling, so the default is dropped.
+        dropped: !Number.isInteger(item),
+      }
+    }
+    // Every shaped `allOf` member reads the value, as `coerceDefault` reads them all.
+    const shaped = normalizeTypes(node.type).length === 0 ? (node.allOf ?? []) : []
+    const holders = [node, ...shaped]
+      .map((candidate) => resolve(candidate, reading))
+      .filter((candidate) => candidate !== undefined)
+    if (Array.isArray(item)) {
+      const sources = holders.filter(
+        (holder) => holder.items !== undefined || holder.prefixItems !== undefined,
+      )
+      if (sources.length === 0) return plain(item)
+      const parts = item.map((element, index) =>
+        firstBigint(
+          sources.flatMap((holder) => elementSchema(holder, index) ?? []),
+          element,
+        ),
+      )
+      return joined(parts, `[${parts.map((part) => part.text).join(',')}]`)
+    }
+    if (isRecordValue(item)) {
+      const sources = holders.filter(
+        (holder) =>
+          holder.properties !== undefined ||
+          holder.patternProperties !== undefined ||
+          typeof holder.additionalProperties === 'object',
+      )
+      if (sources.length === 0) return plain(item)
+      const keys = Object.keys(item)
+      const parts = Object.values(item).map((element, index) =>
+        firstBigint(
+          sources.flatMap((holder) => propertySchema(holder, keys[index] ?? '') ?? []),
+          element,
+        ),
+      )
+      const text = parts.map((part, index) => `${objectKey(keys[index] ?? '')}:${part.text}`)
+      return joined(parts, `{${text.join(',')}}`)
+    }
+    return plain(item)
+  }
+  /**
+   * The first of `candidates` that writes `item` with a bigint in it, else the plain literal.
+   * The walk moves into the value here, so a reference read above may be read again: a
+   * recursive schema reaches its nested elements, and the finite value ends the walk.
+   */
+  function firstBigint(candidates: readonly DefaultSchema[], item: unknown): Written {
+    for (const candidate of candidates) {
+      const written = write(candidate, item, new Set())
+      if (written.bigint) return written
+    }
+    return plain(item)
+  }
+  // A scalar default is the callers' own (a number, `BigInt(...)`); this writes containers.
+  if (!Array.isArray(value) && !isRecordValue(value)) return undefined
+  const written = write(schema, value, new Set())
+  if (!written.bigint) return undefined
+  return written.dropped ? null : written.text
+}
+
+/** The schema an array's element at `index` is held to, as {@link coerceDefault} reads it. */
+function elementSchema(schema: DefaultSchema, index: number): DefaultSchema | undefined {
+  const prefix = schema.prefixItems ?? []
+  if (prefix.length === 0) {
+    const { items } = schema
+    if (isDefaultSchemaList(items)) return firstSchemaOf(items)
+    return isDefaultSchemaObject(items) ? items : undefined
+  }
+  const position = index < prefix.length ? prefix[index] : schema.unevaluatedItems
+  return typeof position === 'object' ? position : undefined
+}
+
+/** The schema an object's `key` is held to: its property, a pattern, else the rest. */
+function propertySchema(schema: DefaultSchema, key: string): DefaultSchema | undefined {
+  if (schema.properties !== undefined && Object.hasOwn(schema.properties, key)) {
+    return schema.properties[key]
+  }
+  const pattern = Object.entries(schema.patternProperties ?? {}).find(
+    ([source, patternSchema]) => typeof patternSchema === 'object' && isPatternMatch(source, key),
+  )
+  if (pattern !== undefined && typeof pattern[1] === 'object') return pattern[1]
+  return typeof schema.additionalProperties === 'object' ? schema.additionalProperties : undefined
 }

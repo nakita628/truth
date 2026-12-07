@@ -25,6 +25,8 @@ export const User = Schema.StructWithRest(
   [Schema.Record(Schema.String, Schema.Unknown)],
 ).check(
   Schema.makeFilter((input) =>
-    Object.keys(input).every((key) => ['id', 'name', 'age', 'email', 'isActive'].includes(key)),
+    globalThis.Object.keys(input).every((key) =>
+      ['id', 'name', 'age', 'email', 'isActive'].includes(key),
+    ),
   ),
 )

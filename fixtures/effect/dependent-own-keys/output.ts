@@ -6,18 +6,22 @@ export const OwnKeys = Schema.Struct({
       Schema.Record(Schema.String, Schema.Unknown),
     ]).check(
       Schema.makeFilter(
-        (input) => !Object.hasOwn(input, "it's") || Object.hasOwn(input, 'back\\slash'),
+        (input) =>
+          !globalThis.Object.hasOwn(input, "it's") ||
+          globalThis.Object.hasOwn(input, 'back\\slash'),
       ),
       Schema.makeFilter(
         (input) =>
-          !Object.hasOwn(input, 'toString') ||
+          !globalThis.Object.hasOwn(input, 'toString') ||
           Schema.is(Schema.Struct({ x: Schema.Number.check(Schema.isInt()) }))(input),
       ),
     ),
   ),
   req: Schema.optionalKey(
     Schema.StructWithRest(Schema.Struct({}), [Schema.Record(Schema.String, Schema.Unknown)]).check(
-      Schema.makeFilter((input) => ['toString'].every((key) => Object.hasOwn(input, key))),
+      Schema.makeFilter((input) =>
+        ['toString'].every((key) => globalThis.Object.hasOwn(input, key)),
+      ),
     ),
   ),
 })

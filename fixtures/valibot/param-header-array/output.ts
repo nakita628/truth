@@ -11,13 +11,15 @@ export const Headers = v.partial(
         return text === '' ? [] : text.split(',')
       }),
       v.unknown(),
-      v.transform((input) => (input === undefined || Array.isArray(input) ? input : [input])),
+      v.transform((input) =>
+        input === undefined || globalThis.Array.isArray(input) ? input : [input],
+      ),
       v.array(
         v.pipe(
           v.string(),
           v.regex(/^-?(?:0|[1-9]\d*)$/),
           v.metadata({ type: 'integer' }),
-          v.transform((input) => Number(input)),
+          v.transform((input) => globalThis.Number(input)),
           v.number(),
           v.safeInteger(),
         ),

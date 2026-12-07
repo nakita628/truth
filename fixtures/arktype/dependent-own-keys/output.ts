@@ -2,9 +2,13 @@ import { type } from 'arktype'
 
 export const OwnKeys = type({
   'dep?': type({ 'a?': 'string' })
-    .narrow((data) => !Object.hasOwn(data, "it's") || Object.hasOwn(data, 'back\\slash'))
     .narrow(
-      (data) => !Object.hasOwn(data, 'toString') || type({ x: 'number.integer' }).allows(data),
+      (data) =>
+        !globalThis.Object.hasOwn(data, "it's") || globalThis.Object.hasOwn(data, 'back\\slash'),
+    )
+    .narrow(
+      (data) =>
+        !globalThis.Object.hasOwn(data, 'toString') || type({ x: 'number.integer' }).allows(data),
     )
     .and(
       type('object').narrow(
@@ -14,7 +18,7 @@ export const OwnKeys = type({
       ),
     ),
   'req?': type({ toString: 'unknown' })
-    .narrow((data) => Object.hasOwn(data, 'toString'))
+    .narrow((data) => globalThis.Object.hasOwn(data, 'toString'))
     .and(
       type('object').narrow(
         (data, ctx) =>

@@ -1,0 +1,28 @@
+{
+  "title": "Holder",
+  "type": "object",
+  "properties": {
+    "detail": {
+      "allOf": [
+        { "$ref": "#/$defs/D" },
+        { "type": "object", "properties": { "id": { "type": "integer", "format": "int64" } } }
+      ]
+    },
+    "loose": {
+      "allOf": [
+        { "$ref": "#/$defs/U" },
+        {
+          "type": "object",
+          "properties": {
+            "id": { "type": "integer", "format": "int64" },
+            "__proto__": { "type": "string" }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "D": { "type": ["object", "null"], "properties": { "text": { "type": "string", "default": "x" } } },
+    "U": { "properties": { "text": { "type": "string", "default": "x" } } }
+  }
+}

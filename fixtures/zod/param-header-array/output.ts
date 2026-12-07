@@ -9,11 +9,13 @@ export const Headers = z.object({
         return text === '' ? [] : text.split(',')
       },
       z.preprocess(
-        (val) => (val === undefined || Array.isArray(val) ? val : [val]),
+        (val) => (val === undefined || globalThis.Array.isArray(val) ? val : [val]),
         z.array(
           z.preprocess(
             (val) =>
-              typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? Number(val) : val,
+              typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val)
+                ? globalThis.Number(val)
+                : val,
             z.number().int(),
           ),
         ),

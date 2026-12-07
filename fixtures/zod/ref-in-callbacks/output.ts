@@ -101,18 +101,24 @@ export const Doc: z.ZodType<_Doc> = (() => {
     .pipe(Schema)
 })()
   .refine((val) =>
-    Object.entries(val).every(
-      ([key, value]) => !new RegExp('^p-').test(key) || z.lazy(() => Base).safeParse(value).success,
-    ),
+    (($re0: globalThis.RegExp | undefined) =>
+      globalThis.Object.entries(val).every(
+        ([key, value]) =>
+          !($re0 ??= new globalThis.RegExp('^p-')).test(key) ||
+          z.lazy(() => Base).safeParse(value).success,
+      ))(undefined),
   )
   .refine((val) =>
-    Object.entries(val).every(
-      ([key, value]) =>
-        ['a', 'list', 'kind'].includes(key) ||
-        new RegExp('^p-').test(key) ||
-        z.lazy(() => Base).safeParse(value).success,
-    ),
+    (($re0: globalThis.RegExp | undefined) =>
+      globalThis.Object.entries(val).every(
+        ([key, value]) =>
+          ['a', 'list', 'kind'].includes(key) ||
+          ($re0 ??= new globalThis.RegExp('^p-')).test(key) ||
+          z.lazy(() => Base).safeParse(value).success,
+      ))(undefined),
   )
-  .refine((val) => !Object.hasOwn(val, 'a') || z.lazy(() => NeedsKind).safeParse(val).success)
+  .refine(
+    (val) => !globalThis.Object.hasOwn(val, 'a') || z.lazy(() => NeedsKind).safeParse(val).success,
+  )
 
 export type Doc = z.infer<typeof Doc>

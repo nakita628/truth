@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
+import { fractionalMultipleOfTest } from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { number } from './number.js'
 
@@ -11,7 +12,10 @@ describe('arktype number', () => {
     [{ type: 'number', minimum: 0, maximum: 100 }, '"number >= 0 & number <= 100"'],
     [{ type: 'number', exclusiveMinimum: 0 }, '"number > 0"'],
     [{ type: 'number', exclusiveMaximum: 100 }, '"number < 100"'],
-    [{ type: 'number', multipleOf: 0.5 }, '"number % 0.5"'],
+    [
+      { type: 'number', multipleOf: 0.5 },
+      'type("number").narrow((data, ctx) => ((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(data / 0.5) || ctx.mustBe("a multiple of 0.5"))',
+    ],
   ])('number(%o) → %s', (input, expected) => {
     expect(number(input)).toBe(expected)
   })
@@ -95,7 +99,7 @@ describe('arktype number per-keyword message', () => {
     ],
     [
       { type: 'number', minimum: 0, maximum: 9, 'x-minimum-message': 'only-min' },
-      'type("number").narrow((data, ctx) => data >= 0 || ctx.mustBe("only-min")).narrow((data, ctx) => data <= 9 || ctx.mustBe("must be <= 9"))',
+      'type("number").narrow((data, ctx) => data >= 0 || ctx.mustBe("only-min")).narrow((data, ctx) => data <= 9 || ctx.mustBe("at most 9"))',
     ],
     [
       { type: 'number', minimum: 0, 'x-minimum-message': 'min!', 'x-error-message': 'E' },
@@ -124,5 +128,69 @@ describe('arktype number keeps the stricter of an inclusive and a numeric exclus
     [{ type: 'number', maximum: 8, exclusiveMaximum: 10 }, '"number <= 8"'],
   ])('number(%o) → %s', (input, expected) => {
     expect(number(input)).toBe(expected)
+  })
+})
+
+describe('arktype number with a fractional multipleOf (#294)', () => {
+  it('holds the step with a float-tolerant narrow, not the integer-only %', () => {
+    const out = number({ type: 'number', multipleOf: 0.1 })
+    expect(out).not.toContain('% 0.1')
+    expect(out).toContain('data / 0.1')
+  })
+
+  it('uses the float-tolerant test under a keyword message too', () => {
+    const out = number({ type: 'number', multipleOf: 0.1, 'x-multipleOf-message': 'm' })
+    expect(out).toBe(
+      `type("number").narrow((data, ctx) => ${fractionalMultipleOfTest('data', 0.1)} || ctx.mustBe("m"))`,
+    )
+  })
+
+  it('reports the node message for a fractional step (#325 review)', () => {
+    const out = number({ type: 'number', multipleOf: 0.1, 'x-error-message': 'Invalid step' })
+    expect(out).toContain('ctx.mustBe("Invalid step")')
+    expect(out).not.toContain('a multiple of 0.1')
+  })
+
+  it('does not report the required message for a fractional step (#325 review)', () => {
+    const out = number({ type: 'number', multipleOf: 0.1, 'x-required-message': 'required' })
+    expect(out).toContain('ctx.mustBe("a multiple of 0.1")')
+    expect(out).not.toContain('ctx.mustBe("required")')
+  })
+
+  it('keeps % for an integer step', () => {
+    expect(number({ type: 'number', multipleOf: 2 })).toBe('"number % 2"')
+  })
+})
+
+describe('default narrow messages read once with ctx.mustBe (#326)', () => {
+  it('names only the requirement', () => {
+    const out = number({ type: 'number', minimum: 1, multipleOf: 2, 'x-minimum-message': 'min' })
+    expect(out).toContain('ctx.mustBe("a multiple of 2")')
+    expect(out).not.toContain('"must be ')
+  })
+})
+
+describe('numeric narrow fallbacks (#341)', () => {
+  it('treats an empty per-keyword message as none', () => {
+    const out = number({
+      type: 'number',
+      minimum: 0,
+      maximum: 9,
+      'x-minimum-message': '',
+      'x-maximum-message': 'max',
+    })
+    expect(out).toContain('ctx.mustBe("at least 0")')
+    expect(out).not.toContain('ctx.mustBe("")')
+  })
+
+  it('does not report the required message for a bound', () => {
+    const out = number({
+      type: 'number',
+      minimum: 0,
+      maximum: 9,
+      'x-minimum-message': 'm',
+      'x-required-message': 'age is required',
+    })
+    expect(out).toContain('ctx.mustBe("at most 9")')
   })
 })

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vite-plus/test'
 const fixturesDir = join(import.meta.dirname, '..')
 
 const SPLIT_FIXTURES = ['split-refs', 'split-nested']
-const READONLY_FIXTURES = ['readonly']
+const READONLY_FIXTURES = ['readonly', 'readonly-scope']
 /** Fixtures generated as an OpenAPI parameter, with the options its Parameter Object implies. */
 const PARAM_FIXTURES: { readonly [name: string]: GenerateOptions } = {
   'wire-query': { paramIn: 'query' },
@@ -19,6 +19,7 @@ const PARAM_FIXTURES: { readonly [name: string]: GenerateOptions } = {
   'param-header-array': { paramIn: 'header' },
   'wire-scope-array': { paramIn: 'query', explode: false },
   'wire-scope-union': { paramIn: 'query' },
+  'wire-scope-nullable': { paramIn: 'query' },
 }
 
 const fixtures = readdirSync(fixturesDir, { withFileTypes: true })

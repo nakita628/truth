@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
 import {
+  bigintDefaultLiteral,
   bigintBounds,
   bigintDivisor,
   bigintFormatOf,
@@ -106,5 +107,86 @@ describe('bigintFormatOf', () => {
     [{ $ref: '#/$defs/Missing' }, undefined],
   ])('bigintFormatOf(%o) -> %s', (schema, expected) => {
     expect(bigintFormatOf(schema, definitions, isBigintSchema)).toBe(expected)
+  })
+})
+
+describe('bigintDefaultLiteral (#265)', () => {
+  const int64 = { type: 'integer', format: 'int64' } as const
+  const definitions = { Ids: { type: 'array', items: int64 }, Id: int64 }
+  it.each<[JSONSchema, unknown, string | null | undefined]>([
+    [{ type: 'array', items: int64 }, [4, 5], '[4n,5n]'],
+    [
+      { type: 'array', items: { type: 'integer', format: 'bigint' } },
+      [4],
+      '[globalThis.BigInt(4)]',
+    ],
+    // A draft-04 list reads every item by its first schema, as the generators emit it.
+    [{ type: 'array', items: [int64] }, [4, 5], '[4n,5n]'],
+    // A tuple's rest is `unevaluatedItems`; `items` beside a prefix holds nothing.
+    [
+      { type: 'array', prefixItems: [{ type: 'string' }], unevaluatedItems: int64 },
+      ['a', 4],
+      '["a",4n]',
+    ],
+    [{ type: 'array', prefixItems: [{ type: 'string' }], items: int64 }, ['a', 4], undefined],
+    [{ type: 'array', items: { type: 'array', items: int64 } }, [[1], [2, 3]], '[[1n],[2n,3n]]'],
+    [{ anyOf: [{ type: 'array', items: int64 }, { type: 'null' }] }, [4], '[4n]'],
+    [{ allOf: [{ type: 'array', items: int64 }] }, [4], '[4n]'],
+    [{ $ref: '#/$defs/Ids' }, [4], '[4n]'],
+    [{ type: 'array', items: { $ref: '#/$defs/Id' } }, [4], '[4n]'],
+    [{ type: 'array', items: { anyOf: [int64, { type: 'string' }] } }, [4, 'a'], '[4n,"a"]'],
+    [
+      { type: 'array', items: { type: 'object', properties: { id: int64 } } },
+      [{ id: 4 }],
+      '[{"id":4n}]',
+    ],
+    [{ type: 'object', additionalProperties: int64 }, { a: 1 }, '{"a":1n}'],
+    [{ type: 'array', items: int64 }, [1.5], null],
+    [{ type: 'array', items: { type: 'integer' } }, [4], undefined],
+    [{ type: 'array', items: int64 }, 'x', undefined],
+  ])('%o with %j → %s', (schema, value, expected) => {
+    expect(bigintDefaultLiteral(schema, value, definitions, (v) => JSON.stringify(v))).toBe(
+      expected,
+    )
+  })
+})
+
+describe('bigintDefaultLiteral through recursion and allOf (#311 review)', () => {
+  const int64 = { type: 'integer', format: 'int64' } as const
+  it('reaches the nested elements of a recursive schema', () => {
+    const definitions = {
+      Tree: {
+        type: 'object',
+        properties: { id: int64, children: { type: 'array', items: { $ref: '#/$defs/Tree' } } },
+      },
+    }
+    expect(
+      bigintDefaultLiteral(
+        { $ref: '#/$defs/Tree' },
+        { id: 1, children: [{ id: 2, children: [] }] },
+        definitions,
+        (v) => JSON.stringify(v),
+      ),
+    ).toBe('{"id":1n,"children":[{"id":2n,"children":[]}]}')
+  })
+
+  it('reads a field any shaped allOf member declares', () => {
+    expect(
+      bigintDefaultLiteral(
+        {
+          allOf: [
+            { type: 'object', properties: { name: { type: 'string' } } },
+            { type: 'object', properties: { id: int64 } },
+          ],
+        },
+        { name: 'a', id: 4 },
+        undefined,
+        (v) => JSON.stringify(v),
+      ),
+    ).toBe('{"name":"a","id":4n}')
+  })
+
+  it('leaves a scalar default to the caller', () => {
+    expect(bigintDefaultLiteral(int64, 4, undefined, (v) => JSON.stringify(v))).toBeUndefined()
   })
 })

@@ -55,9 +55,21 @@ const B: Schema.Schema<_B> = Schema.Struct({
             Effect.mapError((error) => error.issue),
             Effect.flatMap((values) => {
               const merged = values.every(
-                (value) => typeof value === 'object' && value !== null && !Array.isArray(value),
+                (value) =>
+                  typeof value === 'object' && value !== null && !globalThis.Array.isArray(value),
               )
-                ? Object.assign({}, ...values)
+                ? values.reduce((out, value) => {
+                    const source = value as { readonly [key: PropertyKey]: unknown }
+                    for (const k of globalThis.Reflect.ownKeys(source))
+                      if (globalThis.Object.prototype.propertyIsEnumerable.call(source, k))
+                        globalThis.Object.defineProperty(out, k, {
+                          value: source[k],
+                          enumerable: true,
+                          writable: true,
+                          configurable: true,
+                        })
+                    return out
+                  }, {})
                 : values[0]
               return isAll(merged)
                 ? Effect.succeed(merged)

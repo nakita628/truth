@@ -17,7 +17,8 @@ export const Ids = Schema.Unknown.pipe(
       Schema.decodeTo(
         Schema.Unknown,
         SchemaTransformation.transform<unknown, unknown>({
-          decode: (input) => (input === undefined || Array.isArray(input) ? input : [input]),
+          decode: (input) =>
+            input === undefined || globalThis.Array.isArray(input) ? input : [input],
           encode: (output) => output,
         }),
       ),
@@ -28,8 +29,8 @@ export const Ids = Schema.Unknown.pipe(
               Schema.decodeTo(
                 Schema.Finite,
                 SchemaTransformation.transform({
-                  decode: (input) => Number(input),
-                  encode: (output) => String(output),
+                  decode: (input) => globalThis.Number(input),
+                  encode: (output) => globalThis.String(output),
                 }),
               ),
             )

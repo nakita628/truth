@@ -114,7 +114,13 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
   const types = normalizeTypes(schema.type)
   const integerType = isInt64(schema) || schema.format === 'bigint' ? 'bigint' : 'number'
   const primitives = [
-    types.includes('string') ? 'string' : undefined,
+    // A `binary` string is a file, as Zod, Valibot and Effect validate it, read through
+    // `globalThis` as a schema named `File` declares a type that would shadow it (#356).
+    types.includes('string')
+      ? schema.format?.toLowerCase() === 'binary'
+        ? 'globalThis.File'
+        : 'string'
+      : undefined,
     types.includes('number') ? 'number' : types.includes('integer') ? integerType : undefined,
     types.includes('boolean') ? 'boolean' : undefined,
   ].filter((p) => p !== undefined)
@@ -128,7 +134,8 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
     return items ? `${readonly}${type(items)}[]` : `${readonly}unknown[]`
   }
   if (types.includes('object')) return object()
-  if (types.includes('date')) return 'Date'
+  // `globalThis.Date`: a schema named `Date` declares a type that would shadow it (#353).
+  if (types.includes('date')) return 'globalThis.Date'
   if (types.length === 1 && types[0] === 'null') return 'null'
 
   return 'unknown'

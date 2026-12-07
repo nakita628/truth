@@ -3,14 +3,18 @@ import * as z from 'zod'
 export const PatternBag = z
   .looseObject({})
   .refine((val) =>
-    Object.entries(val).every(
-      ([key, value]) => !new RegExp('^S:').test(key) || z.string().safeParse(value).success,
-    ),
+    (($re0: globalThis.RegExp | undefined) =>
+      globalThis.Object.entries(val).every(
+        ([key, value]) =>
+          !($re0 ??= new globalThis.RegExp('^S:')).test(key) || z.string().safeParse(value).success,
+      ))(undefined),
   )
   .refine((val) =>
-    Object.entries(val).every(
-      ([key, value]) => !new RegExp('^I:').test(key) || z.int().safeParse(value).success,
-    ),
+    (($re0: globalThis.RegExp | undefined) =>
+      globalThis.Object.entries(val).every(
+        ([key, value]) =>
+          !($re0 ??= new globalThis.RegExp('^I:')).test(key) || z.int().safeParse(value).success,
+      ))(undefined),
   )
 
 export type PatternBag = z.infer<typeof PatternBag>

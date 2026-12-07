@@ -3,13 +3,13 @@ import { type } from 'arktype'
 export const Optional = type({ 'toString?': 'unknown', 'valueOf?': 'unknown', 'name?': 'string' })
   .narrow(
     (data, ctx) =>
-      !Object.hasOwn(data, 'toString') ||
+      !globalThis.Object.hasOwn(data, 'toString') ||
       type('string').allows(data['toString']) ||
       ctx.reject({ relativePath: ['toString'], expected: type('string').description, actual: '' }),
   )
   .narrow(
     (data, ctx) =>
-      !Object.hasOwn(data, 'valueOf') ||
+      !globalThis.Object.hasOwn(data, 'valueOf') ||
       type('number').allows(data['valueOf']) ||
       ctx.reject({ relativePath: ['valueOf'], expected: type('number').description, actual: '' }),
   )

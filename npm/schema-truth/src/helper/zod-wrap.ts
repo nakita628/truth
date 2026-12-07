@@ -2,6 +2,7 @@ import { isNullable } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { coerceDefault, jsonLiteral } from '../utils/index.js'
 import {
+  bigintDefaultLiteral,
   bigintFormatOf,
   bigintValueLiteral,
   isBigintSchema,
@@ -44,11 +45,11 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
     if (typeof value === 'number') {
       const format = bigintFormat()
       if (format === 'int64' || format === 'uint64') return bigintValueLiteral(value)
-      if (format === 'bigint') return `BigInt(${value})`
+      if (format === 'bigint') return `globalThis.BigInt(${value})`
       return `${value}`
     }
     if (schema.type === 'date' && typeof value === 'string') {
-      return `new Date(${JSON.stringify(value)})`
+      return `new globalThis.Date(${JSON.stringify(value)})`
     }
     return jsonLiteral(value)
   }
@@ -60,20 +61,30 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
   // the nullable type; for non-null defaults the order is behaviourally identical.
   const withNullable =
     isNullable(schema) && options?.nullSchema !== true ? `${zodStr}.nullable()` : zodStr
+  // A default holding 64-bit integers (an array's items, an object's fields) is written with
+  // bigint literals.
+  const bigintLiteralDefault =
+    defaultResult?.keep === true
+      ? bigintDefaultLiteral(schema, defaultResult.value, options?.definitions, formatLiteral)
+      : undefined
   const withDefault =
     defaultResult?.keep === true &&
+    bigintLiteralDefault !== null &&
     (typeof defaultResult.value !== 'number' ||
       isWritableBigintDefault(defaultResult.value, bigintFormat()))
-      ? `${withNullable}.default(${formatLiteral(defaultResult.value)})`
+      ? `${withNullable}.default(${bigintLiteralDefault ?? formatLiteral(defaultResult.value)})`
       : withNullable
   const withReadonly = schema['x-readonly'] === true ? `${withDefault}.readonly()` : withDefault
+  // `x-prefault` and `x-catch` are values of the schema too, written as a default is.
+  const valueLiteral = (value: unknown) =>
+    bigintDefaultLiteral(schema, value, options?.definitions, formatLiteral) ?? formatLiteral(value)
   const withPrefault =
     schema['x-prefault'] !== undefined
-      ? `${withReadonly}.prefault(${formatLiteral(schema['x-prefault'])})`
+      ? `${withReadonly}.prefault(${valueLiteral(schema['x-prefault'])})`
       : withReadonly
   const withCatch =
     schema['x-catch'] !== undefined
-      ? `${withPrefault}.catch(${formatLiteral(schema['x-catch'])})`
+      ? `${withPrefault}.catch(${valueLiteral(schema['x-catch'])})`
       : withPrefault
   const brand = schema['x-brand']
   const withBrand = typeof brand === 'string' ? `${withCatch}.brand<"${brand}">()` : withCatch

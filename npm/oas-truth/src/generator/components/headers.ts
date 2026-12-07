@@ -1,9 +1,10 @@
 import type { ComponentAdapter } from '../../adapter/index.js'
+import { contentSchema } from '../../helper/content.js'
 import { prepareInlineSchema, schemaIdentifiersOf } from '../../helper/discriminator.js'
 import type { Components } from '../../openapi/index.js'
 import { declarationFileName, isRecord, toIdentifierPascalCase } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
-import { contentSchema, joinDeclarations } from './declaration.js'
+import { joinDeclarations } from './declaration.js'
 
 export function makeHeadersDeclarations(
   components: Components,
@@ -22,7 +23,7 @@ export function makeHeadersDeclarations(
       'schema' in header && isRecord(header.schema)
         ? undefined
         : 'content' in header && adapter.readsContentType === true
-          ? contentSchema(header.content)
+          ? contentSchema(header.content, components.mediaTypes)
           : undefined
     const schema = 'schema' in header && isRecord(header.schema) ? header.schema : content?.schema
     if (schema === undefined) return []

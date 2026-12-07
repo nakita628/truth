@@ -9,6 +9,7 @@ import {
   isShapelessMember,
   isStringWireLocation,
   isUntypedObjectCheck,
+  isRecord,
 } from '../../guard/index.js'
 import { bigintValueLiteral } from '../../helper/bigint.js'
 import {
@@ -42,12 +43,21 @@ import {
   additionalBesideCombinator,
   objectBesideCombinator,
   checkOnlySplit,
+  combinatorWithObjectKeys,
+  keepsUnevaluated,
+  transformsValues,
 } from '../../helper/index.js'
-import type { EffectWrapOptions } from '../../helper/index.js'
-import { regexConstructor } from '../../helper/regex.js'
+import type { EffectWrapOptions, SchemaDefinitions } from '../../helper/index.js'
+import { regexScope, withRegex } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { effectError, effectErrorPart, makeOwnKey, normalizeTypes } from '../../utils/index.js'
+import {
+  definitionOf,
+  effectError,
+  effectErrorPart,
+  makeOwnKey,
+  normalizeTypes,
+} from '../../utils/index.js'
 import { _enum, deepEqualSchema } from './enum.js'
 import { int64Input, integer, isInt64 } from './integer.js'
 import { number, wireNumericInput } from './number.js'
@@ -123,14 +133,18 @@ function openStructOf(code: string) {
  * becomes the base and each remaining member is enforced as a filter, which
  * validates correctly but types the result as the base member alone.
  */
-function intersect(schemas: readonly string[]) {
+function intersect(schemas: readonly string[], shadowChecks: readonly string[] = []) {
   const [first, ...rest] = schemas
   if (first === undefined) return 'Schema.Unknown'
   // Structs merge their fields; when one member is open, the merged struct stays open.
   const structs = schemas.map((s) => (isStructExpr(s) ? s : openStructOf(s)))
   if (structs.every((s) => s !== undefined)) {
     const merged = `Schema.Struct({${structs.map((s) => `...${s}.fields`).join(',')}})`
-    return schemas.every(isStructExpr) ? merged : `${OPEN_PREFIX}${merged}${OPEN_REST}`
+    const open = schemas.every(isStructExpr) ? merged : `${OPEN_PREFIX}${merged}${OPEN_REST}`
+    // A merge keeps one field per key, the last member's, so a key a later member shadows is
+    // still checked on the merged value against the earlier member's schema (#378).
+    const checks = shadowChecks.map((s) => `Schema.makeFilter((input)=>Schema.is(${s})(input))`)
+    return checks.length === 0 ? open : `${open}.check(${checks.join(',')})`
   }
   // A `Schema.suspend` takes no check, and a check on a decoded struct no longer sees the
   // keys the struct strips: the input is decoded through every member and the decoded
@@ -141,11 +155,92 @@ function intersect(schemas: readonly string[]) {
     const type = schemas.map((_, i) => `typeof M${i}.Type`).join('&')
     const test = schemas.map((_, i) => `Schema.is(M${i})(input)`).join('&&')
     const decoded = schemas.map((_, i) => `Schema.decodeUnknownEffect(M${i})(input)`).join(',')
-    const merge = `(values)=>{const merged=values.every((value)=>typeof value==='object'&&value!==null&&!Array.isArray(value))?Object.assign({},...values):values[0];return isAll(merged)?Effect.succeed(merged):Effect.fail(new SchemaIssue.InvalidValue(undefined,merged))}`
+    // Each member's own enumerable keys (symbols too, as `Object.assign` copies) are defined, not
+    // assigned, so an own `__proto__` key is kept (#353).
+    const merge = `(values)=>{const merged=values.every((value)=>typeof value==='object'&&value!==null&&!globalThis.Array.isArray(value))?values.reduce((out,value)=>{const source=value as{readonly [key:PropertyKey]:unknown};for(const k of globalThis.Reflect.ownKeys(source))if(globalThis.Object.prototype.propertyIsEnumerable.call(source,k))globalThis.Object.defineProperty(out,k,{value:source[k],enumerable:true,writable:true,configurable:true});return out},{}):values[0];return isAll(merged)?Effect.succeed(merged):Effect.fail(new SchemaIssue.InvalidValue(undefined,merged))}`
     const decode = `SchemaGetter.transformEffect((input)=>Effect.all([${decoded}]).pipe(Effect.mapError((error)=>error.issue),Effect.flatMap(${merge})))`
     return `(()=>{${members};const isAll=(input:unknown):input is ${type}=>${test};return Schema.Unknown.pipe(Schema.decodeTo(Schema.declare(isAll),{decode:${decode},encode:SchemaGetter.passthrough({strict:false})}))})()`
   }
   return `${first}.check(${rest.map((s) => `Schema.makeFilter((input)=>Schema.is(${s})(input))`).join(',')})`
+}
+
+/** The properties a struct built from `schema` declares, with the names it requires. */
+type DeclaredProperties = {
+  readonly properties: { readonly [name: string]: JSONSchema }
+  readonly required: readonly string[]
+}
+
+/**
+ * The properties a struct built from `schema` declares: its own and those of its `allOf`
+ * members, a `$ref` read as the definition it names, once per walk. A name declared more than
+ * once holds every schema it is declared with.
+ */
+function declaredProperties(
+  schema: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+  reading: ReadonlySet<string> = new Set(),
+): DeclaredProperties {
+  const target =
+    schema.$ref === undefined || reading.has(schema.$ref)
+      ? undefined
+      : definitionOf(schema.$ref, definitions)
+  const next = schema.$ref === undefined ? reading : new Set([...reading, schema.$ref])
+  const parts = [
+    { properties: schema.properties ?? {}, required: schema.required ?? [] },
+    ...(schema.allOf ?? []).map((member) => declaredProperties(member, definitions, next)),
+    ...(target === undefined ? [] : [declaredProperties(target, definitions, next)]),
+  ]
+  // Every schema a name is declared with holds, so they are read as one `allOf`.
+  const schemas = new Map<string, JSONSchema[]>()
+  for (const [name, value] of parts.flatMap((part) => Object.entries(part.properties))) {
+    schemas.set(name, [...(schemas.get(name) ?? []), value])
+  }
+  return {
+    properties: Object.fromEntries(
+      [...schemas].map(([name, all]): [string, JSONSchema] => {
+        const held = all.filter((value) => !isEmptySchema(value))
+        const [only] = held
+        return [name, held.length > 1 ? { allOf: held } : (only ?? {})]
+      }),
+    ),
+    required: parts.flatMap((part) => part.required),
+  }
+}
+
+/** Whether `schema` holds nothing: `{}`. */
+function isEmptySchema(schema: unknown) {
+  return isRecord(schema) && Object.keys(schema).length === 0
+}
+
+/**
+ * For each `allOf` member, the object schema of the keys a later member declares too, whose
+ * field a struct merge replaces with the later one's (#378): the member's schemas for those
+ * keys, and the ones it requires. A key either side transforms is left out, as the merged
+ * value holds the later member's decoded field; so is one the member neither constrains nor
+ * requires. `undefined` for a member with no such key.
+ */
+function shadowedKeys(members: readonly JSONSchema[], definitions?: SchemaDefinitions) {
+  const declared = members.map((member) => declaredProperties(member, definitions))
+  return declared.map(({ properties, required }, i): JSONSchema | undefined => {
+    const later = declared.slice(i + 1)
+    const keys = Object.keys(properties).filter((name) => {
+      const own = properties[name]
+      const shadows = later.flatMap((next) =>
+        Object.hasOwn(next.properties, name) ? [next.properties[name]] : [],
+      )
+      if (shadows.length === 0) return false
+      if (isEmptySchema(own) && !required.includes(name)) return false
+      return ![own, ...shadows].some((schema) => transformsValues(schema, definitions))
+    })
+    if (keys.length === 0) return undefined
+    const ownRequired = required.filter((name) => keys.includes(name))
+    return {
+      type: 'object',
+      properties: Object.fromEntries(keys.map((name) => [name, properties[name] ?? {}])),
+      required: ownRequired,
+      additionalProperties: true,
+    }
+  })
 }
 
 /**
@@ -163,7 +258,8 @@ export function wholeValueMessage(inner: string, message: string) {
 }
 
 /**
- * An `allOf` with `patternProperties` or `unevaluatedProperties` beside it: the members'
+ * An `allOf`, `anyOf` or `oneOf` with `patternProperties` or `unevaluatedProperties` beside
+ * it (#381): the members'
  * structs strip what they do not declare, so the keys are checked on the input before it is
  * decoded — a key a pattern matches against that pattern's schema, a key no member
  * evaluates against `unevaluatedProperties`. `inner` as given when there is nothing to check.
@@ -190,22 +286,25 @@ function objectKeysCheck(
   const unevaluatedEvery = (isEvaluated: string | undefined) => {
     if (unevaluatedSchema === undefined) {
       return isEvaluated === undefined
-        ? 'Object.keys(input).length===0'
-        : `Object.keys(input).every((k)=>${isEvaluated})`
+        ? 'globalThis.Object.keys(input).length===0'
+        : `globalThis.Object.keys(input).every((k)=>${isEvaluated})`
     }
     return isEvaluated === undefined
-      ? `Object.values(input).every((v)=>${accepts(unevaluatedSchema)})`
-      : `Object.entries(input).every(([k,v])=>${isEvaluated}||${accepts(unevaluatedSchema)})`
+      ? `globalThis.Object.values(input).every((v)=>${accepts(unevaluatedSchema)})`
+      : `globalThis.Object.entries(input).every(([k,v])=>${isEvaluated}||${accepts(unevaluatedSchema)})`
   }
   const filters = [
     ...patterns.map(
       ([pattern, propSchema]) =>
-        `Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||Object.entries(input).every(([k,v])=>!${regexConstructor(pattern)}.test(k)||${accepts(propSchema)})${effectErrorPart(schema['x-patternProperties-message'])})`,
+        `Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||${withRegex(pattern, (re) => `globalThis.Object.entries(input).every(([k,v])=>!${re}.test(k)||${accepts(propSchema)})`)}${effectErrorPart(schema['x-patternProperties-message'])})`,
     ),
     ...(evaluated === undefined
       ? []
       : [
-          `Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||${unevaluatedEvery(isEvaluatedKeyExpression(evaluated, 'k'))}${effectErrorPart(schema['x-unevaluatedProperties-message'])})`,
+          `Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||${(() => {
+            const regexes = regexScope()
+            return regexes.wrap(unevaluatedEvery(isEvaluatedKeyExpression(evaluated, 'k', regexes)))
+          })()}${effectErrorPart(schema['x-unevaluatedProperties-message'])})`,
         ]),
   ]
   if (filters.length === 0) return inner
@@ -244,6 +343,14 @@ function keywordConstraint(schema: JSONSchema) {
   return `Schema.Unknown.check(${filters.join(',')})`
 }
 
+/** A member without its `x-unevaluatedProperties-message`. */
+function withoutUnevaluatedMessage({
+  'x-unevaluatedProperties-message': _message,
+  ...member
+}: JSONSchema): JSONSchema {
+  return member
+}
+
 function node(
   schema: JSONSchema,
   rootName: string,
@@ -280,10 +387,19 @@ function node(
     if (rest === undefined || keys === undefined) {
       return node(additionalSplit, rootName, isEffect, options)
     }
-    const check = node(keys, rootName, isEffect, options)
+    // `Schema.is` reports no issue of its own, so the message is the filter's alone: the
+    // member's copy is left out, as it never surfaces (#309).
+    const keysMember: JSONSchema = {
+      ...keys,
+      ...(keys.anyOf !== undefined && { anyOf: keys.anyOf.map(withoutUnevaluatedMessage) }),
+    }
+    const check = node(keysMember, rootName, isEffect, options)
     const decoded = node(rest, rootName, isEffect, options)
-    // `Schema.is` reports no issue of its own, so the node's message is the filter's.
-    const message = effectErrorPart(schema['x-additionalProperties-message'])
+    // A refused key reports `x-additionalProperties-message`, else the node's
+    // `x-error-message`, as the other keywords fall back (#309).
+    const message = effectErrorPart(
+      schema['x-additionalProperties-message'] ?? schema['x-error-message'],
+    )
     return effectWrap(
       `Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.toEncoded(${check}))(input)${message})).pipe(Schema.decodeTo(${decoded}))`,
       outer,
@@ -294,16 +410,51 @@ function node(
   // declare; the combinator then decodes the value, its defaults and transforms included.
   const split = objectBesideCombinator(schema, options?.definitions)
   // A combinator that only checks merges with the object member, sibling keys and defaults
-  // kept, as an `allOf` does (#261).
-  if (split !== undefined && checkOnlySplit(split, options?.definitions) === undefined) {
+  // kept, as an `allOf` does (#261). One that keeps `unevaluatedProperties` refuses a key on
+  // the input it decodes, which `Schema.is` on a merged member never reads (#321).
+  if (
+    split !== undefined &&
+    checkOnlySplit(split, options?.definitions) === undefined &&
+    !keepsUnevaluated(split)
+  ) {
     return node(split, rootName, isEffect, options)
+  }
+  // Beside an `anyOf` / `oneOf`, which no struct merge joins the node's keys into, the merge
+  // is kept and the key check runs on the input ahead of it (#381).
+  const [splitMember, splitCombinator] = split?.allOf ?? []
+  if (
+    split !== undefined &&
+    splitMember !== undefined &&
+    splitCombinator !== undefined &&
+    splitCombinator.allOf === undefined &&
+    checkOnlySplit(split, options?.definitions) === undefined
+  ) {
+    // The key check reads these, the names the split put on the combinator included; the
+    // union left decodes as a member of the merge.
+    const {
+      unevaluatedProperties: _unevaluated,
+      'x-unevaluatedProperties-message': _message,
+      patternProperties: _patterns,
+      'x-patternProperties-message': _patternMessage,
+      properties: _names,
+      ...open
+    } = splitCombinator
+    // The node's default and wrappers go around the key check, so a missing key still reads
+    // as optional with its default.
+    const { allOf: _members, ...outer } = split
+    const merged = node({ allOf: [splitMember, open] }, rootName, isEffect, options)
+    return effectWrap(objectKeysCheck(merged, splitCombinator, rootName, isEffect, options), outer)
   }
   if (split !== undefined) {
     const { allOf: members = [], ...outer } = split
     const [objectMember, combinator] = members
     if (objectMember !== undefined && combinator !== undefined) {
       const check = node(objectMember, rootName, isEffect, options)
-      const decoded = node(combinator, rootName, isEffect, options)
+      // Only the combinator is decoded, so the keys the node names join it where they can.
+      const joined = keepsUnevaluated(split)
+        ? combinatorWithObjectKeys(split, options?.definitions)
+        : undefined
+      const decoded = node(joined ?? combinator, rootName, isEffect, options)
       return effectWrap(
         `Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.toEncoded(${check}))(input))).pipe(Schema.decodeTo(${decoded}))`,
         outer,
@@ -364,10 +515,16 @@ function node(
         `Schema.Struct({${makeOwnKey(discriminated.propertyName)}:${literal}})`,
       ])
     })
-    const oneOfMessage = schema['x-oneOf-message']
+    const oneOfMessage = schema['x-oneOf-message'] ?? schema['x-error-message']
     const expr = `Schema.Union([${schemas.join(',')}])`
     return effectWrap(
-      oneOfMessage ? `${expr}.annotate(${effectError(oneOfMessage)})` : expr,
+      objectKeysCheck(
+        oneOfMessage ? `${expr}.annotate(${effectError(oneOfMessage)})` : expr,
+        schema,
+        rootName,
+        isEffect,
+        options,
+      ),
       schema,
     )
   }
@@ -375,10 +532,17 @@ function node(
   if (schema.anyOf) {
     if (schema.anyOf.length === 0) return effectWrap('Schema.Unknown', schema)
     const schemas = schema.anyOf.map((s) => effect(s, rootName, isEffect, options))
-    const anyOfMessage = schema['x-implication-message'] ?? schema['x-anyOf-message']
+    const anyOfMessage =
+      schema['x-implication-message'] ?? schema['x-anyOf-message'] ?? schema['x-error-message']
     const expr = `Schema.Union([${schemas.join(',')}])`
     return effectWrap(
-      anyOfMessage ? `${expr}.annotate(${effectError(anyOfMessage)})` : expr,
+      objectKeysCheck(
+        anyOfMessage ? `${expr}.annotate(${effectError(anyOfMessage)})` : expr,
+        schema,
+        rootName,
+        isEffect,
+        options,
+      ),
       schema,
     )
   }
@@ -387,15 +551,27 @@ function node(
     if (schema.allOf.length === 0) return effectWrap('Schema.Unknown', schema)
     const nullable = isNullable(schema) || schema.allOf.some(isNullTypeMember)
     const defaultValue = schema.allOf.find(isDefaultOnlyMember)?.default
-    const schemas = foldAllOfMembers(
+    const members = foldAllOfMembers(
       schema.allOf.filter((s) => !isShapelessMember(s)),
       isWireCoerced,
-    ).map((s) =>
+    )
+    const schemas = members.map((s) =>
       isKeywordOnlyMember(s) ? keywordConstraint(s) : effect(s, rootName, isEffect, options),
     )
     if (schemas.length === 0) return effectWrap('Schema.Unknown', { ...schema, nullable })
     const intersected =
-      schemas.length === 1 && schemas[0] !== undefined ? schemas[0] : intersect(schemas)
+      schemas.length === 1 && schemas[0] !== undefined
+        ? schemas[0]
+        : intersect(
+            schemas,
+            // On the wire the merged field is the later member's text, which the shadowed
+            // member's decoded type would refuse.
+            isWireCoerced
+              ? []
+              : shadowedKeys(members, options?.definitions).flatMap((keys) =>
+                  keys === undefined ? [] : [effect(keys, rootName, isEffect, options)],
+                ),
+          )
     const allOfMessage = schema['x-allOf-message']
     const messaged = allOfMessage ? wholeValueMessage(intersected, allOfMessage) : intersected
     const baseResult = objectKeysCheck(messaged, schema, rootName, isEffect, options)
@@ -598,7 +774,7 @@ function node(
   if (isUntypedObjectCheck(schema)) {
     const objectSchema = effect(untypedObjectSchema(schema), rootName, isEffect, options)
     return effectWrap(
-      `Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||Schema.is(${objectSchema})(input)${effectErrorPart(schema['x-error-message'])}))`,
+      `Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||Schema.is(${objectSchema})(input)${effectErrorPart(schema['x-error-message'])}))`,
       schema,
     )
   }

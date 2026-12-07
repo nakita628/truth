@@ -1,6 +1,10 @@
 import { DEFINITION_REF_PREFIXES } from '../constants/index.js'
+import { isRecord } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { regexConstructor } from './regex.js'
+import { isPatternMatch } from '../utils/index.js'
+import { regexConstructor, regexScope } from './regex.js'
+import type { RegexScope } from './regex.js'
+import { isOptionalByDefault } from './schema.js'
 import type { SchemaDefinitions } from './schema.js'
 
 /** The property names and `patternProperties` patterns a schema evaluates. */
@@ -77,12 +81,42 @@ export function evaluatedProperties(
 export function isEvaluatedKeyExpression(
   evaluated: EvaluatedProperties,
   key: string,
+  regexes: RegexScope,
 ): string | undefined {
+  const checks = [
+    ...(evaluated.names.length > 0 ? [`${JSON.stringify(evaluated.names)}.includes(${key})`] : []),
+    ...evaluated.patterns.map((pattern) => `${regexes.name(pattern)}.test(${key})`),
+  ]
+  return checks.length > 0 ? checks.join('||') : undefined
+}
+
+/**
+ * Whether `member` is an `anyOf` / `oneOf` that a key check wraps (#381): with
+ * `unevaluatedProperties` or `patternProperties` beside it, it is emitted as a check on the
+ * input piped into the union, which a discriminated union cannot take as an option.
+ */
+export function isKeyCheckedUnion(member: JSONSchema) {
+  const { unevaluatedProperties: unevaluated, patternProperties: patterns } = member
+  // `true` or `{}` refuses nothing, so no check wraps the union for it.
+  const refuses =
+    unevaluated === false || (isRecord(unevaluated) && Object.keys(unevaluated).length > 0)
+  return (
+    (member.anyOf !== undefined || member.oneOf !== undefined) &&
+    (refuses || (patterns !== undefined && Object.keys(patterns).length > 0))
+  )
+}
+
+/**
+ * The emitted test that `key` is evaluated, inline: a lookup in the names, or a `RegExp`
+ * built in place per pattern, for a check with no scope to declare the patterns in. `false`
+ * when no key is evaluated.
+ */
+export function isEvaluatedKeyInline(evaluated: EvaluatedProperties, key: string) {
   const checks = [
     ...(evaluated.names.length > 0 ? [`${JSON.stringify(evaluated.names)}.includes(${key})`] : []),
     ...evaluated.patterns.map((pattern) => `${regexConstructor(pattern)}.test(${key})`),
   ]
-  return checks.length > 0 ? checks.join('||') : undefined
+  return checks.length === 0 ? 'false' : checks.join('||')
 }
 
 /**
@@ -102,8 +136,8 @@ export function unlessEvaluated(isEvaluated: string | undefined, body: string) {
 export function propertyNamesEnumCheck(values: readonly unknown[], input: string) {
   const names = values.filter((value) => typeof value === 'string')
   return names.length === 0
-    ? `Object.keys(${input}).length===0`
-    : `Object.keys(${input}).every((key)=>${JSON.stringify(names)}.includes(key))`
+    ? `globalThis.Object.keys(${input}).length===0`
+    : `globalThis.Object.keys(${input}).every((key)=>${JSON.stringify(names)}.includes(key))`
 }
 
 /**
@@ -120,14 +154,18 @@ export function propertyNamesKeyCheck(
   if (propertyNames === false) return propertyNamesEnumCheck([], input)
   if (typeof propertyNames !== 'object') return undefined
   const { pattern, enum: values, const: constValue, minLength, maxLength } = propertyNames
-  const every = (predicate: string) => `Object.keys(${input}).every((key)=>${predicate})`
+  const every = (predicate: string) => `globalThis.Object.keys(${input}).every((key)=>${predicate})`
   const checks = [
     // The pattern is compiled once per check, outside the per-key callback.
     ...(typeof pattern === 'string' && pattern !== ''
       ? [`((re)=>${every('re.test(key)')})(${regexConstructor(pattern)})`]
       : []),
-    ...(typeof minLength === 'number' ? [every(`Array.from(key).length>=${minLength}`)] : []),
-    ...(typeof maxLength === 'number' ? [every(`Array.from(key).length<=${maxLength}`)] : []),
+    ...(typeof minLength === 'number'
+      ? [every(`globalThis.Array.from(key).length>=${minLength}`)]
+      : []),
+    ...(typeof maxLength === 'number'
+      ? [every(`globalThis.Array.from(key).length<=${maxLength}`)]
+      : []),
     ...(Array.isArray(values) ? [propertyNamesEnumCheck(values, input)] : []),
     ...(constValue !== undefined ? [propertyNamesEnumCheck([constValue], input)] : []),
   ]
@@ -170,7 +208,7 @@ export function withoutShadowedUnevaluated(schema: JSONSchema): JSONSchema {
 export function ownKeyCheck(input: string, key: string, stripped: readonly string[] = []) {
   return stripped.includes(key)
     ? `(${JSON.stringify(key)} in ${input})`
-    : `Object.hasOwn(${input},${JSON.stringify(key)})`
+    : `globalThis.Object.hasOwn(${input},${JSON.stringify(key)})`
 }
 
 /**
@@ -184,7 +222,7 @@ export function requiredKeysCheck(
 ) {
   return required.some((key) => stripped.includes(key))
     ? required.map((key) => ownKeyCheck(input, key, stripped)).join('&&')
-    : `${JSON.stringify(required)}.every((key)=>Object.hasOwn(${input},key))`
+    : `${JSON.stringify(required)}.every((key)=>globalThis.Object.hasOwn(${input},key))`
 }
 
 /** The keys a branch evaluates when it applies, or `all` when every key then is. */
@@ -231,6 +269,13 @@ function isEmptyBranch(evaluated: BranchEvaluated) {
   return evaluated !== 'all' && evaluated.names.length === 0 && evaluated.patterns.length === 0
 }
 
+/** The string names of a `required` list; anything else names none. */
+function requiredNames(required: unknown): readonly string[] {
+  return Array.isArray(required)
+    ? required.filter((name): name is string => typeof name === 'string')
+    : []
+}
+
 /** The keys an object's own key check reads, branch by branch ({@link ObjectEvaluatedKeys}). */
 export function objectEvaluatedKeys(
   schema: JSONSchema,
@@ -246,12 +291,26 @@ export function objectEvaluatedKeys(
   // The key check reads the parsed value, which holds a property's `default` whether or not
   // the input sent it, so a branch whose condition reads a defaulted property cannot tell
   // whether it applies: its keys are left unevaluated, which refuses rather than accepts.
+  // A default the property's emitter keeps (its own, or an `allOf` default-only member's),
+  // or a Zod `x-prefault`, fills the key in.
   const isDefaulted = (key: string) => {
     const property = schema.properties?.[key]
-    return typeof property === 'object' && property.default !== undefined
+    return (
+      typeof property === 'object' &&
+      (isOptionalByDefault(property, definitions) || property['x-prefault'] !== undefined)
+    )
   }
+  const defaultedNames = Object.keys(schema.properties ?? {}).filter(isDefaulted)
+  // The keys `if` declares, those its patterns match, and those it requires all read the
+  // parsed value (#272).
   const ifReadsDefault =
-    typeof schema.if === 'object' && Object.keys(schema.if.properties ?? {}).some(isDefaulted)
+    typeof schema.if === 'object' &&
+    ([...Object.keys(schema.if.properties ?? {}), ...requiredNames(schema.if.required)].some(
+      isDefaulted,
+    ) ||
+      Object.keys(schema.if.patternProperties ?? {}).some((pattern) =>
+        defaultedNames.some((name) => isPatternMatch(pattern, name)),
+      ))
   // `then` and `else` do nothing without an `if`.
   const conditional =
     schema.if === undefined || ifReadsDefault
@@ -276,19 +335,27 @@ export function hasBranchKeys(keys: ObjectEvaluatedKeys) {
 }
 
 /** The condition is built only for a branch that declares a key, so an empty one reads no test. */
-function branchCheck(condition: () => string, evaluated: BranchEvaluated, key: string) {
+function branchCheck(
+  condition: () => string,
+  evaluated: BranchEvaluated,
+  key: string,
+  regexes: RegexScope,
+) {
   if (evaluated === 'all') return condition()
-  const isEvaluated = isEvaluatedKeyExpression(evaluated, key)
+  const isEvaluated = isEvaluatedKeyExpression(evaluated, key, regexes)
   return isEvaluated === undefined ? undefined : `(${condition()}&&(${isEvaluated}))`
 }
 
-/** The name the `if` test is bound to, one no schema identifier takes. */
-const IF_PASSED = '__ifPassed'
+/**
+ * The name the `if` test is bound to: a `$` never survives into a schema identifier
+ * (`toPascalCase` strips it), so no `$ref` can read it (#306), as with `$re0`.
+ */
+const IF_PASSED = '$ifPassed'
 
 /**
  * The emitted key check `check` builds from {@link isEvaluatedObjectKeyExpression}, with the
  * `if` schema tested once per value rather than once per key: when a branch reads the
- * test, the check is wrapped in a call that computes it first (`__ifPassed`).
+ * test, the check is wrapped in a call that computes it first (`$ifPassed`).
  */
 export function evaluatedObjectKeysCheck(
   keys: ObjectEvaluatedKeys,
@@ -298,11 +365,21 @@ export function evaluatedObjectKeysCheck(
   check: (isEvaluated: string | undefined) => string,
 ) {
   const reads = { if: false }
-  const isEvaluated = isEvaluatedObjectKeyExpression(keys, key, input, () => {
-    reads.if = true
-    return IF_PASSED
-  })
-  return reads.if ? `((${IF_PASSED})=>${check(isEvaluated)})(${ifPasses()})` : check(isEvaluated)
+  const regexes = regexScope()
+  const isEvaluated = isEvaluatedObjectKeyExpression(
+    keys,
+    key,
+    input,
+    () => {
+      reads.if = true
+      return IF_PASSED
+    },
+    regexes,
+  )
+  // Each pattern is compiled once for the check, outside the per-key callback.
+  return regexes.wrap(
+    reads.if ? `((${IF_PASSED})=>${check(isEvaluated)})(${ifPasses()})` : check(isEvaluated),
+  )
 }
 
 /**
@@ -316,17 +393,23 @@ export function isEvaluatedObjectKeyExpression(
   key: string,
   input: string,
   ifPasses: () => string,
+  regexes: RegexScope,
 ) {
   const checks = [
-    isEvaluatedKeyExpression(keys.own, key),
+    isEvaluatedKeyExpression(keys.own, key, regexes),
     ...(keys.conditional === undefined
       ? []
       : [
-          branchCheck(ifPasses, keys.conditional.passed, key),
-          branchCheck(() => `!(${ifPasses()})`, keys.conditional.failed, key),
+          branchCheck(ifPasses, keys.conditional.passed, key, regexes),
+          branchCheck(() => `!(${ifPasses()})`, keys.conditional.failed, key, regexes),
         ]),
     ...keys.dependent.map(([dependentKey, evaluated]) =>
-      branchCheck(() => `Object.hasOwn(${input},${JSON.stringify(dependentKey)})`, evaluated, key),
+      branchCheck(
+        () => `globalThis.Object.hasOwn(${input},${JSON.stringify(dependentKey)})`,
+        evaluated,
+        key,
+        regexes,
+      ),
     ),
   ].filter((check) => check !== undefined)
   return checks.length > 0 ? checks.join('||') : undefined

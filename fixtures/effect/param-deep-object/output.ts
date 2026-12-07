@@ -5,12 +5,16 @@ export const Filter = Schema.Unknown.pipe(
     Schema.Unknown,
     SchemaTransformation.transform<unknown, unknown>({
       decode: (input) => {
-        if (typeof input !== 'object' || input === null || Array.isArray(input)) return input
-        const out = Object.entries(input).reduce<{ [k: string]: unknown }>((acc, [key, value]) => {
-          const name = /^[^[\]]+\[([^\]]+)\]$/u.exec(key)?.[1]
-          return name === undefined ? acc : { ...acc, [name]: value }
-        }, {})
-        return Object.keys(out).length > 0 ? out : input
+        if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
+          return input
+        const out = globalThis.Object.entries(input).reduce<{ [k: string]: unknown }>(
+          (acc, [key, value]) => {
+            const name = /^[^[\]]+\[([^\]]+)\]$/u.exec(key)?.[1]
+            return name === undefined ? acc : { ...acc, [name]: value }
+          },
+          {},
+        )
+        return globalThis.Object.keys(out).length > 0 ? out : input
       },
       encode: (output) => output,
     }),
@@ -22,8 +26,8 @@ export const Filter = Schema.Unknown.pipe(
           Schema.decodeTo(
             Schema.Finite,
             SchemaTransformation.transform({
-              decode: (input) => Number(input),
-              encode: (output) => String(output),
+              decode: (input) => globalThis.Number(input),
+              encode: (output) => globalThis.String(output),
             }),
           ),
         )

@@ -2,6 +2,8 @@ import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
 import { User as DefsUser } from '../$defs/output.ts'
 import { Config as AdditionalConfig } from '../additional-properties/output.ts'
+import { Upload as BinaryFileUpload } from '../binary-file-def/output.ts'
+import { Closed as ClosedObjectMessages } from '../closed-object-messages/output.ts'
 import { B as ScopeWrappers } from '../scope-wrappers/output.ts'
 import { Both } from '../allof-morph-objects/output.ts'
 import { Bounded } from '../allof-keyword/output.ts'
@@ -39,6 +41,8 @@ import { Schema as SimpleSchema } from '../simple/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
 import { Tags as WireScopeArrayTags } from '../wire-scope-array/output.ts'
 import { Query as WireScopeUnionQuery } from '../wire-scope-union/output.ts'
+import { Query as WireScopeNullableQuery } from '../wire-scope-nullable/output.ts'
+import { Pair as ItemsListPair } from '../items-list/output.ts'
 import { Filter as DiscriminatorOwnValuesFilter } from '../discriminator-own-values/output.ts'
 import { Node as ScopeArraysNode } from '../scope-arrays/output.ts'
 import { Schema as UnionOperandSchema } from '../union-operand/output.ts'
@@ -59,13 +63,22 @@ import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
 import { Inherited } from '../required-inherited-key/output.ts'
 import { Proto } from '../proto-key/output.ts'
+import { Box as ReadonlyScope } from '../readonly-scope/output.ts'
 import { Optional as OptionalInherited } from '../optional-inherited-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Keys as AllofUnicodeKeys } from '../allof-unicode-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
+import { Beside } from '../combinator-beside/output.ts'
+import { Shadowed } from '../allof-shadowed-key/output.ts'
+import { Unevaluated } from '../unevaluated-union/output.ts'
+import { UnionKeys } from '../unevaluated-union-keys/output.ts'
+import { InnerDefault } from '../allof-inner-default/output.ts'
 
 import { Backref as AllofBackreferenceKeys } from '../allof-backreference-keys/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
+import { Steps as MultipleOfFraction } from '../multiple-of-fraction/output.ts'
+import { Guarded as ObjectGuardCombinator } from '../object-guard-combinator/output.ts'
+import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 const issues = (result: unknown) => {
   if (!(result instanceof type.errors)) {
@@ -593,7 +606,7 @@ describe('contains-min-max', () => {
       {
         path: [],
         code: 'predicate',
-        message: 'must be must contain at least 2 matching items (was [1])',
+        message: 'must be an array containing at least 2 matching items (was [1])',
       },
     ])
   })
@@ -604,7 +617,7 @@ describe('contains-min-max', () => {
       {
         path: [],
         code: 'predicate',
-        message: 'must be must contain at most 3 matching items (was [1,2,3,4])',
+        message: 'must be an array containing at most 3 matching items (was [1,2,3,4])',
       },
     ])
   })
@@ -1428,5 +1441,215 @@ describe('scope-wrappers: readonly and brand inside a scope (#102)', () => {
 
   it('accepts the same positions with valid values', () => {
     expect(ScopeWrappers({ tags: ['x'], either: 'n', map: { k1: 'v' } })).not.toBeInstanceOf(type.errors)
+  })
+})
+
+describe('wire-scope-nullable (#242)', () => {
+  it.each(['picked', 'typed', 'either'])('reads %s from its text, null included', (key) => {
+    expect(WireScopeNullableQuery({ [key]: '1' })).toStrictEqual({ [key]: 1 })
+    expect(WireScopeNullableQuery({ [key]: 'true' })).toStrictEqual({ [key]: true })
+    expect(WireScopeNullableQuery({ [key]: 'null' })).toStrictEqual({ [key]: null })
+    expect(WireScopeNullableQuery({ [key]: 'x' })).toBeInstanceOf(type.errors)
+  })
+
+  it('holds a oneOf to its own members, not to the null of a sibling anyOf', () => {
+    expect(WireScopeNullableQuery({ sibling: '1' })).toStrictEqual({ sibling: 1 })
+    expect(WireScopeNullableQuery({ sibling: 'null' })).toBeInstanceOf(type.errors)
+  })
+
+  it('reads a member that names a scope alias', () => {
+    expect(WireScopeNullableQuery({ coded: 'a' })).toStrictEqual({ coded: 'a' })
+    expect(WireScopeNullableQuery({ coded: '2' })).toStrictEqual({ coded: 2 })
+    expect(WireScopeNullableQuery({ coded: 'c' })).toBeInstanceOf(type.errors)
+  })
+
+  it('checks a property named like an Object.prototype member beside an alias', () => {
+    expect(WireScopeNullableQuery({ constructor: 'x', fixed: 'a' })).toStrictEqual({
+      constructor: 'x',
+      fixed: ['a'],
+    })
+    expect(WireScopeNullableQuery({ fixed: '' })).toBeInstanceOf(type.errors)
+  })
+
+  it('reads a branded and a readonly array of an alias', () => {
+    expect(WireScopeNullableQuery({ branded: 'a', fixed: ['b'] })).toStrictEqual({
+      branded: ['a'],
+      fixed: ['b'],
+    })
+    expect(WireScopeNullableQuery({ branded: 'null' })).toStrictEqual({ branded: null })
+    expect(WireScopeNullableQuery({ branded: '' })).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('items-list (#242)', () => {
+  it.each([[[]], [['a']], [['a', 1]], [['a', 1, true, false]]])('valid: %j', (value) => {
+    expect(ItemsListPair(value)).toStrictEqual(value)
+  })
+
+  it.each([[[1]], [['a', 'b']], [['a', 1, 'c']]])('invalid: %j', (value) => {
+    expect(ItemsListPair(value)).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('readonly-scope (#285)', () => {
+  it('loads and reads a readonly scoped object with a nullable readonly array', () => {
+    expect(ReadonlyScope({ label: 'a', tags: ['x'] })).toStrictEqual({ label: 'a', tags: ['x'] })
+    expect(ReadonlyScope({ tags: null })).toStrictEqual({ tags: null })
+    expect(ReadonlyScope({ tags: [1] })).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('multiple-of-fraction (#294)', () => {
+  it.each([[{ price: 0.3, half: 1.5, tenth: 3, count: 4 }], [{ price: 19.99, half: -0.5, tenth: 0, count: 0 }]])(
+    'valid: %j',
+    (value) => {
+      expect(MultipleOfFraction(value)).toStrictEqual(value)
+    },
+  )
+
+  it.each([[{ price: 0.005, half: 1, tenth: 1, count: 2 }], [{ price: 1, half: 0.25, tenth: 1, count: 2 }], [{ price: 1, half: 1, tenth: 1, count: 3 }]])(
+    'invalid: %j',
+    (value) => {
+      expect(MultipleOfFraction(value)).toBeInstanceOf(type.errors)
+    },
+  )
+})
+
+describe('object-guard-combinator (#320)', () => {
+  it('refuses an array where the fields sit in an untyped allOf member', () => {
+    expect(ObjectGuardCombinator({ a: 'x' })).toStrictEqual({ a: 'x' })
+    expect(ObjectGuardCombinator([])).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('shadowed-globals (#320)', () => {
+  it('reads Object through globalThis when a schema is named Object', () => {
+    expect(ShadowedObject({ a: 'x', b: 1 })).toStrictEqual({ a: 'x', b: 1 })
+    expect(ShadowedObject({})).toBeInstanceOf(type.errors)
+    expect(ShadowedObject({ a: 'x' })).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('binary-file-def (#356)', () => {
+  it('checks a binary string against the File class, not a $defs entry named File', () => {
+    const file = new globalThis.File(['x'], 'x.txt')
+    expect(BinaryFileUpload({ blob: file, meta: { name: 'x' } })).not.toBeInstanceOf(type.errors)
+    expect(BinaryFileUpload({ blob: { name: 'x' } })).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('closed-object-messages (#361)', () => {
+  const summary = (value: unknown) => {
+    const out = ClosedObjectMessages(value)
+    return out instanceof type.errors ? out.summary : 'ok'
+  }
+
+  it('reports the extra-keys message, or x-error-message, for an undeclared key', () => {
+    expect(summary({ own: { a: 'x', b: 1 } })).toContain('no extra keys')
+    expect(summary({ fallback: { a: 'x', b: 1 } })).toContain('a bad object')
+    expect(summary({ own: { a: 'x' }, fallback: { a: 'x' } })).toBe('ok')
+  })
+
+  it('refuses a required key no property declares, as JSON Schema does (#369)', () => {
+    expect(summary({ requiredExtra: { a: 'x', b: 1 } })).not.toBe('ok')
+  })
+
+  it('reports x-properties-message over the description', () => {
+    expect(summary({ described: 5 })).toContain('an object with a')
+    expect(summary({ described: 5 })).not.toContain('Described')
+  })
+})
+
+describe('combinator-beside (#321)', () => {
+  const passes = (value: unknown) => !(Beside(value) instanceof type.errors)
+  it.each([
+    { closed: { a: 'x', b: 'y' } },
+    { closed: { b: 'y' } },
+    { either: 'x' },
+    { either: 1 },
+    { any: true },
+  ])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([
+    { closed: { a: 'x' } },
+    { closed: { b: 1 } },
+    { closed: { b: 'y', c: 1 } },
+    { either: true },
+    { any: 1 },
+  ])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+})
+
+describe('allof-shadowed-key (#378)', () => {
+  const passes = (value: unknown) => !(Shadowed(value) instanceof type.errors)
+  it.each([{ merged: { b: 'x' } }, { beside: { b: 'x' } }, { merged: {} }, { beside: {} }])(
+    'accepts %j',
+    (value) => {
+      expect(passes(value)).toBe(true)
+    },
+  )
+
+  it.each([{ merged: { b: 1 } }, { beside: { b: 1 } }])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+})
+
+describe('unevaluated-union (#381)', () => {
+  const passes = (value: unknown) => !(Unevaluated(value) instanceof type.errors)
+  it.each([
+    { either: { a: 'x' } },
+    { either: { d: 1 } },
+    { mixed: 's' },
+    { mixed: { a: 'x' } },
+    { beside: { a: 'x', b: 'y' } },
+    // A key any member names counts as evaluated, even one only a failing member names.
+    { either: { a: 'x', d: 's' } },
+  ])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([
+    { either: { a: 'x', z: 1 } },
+    { mixed: { a: 'x', z: 1 } },
+    { mixed: 3 },
+    { beside: { a: 'x', b: 'y', z: 1 } },
+    { beside: { a: 'x' } },
+  ])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+})
+
+describe('unevaluated-union-keys (#388)', () => {
+  const passes = (value: unknown) => !(UnionKeys(value) instanceof type.errors)
+  it.each([
+    { mixed: 's' },
+    { mixed: { a: 'x', b: 1 } },
+    { patterned: { a: 'x', x1: 'y' } },
+  ])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([
+    { mixed: { a: 'x' } },
+    { mixed: { a: 'x', b: 'nope' } },
+    { mixed: { a: 'x', b: 1, z: 1 } },
+    { patterned: { a: 'x', x1: 5 } },
+    { patterned: { a: 'x', z: 'y' } },
+  ])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+})
+
+describe('allof-inner-default (#391)', () => {
+  const passes = (value: unknown) => !(InnerDefault(value) instanceof type.errors)
+  it.each([{}, { p: {} }, { p: { b: 'x' } }])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it('rejects a mistyped key', () => {
+    expect(passes({ p: { b: 1 } })).toBe(false)
   })
 })

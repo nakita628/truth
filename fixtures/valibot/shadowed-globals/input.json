@@ -1,0 +1,7 @@
+{
+  "title": "Object",
+  "type": "object",
+  "properties": { "a": { "type": "string" }, "b": { "type": "integer" } },
+  "minProperties": 1,
+  "dependentRequired": { "a": ["b"] }
+}
