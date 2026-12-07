@@ -5,6 +5,7 @@ import { regexSource } from '../../helper/format.js'
 import type { JSONSchema } from '../../parser/index.js'
 import {
   constraintDefinition,
+  fractionalStepNarrow,
   hasPerKeywordMessage,
   methodChain,
   numericConstraints,
@@ -95,8 +96,12 @@ export function integer(schema: JSONSchema, options?: { readonly wire?: boolean 
       : `type(${constraintDefinition('number.integer', range)})`
     return `${base}${numericNarrows(schema, errorMessage)}${describe}`
   }
-  if (usesExponent(constraints)) return `${methodChain('number.integer', constraints)}${describe}`
+  // The required message is not a reason a step fails, so only `x-error-message` stands in.
+  const step = fractionalStepNarrow(schema, schema['x-error-message'])
+  if (usesExponent(constraints)) {
+    return `${methodChain('number.integer', constraints)}${step}${describe}`
+  }
   const definition = constraintDefinition('number.integer', constraints)
-  if (errorMessage) return `type(${definition})${describe}`
+  if (errorMessage || step) return `type(${definition})${step}${describe}`
   return definition
 }

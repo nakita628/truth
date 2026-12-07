@@ -1,6 +1,13 @@
 import { NUMBER_RANGES } from '../../constants/index.js'
 import type { BigintSchema } from '../../helper/bigint.js'
-import { examplesOf, numberWirePattern, serializeJSValue } from '../../helper/index.js'
+import {
+  examplesOf,
+  fractionalMultipleOfTest,
+  isBinaryExactStep,
+  isFractionalStep,
+  numberWirePattern,
+  serializeJSValue,
+} from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { valibotError, valibotErrorPart } from '../../utils/index.js'
 
@@ -46,10 +53,14 @@ export function numberActions(
     typeof schema.exclusiveMaximum === 'number'
       ? `v.ltValue(${lit(schema.exclusiveMaximum)}${exMaxErrorPart})`
       : undefined
+  // `v.multipleOf` takes a plain remainder, which rejects `0.3` for a step of `0.1`, so a
+  // fractional step binary does not hold exactly is a float-tolerant check instead (#294).
   const multipleOf =
-    schema.multipleOf !== undefined
-      ? `v.multipleOf(${lit(schema.multipleOf)}${multipleOfErrorPart})`
-      : undefined
+    schema.multipleOf === undefined
+      ? undefined
+      : isFractionalStep(schema.multipleOf) && !isBinaryExactStep(schema.multipleOf)
+        ? `v.check((input)=>${fractionalMultipleOfTest('input', schema.multipleOf)}${multipleOfErrorPart === '' ? valibotErrorPart(`Invalid multiple: Expected a multiple of ${schema.multipleOf}`) : multipleOfErrorPart})`
+        : `v.multipleOf(${lit(schema.multipleOf)}${multipleOfErrorPart})`
   return [minimum, exclusiveMinimum, maximum, exclusiveMaximum, multipleOf].filter(
     (v) => v !== undefined,
   )

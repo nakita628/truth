@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
+import { fractionalMultipleOfTest } from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { number, wireNumberMetadata } from './number.js'
 
@@ -123,5 +124,31 @@ describe('valibot wireNumberMetadata', () => {
     ],
   ])('number(%o, { wire: true }) → %s', (input, expected) => {
     expect(number(input, { wire: true })).toBe(expected)
+  })
+})
+
+describe('valibot number with a fractional multipleOf (#294)', () => {
+  it('holds the step with a float-tolerant check, not the plain-remainder v.multipleOf', () => {
+    const out = number({ type: 'number', multipleOf: 0.1, 'x-multipleOf-message': 'm' })
+    expect(out).not.toContain('v.multipleOf(0.1')
+    expect(out).toBe(
+      `v.pipe(v.number(),v.check((input)=>${fractionalMultipleOfTest('input', 0.1)},"m"))`,
+    )
+  })
+
+  it('gives the step a default message (#325 review)', () => {
+    expect(number({ type: 'number', multipleOf: 0.1 })).toBe(
+      `v.pipe(v.number(),v.check((input)=>${fractionalMultipleOfTest('input', 0.1)},"Invalid multiple: Expected a multiple of 0.1"))`,
+    )
+  })
+
+  it('keeps v.multipleOf for an integer step', () => {
+    expect(number({ type: 'number', multipleOf: 2 })).toContain('v.multipleOf(2)')
+  })
+
+  it('keeps v.multipleOf for a step binary holds exactly (#325 review)', () => {
+    expect(number({ type: 'number', multipleOf: 0.25 })).toBe(
+      'v.pipe(v.number(),v.multipleOf(0.25))',
+    )
   })
 })

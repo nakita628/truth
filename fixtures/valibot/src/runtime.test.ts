@@ -46,6 +46,7 @@ import { Proto } from '../proto-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
+import { Steps as MultipleOfFraction } from '../multiple-of-fraction/output.ts'
 import { Pair as ItemsListPair } from '../items-list/output.ts'
 
 // valibot 1.3.x internals exposed in issue objects.
@@ -1652,6 +1653,27 @@ describe('sibling-object-transform: a transforming combinator is parsed alone (#
 describe('int64-array-default (#265)', () => {
   it('fills the default as bigints', () => {
     expect(v.parse(Int64ArrayDefault, {})).toStrictEqual({ ids: [4n, 5n], nullable: [7n], rows: [{ id: 1n }] })
+  })
+})
+
+describe('multiple-of-fraction (#294)', () => {
+  it.each([[{ price: 0.3, half: 1.5, tenth: 3, count: 4 }], [{ price: 19.99, half: -0.5, tenth: 0, count: 0 }]])(
+    'valid: %j',
+    (value) => {
+      expect(v.parse(MultipleOfFraction, value)).toStrictEqual(value)
+    },
+  )
+
+  it.each([[{ price: 0.005, half: 1, tenth: 1, count: 2 }], [{ price: 1, half: 0.25, tenth: 1, count: 2 }], [{ price: 1, half: 1, tenth: 1, count: 3 }]])(
+    'invalid: %j',
+    (value) => {
+      expect(v.safeParse(MultipleOfFraction, value).success).toBe(false)
+    },
+  )
+
+  it('reports the step message', () => {
+    const result = v.safeParse(MultipleOfFraction, { price: 1, half: 0.25, tenth: 1, count: 2 })
+    expect(result.issues?.[0]?.message).toBe('half steps')
   })
 })
 
