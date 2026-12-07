@@ -1611,3 +1611,26 @@ describe('array default under a draft-04 items list (#253)', () => {
     ).toBe('v.optional(v.array(v.pipe(v.number(),v.integer())),[4])')
   })
 })
+
+describe('a discriminator on __proto__ (#250)', () => {
+  it('checks the own key on the input before the member, with no __proto__ entry', () => {
+    const out = valibot(
+      {
+        oneOf: [{ $ref: '#/$defs/A' }, { $ref: '#/$defs/B' }],
+        discriminator: { propertyName: '__proto__' },
+      },
+      'Schema',
+      true,
+      {
+        definitions: {
+          A: { type: 'object', properties: { x: { type: 'string' } } },
+          B: { type: 'object', properties: { y: { type: 'number' } } },
+        },
+      },
+    )
+    expect(out).toContain(
+      `v.pipe(v.unknown(),v.check((input)=>typeof input==='object'&&input!==null&&Object.hasOwn(input,'__proto__')&&["A"].includes(Object.getOwnPropertyDescriptor(input,'__proto__')?.value)),`,
+    )
+    expect(out).not.toContain('__proto__:')
+  })
+})

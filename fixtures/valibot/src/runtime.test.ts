@@ -42,6 +42,7 @@ import { OwnKeys as DependentOwnKeys } from '../dependent-own-keys/output.ts'
 import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
 import { Proto } from '../proto-key/output.ts'
+import { Tagged as DiscriminatorProto } from '../discriminator-proto/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
@@ -1644,5 +1645,21 @@ describe('sibling-object-transform: a transforming combinator is parsed alone (#
   it('checks the sibling key and decodes the int64', () => {
     expect(v.parse(SiblingTransformed, { a: 'x', id: 5 })).toStrictEqual({ id: 5n })
     expect(v.safeParse(SiblingTransformed, { id: 5 }).success).toBe(false)
+  })
+})
+
+describe('discriminator-proto (#250)', () => {
+  it.each([
+    ['{"__proto__":"A","x":"a"}', { x: 'a' }],
+    ['{"__proto__":"B","y":1}', { y: 1 }],
+  ])('reads %s by its own __proto__ value', (text, expected) => {
+    const result = v.safeParse(DiscriminatorProto, JSON.parse(text))
+    expect(result.success).toBe(true)
+    expect(result.output).toStrictEqual(expected)
+    expect(Object.getPrototypeOf(result.output)).toBe(Object.prototype)
+  })
+
+  it.each(['{"__proto__":"C"}', '{"x":"a"}', '{"__proto__":"A","x":1}'])('refuses %s', (text) => {
+    expect(v.safeParse(DiscriminatorProto, JSON.parse(text)).success).toBe(false)
   })
 })

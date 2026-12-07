@@ -333,6 +333,11 @@ function node(
       const member = valibot(s, rootName, isValibot, options)
       const values = discriminated?.members[i]?.values
       if (discriminated === undefined || values === undefined) return member
+      // A `__proto__:` entry would set the entries object's prototype, which `v.object` then
+      // walks, so that discriminator is checked as the input's own key, before the member.
+      if (discriminated.propertyName === '__proto__') {
+        return `v.pipe(v.unknown(),v.check((input)=>typeof input==='object'&&input!==null&&Object.hasOwn(input,'__proto__')&&${JSON.stringify(values)}.includes(Object.getOwnPropertyDescriptor(input,'__proto__')?.value)),${member})`
+      }
       const literal =
         values.length === 1
           ? `v.literal(${JSON.stringify(values[0])})`

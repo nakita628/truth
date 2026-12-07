@@ -555,3 +555,18 @@ describe('the array and function guard (#168)', () => {
     expect(out.endsWith('.describe("bad")')).toBe(true)
   })
 })
+
+describe('an optional __proto__ property (#250)', () => {
+  it('is typed unknown and checked as an own key in a narrow', () => {
+    const out = object(
+      // Parsed, as a literal `__proto__:` key sets the object's prototype.
+      JSON.parse(
+        '{"type":"object","properties":{"__proto__":{"type":"object","properties":{"a":{"type":"string"}}}}}',
+      ),
+      'Schema',
+      false,
+    )
+    expect(out).toContain('{"__proto__?":"unknown"}')
+    expect(out).toContain('!Object.hasOwn(data,"__proto__") || ')
+  })
+})
