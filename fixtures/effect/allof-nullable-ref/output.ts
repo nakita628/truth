@@ -2,7 +2,7 @@ import { Effect, Schema, SchemaGetter, SchemaIssue, SchemaTransformation } from 
 
 type _Holder = {
   readonly detail?: _D & { readonly id?: bigint }
-  readonly loose?: _U & { readonly id?: bigint }
+  readonly loose?: _U & { readonly id?: bigint; readonly __proto__?: string }
 }
 
 type _D = { readonly text?: string } | null
@@ -110,6 +110,7 @@ export const Holder: Schema.Schema<_Holder> = Schema.Struct({
               }),
             ),
         ),
+        ['__proto__']: Schema.optionalKey(Schema.String),
       })
       const isAll = (input: unknown): input is typeof M0.Type & typeof M1.Type =>
         Schema.is(M0)(input) && Schema.is(M1)(input)

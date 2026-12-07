@@ -9,6 +9,7 @@ import { Filters } from '../object-default/output.ts'
 import { Headers } from '../param-header-array/output.ts'
 import { Metadata } from '../pattern-hex/output.ts'
 import { Combined } from '../allof/output.ts'
+import { Holder as AllOfNullableRefHolder } from '../allof-nullable-ref/output.ts'
 import { Merged } from '../allof-message/output.ts'
 import { StringOrNumber } from '../anyof/output.ts'
 import { BrandedTypes } from '../brand/output.ts'
@@ -847,6 +848,13 @@ describe('proto-key (#161)', () => {
   it('keeps __proto__ an own key of the output, its prototype untouched', () => {
     const out: object = Object(Schema.decodeUnknownSync(Proto)(JSON.parse('{"__proto__":{"a":"x"}}')))
     expect(Object.hasOwn(out, '__proto__')).toBe(true)
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype)
+  })
+
+  it('keeps __proto__ an own key of an allOf merge, its prototype untouched (#353)', () => {
+    const out: object = Object(Schema.decodeUnknownSync(AllOfNullableRefHolder)(JSON.parse('{"loose":{"__proto__":"p","id":1}}')).loose)
+    expect(Object.hasOwn(out, '__proto__')).toBe(true)
+    expect(Object.getOwnPropertyDescriptor(out, '__proto__')?.value).toBe('p')
     expect(Object.getPrototypeOf(out)).toBe(Object.prototype)
   })
 })

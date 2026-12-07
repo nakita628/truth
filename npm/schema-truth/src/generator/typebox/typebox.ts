@@ -275,7 +275,7 @@ type NumericBound = readonly [
   message: string,
 ]
 
-/** The check that `Number(value)` is finite, or a safe integer for an integer wire. */
+/** The check that `globalThis.Number(value)` is finite, or a safe integer for an integer wire. */
 function numericRange(kind: 'integer' | 'number'): NumericBound {
   return kind === 'integer'
     ? [
