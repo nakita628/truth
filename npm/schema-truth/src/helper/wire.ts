@@ -211,6 +211,35 @@ export function isShadowedWireDefault(schema: JSONSchema, definitions?: SchemaDe
   return hasShadowedMember(schema, value, definitions, new Set())
 }
 
+/** {@link isWireValueReader}, with the references already being followed. */
+function hasValueReader(
+  schema: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+  reading: ReadonlySet<string>,
+): boolean {
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
+  if (typeof schema !== 'object' || schema === null) return false
+  const ref = schema.$ref
+  if (ref !== undefined) {
+    const target = reading.has(ref) ? undefined : definitionOf(ref, definitions)
+    return target !== undefined && hasValueReader(target, definitions, new Set([...reading, ref]))
+  }
+  if (schema.allOf !== undefined) {
+    return schema.allOf.some((member) => hasValueReader(member, definitions, reading))
+  }
+  return schema['x-coerce'] === false
+}
+
+/**
+ * Whether a node on the string wire reads a value rather than its text: it opts out with
+ * `x-coerce: false`, or the definition its `$ref` names does, or an `allOf` member does. A
+ * `$ref` and an `allOf` read through what they hold, so an `x-coerce` beside them is not
+ * looked at. A reference already being followed ends the walk, so a cycle does too.
+ */
+export function isWireValueReader(schema: JSONSchema, definitions?: SchemaDefinitions) {
+  return hasValueReader(schema, definitions, new Set())
+}
+
 /** Keywords whose value maps names to schemas, so a name there is never a keyword. */
 const SCHEMA_MAP_KEYWORDS = new Set([
   'properties',

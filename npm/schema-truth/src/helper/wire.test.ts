@@ -4,6 +4,7 @@ import { STRINGBOOL_PATTERN } from '../constants/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import {
   isShadowedWireDefault,
+  isWireValueReader,
   mixedWireRead,
   mixedWireTexts,
   shadowedWireMemberComments,
@@ -164,5 +165,32 @@ describe('isShadowedWireDefault (#292)', () => {
     [{ $ref: '#/$defs/Missing', default: 1 }, false],
   ])('%j → %j', (schema, expected) => {
     expect(isShadowedWireDefault(schema, definitions)).toBe(expected)
+  })
+})
+
+describe('isWireValueReader (#406)', () => {
+  const definitions = {
+    Count: { type: 'integer', 'x-coerce': false },
+    Alias: { $ref: '#/$defs/Count' },
+    Text: { type: 'integer' },
+    Loop: { $ref: '#/$defs/Loop' },
+  } satisfies { readonly [name: string]: JSONSchema }
+  it.each<[JSONSchema, boolean]>([
+    [{ type: 'integer', 'x-coerce': false }, true],
+    [{ type: 'integer' }, false],
+    // Through a reference, a chain of them, or an `allOf` member.
+    [{ $ref: '#/$defs/Count' }, true],
+    [{ $ref: '#/$defs/Alias' }, true],
+    [{ allOf: [{ type: 'integer', 'x-coerce': false }, { default: 1 }] }, true],
+    [{ allOf: [{ $ref: '#/$defs/Count' }] }, true],
+    [{ allOf: [{ type: 'integer' }, { default: 1 }] }, false],
+    // A `$ref` and an `allOf` are read by what they hold, whatever `x-coerce` sits beside them.
+    [{ allOf: [{ type: 'integer' }, { default: 1 }], 'x-coerce': false }, false],
+    [{ $ref: '#/$defs/Text', 'x-coerce': false }, false],
+    // A reference cycle, or one to nothing, ends the walk.
+    [{ $ref: '#/$defs/Loop' }, false],
+    [{ $ref: '#/$defs/Missing' }, false],
+  ])('%j → %j', (schema, expected) => {
+    expect(isWireValueReader(schema, definitions)).toBe(expected)
   })
 })

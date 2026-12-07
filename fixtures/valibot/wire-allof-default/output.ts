@@ -14,17 +14,20 @@ const Level: v.GenericSchema<unknown, _Level> = v.pipe(
 )
 
 export const Query: v.GenericSchema<unknown, _Query> = v.object({
-  page: v.optional(
-    v.pipe(
-      v.string(),
-      v.regex(/^-?(?:0|[1-9]\d*)$/),
-      v.metadata({ type: 'integer', minimum: 1 }),
-      v.transform((input) => globalThis.Number(input)),
-      v.number(),
-      v.safeInteger(),
-      v.minValue(1),
+  page: v.pipe(
+    v.optional(
+      v.pipe(
+        v.string(),
+        v.regex(/^-?(?:0|[1-9]\d*)$/),
+        v.metadata({ type: 'integer', minimum: 1 }),
+        v.transform((input) => globalThis.Number(input)),
+        v.number(),
+        v.safeInteger(),
+        v.minValue(1),
+      ),
+      '1',
     ),
-    '1',
+    v.metadata({ default: 1 }),
   ),
   level: v.optional(
     v.lazy(() => Level),

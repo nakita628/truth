@@ -10,7 +10,7 @@ import {
   isStringWireLocation,
   isUntypedObjectCheck,
 } from '../../guard/index.js'
-import { bigintValueLiteral } from '../../helper/bigint.js'
+import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../helper/bigint.js'
 import {
   additionalBesideCombinator,
   objectBesideCombinator,
@@ -42,6 +42,7 @@ import {
   mixedWireTexts,
   mixedWireRead,
   isShadowedWireDefault,
+  isWireValueReader,
   shadowedWireMembers,
   wireDefaultValue,
   withoutParameterSerialization,
@@ -424,13 +425,24 @@ function node(
     const checked = objectKeysCheck(baseResult, schema, rootName, isValibot, options)
     if (defaultValue !== undefined) {
       const withNullable = nullable ? `v.nullable(${checked})` : checked
-      // `v.optional` feeds the default through the members, which read text on the wire: it is
-      // spelled as its text there, as `valibotWrap` spells one beside the `allOf`, unless no text
-      // reads back as it (#292).
+      // `v.optional` feeds the default through the members. On the wire they read text unless
+      // one reads the value (`x-coerce: false`), so the default is spelled as its text and
+      // documented as the value it is read into, as `valibotWrap` writes one beside the
+      // `allOf`. A member no text reads back as is given as itself (#292).
       const isTextDefault =
-        isWireCoerced &&
+        isStringWireParam &&
+        !isWireValueReader(schema, options.definitions) &&
         !isShadowedWireDefault({ ...schema, default: defaultValue }, options.definitions)
-      return `v.optional(${withNullable},${jsLiteral(isTextDefault ? wireDefaultValue(defaultValue) : defaultValue)})`
+      if (!isTextDefault) return `v.optional(${withNullable},${jsLiteral(defaultValue)})`
+      const optional = `v.optional(${withNullable},${jsLiteral(wireDefaultValue(defaultValue))})`
+      // A string is its own text, and a 64-bit integer has no JSON value to document.
+      const isDocumented =
+        typeof defaultValue !== 'string' &&
+        (typeof defaultValue !== 'number' ||
+          bigintFormatOf(schema, options.definitions, isBigintSchema) === undefined)
+      return isDocumented
+        ? `v.pipe(${optional},v.metadata(${serializeJSValue({ default: defaultValue })}))`
+        : optional
     }
     return valibotWrap(checked, { ...schema, nullable }, { typedDefault: isTypedDefault })
   }
