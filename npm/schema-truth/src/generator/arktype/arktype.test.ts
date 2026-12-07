@@ -1321,7 +1321,7 @@ describe('arktype wire arrays and item keywords (#155)', () => {
     [
       { type: 'array', items: false, minItems: 1 },
       false,
-      'type([]).narrow((data: unknown[], ctx) => data.length >= 1 || ctx.mustBe("an array of at least 1 items"))',
+      'type([]).narrow((data: unknown[], ctx) => data.length >= 1 || ctx.mustBe("an array of at least 1 item"))',
     ],
     [{ type: 'array', unevaluatedItems: { type: 'string' } }, false, '"string[]"'],
     [{ type: 'array', unevaluatedItems: { $ref: '#/$defs/A' } }, true, '"A[]"'],
@@ -1655,5 +1655,41 @@ describe('#338 review, round 2', () => {
     { type: 'object', allOf: [...allOf, { type: ['object', 'array'] }] },
   ])('guards %j', (schema) => {
     expect(arktype(schema)).toContain('!globalThis.Array.isArray(data)')
+  })
+})
+
+describe('narrow message fallbacks (#344)', () => {
+  it('treats an empty array message as none', () => {
+    const out = arktype({
+      type: 'array',
+      minItems: 2,
+      maxItems: 5,
+      'x-minItems-message': '',
+      'x-maxItems-message': 'too many',
+    })
+    expect(out).not.toContain('ctx.mustBe("")')
+    expect(out).toContain('ctx.mustBe("an array of at least 2 items")')
+  })
+
+  it('treats an empty string length message as none, and skips the required message', () => {
+    const out = arktype({
+      type: 'string',
+      minLength: 3,
+      'x-minLength-message': '',
+      'x-required-message': 'name is required',
+    })
+    expect(out).toContain('ctx.mustBe("at least 3 characters")')
+  })
+
+  it('reads per-keyword messages on a bigint', () => {
+    expect(
+      arktype({ type: 'integer', format: 'int64', minimum: 1, 'x-minimum-message': 'too small' }),
+    ).toContain('ctx.mustBe("too small")')
+  })
+
+  it('treats an empty x-error-message on a fractional step as none', () => {
+    expect(arktype({ type: 'number', multipleOf: 0.1, 'x-error-message': '' })).toContain(
+      'ctx.mustBe("a multiple of 0.1")',
+    )
   })
 })

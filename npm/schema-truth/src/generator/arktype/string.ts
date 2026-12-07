@@ -2,6 +2,7 @@ import { hasFixedLength, isArktypeDefinition, isQuoted } from '../../guard/index
 import { formatPattern } from '../../helper/format.js'
 import { regexConstructor, regexLiteral } from '../../helper/regex.js'
 import type { JSONSchema } from '../../parser/index.js'
+import { nonEmptyMessage } from './number.js'
 
 /** The formats ArkType checks with a keyword of its own, keyed by the lower-cased format. */
 const FORMAT_KEYWORD: { readonly [k: string]: string } = {
@@ -67,9 +68,12 @@ function validateWith(expr: string, definition: string) {
 export function string(schema: JSONSchema) {
   const errorMessage = schema['x-error-message'] ?? schema['x-required-message']
   const describe = errorMessage ? `.describe(${JSON.stringify(errorMessage)})` : ''
-  const lengthMessage = schema['x-minLength-message'] ?? schema['x-maxLength-message']
-  const minLengthMessage = schema['x-minLength-message']
-  const maxLengthMessage = schema['x-maxLength-message']
+  // An empty message is none, and a length bound falls back to `x-error-message` alone:
+  // the required message is not why a length fails (#344).
+  const minLengthMessage = nonEmptyMessage(schema['x-minLength-message'])
+  const maxLengthMessage = nonEmptyMessage(schema['x-maxLength-message'])
+  const lengthMessage = minLengthMessage ?? maxLengthMessage
+  const boundMessage = nonEmptyMessage(schema['x-error-message'])
   const patternMessage = schema['x-pattern-message']
 
   const formatName = schema.format?.toLowerCase()
@@ -106,13 +110,13 @@ export function string(schema: JSONSchema) {
     )
   } else {
     if (schema.minLength !== undefined) {
-      const msg = minLengthMessage ?? errorMessage ?? `at least ${characters(schema.minLength)}`
+      const msg = minLengthMessage ?? boundMessage ?? `at least ${characters(schema.minLength)}`
       narrows.push(
         `.narrow((data, ctx) => [...data].length >= ${schema.minLength} || ctx.mustBe(${JSON.stringify(msg)}))`,
       )
     }
     if (schema.maxLength !== undefined) {
-      const msg = maxLengthMessage ?? errorMessage ?? `at most ${characters(schema.maxLength)}`
+      const msg = maxLengthMessage ?? boundMessage ?? `at most ${characters(schema.maxLength)}`
       narrows.push(
         `.narrow((data, ctx) => [...data].length <= ${schema.maxLength} || ctx.mustBe(${JSON.stringify(msg)}))`,
       )

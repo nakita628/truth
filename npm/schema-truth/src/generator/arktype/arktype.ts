@@ -66,7 +66,7 @@ import type { JSONSchema } from '../../parser/index.js'
 import { normalizeTypes, resolveOpenAPIRef } from '../../utils/index.js'
 import { _enum, isDslLiteralUnion } from './enum.js'
 import { bigintMorph, integer, isInt64 } from './integer.js'
-import { number, numberMorph } from './number.js'
+import { nonEmptyMessage, number, numberMorph } from './number.js'
 import { object, objectGuardMember } from './object.js'
 import { string } from './string.js'
 
@@ -112,6 +112,11 @@ function unionStr(schemas: string[], inScope = false) {
 /** A quoted definition that can be written into a longer string as it is, unparenthesized. */
 function isPlainOperand(source: string, withIntersection = false) {
   return isQuoted(source) && !dslNeedsGroup(source.slice(1, -1), withIntersection)
+}
+
+/** A count of items in words: `1 item`, `2 items` (`1 matching item`). */
+function itemCount(count: number, kind = '') {
+  return `${count} ${kind}${count === 1 ? 'item' : 'items'}`
 }
 
 function intersectionStr(schemas: string[], inScope = false) {
@@ -839,13 +844,14 @@ function node(
     const { minItems, maxItems } = schema
     const isFixedLength = hasFixedItemCount(schema)
     // Per-keyword array messages via .narrow() with ctx.mustBe.
-    const lengthMessage = schema['x-length-message']
-    const minItemsMessage = schema['x-minItems-message'] ?? lengthMessage
-    const maxItemsMessage = schema['x-maxItems-message'] ?? lengthMessage
-    const uniqueItemsMessage = schema['x-uniqueItems-message']
-    const containsMessage = schema['x-contains-message']
-    const minContainsMessage = schema['x-minContains-message']
-    const maxContainsMessage = schema['x-maxContains-message']
+    // An empty message is none, before it shadows a fallback (#344).
+    const lengthMessage = nonEmptyMessage(schema['x-length-message'])
+    const minItemsMessage = nonEmptyMessage(schema['x-minItems-message']) ?? lengthMessage
+    const maxItemsMessage = nonEmptyMessage(schema['x-maxItems-message']) ?? lengthMessage
+    const uniqueItemsMessage = nonEmptyMessage(schema['x-uniqueItems-message'])
+    const containsMessage = nonEmptyMessage(schema['x-contains-message'])
+    const minContainsMessage = nonEmptyMessage(schema['x-minContains-message'])
+    const maxContainsMessage = nonEmptyMessage(schema['x-maxContains-message'])
     const fixedItemsMessage = minItemsMessage ?? maxItemsMessage
     // `.some(Boolean)`, not `??`: an empty message is no message, and the branch it
     // guards would emit `ctx.mustBe('')`.
@@ -875,7 +881,7 @@ function node(
       ? isLengthNarrowed
         ? narrowWith(
             base,
-            `(data: unknown[], ctx) => data.length === ${minItems} || ctx.mustBe(${JSON.stringify(fixedItemsMessage ?? `an array of exactly ${minItems} items`)})`,
+            `(data: unknown[], ctx) => data.length === ${minItems} || ctx.mustBe(${JSON.stringify(fixedItemsMessage ?? `an array of exactly ${itemCount(minItems ?? 0)}`)})`,
           )
         : andWith(base, `"unknown[] == ${minItems}"`)
       : typeof minItems === 'number' && typeof maxItems === 'number'
@@ -883,23 +889,23 @@ function node(
           ? narrowWith(
               narrowWith(
                 base,
-                `(data: unknown[], ctx) => data.length >= ${minItems} || ctx.mustBe(${JSON.stringify(minItemsMessage ?? `an array of at least ${minItems} items`)})`,
+                `(data: unknown[], ctx) => data.length >= ${minItems} || ctx.mustBe(${JSON.stringify(minItemsMessage ?? `an array of at least ${itemCount(minItems)}`)})`,
               ),
-              `(data: unknown[], ctx) => data.length <= ${maxItems} || ctx.mustBe(${JSON.stringify(maxItemsMessage ?? `an array of at most ${maxItems} items`)})`,
+              `(data: unknown[], ctx) => data.length <= ${maxItems} || ctx.mustBe(${JSON.stringify(maxItemsMessage ?? `an array of at most ${itemCount(maxItems)}`)})`,
             )
           : andWith(base, `"${minItems} <= unknown[] <= ${maxItems}"`)
         : typeof minItems === 'number'
           ? isLengthNarrowed
             ? narrowWith(
                 base,
-                `(data: unknown[], ctx) => data.length >= ${minItems} || ctx.mustBe(${JSON.stringify(minItemsMessage ?? `an array of at least ${minItems} items`)})`,
+                `(data: unknown[], ctx) => data.length >= ${minItems} || ctx.mustBe(${JSON.stringify(minItemsMessage ?? `an array of at least ${itemCount(minItems)}`)})`,
               )
             : andWith(base, `"unknown[] >= ${minItems}"`)
           : typeof maxItems === 'number'
             ? isLengthNarrowed
               ? narrowWith(
                   base,
-                  `(data: unknown[], ctx) => data.length <= ${maxItems} || ctx.mustBe(${JSON.stringify(maxItemsMessage ?? `an array of at most ${maxItems} items`)})`,
+                  `(data: unknown[], ctx) => data.length <= ${maxItems} || ctx.mustBe(${JSON.stringify(maxItemsMessage ?? `an array of at most ${itemCount(maxItems)}`)})`,
                 )
               : andWith(base, `"unknown[] <= ${maxItems}"`)
             : base
@@ -945,14 +951,14 @@ function node(
         effectiveMin > 0
           ? callbackReturn(
               '(data: unknown[], ctx)',
-              `data.filter((item) => ${containsRt}.allows(item)).length >= ${effectiveMin} || ctx.mustBe(${JSON.stringify(minContainsMessage ?? `an array containing at least ${effectiveMin} matching items`)})`,
+              `data.filter((item) => ${containsRt}.allows(item)).length >= ${effectiveMin} || ctx.mustBe(${JSON.stringify(minContainsMessage ?? `an array containing at least ${itemCount(effectiveMin, 'matching ')}`)})`,
             )
           : undefined
       const maxNarrow =
         maxC !== undefined
           ? callbackReturn(
               '(data: unknown[], ctx)',
-              `data.filter((item) => ${containsRt}.allows(item)).length <= ${maxC} || ctx.mustBe(${JSON.stringify(maxContainsMessage ?? `an array containing at most ${maxC} matching items`)})`,
+              `data.filter((item) => ${containsRt}.allows(item)).length <= ${maxC} || ctx.mustBe(${JSON.stringify(maxContainsMessage ?? `an array containing at most ${itemCount(maxC, 'matching ')}`)})`,
             )
           : undefined
       return [minNarrow, maxNarrow].filter((v): v is string => v !== undefined)

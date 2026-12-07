@@ -7,6 +7,7 @@ import {
   constraintDefinition,
   fractionalStepNarrow,
   hasPerKeywordMessage,
+  nonEmptyMessage,
   methodChain,
   numericConstraints,
   numericNarrows,
@@ -38,6 +39,14 @@ export function bigintMorph(isWire: boolean) {
  */
 function bigintNarrows(schema: BigintSchema, lit: (n: number | bigint) => string) {
   const range = schema.format === undefined ? undefined : NUMBER_RANGES[schema.format]
+  // Each bound reads its own message, else `x-error-message`, else the default (#344).
+  const errorMessage = nonEmptyMessage(schema['x-error-message'])
+  const say = (own: string | undefined, fallback: string) =>
+    JSON.stringify(nonEmptyMessage(own) ?? errorMessage ?? fallback)
+  const minimumMessage = schema['x-minimum-message']
+  const maximumMessage = schema['x-maximum-message']
+  const exclusiveMinimumMessage = schema['x-exclusiveMinimum-message']
+  const exclusiveMaximumMessage = schema['x-exclusiveMaximum-message']
   const narrows = [
     range === undefined
       ? undefined
@@ -45,22 +54,22 @@ function bigintNarrows(schema: BigintSchema, lit: (n: number | bigint) => string
     schema.minimum === undefined
       ? undefined
       : schema.exclusiveMinimum === true
-        ? `.narrow((data, ctx) => data > ${lit(schema.minimum)} || ctx.mustBe(${JSON.stringify(`more than ${BigInt(schema.minimum)}`)}))`
-        : `.narrow((data, ctx) => data >= ${lit(schema.minimum)} || ctx.mustBe(${JSON.stringify(`at least ${BigInt(schema.minimum)}`)}))`,
+        ? `.narrow((data, ctx) => data > ${lit(schema.minimum)} || ctx.mustBe(${say(exclusiveMinimumMessage, `more than ${BigInt(schema.minimum)}`)}))`
+        : `.narrow((data, ctx) => data >= ${lit(schema.minimum)} || ctx.mustBe(${say(minimumMessage, `at least ${BigInt(schema.minimum)}`)}))`,
     typeof schema.exclusiveMinimum === 'number'
-      ? `.narrow((data, ctx) => data > ${lit(schema.exclusiveMinimum)} || ctx.mustBe(${JSON.stringify(`more than ${BigInt(schema.exclusiveMinimum)}`)}))`
+      ? `.narrow((data, ctx) => data > ${lit(schema.exclusiveMinimum)} || ctx.mustBe(${say(exclusiveMinimumMessage, `more than ${BigInt(schema.exclusiveMinimum)}`)}))`
       : undefined,
     schema.maximum === undefined
       ? undefined
       : schema.exclusiveMaximum === true
-        ? `.narrow((data, ctx) => data < ${lit(schema.maximum)} || ctx.mustBe(${JSON.stringify(`less than ${BigInt(schema.maximum)}`)}))`
-        : `.narrow((data, ctx) => data <= ${lit(schema.maximum)} || ctx.mustBe(${JSON.stringify(`at most ${BigInt(schema.maximum)}`)}))`,
+        ? `.narrow((data, ctx) => data < ${lit(schema.maximum)} || ctx.mustBe(${say(exclusiveMaximumMessage, `less than ${BigInt(schema.maximum)}`)}))`
+        : `.narrow((data, ctx) => data <= ${lit(schema.maximum)} || ctx.mustBe(${say(maximumMessage, `at most ${BigInt(schema.maximum)}`)}))`,
     typeof schema.exclusiveMaximum === 'number'
-      ? `.narrow((data, ctx) => data < ${lit(schema.exclusiveMaximum)} || ctx.mustBe(${JSON.stringify(`less than ${BigInt(schema.exclusiveMaximum)}`)}))`
+      ? `.narrow((data, ctx) => data < ${lit(schema.exclusiveMaximum)} || ctx.mustBe(${say(exclusiveMaximumMessage, `less than ${BigInt(schema.exclusiveMaximum)}`)}))`
       : undefined,
     schema.multipleOf === undefined
       ? undefined
-      : `.narrow((data, ctx) => data % ${lit(schema.multipleOf)} === 0n || ctx.mustBe(${JSON.stringify(`a multiple of ${BigInt(schema.multipleOf)}`)}))`,
+      : `.narrow((data, ctx) => data % ${lit(schema.multipleOf)} === 0n || ctx.mustBe(${say(schema['x-multipleOf-message'], `a multiple of ${BigInt(schema.multipleOf)}`)}))`,
   ].filter((v) => v !== undefined)
   return narrows.join('')
 }

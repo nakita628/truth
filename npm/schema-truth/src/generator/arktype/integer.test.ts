@@ -115,7 +115,7 @@ describe('arktype integer per-keyword message', () => {
     ],
     [
       { type: 'integer', format: 'bigint', minimum: 0, 'x-minimum-message': 'min!' },
-      'type("bigint").narrow((data, ctx) => data >= BigInt(0) || ctx.mustBe("at least 0"))',
+      'type("bigint").narrow((data, ctx) => data >= BigInt(0) || ctx.mustBe("min!"))',
     ],
   ])('integer(%o) → %s', (input, expected) => {
     expect(integer(input)).toBe(expected)
