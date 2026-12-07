@@ -145,9 +145,9 @@ export function numericNarrows(schema: JSONSchema, errorMessage: string | undefi
  * out: ArkType's `%` takes an integer divisor only, and a remainder test rejects `0.3`
  * for a step of `0.1` (#294).
  */
-export function fractionalStepNarrow(schema: JSONSchema) {
+export function fractionalStepNarrow(schema: JSONSchema, errorMessage: string | undefined) {
   if (!isFractionalStep(schema.multipleOf)) return ''
-  const msg = `a multiple of ${schema.multipleOf}`
+  const msg = errorMessage ?? `a multiple of ${schema.multipleOf}`
   return `.narrow((data, ctx) => ${fractionalMultipleOfTest('data', schema.multipleOf)} || ctx.mustBe(${JSON.stringify(msg)}))`
 }
 
@@ -191,7 +191,7 @@ export function number(schema: JSONSchema) {
       : `type(${constraintDefinition('number', range)})`
     return `${base}${numericNarrows(schema, errorMessage)}${describe}`
   }
-  const step = fractionalStepNarrow(schema)
+  const step = fractionalStepNarrow(schema, errorMessage)
   if (usesExponent(constraints)) return `${methodChain('number', constraints)}${step}${describe}`
   const definition = constraintDefinition('number', constraints)
   if (errorMessage || step) return `type(${definition})${step}${describe}`

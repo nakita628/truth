@@ -17,3 +17,13 @@ export function isFractionalStep(multipleOf: unknown): multipleOf is number {
 export function fractionalMultipleOfTest(param: string, multipleOf: number) {
   return `((q) => Math.abs(q - Math.round(q)) < 4 * Number.EPSILON * Math.max(Math.abs(q), 1))(${param} / ${multipleOf})`
 }
+
+/**
+ * Whether the remainder against `multipleOf` is exact for its decimal multiples: a step
+ * whose reciprocal is an integer power of two (`0.5`, `0.25`), which binary holds exactly,
+ * so `1.5 % 0.5` is `0`. Such a step keeps the target's own `multipleOf` (#294).
+ */
+export function isBinaryExactStep(multipleOf: number) {
+  const reciprocal = 1 / multipleOf
+  return Number.isInteger(reciprocal) && Number.isInteger(Math.log2(Math.abs(reciprocal)))
+}

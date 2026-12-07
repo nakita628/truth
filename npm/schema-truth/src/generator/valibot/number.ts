@@ -3,6 +3,7 @@ import type { BigintSchema } from '../../helper/bigint.js'
 import {
   examplesOf,
   fractionalMultipleOfTest,
+  isBinaryExactStep,
   isFractionalStep,
   numberWirePattern,
   serializeJSValue,
@@ -53,11 +54,11 @@ export function numberActions(
       ? `v.ltValue(${lit(schema.exclusiveMaximum)}${exMaxErrorPart})`
       : undefined
   // `v.multipleOf` takes a plain remainder, which rejects `0.3` for a step of `0.1`, so a
-  // fractional step is a float-tolerant check instead (#294).
+  // fractional step binary does not hold exactly is a float-tolerant check instead (#294).
   const multipleOf =
     schema.multipleOf === undefined
       ? undefined
-      : isFractionalStep(schema.multipleOf)
+      : isFractionalStep(schema.multipleOf) && !isBinaryExactStep(schema.multipleOf)
         ? `v.check((input)=>${fractionalMultipleOfTest('input', schema.multipleOf)}${multipleOfErrorPart})`
         : `v.multipleOf(${lit(schema.multipleOf)}${multipleOfErrorPart})`
   return [minimum, exclusiveMinimum, maximum, exclusiveMaximum, multipleOf].filter(

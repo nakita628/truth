@@ -9,16 +9,7 @@ export const Steps = v.object({
       ),
     ),
   ),
-  half: v.pipe(
-    v.number(),
-    v.check(
-      (input) =>
-        ((q) => Math.abs(q - Math.round(q)) < 4 * Number.EPSILON * Math.max(Math.abs(q), 1))(
-          input / 0.5,
-        ),
-      'half steps',
-    ),
-  ),
+  half: v.pipe(v.number(), v.multipleOf(0.5, 'half steps')),
   tenth: v.pipe(
     v.number(),
     v.integer(),
