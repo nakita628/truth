@@ -1994,3 +1994,19 @@ describe('extra-keys and object messages (#361)', () => {
     expect(out).not.toContain('"D"')
   })
 })
+
+describe('x-properties-message beside a combinator (#368)', () => {
+  it('keeps the object message ahead of the node description', () => {
+    const schema: JSONSchema = {
+      type: 'object',
+      properties: { a: { type: 'string' } },
+      description: 'D',
+      'x-properties-message': 'P',
+      oneOf: [{ required: ['a'] }],
+    }
+    expect(arktype(schema)).toContain('.describe("P")')
+    expect(arktype(schema)).not.toContain('"D"')
+    const { 'x-properties-message': _message, ...described } = schema
+    expect(arktype(described)).toContain('.describe("D")')
+  })
+})

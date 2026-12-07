@@ -452,7 +452,13 @@ function node(
   const split = additionalBesideCombinator(schema, options?.definitions)
   if (split !== undefined) return node(split, rootName, isArktype, options)
   // Object keywords beside a combinator hold the keys the node names.
-  const split2 = objectBesideCombinator(schema, options?.definitions)
+  const objectSplit = objectBesideCombinator(schema, options?.definitions)
+  // The object member's `x-properties-message` describes it; the node's `description` around
+  // the split would replace it, so the split goes without it (#368).
+  const split2 =
+    objectSplit !== undefined && nonEmptyMessage(schema['x-properties-message']) !== undefined
+      ? withoutDescription(objectSplit)
+      : objectSplit
   const checkOnly = split2 === undefined ? undefined : checkOnlySplit(split2, options?.definitions)
   if (split2 !== undefined && checkOnly === undefined) {
     return node(split2, rootName, isArktype, options)
