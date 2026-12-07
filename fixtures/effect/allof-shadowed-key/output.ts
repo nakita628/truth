@@ -7,7 +7,11 @@ export const Shadowed = Schema.Struct({
       ...Schema.Struct({ b: Schema.optionalKey(Schema.Unknown) }).fields,
     }).check(
       Schema.makeFilter((input) =>
-        Schema.is(Schema.Struct({ b: Schema.optionalKey(Schema.String) }))(input),
+        Schema.is(
+          Schema.StructWithRest(Schema.Struct({ b: Schema.optionalKey(Schema.String) }), [
+            Schema.Record(Schema.String, Schema.Unknown),
+          ]),
+        )(input),
       ),
     ),
   ),

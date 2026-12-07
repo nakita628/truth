@@ -15,8 +15,36 @@ describe('effect: an allOf member a later one shadows (#378)', () => {
         ],
       }),
     ).toBe(
-      'Schema.Struct({...Schema.Struct({b:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({b:Schema.optionalKey(Schema.Unknown)}).fields}).check(Schema.makeFilter((input)=>Schema.is(Schema.Struct({b:Schema.optionalKey(Schema.String)}))(input)))',
+      'Schema.Struct({...Schema.Struct({b:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({b:Schema.optionalKey(Schema.Unknown)}).fields}).check(Schema.makeFilter((input)=>Schema.is(Schema.StructWithRest(Schema.Struct({b:Schema.optionalKey(Schema.String)}),[Schema.Record(Schema.String,Schema.Unknown)]))(input)))',
     )
+  })
+
+  it.each<[string, JSONSchema, string]>([
+    [
+      'only the shared key, beside a field that transforms',
+      {
+        allOf: [
+          {
+            type: 'object',
+            properties: { a: { type: 'integer', format: 'int64' }, b: { type: 'string' } },
+          },
+          { type: 'object', properties: { b: {} } },
+        ],
+      },
+      '.check(Schema.makeFilter((input)=>Schema.is(Schema.StructWithRest(Schema.Struct({b:Schema.optionalKey(Schema.String)}),[Schema.Record(Schema.String,Schema.Unknown)]))(input)))',
+    ],
+    [
+      'a key the member requires',
+      {
+        allOf: [
+          { type: 'object', properties: { b: {} }, required: ['b'] },
+          { type: 'object', properties: { b: { type: 'string' } } },
+        ],
+      },
+      '.check(Schema.makeFilter((input)=>Schema.is(Schema.StructWithRest(Schema.Struct({b:Schema.Unknown}),[Schema.Record(Schema.String,Schema.Unknown)]))(input)))',
+    ],
+  ])('checks %s', (_, schema, expected) => {
+    expect(effect(schema).endsWith(expected)).toBe(true)
   })
 
   it.each<[string, JSONSchema]>([
@@ -39,7 +67,16 @@ describe('effect: an allOf member a later one shadows (#378)', () => {
       },
     ],
     [
-      'a member that transforms values',
+      'a later member that transforms the key',
+      {
+        allOf: [
+          { type: 'object', properties: { b: { type: 'integer', minimum: 0 } } },
+          { type: 'object', properties: { b: { type: 'integer', format: 'int64' } } },
+        ],
+      },
+    ],
+    [
+      'a member that transforms the key',
       {
         allOf: [
           { type: 'object', properties: { b: { type: 'integer', format: 'int64' } } },
