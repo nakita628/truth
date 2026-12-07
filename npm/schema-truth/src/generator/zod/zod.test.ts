@@ -2501,16 +2501,48 @@ describe('a 64-bit digit-string default (#312)', () => {
     ).not.toContain('.default(9223372036854775807n)')
   })
 
-  it('drops digits a union has no bigint spelling for (#336 review)', () => {
+  it('writes digits through the union member that reads them, in either order (#336 review)', () => {
+    const int32: JSONSchema = { type: 'integer', format: 'int32' }
+    const int64: JSONSchema = { type: 'integer', format: 'int64' }
+    for (const anyOf of [
+      [int64, int32],
+      [int32, int64],
+    ]) {
+      expect(zod({ anyOf, default: '9223372036854775807' })).toMatch(
+        /\.default\(9223372036854775807n\)$/u,
+      )
+      expect(zod({ type: 'array', items: { anyOf }, default: ['9223372036854775807'] })).toMatch(
+        /\.default\(\[9223372036854775807n\]\)$/u,
+      )
+    }
+  })
+
+  it('judges digits by the union member that reads them, not the others (#336 review)', () => {
+    const int64: JSONSchema = { type: 'integer', format: 'int64' }
+    const uint64: JSONSchema = { type: 'integer', format: 'uint64' }
+    expect(zod({ anyOf: [int64, { type: 'boolean' }], default: '9223372036854775807' })).toMatch(
+      /\.default\(9223372036854775807n\)$/u,
+    )
     expect(
-      zod({
-        anyOf: [
-          { type: 'integer', format: 'int64' },
-          { type: 'integer', format: 'int32' },
-        ],
-        default: '9223372036854775807',
-      }),
-    ).not.toContain('.default(')
+      zod({ anyOf: [int64, { type: 'string', enum: ['a'] }], default: '9223372036854775807' }),
+    ).toMatch(/\.default\(9223372036854775807n\)$/u)
+    // Only the uint64 member's range holds the value.
+    expect(zod({ oneOf: [int64, uint64], default: '18446744073709551615' })).toMatch(
+      /\.default\(18446744073709551615n\)$/u,
+    )
+  })
+
+  it('keeps the digits beside an allOf member that reads the number (#336 review)', () => {
+    const int64: JSONSchema = { type: 'integer', format: 'int64' }
+    const natural: JSONSchema = { type: 'integer', minimum: 0 }
+    for (const allOf of [
+      [int64, natural],
+      [natural, int64],
+    ]) {
+      expect(zod({ allOf, default: '9223372036854775807' })).toMatch(
+        /\.default\(9223372036854775807n\)$/u,
+      )
+    }
   })
 
   it('drops a default outside the int64 range', () => {

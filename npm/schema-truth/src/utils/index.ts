@@ -113,10 +113,25 @@ export type DefaultSchema = {
 }
 
 /**
- * `digits` marks the digits of a bigint past 2^53 kept from an integer read (#312), which the
- * writers spell as a bigint literal.
+ * `digits` marks the digits of a bigint past 2^53 kept from an integer read (#312) with the
+ * format of that read (`int64`, `uint64` or `bigint`), which the writers spell as a bigint
+ * literal of that format.
  */
-type DefaultResult = { readonly keep: boolean; readonly value: unknown; readonly digits?: true }
+type DefaultResult = { readonly keep: boolean; readonly value: unknown; readonly digits?: string }
+
+/**
+ * Of the results the members of a union read a default as, the index of the one the union
+ * keeps: a member that keeps the value as written, else one that kept the digits of a bigint
+ * (#312) rather than round them, else the first that keeps it; `-1` when none does.
+ */
+export function keptMemberIndex(results: readonly DefaultResult[], value: unknown) {
+  const asWritten = results.findIndex(
+    (result) => result.keep && result.value === value && result.digits === undefined,
+  )
+  if (asWritten !== -1) return asWritten
+  const digits = results.findIndex((result) => result.keep && result.digits !== undefined)
+  return digits === -1 ? results.findIndex((result) => result.keep) : digits
+}
 
 /**
  * Reconcile a schema's `default` value with the type the schema actually emits
@@ -198,13 +213,7 @@ function conformDefault(
   const members = schema.oneOf ?? schema.anyOf
   if (members !== undefined && members.length > 0) {
     const results = members.map((member) => conform(member, value))
-    return (
-      // A member that keeps the value as written comes first; digits an integer member kept
-      // are not the string as written, but a bigint (#312).
-      results.find((result) => result.keep && result.value === value && result.digits !== true) ??
-      results.find((result) => result.keep) ??
-      drop
-    )
+    return results[keptMemberIndex(results, value)] ?? drop
   }
   if (schema.enum !== undefined) {
     return schema.enum.some((member) => member === value) ? asIs : drop
@@ -218,15 +227,29 @@ function conformDefault(
       const memberTypes = normalizeTypes(member.type)
       return memberTypes.length === 0 || memberTypes.some((memberType) => memberType !== 'null')
     })
-    return shaped.reduce<DefaultResult>((result, member) => {
-      if (!result.keep) return result
-      const next = conform(member, result.value)
-      // Digits a member kept as a bigint stay marked through a member that keeps them as
-      // they are (`{ minimum: 0 }`), whichever comes first (#312).
-      return result.digits === true && next.keep && next.value === result.value
-        ? { ...next, digits: true }
-        : next
-    }, asIs)
+    // Digits a member keeps as a bigint (#312) are the node's when every member keeps the
+    // value: as written (`{ minimum: 0 }`), as those digits, or as the number they round to
+    // (`{ type: 'integer', minimum: 0 }`), in whatever order the members come.
+    if (isBigintDigits(value)) {
+      const results = shaped.map((member) => conform(member, value))
+      const digits = results.find((result) => result.keep && result.digits !== undefined)
+      if (
+        digits !== undefined &&
+        results.every(
+          (result) =>
+            result.keep &&
+            (result.value === value ||
+              result.value === digits.value ||
+              result.value === Number(value)),
+        )
+      ) {
+        return digits
+      }
+    }
+    return shaped.reduce<DefaultResult>(
+      (result, member) => (result.keep ? conform(member, result.value) : result),
+      asIs,
+    )
   }
   const valueTypes = types.filter((valueType) => valueType !== 'null')
   // `type: 'null'` takes nothing but the `null` read above.
@@ -244,12 +267,15 @@ function conformDefault(
       // A 64-bit integer past 2^53 written as digits keeps its digits, which `Number` would
       // round (#312), on a node with no `number` or `string` type beside its `integer`, as
       // `isBigintWire` reads one. Digits outside the format's range are dropped.
+      const { format } = schema
       const digits =
         type === 'integer' && !valueTypes.includes('number') && !valueTypes.includes('string')
-          ? bigintDigits(schema.format, value)
+          ? bigintDigits(format, value)
           : undefined
       if (digits !== undefined) {
-        return digits === null ? undefined : { keep: true, value: digits, digits: true as const }
+        return digits === null || format === undefined
+          ? undefined
+          : { keep: true, value: digits, digits: format }
       }
       const number =
         typeof value === 'number'

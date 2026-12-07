@@ -257,10 +257,12 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
       ? coerceDefault(schema, schema.default, options?.definitions)
       : undefined
   // A `default` beside a `$ref` is the bigint its target holds; a fraction there is dropped.
+  // Digits an integer read kept are a bigint of that read's format (#312).
   const defaultFormat =
-    typeof defaultResult?.value === 'number' || defaultResult?.digits === true
+    defaultResult?.digits ??
+    (typeof defaultResult?.value === 'number'
       ? bigintFormatOf(schema, options?.definitions, isBigintSchema)
-      : undefined
+      : undefined)
   // A default holding 64-bit integers (an array's items, an object's fields) is written with
   // bigint literals; on
   // the string wire a default is the text, as it is.
@@ -271,7 +273,7 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
   const hasDefault =
     defaultResult?.keep === true &&
     (options?.stringWire === true ||
-      !isUnwritableDigits(defaultResult, schema, defaultFormat, options?.definitions)) &&
+      !isUnwritableDigits(defaultResult, schema, options?.definitions)) &&
     bigintLiteralDefault !== null &&
     isWritableBigintDefault(defaultResult.value, defaultFormat)
   const withDefault = hasDefault

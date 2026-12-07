@@ -499,16 +499,16 @@ describe('coerceDefault at every depth (#166)', () => {
 })
 
 describe('a 64-bit digit-string default (#312)', () => {
-  it('keeps the digits of an int64, uint64 or bigint past 2^53', () => {
+  it('keeps the digits of an int64, uint64 or bigint past 2^53, with that format', () => {
     expect(
       coerceDefault({ type: 'integer', format: 'int64' }, '9223372036854775807'),
-    ).toStrictEqual({ keep: true, value: '9223372036854775807', digits: true })
+    ).toStrictEqual({ keep: true, value: '9223372036854775807', digits: 'int64' })
     expect(
       coerceDefault({ type: 'integer', format: 'uint64' }, '18446744073709551615'),
-    ).toStrictEqual({ keep: true, value: '18446744073709551615', digits: true })
+    ).toStrictEqual({ keep: true, value: '18446744073709551615', digits: 'uint64' })
     expect(
       coerceDefault({ type: 'integer', format: 'bigint' }, '123456789012345678901'),
-    ).toStrictEqual({ keep: true, value: '123456789012345678901', digits: true })
+    ).toStrictEqual({ keep: true, value: '123456789012345678901', digits: 'bigint' })
   })
 
   it('drops digits outside the format range', () => {
@@ -527,19 +527,48 @@ describe('a 64-bit digit-string default (#312)', () => {
     })
   })
 
+  const int64: JSONSchema = { type: 'integer', format: 'int64' }
+  const kept = { keep: true, value: '9223372036854775807', digits: 'int64' }
+
   it('keeps the mark through an allOf member that keeps the digits (#336 review)', () => {
-    const int64: JSONSchema = { type: 'integer', format: 'int64' }
     const minimum: JSONSchema = { minimum: 0 }
     for (const allOf of [
       [int64, minimum],
       [minimum, int64],
     ]) {
-      expect(coerceDefault({ allOf }, '9223372036854775807')).toStrictEqual({
-        keep: true,
-        value: '9223372036854775807',
-        digits: true,
-      })
+      expect(coerceDefault({ allOf }, '9223372036854775807')).toStrictEqual(kept)
     }
+  })
+
+  it('keeps the digits beside an allOf member that reads their number (#336 review)', () => {
+    const natural: JSONSchema = { type: 'integer', minimum: 0 }
+    for (const allOf of [
+      [int64, natural],
+      [natural, int64],
+    ]) {
+      expect(coerceDefault({ allOf }, '9223372036854775807')).toStrictEqual(kept)
+    }
+  })
+
+  it('reads a union through the member that keeps the digits, not one that rounds them (#336 review)', () => {
+    const int32: JSONSchema = { type: 'integer', format: 'int32' }
+    for (const anyOf of [
+      [int64, int32],
+      [int32, int64],
+    ]) {
+      expect(coerceDefault({ anyOf }, '9223372036854775807')).toStrictEqual(kept)
+    }
+    // A member that keeps the text as written still comes first.
+    expect(
+      coerceDefault({ anyOf: [int64, { type: 'string' }] }, '9223372036854775807'),
+    ).toStrictEqual({ keep: true, value: '9223372036854775807' })
+    // The format is the one of the member whose range holds the digits.
+    expect(
+      coerceDefault(
+        { oneOf: [int64, { type: 'integer', format: 'uint64' }] },
+        '18446744073709551615',
+      ),
+    ).toStrictEqual({ keep: true, value: '18446744073709551615', digits: 'uint64' })
   })
 
   it('reads digits beside a number type as a number, in either order (#336 review)', () => {

@@ -153,14 +153,14 @@ function typeboxEmitted(
     )
     return { ...rest, [key]: takers.length === 0 ? members : takers }
   }
-  if (schema.allOf !== undefined) return { ...schema, allOf: schema.allOf.map(emitted) }
-  if (schema.enum !== undefined || schema.const !== undefined) return schema
   // `Type.Integer` holds an `int64` / `uint64` as a number, so its default is read as one,
-  // not kept as the digits a bigint target writes (#312).
+  // not kept as the digits a bigint target writes (#312), with an `allOf` beside it too.
   if (schema.format === 'int64' || schema.format === 'uint64') {
     const { format: _format, ...numeric } = schema
     return typeboxEmitted(numeric, definitions, reading, isNested)
   }
+  if (schema.allOf !== undefined) return { ...schema, allOf: schema.allOf.map(emitted) }
+  if (schema.enum !== undefined || schema.const !== undefined) return schema
   // The values of a record (`additionalProperties`) and of each pattern are read as they
   // are emitted too.
   const { additionalProperties, patternProperties } = schema

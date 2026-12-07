@@ -107,13 +107,15 @@ export function effectWrap(effectStr: string, schema: JSONSchema, options?: Effe
   const decodingDefault =
     options?.stringWire === true ? 'Schema.withDecodingDefaultType' : 'Schema.withDecodingDefault'
   // A `default` beside a `$ref` is the bigint its target holds; a fraction there is dropped.
+  // Digits an integer read kept are a bigint of that read's format (#312).
   const defaultFormat =
-    typeof defaultResult?.value === 'number' || defaultResult?.digits === true
+    defaultResult?.digits ??
+    (typeof defaultResult?.value === 'number'
       ? bigintFormatOf(schema, options?.definitions, isBigintSchema)
-      : undefined
+      : undefined)
   const withDefault =
     defaultResult?.keep === true &&
-    !isUnwritableDigits(defaultResult, schema, defaultFormat, options?.definitions) &&
+    !isUnwritableDigits(defaultResult, schema, options?.definitions) &&
     isWritableBigintDefault(defaultResult.value, defaultFormat)
       ? `${withCodeExts}.pipe(${decodingDefault}(Effect.succeed(${defaultLiteral(defaultFormat, defaultResult.value)})))`
       : withCodeExts

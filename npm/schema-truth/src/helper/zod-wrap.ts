@@ -75,15 +75,19 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
     defaultResult?.keep === true
       ? bigintDefaultLiteral(schema, defaultResult.value, options?.definitions, formatLiteral)
       : undefined
-  // Digits an integer read kept are written as a bigint, or dropped where the node has no
-  // bigint spelling for them (a union of a 64-bit and a 32-bit integer) (#312).
+  // Digits an integer read kept are written as a bigint of that read's format, or dropped
+  // where an `allOf` member reads them as text or a number (#312).
+  const digitsLiteral =
+    defaultResult?.digits === undefined
+      ? undefined
+      : bigintDigitsLiteral(defaultResult.digits, defaultResult.value)
   const withDefault =
     defaultResult?.keep === true &&
-    !isUnwritableDigits(defaultResult, schema, bigintFormat(), options?.definitions) &&
+    !isUnwritableDigits(defaultResult, schema, options?.definitions) &&
     bigintLiteralDefault !== null &&
     (typeof defaultResult.value !== 'number' ||
       isWritableBigintDefault(defaultResult.value, bigintFormat()))
-      ? `${withNullable}.default(${bigintLiteralDefault ?? formatLiteral(defaultResult.value)})`
+      ? `${withNullable}.default(${bigintLiteralDefault ?? digitsLiteral ?? formatLiteral(defaultResult.value)})`
       : withNullable
   const withReadonly = schema['x-readonly'] === true ? `${withDefault}.readonly()` : withDefault
   // `x-prefault` and `x-catch` are values of the schema too, written as a default is.

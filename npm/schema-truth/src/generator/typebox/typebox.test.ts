@@ -1158,4 +1158,15 @@ describe('a 64-bit digit-string default (#312)', () => {
       typebox({ type: 'integer', format: 'bigint', default: '123456789012345678901' }),
     ).not.toContain('default:')
   })
+
+  it('stays a number for a Type.Integer with an allOf beside it (#336 review)', () => {
+    expect(
+      typebox({
+        type: 'integer',
+        format: 'int64',
+        allOf: [{ minimum: 0 }],
+        default: '9223372036854775807',
+      }),
+    ).toContain('default:9223372036854776000')
+  })
 })
