@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.23
+
+### Patch Changes
+
+- [#331](https://github.com/nakita628/truth/pull/331) [`23fe959`](https://github.com/nakita628/truth/commit/23fe95994f69b7ab8da3597e9c2f82f6cd4bec47) Thanks [@nakita628](https://github.com/nakita628)! - - **Every target, `unevaluatedProperties` beside `if`:** the key check binds the `if` test to `$ifPassed` instead of `__ifPassed`, a name a `$defs` key or title could also produce as a schema identifier.
+
 ## 0.15.22
 
 ### Patch Changes
