@@ -1645,3 +1645,15 @@ describe('#338 review', () => {
     ).not.toMatch(/(?<![.\w])Object\.values\(/u)
   })
 })
+
+describe('#338 review, round 2', () => {
+  const allOf: JSONSchema[] = [{ properties: { a: { type: 'string' } } }]
+  it.each<JSONSchema>([
+    { type: 'object', nullable: true, allOf },
+    { type: ['object', 'null'], allOf },
+    { type: ['object'], allOf },
+    { type: 'object', allOf: [...allOf, { type: ['object', 'array'] }] },
+  ])('guards %j', (schema) => {
+    expect(arktype(schema)).toContain('!globalThis.Array.isArray(data)')
+  })
+})

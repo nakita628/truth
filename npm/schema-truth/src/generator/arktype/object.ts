@@ -20,7 +20,7 @@ import {
 import { withRegex } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { makeOwnKey } from '../../utils/index.js'
+import { makeOwnKey, normalizeTypes } from '../../utils/index.js'
 import { arktype, rejectKey } from './arktype.js'
 
 /**
@@ -99,9 +99,13 @@ function isUntypedMember(member: JSONSchema) {
   return member.type === undefined && member.$ref === undefined
 }
 
-/** A member typed `object`, which carries its own guard. */
+/**
+ * A member typed `object` and no other value type, which carries its own guard
+ * (`['object', 'array']` takes arrays and carries none).
+ */
 function isTypedObjectMember(member: JSONSchema) {
-  return (Array.isArray(member.type) ? member.type : [member.type]).includes('object')
+  const types = normalizeTypes(member.type).filter((type) => type !== 'null')
+  return types.length === 1 && types[0] === 'object'
 }
 
 /**
@@ -121,9 +125,10 @@ export function objectGuardMember(
   // untyped member, so it takes the guard whatever the other members are.
   if (!members.some(isUntypedMember)) return undefined
   if (!isUnion && members.some(isTypedObjectMember)) return undefined
-  // Only a node of no other type: `['object', 'string']` takes a string, and `null` joins a
-  // nullable node outside this member.
-  if (schema.type !== 'object' || schema.nullable === true) return undefined
+  // Only a node of no other value type: `['object', 'string']` takes a string. `null` (a
+  // nullable node) joins outside this member, so the guard does not refuse it.
+  const types = normalizeTypes(schema.type).filter((type) => type !== 'null')
+  if (types.length !== 1 || types[0] !== 'object') return undefined
   const guard = objectGuard(schema, options)
   if (guard === undefined) return undefined
   return isArktype ? `["object",":",${guard}]` : `type("object").narrow(${guard})`
