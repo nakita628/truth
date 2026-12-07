@@ -1926,4 +1926,17 @@ describe('object bounds and empty messages (#350)', () => {
       }),
     ).toContain('ctx.mustBe("bad")')
   })
+
+  it('keeps a tuple x-prefixItems-message ahead of x-error-message (#359 review)', () => {
+    const out = arktype({
+      type: 'array',
+      prefixItems: [{ type: 'string' }, { type: 'number' }],
+      description: 'Pair',
+      'x-prefixItems-message': 'pfx',
+      'x-error-message': 'bad',
+    })
+    expect(out).toContain('.describe("pfx")')
+    expect(out).not.toContain('.describe("bad")')
+    expect(out).not.toContain('.describe("Pair")')
+  })
 })

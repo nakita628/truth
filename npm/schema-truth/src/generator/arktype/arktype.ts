@@ -847,10 +847,10 @@ function node(
           ? undefined
           : { anyOf: containsRestMembers }
     // Without a prefix the rest is every element: `false` allows only the empty array.
-    const base =
-      prefixItems.length > 0 || restOfTuple === false
-        ? prefixTuple(prefixItems, restOfTuple)
-        : arrayOf(isSchemaObject(restOfTuple) ? restOfTuple : itemsSchemaOf(schema.items))
+    const isPrefixTuple = prefixItems.length > 0 || restOfTuple === false
+    const base = isPrefixTuple
+      ? prefixTuple(prefixItems, restOfTuple)
+      : arrayOf(isSchemaObject(restOfTuple) ? restOfTuple : itemsSchemaOf(schema.items))
     const isClosedTuple = restSchema === false && containsRestMembers === undefined
     const { minItems, maxItems } = schema
     const isFixedLength = hasFixedItemCount(schema)
@@ -992,12 +992,19 @@ function node(
     const isWireNullable = isStringWireParam && isNullable(schema)
     // `x-error-message` covers a value that is not an array too (#350); the narrows and
     // the elements keep their own messages under a description.
-    const arrayMessage = nonEmptyMessage(schema['x-items-message']) ?? arrayError
+    // A tuple's own `x-prefixItems-message` (on `base`) beats the `x-error-message` fallback,
+    // which an outer description would hide it behind (#359 review).
+    const prefixMessage = isPrefixTuple
+      ? nonEmptyMessage(schema['x-prefixItems-message'])
+      : undefined
+    const arrayMessage =
+      nonEmptyMessage(schema['x-items-message']) ??
+      (prefixMessage === undefined ? arrayError : undefined)
     const wrapped = arktypeWrap(
       wireArray(describeWithMessage(arrayExpr, arrayMessage), isWireNullable),
       // An outer `description` would replace the message, so the message goes without it
       // (#359 review).
-      arrayMessage === undefined ? schema : withoutDescription(schema),
+      (arrayMessage ?? prefixMessage) === undefined ? schema : withoutDescription(schema),
       // The pipe target has taken `null` already.
       { nullSchema: isWireNullable },
     )
