@@ -230,16 +230,34 @@ export function bigintDefaultLiteral(
   definitions: { readonly [name: string]: DefaultSchema } | undefined,
   literal: (value: unknown) => string,
 ): string | null | undefined {
-  const state = { bigint: false, dropped: false }
-  const write = (
+  /** A part of the default as written, with whether it holds a bigint, or a dropped one. */
+  type Written = { readonly text: string; readonly bigint: boolean; readonly dropped: boolean }
+  const plain = (item: unknown): Written => ({ text: literal(item), bigint: false, dropped: false })
+  const joined = (parts: readonly Written[], text: string): Written => ({
+    text,
+    bigint: parts.some((part) => part.bigint),
+    dropped: parts.some((part) => part.dropped),
+  })
+  /** `node` with its `$ref`s followed, or `undefined` past a reference already being read. */
+  const resolve = (
+    node: DefaultSchema,
+    reading: ReadonlySet<string>,
+  ): DefaultSchema | undefined => {
+    if (node.$ref === undefined) return node
+    const target = reading.has(node.$ref) ? undefined : definitionOf(node.$ref, definitions)
+    if (target === undefined) return undefined
+    const { $ref, ...beside } = node
+    return resolve({ ...target, ...beside }, new Set([...reading, $ref]))
+  }
+  function write(
     node: DefaultSchema | undefined,
     item: unknown,
     reading: ReadonlySet<string>,
-  ): string => {
-    if (node === undefined) return literal(item)
+  ): Written {
+    if (node === undefined) return plain(item)
     if (node.$ref !== undefined) {
       const target = reading.has(node.$ref) ? undefined : definitionOf(node.$ref, definitions)
-      if (target === undefined) return literal(item)
+      if (target === undefined) return plain(item)
       const { $ref, ...beside } = node
       return write({ ...target, ...beside }, item, new Set([...reading, $ref]))
     }
@@ -254,44 +272,69 @@ export function bigintDefaultLiteral(
     }
     if (typeof item === 'number') {
       const format = bigintFormatOf(node, definitions, isBigintSchema)
-      if (format === undefined) return literal(item)
-      state.bigint = true
-      if (!Number.isInteger(item)) state.dropped = true
-      return format === 'bigint' ? `BigInt(${item})` : bigintValueLiteral(item)
+      if (format === undefined) return plain(item)
+      return {
+        text: format === 'bigint' ? `BigInt(${item})` : bigintValueLiteral(item),
+        bigint: true,
+        // A fraction has no bigint spelling, so the default is dropped.
+        dropped: !Number.isInteger(item),
+      }
     }
+    // Every shaped `allOf` member reads the value, as `coerceDefault` reads them all.
     const shaped = normalizeTypes(node.type).length === 0 ? (node.allOf ?? []) : []
+    const holders = [node, ...shaped]
+      .map((candidate) => resolve(candidate, reading))
+      .filter((candidate) => candidate !== undefined)
     if (Array.isArray(item)) {
-      const holder = [node, ...shaped].find(
-        (candidate) =>
-          candidate.items !== undefined ||
-          candidate.prefixItems !== undefined ||
-          candidate.$ref !== undefined,
+      const sources = holders.filter(
+        (holder) => holder.items !== undefined || holder.prefixItems !== undefined,
       )
-      if (holder === undefined) return literal(item)
-      if (holder !== node) return write(holder, item, reading)
-      return `[${item.map((element, index) => write(elementSchema(node, index), element, reading)).join(',')}]`
+      if (sources.length === 0) return plain(item)
+      const parts = item.map((element, index) =>
+        firstBigint(
+          sources.flatMap((holder) => elementSchema(holder, index) ?? []),
+          element,
+        ),
+      )
+      return joined(parts, `[${parts.map((part) => part.text).join(',')}]`)
     }
     if (isRecordValue(item)) {
-      const holder = [node, ...shaped].find(
-        (candidate) =>
-          candidate.properties !== undefined ||
-          candidate.patternProperties !== undefined ||
-          typeof candidate.additionalProperties === 'object' ||
-          candidate.$ref !== undefined,
+      const sources = holders.filter(
+        (holder) =>
+          holder.properties !== undefined ||
+          holder.patternProperties !== undefined ||
+          typeof holder.additionalProperties === 'object',
       )
-      if (holder === undefined) return literal(item)
-      if (holder !== node) return write(holder, item, reading)
-      const entries = Object.entries(item).map(
-        ([key, element]) =>
-          `${objectKey(key)}:${write(propertySchema(node, key), element, reading)}`,
+      if (sources.length === 0) return plain(item)
+      const keys = Object.keys(item)
+      const parts = Object.values(item).map((element, index) =>
+        firstBigint(
+          sources.flatMap((holder) => propertySchema(holder, keys[index] ?? '') ?? []),
+          element,
+        ),
       )
-      return `{${entries.join(',')}}`
+      const text = parts.map((part, index) => `${objectKey(keys[index] ?? '')}:${part.text}`)
+      return joined(parts, `{${text.join(',')}}`)
     }
-    return literal(item)
+    return plain(item)
   }
+  /**
+   * The first of `candidates` that writes `item` with a bigint in it, else the plain literal.
+   * The walk moves into the value here, so a reference read above may be read again: a
+   * recursive schema reaches its nested elements, and the finite value ends the walk.
+   */
+  function firstBigint(candidates: readonly DefaultSchema[], item: unknown): Written {
+    for (const candidate of candidates) {
+      const written = write(candidate, item, new Set())
+      if (written.bigint) return written
+    }
+    return plain(item)
+  }
+  // A scalar default is the callers' own (a number, `BigInt(...)`); this writes containers.
+  if (!Array.isArray(value) && !isRecordValue(value)) return undefined
   const written = write(schema, value, new Set())
-  if (!state.bigint) return undefined
-  return state.dropped ? null : written
+  if (!written.bigint) return undefined
+  return written.dropped ? null : written.text
 }
 
 /** The schema an array's element at `index` is held to, as {@link coerceDefault} reads it. */

@@ -146,3 +146,43 @@ describe('bigintDefaultLiteral (#265)', () => {
     )
   })
 })
+
+describe('bigintDefaultLiteral through recursion and allOf (#311 review)', () => {
+  const int64 = { type: 'integer', format: 'int64' } as const
+  it('reaches the nested elements of a recursive schema', () => {
+    const definitions = {
+      Tree: {
+        type: 'object',
+        properties: { id: int64, children: { type: 'array', items: { $ref: '#/$defs/Tree' } } },
+      },
+    }
+    expect(
+      bigintDefaultLiteral(
+        { $ref: '#/$defs/Tree' },
+        { id: 1, children: [{ id: 2, children: [] }] },
+        definitions,
+        (v) => JSON.stringify(v),
+      ),
+    ).toBe('{"id":1n,"children":[{"id":2n,"children":[]}]}')
+  })
+
+  it('reads a field any shaped allOf member declares', () => {
+    expect(
+      bigintDefaultLiteral(
+        {
+          allOf: [
+            { type: 'object', properties: { name: { type: 'string' } } },
+            { type: 'object', properties: { id: int64 } },
+          ],
+        },
+        { name: 'a', id: 4 },
+        undefined,
+        (v) => JSON.stringify(v),
+      ),
+    ).toBe('{"name":"a","id":4n}')
+  })
+
+  it('leaves a scalar default to the caller', () => {
+    expect(bigintDefaultLiteral(int64, 4, undefined, (v) => JSON.stringify(v))).toBeUndefined()
+  })
+})
