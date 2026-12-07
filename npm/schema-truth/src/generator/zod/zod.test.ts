@@ -2451,3 +2451,12 @@ describe('object keywords beside a combinator with unevaluatedProperties: true (
     ).toContain('a:z.string().exactOptional()')
   })
 })
+
+describe('x-properties-message on an untyped key check (#373)', () => {
+  it('reports x-properties-message, ahead of x-error-message', () => {
+    const out = zod({ minProperties: 1, 'x-properties-message': 'props', 'x-error-message': 'bad' })
+    expect(out).toContain('"props"')
+    expect(out).not.toContain('"bad"')
+    expect(zod({ minProperties: 1, 'x-error-message': 'bad' })).toContain('"bad"')
+  })
+})

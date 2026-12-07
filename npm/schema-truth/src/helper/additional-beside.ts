@@ -113,6 +113,8 @@ const UNTYPED_OBJECT_OUTER_KEYS: ReadonlySet<string> = new Set([
   ...NODE_WRAPPER_KEYS,
   'nullable',
   'x-error-message',
+  // The node's message, ahead of `x-error-message` (#373).
+  'x-properties-message',
   // Left out of the check, as a bare member of them is (`isUntypedObjectCheck`).
   'additionalProperties',
   'unevaluatedProperties',
@@ -130,6 +132,14 @@ export function untypedObjectSchema(schema: JSONSchema): JSONSchema {
     Object.entries(schema).filter(([key]) => !UNTYPED_OBJECT_OUTER_KEYS.has(key)),
   )
   return { ...keys, type: 'object' }
+}
+
+/**
+ * The message of an `isUntypedObjectCheck` node: its `x-properties-message`, else its
+ * `x-error-message`, as ArkType reports it (#373).
+ */
+export function untypedObjectMessage(schema: JSONSchema) {
+  return schema['x-properties-message'] ?? schema['x-error-message']
 }
 
 /** The keywords that read an object's keys, which apply beside a combinator as written. */

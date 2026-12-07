@@ -47,6 +47,7 @@ import {
   serializeJSValue,
   wireDocument,
   leadingStringSchema,
+  untypedObjectMessage,
   untypedObjectSchema,
 } from '../../helper/index.js'
 import type { ValibotWrapOptions } from '../../helper/index.js'
@@ -590,7 +591,7 @@ function node(
   if (isUntypedObjectCheck(schema)) {
     const objectSchema = valibot(untypedObjectSchema(schema), rootName, isValibot, options)
     return valibotWrap(
-      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(${objectSchema},input).success${valibotErrorPart(schema['x-error-message'])}))`,
+      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(${objectSchema},input).success${valibotErrorPart(untypedObjectMessage(schema))}))`,
       schema,
     )
   }

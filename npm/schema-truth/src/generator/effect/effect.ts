@@ -38,6 +38,7 @@ import {
   evaluatedProperties,
   isEvaluatedKeyExpression,
   discriminatedMembers,
+  untypedObjectMessage,
   untypedObjectSchema,
   additionalBesideCombinator,
   objectBesideCombinator,
@@ -620,7 +621,7 @@ function node(
   if (isUntypedObjectCheck(schema)) {
     const objectSchema = effect(untypedObjectSchema(schema), rootName, isEffect, options)
     return effectWrap(
-      `Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||Schema.is(${objectSchema})(input)${effectErrorPart(schema['x-error-message'])}))`,
+      `Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||Schema.is(${objectSchema})(input)${effectErrorPart(untypedObjectMessage(schema))}))`,
       schema,
     )
   }

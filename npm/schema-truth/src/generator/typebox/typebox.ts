@@ -29,6 +29,7 @@ import {
   stringboolTruthyPattern,
   typeboxWrap,
   discriminatedMembers,
+  untypedObjectMessage,
   untypedObjectSchema,
   objectBesideCombinator,
 } from '../../helper/index.js'
@@ -782,7 +783,7 @@ export function typebox(
       ...typeboxMetaOpts(schema),
       ...typeboxDefaultOpt(schema, false, definitions),
       // The node's message, for a key keyword the object branch breaks.
-      ...messageOpt(schema['x-error-message']),
+      ...messageOpt(untypedObjectMessage(schema)),
     ]
     const union = `Type.Union([${objectSchema},${nonObjects}]${opts.length > 0 ? `,{${opts.join(',')}}` : ''})`
     return typeboxWrap(`Type.Unsafe<any>(${union})`, schema, definitions)

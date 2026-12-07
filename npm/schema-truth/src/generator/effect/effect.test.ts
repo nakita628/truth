@@ -1575,3 +1575,16 @@ describe('allOf merge keeps own keys (#353)', () => {
     expect(out).not.toContain('Object.assign({},...values)')
   })
 })
+
+describe('x-properties-message on an untyped key check (#373)', () => {
+  it('reports x-properties-message, ahead of x-error-message', () => {
+    const out = effect({
+      minProperties: 1,
+      'x-properties-message': 'props',
+      'x-error-message': 'bad',
+    })
+    expect(out).toContain('"props"')
+    expect(out).not.toContain('"bad"')
+    expect(effect({ minProperties: 1, 'x-error-message': 'bad' })).toContain('"bad"')
+  })
+})

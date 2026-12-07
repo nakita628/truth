@@ -261,9 +261,7 @@ function objectBody(
   // A required key no property declares is in the literal (below), where `"+": "reject"`
   // would take it as declared; the narrow refuses it as an extra key, as JSON Schema does,
   // so the result does not depend on a message (#369).
-  const hasUndeclaredRequired = (schema.required ?? []).some(
-    (key) => !Object.hasOwn(schema.properties ?? {}, key),
-  )
+  const hasUndeclaredRequired = undeclaredRequired.length > 0
   const isNarrowClosed =
     schema.additionalProperties === false &&
     schema.patternProperties === undefined &&

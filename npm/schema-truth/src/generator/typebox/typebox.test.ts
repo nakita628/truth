@@ -1148,3 +1148,16 @@ describe('required keys beside unevaluatedProperties (#261)', () => {
     ).not.toContain('a:Type.Any()')
   })
 })
+
+describe('x-properties-message on an untyped key check (#373)', () => {
+  it('reports x-properties-message, ahead of x-error-message', () => {
+    const out = typebox({
+      minProperties: 1,
+      'x-properties-message': 'props',
+      'x-error-message': 'bad',
+    })
+    expect(out).toContain('"props"')
+    expect(out).not.toContain('"bad"')
+    expect(typebox({ minProperties: 1, 'x-error-message': 'bad' })).toContain('"bad"')
+  })
+})

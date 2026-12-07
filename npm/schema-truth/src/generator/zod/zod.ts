@@ -38,6 +38,7 @@ import {
   wireNumericKind,
   zodWrap as _zodWrap,
   regexScope,
+  untypedObjectMessage,
   untypedObjectSchema,
 } from '../../helper/index.js'
 import type { CodeExtensionOptions } from '../../helper/index.js'
@@ -534,7 +535,7 @@ function node(
   if (isUntypedObjectCheck(schema)) {
     const objectSchema = zod(untypedObjectSchema(schema), rootName, isZod, options)
     return zodWrap(
-      `z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||${objectSchema}.safeParse(val).success${zodErrorPart(schema['x-error-message'])})`,
+      `z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||${objectSchema}.safeParse(val).success${zodErrorPart(untypedObjectMessage(schema))})`,
       schema,
     )
   }

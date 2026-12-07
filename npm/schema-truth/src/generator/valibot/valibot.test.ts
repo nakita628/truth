@@ -1619,3 +1619,16 @@ describe('an array default with 64-bit integer items (#265)', () => {
     ).toMatch(/,\[4n,5n\]\)$/u)
   })
 })
+
+describe('x-properties-message on an untyped key check (#373)', () => {
+  it('reports x-properties-message, ahead of x-error-message', () => {
+    const out = valibot({
+      minProperties: 1,
+      'x-properties-message': 'props',
+      'x-error-message': 'bad',
+    })
+    expect(out).toContain('"props"')
+    expect(out).not.toContain('"bad"')
+    expect(valibot({ minProperties: 1, 'x-error-message': 'bad' })).toContain('"bad"')
+  })
+})
