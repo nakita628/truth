@@ -734,8 +734,10 @@ export function shadowedWireMemberComments(schema: JSONSchema, options: EmitOpti
   // The nodes of a parameter whose text is a JSON document read no wire text.
   if (!isStringWireLocation(withoutParameterSerialization(options).paramIn)) return []
   const comments = new Set<string>()
-  // The nested unions an outer union reads in full: their members are named as it reads them.
-  const covered = new Set<unknown>()
+  // The nested unions an outer union reads in full, each counted once per place it covers: their
+  // members are named as it reads them there. An object held in two places (a YAML anchor) is
+  // still read on its own in the other one.
+  const covered = new Map<unknown, number>()
   for (const node of wireNodes(schema)) {
     const values: unknown = node.enum
     if (Array.isArray(values) && node['x-coerce'] !== false) {
@@ -746,16 +748,21 @@ export function shadowedWireMemberComments(schema: JSONSchema, options: EmitOpti
         )
       }
     }
+    // A nested union comes right after the union that covers it, in the order the walk goes.
+    const times = covered.get(node) ?? 0
+    if (times > 0) covered.set(node, times - 1)
     // With `x-coerce: false` on the union itself, Zod reads a `oneOf` as an exclusive `z.xor`
     // and ArkType's union is unordered, so member order decides nothing there.
-    const unions = covered.has(node) || node['x-coerce'] === false ? [] : [node.anyOf, node.oneOf]
+    const unions = times > 0 || node['x-coerce'] === false ? [] : [node.anyOf, node.oneOf]
     for (const members of unions) {
       if (!Array.isArray(members) || !members.every(isSchemaNode)) continue
       const { readers, nested } = unionWalk(members, options?.definitions)
       for (const comment of hiddenConstMemberComments(readers)) comments.add(comment)
       // A reader ahead that the walk can't work out may take a text before the nested union.
       for (const { node: union, start } of nested) {
-        if (readers.slice(0, start).every(({ reader }) => reader !== undefined)) covered.add(union)
+        if (readers.slice(0, start).every(({ reader }) => reader !== undefined)) {
+          covered.set(union, (covered.get(union) ?? 0) + 1)
+        }
       }
     }
   }

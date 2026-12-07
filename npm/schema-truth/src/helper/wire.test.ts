@@ -565,6 +565,19 @@ describe('shadowedWireMemberComments for a union with other members (#423)', () 
     ).toStrictEqual(expected)
   })
 
+  it('reads a nested union on its own where it is met outside the outer union too', () => {
+    // A YAML anchor, or a schema built in code, can hold one object in two places.
+    const inner: JSONSchema = { anyOf: [{ const: '1' }, { const: 1 }] }
+    const schema: JSONSchema = {
+      type: 'object',
+      properties: { a: { anyOf: [{ type: 'integer' }, inner] }, b: inner },
+    }
+    expect(shadowedWireMemberComments(schema, { paramIn: 'query' })).toStrictEqual([
+      comment('"1"', '"1"', 'integer member'),
+      comment('1', '"1"', 'member "1"'),
+    ])
+  })
+
   it('reads a definition met again in a union once', () => {
     // Each definition names the next one twice, so reading every one where it is met would
     // take 2^30 readers.
