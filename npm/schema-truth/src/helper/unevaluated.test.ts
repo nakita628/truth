@@ -5,6 +5,7 @@ import { effect } from '../generator/effect/effect.js'
 import { valibot } from '../generator/valibot/valibot.js'
 import { zod } from '../generator/zod/zod.js'
 import type { JSONSchema } from '../parser/index.js'
+import { toPascalCase } from '../utils/index.js'
 import { regexScope } from './regex.js'
 import {
   evaluatedProperties,
@@ -290,7 +291,7 @@ describe('evaluatedObjectKeysCheck (#94)', () => {
       undefined,
     )
     expect(evaluatedObjectKeysCheck(keys, 'key', 'input', () => 'IF(input)', every)).toBe(
-      '((__ifPassed)=>Object.keys(input).every((key)=>["kind"].includes(key)||(__ifPassed&&(["x"].includes(key)))))(IF(input))',
+      '(($ifPassed)=>Object.keys(input).every((key)=>["kind"].includes(key)||($ifPassed&&(["x"].includes(key)))))(IF(input))',
     )
   })
 
@@ -493,5 +494,22 @@ describe('an if that reads a defaulted key in other ways (#315 review)', () => {
     ],
   ])('leaves the branch keys unevaluated %s', (_, schema) => {
     expect(objectEvaluatedKeys(schema, undefined).conditional).toBeUndefined()
+  })
+})
+
+describe('the if-test binding cannot collide with a schema identifier (#306)', () => {
+  it('binds a name toPascalCase never produces', () => {
+    const out = zod({
+      type: 'object',
+      properties: { kind: { type: 'string' } },
+      if: { properties: { kind: { const: 'a' } } },
+      // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
+      then: { properties: { x: { type: 'string' } } },
+      unevaluatedProperties: false,
+    })
+    expect(out).toContain('$ifPassed')
+    expect(out).not.toContain('__ifPassed')
+    expect(toPascalCase('$ifPassed')).not.toBe('$ifPassed')
+    expect(toPascalCase('__ifPassed')).toBe('__ifPassed')
   })
 })

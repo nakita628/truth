@@ -312,13 +312,16 @@ function branchCheck(
   return isEvaluated === undefined ? undefined : `(${condition()}&&(${isEvaluated}))`
 }
 
-/** The name the `if` test is bound to, one no schema identifier takes. */
-const IF_PASSED = '__ifPassed'
+/**
+ * The name the `if` test is bound to: a `$` never survives into a schema identifier
+ * (`toPascalCase` strips it), so no `$ref` can read it (#306), as with `$re0`.
+ */
+const IF_PASSED = '$ifPassed'
 
 /**
  * The emitted key check `check` builds from {@link isEvaluatedObjectKeyExpression}, with the
  * `if` schema tested once per value rather than once per key: when a branch reads the
- * test, the check is wrapped in a call that computes it first (`__ifPassed`).
+ * test, the check is wrapped in a call that computes it first (`$ifPassed`).
  */
 export function evaluatedObjectKeysCheck(
   keys: ObjectEvaluatedKeys,
