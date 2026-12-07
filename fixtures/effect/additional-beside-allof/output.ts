@@ -148,7 +148,6 @@ export const Closed = Schema.Struct({
                       input === null ||
                       Array.isArray(input) ||
                       Object.keys(input).every((k) => ['a'].includes(k)),
-                    { message: 'no extra keys' },
                   ),
                 ).pipe(Schema.decodeTo(Schema.Struct({}))),
               ]),

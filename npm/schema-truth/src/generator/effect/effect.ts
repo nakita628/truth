@@ -247,6 +247,14 @@ function keywordConstraint(schema: JSONSchema) {
   return `Schema.Unknown.check(${filters.join(',')})`
 }
 
+/** A member without its `x-unevaluatedProperties-message`. */
+function withoutUnevaluatedMessage({
+  'x-unevaluatedProperties-message': _message,
+  ...member
+}: JSONSchema): JSONSchema {
+  return member
+}
+
 function node(
   schema: JSONSchema,
   rootName: string,
@@ -283,10 +291,19 @@ function node(
     if (rest === undefined || keys === undefined) {
       return node(additionalSplit, rootName, isEffect, options)
     }
-    const check = node(keys, rootName, isEffect, options)
+    // `Schema.is` reports no issue of its own, so the message is the filter's alone: the
+    // member's copy is left out, as it never surfaces (#309).
+    const keysMember: JSONSchema = {
+      ...keys,
+      ...(keys.anyOf !== undefined && { anyOf: keys.anyOf.map(withoutUnevaluatedMessage) }),
+    }
+    const check = node(keysMember, rootName, isEffect, options)
     const decoded = node(rest, rootName, isEffect, options)
-    // `Schema.is` reports no issue of its own, so the node's message is the filter's.
-    const message = effectErrorPart(schema['x-additionalProperties-message'])
+    // A refused key reports `x-additionalProperties-message`, else the node's
+    // `x-error-message`, as the other keywords fall back (#309).
+    const message = effectErrorPart(
+      schema['x-additionalProperties-message'] ?? schema['x-error-message'],
+    )
     return effectWrap(
       `Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.toEncoded(${check}))(input)${message})).pipe(Schema.decodeTo(${decoded}))`,
       outer,

@@ -1536,3 +1536,22 @@ describe('#177: additionalProperties beside a combinator', () => {
     )
   })
 })
+
+describe('additionalProperties beside a combinator: messages (#309)', () => {
+  const base: JSONSchema = {
+    type: 'object',
+    allOf: [{ type: 'object', properties: { a: { type: 'string' } } }],
+    properties: { b: { type: 'string' } },
+    additionalProperties: { type: 'integer' },
+  }
+
+  it('emits x-additionalProperties-message once, on the filter that reports it', () => {
+    const out = effect({ ...base, 'x-additionalProperties-message': 'extra' })
+    expect(out.match(/message:"extra"/gu)).toHaveLength(1)
+  })
+
+  it('falls back to x-error-message for a refused key', () => {
+    const out = effect({ ...base, 'x-error-message': 'bad' })
+    expect(out).toContain('(input),{message:"bad"}))')
+  })
+})
