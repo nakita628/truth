@@ -418,15 +418,15 @@ describe('typebox', () => {
     it.concurrent.each<[JSONSchema, string]>([
       [
         { type: 'date' },
-        'Codec(Type.String()).Decode((value)=>new Date(value)).Encode((value)=>value.toISOString())',
+        'Codec(Type.String()).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString())',
       ],
       [
         { type: 'date', nullable: true },
-        'Type.Union([Codec(Type.String()).Decode((value)=>new Date(value)).Encode((value)=>value.toISOString()),Type.Null()])',
+        'Type.Union([Codec(Type.String()).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString()),Type.Null()])',
       ],
       [
         { type: ['date', 'null'] },
-        'Type.Union([Codec(Type.String()).Decode((value)=>new Date(value)).Encode((value)=>value.toISOString()),Type.Null()])',
+        'Type.Union([Codec(Type.String()).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString()),Type.Null()])',
       ],
     ])('typebox(%o) → %s', (input, expected) => {
       expect(typebox(input)).toBe(expected)
@@ -691,22 +691,22 @@ describe('typebox', () => {
   describe('paramIn coercion', () => {
     it('query: number → Type.Transform decode Number', () => {
       expect(typebox({ type: 'number' }, 'Schema', false, { paramIn: 'query' })).toBe(
-        'Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?$"}),(value)=>Number.isFinite(Number(value)),()=>"must be a finite number")).Decode((value)=>Number(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?$"}),(value)=>globalThis.Number.isFinite(globalThis.Number(value)),()=>"must be a finite number")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
       )
     })
 
     it.concurrent.each<[JSONSchema, string]>([
       [
         { type: 'integer', minimum: 1, maximum: 100 },
-        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>Number.isSafeInteger(Number(value)),()=>"must be a safe integer"),(value)=>Number(value)>=1,()=>"must be >= 1"),(value)=>Number(value)<=100,()=>"must be <= 100")).Decode((value)=>Number(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer"),(value)=>globalThis.Number(value)>=1,()=>"must be >= 1"),(value)=>globalThis.Number(value)<=100,()=>"must be <= 100")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         { type: 'number', exclusiveMinimum: 0, exclusiveMaximum: 1 },
-        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?$"}),(value)=>Number.isFinite(Number(value)),()=>"must be a finite number"),(value)=>Number(value)>0,()=>"must be > 0"),(value)=>Number(value)<1,()=>"must be < 1")).Decode((value)=>Number(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?$"}),(value)=>globalThis.Number.isFinite(globalThis.Number(value)),()=>"must be a finite number"),(value)=>globalThis.Number(value)>0,()=>"must be > 0"),(value)=>globalThis.Number(value)<1,()=>"must be < 1")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         { type: 'integer', minimum: 0, exclusiveMinimum: true, 'x-minimum-message': 'unused' },
-        'Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>Number.isSafeInteger(Number(value)),()=>"must be a safe integer"),(value)=>Number(value)>0,()=>"must be > 0")).Decode((value)=>Number(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer"),(value)=>globalThis.Number(value)>0,()=>"must be > 0")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         {
@@ -715,11 +715,11 @@ describe('typebox', () => {
           'x-multipleOf-message': 'halves',
           'x-error-message': 'bad',
         },
-        'Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?$",errorMessage:"bad"}),(value)=>Number.isFinite(Number(value)),()=>"bad"),(value)=>((number)=>(Number.isInteger(number)&&(1/0.5)%1===0)||((remainder)=>Math.min(Math.abs(remainder),Math.abs(remainder-0.5),Math.abs(remainder+0.5))<1e-10)(number%0.5))(Number(value)),()=>"halves")).Decode((value)=>Number(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?$",errorMessage:"bad"}),(value)=>globalThis.Number.isFinite(globalThis.Number(value)),()=>"bad"),(value)=>((number)=>(globalThis.Number.isInteger(number)&&(1/0.5)%1===0)||((remainder)=>globalThis.Math.min(globalThis.Math.abs(remainder),globalThis.Math.abs(remainder-0.5),globalThis.Math.abs(remainder+0.5))<1e-10)(number%0.5))(globalThis.Number(value)),()=>"halves")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         { type: 'integer', maximum: 9, 'x-error-message': 'bad' },
-        'Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$",errorMessage:"bad"}),(value)=>Number.isSafeInteger(Number(value)),()=>"bad"),(value)=>Number(value)<=9,()=>"bad")).Decode((value)=>Number(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$",errorMessage:"bad"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"bad"),(value)=>globalThis.Number(value)<=9,()=>"bad")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
       ],
     ])('query: %o checks its bounds on the text → %s', (input, expected) => {
       expect(typebox(input, 'Schema', false, { paramIn: 'query' })).toBe(expected)
@@ -728,11 +728,11 @@ describe('typebox', () => {
     it.each([
       [
         { type: 'integer', format: 'int32' },
-        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>Number.isSafeInteger(Number(value)),()=>"must be a safe integer"),(value)=>Number(value)>=-2147483648,()=>"must be >= -2147483648"),(value)=>Number(value)<=2147483647,()=>"must be <= 2147483647")).Decode((value)=>Number(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer"),(value)=>globalThis.Number(value)>=-2147483648,()=>"must be >= -2147483648"),(value)=>globalThis.Number(value)<=2147483647,()=>"must be <= 2147483647")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         { type: 'integer', format: 'uint32', maximum: 10 },
-        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>Number.isSafeInteger(Number(value)),()=>"must be a safe integer"),(value)=>Number(value)>=0,()=>"must be >= 0"),(value)=>Number(value)<=10,()=>"must be <= 10")).Decode((value)=>Number(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer"),(value)=>globalThis.Number(value)>=0,()=>"must be >= 0"),(value)=>globalThis.Number(value)<=10,()=>"must be <= 10")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         {
@@ -742,23 +742,23 @@ describe('typebox', () => {
           maximum: 100,
           'x-maximum-message': 'too big',
         },
-        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>Number.isSafeInteger(Number(value)),()=>"must be a safe integer"),(value)=>Number(value)>0,()=>"must be > 0"),(value)=>Number(value)<=100,()=>"too big")).Decode((value)=>Number(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer"),(value)=>globalThis.Number(value)>0,()=>"must be > 0"),(value)=>globalThis.Number(value)<=100,()=>"too big")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         { type: 'number', format: 'float' },
-        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?$"}),(value)=>Number.isFinite(Number(value)),()=>"must be a finite number"),(value)=>Number(value)>=-3.4028234663852886e38,()=>"must be >= -3.4028234663852886e38"),(value)=>Number(value)<=3.4028234663852886e38,()=>"must be <= 3.4028234663852886e38")).Decode((value)=>Number(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?$"}),(value)=>globalThis.Number.isFinite(globalThis.Number(value)),()=>"must be a finite number"),(value)=>globalThis.Number(value)>=-3.4028234663852886e38,()=>"must be >= -3.4028234663852886e38"),(value)=>globalThis.Number(value)<=3.4028234663852886e38,()=>"must be <= 3.4028234663852886e38")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         { type: 'number', format: 'float32', 'x-error-message': 'bad' },
-        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?$",errorMessage:"bad"}),(value)=>Number.isFinite(Number(value)),()=>"bad"),(value)=>Number(value)>=-3.4028234663852886e38,()=>"bad"),(value)=>Number(value)<=3.4028234663852886e38,()=>"bad")).Decode((value)=>Number(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?$",errorMessage:"bad"}),(value)=>globalThis.Number.isFinite(globalThis.Number(value)),()=>"bad"),(value)=>globalThis.Number(value)>=-3.4028234663852886e38,()=>"bad"),(value)=>globalThis.Number(value)<=3.4028234663852886e38,()=>"bad")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         { type: 'integer', format: 'int32', 'x-error-message': '' },
-        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>Number.isSafeInteger(Number(value)),()=>"must be a safe integer"),(value)=>Number(value)>=-2147483648,()=>"must be >= -2147483648"),(value)=>Number(value)<=2147483647,()=>"must be <= 2147483647")).Decode((value)=>Number(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer"),(value)=>globalThis.Number(value)>=-2147483648,()=>"must be >= -2147483648"),(value)=>globalThis.Number(value)<=2147483647,()=>"must be <= 2147483647")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         { type: 'number', format: 'double' },
-        'Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?$"}),(value)=>Number.isFinite(Number(value)),()=>"must be a finite number")).Decode((value)=>Number(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?$"}),(value)=>globalThis.Number.isFinite(globalThis.Number(value)),()=>"must be a finite number")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
       ],
     ] as const)('query: %o checks the range of its format (#83) → %s', (input, expected) => {
       expect(typebox(input, 'Schema', false, { paramIn: 'query' })).toBe(expected)
@@ -767,15 +767,15 @@ describe('typebox', () => {
     it.each([
       [
         { type: 'integer', format: 'int64' },
-        'Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?\\\\d+$"}),(value)=>BigInt(value)>=-9223372036854775808n,()=>"must be >= -9223372036854775808"),(value)=>BigInt(value)<=9223372036854775807n,()=>"must be <= 9223372036854775807")).Decode((value)=>BigInt(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?\\\\d+$"}),(value)=>globalThis.BigInt(value)>=-9223372036854775808n,()=>"must be >= -9223372036854775808"),(value)=>globalThis.BigInt(value)<=9223372036854775807n,()=>"must be <= 9223372036854775807")).Decode((value)=>globalThis.BigInt(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         { type: 'integer', format: 'uint64' },
-        'Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?\\\\d+$"}),(value)=>BigInt(value)>=0n,()=>"must be >= 0"),(value)=>BigInt(value)<=18446744073709551615n,()=>"must be <= 18446744073709551615")).Decode((value)=>BigInt(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?\\\\d+$"}),(value)=>globalThis.BigInt(value)>=0n,()=>"must be >= 0"),(value)=>globalThis.BigInt(value)<=18446744073709551615n,()=>"must be <= 18446744073709551615")).Decode((value)=>globalThis.BigInt(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         { type: 'integer', format: 'bigint' },
-        'Codec(Type.String({pattern:"^-?\\\\d+$"})).Decode((value)=>BigInt(value)).Encode((value)=>String(value))',
+        'Codec(Type.String({pattern:"^-?\\\\d+$"})).Decode((value)=>globalThis.BigInt(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         {
@@ -785,7 +785,7 @@ describe('typebox', () => {
           maximum: 100,
           'x-maximum-message': 'too big',
         },
-        'Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?\\\\d+$"}),(value)=>BigInt(value)>=1n,()=>"must be >= 1"),(value)=>BigInt(value)<=100n,()=>"too big")).Decode((value)=>BigInt(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?\\\\d+$"}),(value)=>globalThis.BigInt(value)>=1n,()=>"must be >= 1"),(value)=>globalThis.BigInt(value)<=100n,()=>"too big")).Decode((value)=>globalThis.BigInt(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         {
@@ -795,15 +795,15 @@ describe('typebox', () => {
           exclusiveMaximum: 1e21,
           multipleOf: 2.5,
         },
-        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?\\\\d+$"}),(value)=>BigInt(value)>0n,()=>"must be > 0"),(value)=>BigInt(value)<1000000000000000000000n,()=>"must be < 1000000000000000000000"),(value)=>BigInt(value)%5n===0n,()=>"must be multiple of 5")).Decode((value)=>BigInt(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.Refine(Type.String({pattern:"^-?\\\\d+$"}),(value)=>globalThis.BigInt(value)>0n,()=>"must be > 0"),(value)=>globalThis.BigInt(value)<1000000000000000000000n,()=>"must be < 1000000000000000000000"),(value)=>globalThis.BigInt(value)%5n===0n,()=>"must be multiple of 5")).Decode((value)=>globalThis.BigInt(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         { type: 'integer', format: 'uint64', 'x-error-message': 'bad' },
-        'Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?\\\\d+$",errorMessage:"bad"}),(value)=>BigInt(value)>=0n,()=>"bad"),(value)=>BigInt(value)<=18446744073709551615n,()=>"bad")).Decode((value)=>BigInt(value)).Encode((value)=>String(value))',
+        'Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?\\\\d+$",errorMessage:"bad"}),(value)=>globalThis.BigInt(value)>=0n,()=>"bad"),(value)=>globalThis.BigInt(value)<=18446744073709551615n,()=>"bad")).Decode((value)=>globalThis.BigInt(value)).Encode((value)=>globalThis.String(value))',
       ],
       [
         { type: 'integer', format: 'bigint', examples: [1e21, 5] },
-        'Codec(Type.String({examples:["1000000000000000000000","5"],pattern:"^-?\\\\d+$"})).Decode((value)=>BigInt(value)).Encode((value)=>String(value))',
+        'Codec(Type.String({examples:["1000000000000000000000","5"],pattern:"^-?\\\\d+$"})).Decode((value)=>globalThis.BigInt(value)).Encode((value)=>globalThis.String(value))',
       ],
     ] as const)(
       'query: %o decodes with BigInt and checks its range (#84) → %s',
@@ -846,7 +846,7 @@ describe('typebox', () => {
 
     it('query: date → Type.Transform decode new Date', () => {
       expect(typebox({ type: 'date' }, 'Schema', false, { paramIn: 'query' })).toBe(
-        'Codec(Type.String()).Decode((value)=>new Date(value)).Encode((value)=>value.toISOString())',
+        'Codec(Type.String()).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString())',
       )
     })
 
@@ -920,7 +920,7 @@ describe('allOf keyword members', () => {
     [
       { type: 'integer' },
       { paramIn: 'query' },
-      'Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>Number.isSafeInteger(Number(value)),()=>"must be a safe integer")).Decode((value)=>Number(value)).Encode((value)=>String(value))',
+      'Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
     ],
     [
       { type: 'boolean' },
@@ -1136,7 +1136,7 @@ describe('typebox property whose bigint default is left out', () => {
         paramIn: 'query',
       }),
     ).toBe(
-      'Type.Object({plain:Type.Optional(Codec(Type.String({pattern:"^-?\\\\d+$",default:"5"})).Decode((value)=>BigInt(value)).Encode((value)=>String(value)))})',
+      'Type.Object({plain:Type.Optional(Codec(Type.String({pattern:"^-?\\\\d+$",default:"5"})).Decode((value)=>globalThis.BigInt(value)).Encode((value)=>globalThis.String(value)))})',
     )
   })
 })

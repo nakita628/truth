@@ -38,7 +38,8 @@ export const Closed = type({
   ).and(
     type(
       type('unknown').narrow(
-        (data: unknown) => typeof data !== 'object' || data === null || Array.isArray(data),
+        (data: unknown) =>
+          typeof data !== 'object' || data === null || globalThis.Array.isArray(data),
       ),
     ).or(
       type(
@@ -81,7 +82,8 @@ export const Closed = type({
   ).and(
     type(
       type('unknown').narrow(
-        (data: unknown) => typeof data !== 'object' || data === null || Array.isArray(data),
+        (data: unknown) =>
+          typeof data !== 'object' || data === null || globalThis.Array.isArray(data),
       ),
     ).or(
       type(
@@ -106,7 +108,8 @@ export const Closed = type({
   ).and(
     type(
       type('unknown').narrow(
-        (data: unknown) => typeof data !== 'object' || data === null || Array.isArray(data),
+        (data: unknown) =>
+          typeof data !== 'object' || data === null || globalThis.Array.isArray(data),
       ),
     ).or(
       type(

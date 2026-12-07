@@ -1,0 +1,55 @@
+{
+  "title": "Closed",
+  "type": "object",
+  "properties": {
+    "own": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "a"
+      ],
+      "additionalProperties": false,
+      "x-additionalProperties-message": "no extra keys"
+    },
+    "fallback": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "a"
+      ],
+      "additionalProperties": false,
+      "x-error-message": "a bad object"
+    },
+    "described": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "description": "Described",
+      "x-properties-message": "an object with a"
+    },
+    "requiredExtra": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

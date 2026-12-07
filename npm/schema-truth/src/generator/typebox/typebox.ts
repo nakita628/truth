@@ -15,6 +15,7 @@ import {
   isNullTypeMember,
   isRootRef,
   isShapelessMember,
+  isRecord,
   isStringWireLocation,
   isUntypedObjectCheck,
 } from '../../guard/index.js'
@@ -31,6 +32,10 @@ import {
   discriminatedMembers,
   untypedObjectSchema,
   objectBesideCombinator,
+  combinatorTakesObjectsOnly,
+  evaluatedProperties,
+  isEvaluatedKeyInline,
+  hasRestrictiveUnevaluated,
 } from '../../helper/index.js'
 import type { SchemaDefinitions } from '../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../helper/meta.js'
@@ -172,6 +177,49 @@ function bigintWire(schema: JSONSchema, ref?: string) {
   )
 }
 
+/**
+ * A union with `unevaluatedProperties: false` beside it, refined to refuse an object key no
+ * member evaluates (#381): TypeBox reads that keyword on objects and intersections, not on a
+ * union. A key any branch names counts as evaluated, so a valid value is never refused. An
+ * `unevaluatedProperties` that holds a schema is not read here, as the refinement has no
+ * checker to hold a value to it. `union` as given otherwise.
+ */
+function unevaluatedRefine(
+  union: string,
+  schema: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+  emit: (value: JSONSchema) => string,
+  isWire: boolean,
+) {
+  if (schema.unevaluatedProperties !== false) return union
+  // A key a pattern names counts as evaluated, so its value is held to the pattern's schema
+  // here (#388): an open object with the patterns, beside members that take other values
+  // joined with those values.
+  // On the wire the alternatives for other values coerce the text, which would drop the keys
+  // an intersection decodes, so the patterns are not held there (#388 review).
+  const patterns = isWire ? [] : Object.entries(schema.patternProperties ?? {})
+  const members = schema.anyOf ?? schema.oneOf ?? []
+  const patterned =
+    patterns.length === 0
+      ? union
+      : (() => {
+          const patternObject = `Type.Object({},{patternProperties:{${patterns
+            .map(([pattern, value]) => `${quotedOwnKey(pattern)}:${emit(value)}`)
+            .join(',')}}})`
+          const guard = combinatorTakesObjectsOnly({ anyOf: members }, definitions)
+            ? patternObject
+            : `Type.Union([${patternObject},Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Unknown()),Type.BigInt()])`
+          return `Type.Intersect([${union},${guard}])`
+        })()
+  const evaluated = evaluatedProperties(schema, definitions)
+  if (evaluated === undefined) return patterned
+  const isEvaluated = isEvaluatedKeyInline(evaluated, 'key')
+  const message = [schema['x-unevaluatedProperties-message'], schema['x-error-message']].find(
+    (custom) => typeof custom === 'string' && custom !== '',
+  )
+  return `Type.Refine(${patterned},(value)=>typeof value!=='object'||value===null||globalThis.Array.isArray(value)||globalThis.Object.keys(value).every((key)=>${isEvaluated}),()=>${JSON.stringify(message ?? 'must not have unevaluated properties')})`
+}
+
 /** Wraps the wire in a `Type.Refine` per check, each with its `x-*-message` or its own. */
 function refineWire(schema: JSONSchema, wire: string, checks: readonly NumericBound[]) {
   return checks.reduce(
@@ -200,17 +248,21 @@ function bigintChecks(schema: JSONSchema): readonly NumericBound[] {
     bounds.push(
       exclusiveMinimum === true
         ? [
-            `BigInt(value)>${bigintLiteral(minimum)}`,
+            `globalThis.BigInt(value)>${bigintLiteral(minimum)}`,
             'exclusiveMinimum',
             `must be > ${BigInt(minimum)}`,
           ]
-        : [`BigInt(value)>=${bigintLiteral(minimum)}`, 'minimum', `must be >= ${BigInt(minimum)}`],
+        : [
+            `globalThis.BigInt(value)>=${bigintLiteral(minimum)}`,
+            'minimum',
+            `must be >= ${BigInt(minimum)}`,
+          ],
     )
   }
   if (typeof exclusiveMinimum === 'number') {
     lowers.push(BigInt(exclusiveMinimum))
     bounds.push([
-      `BigInt(value)>${bigintLiteral(exclusiveMinimum)}`,
+      `globalThis.BigInt(value)>${bigintLiteral(exclusiveMinimum)}`,
       'exclusiveMinimum',
       `must be > ${BigInt(exclusiveMinimum)}`,
     ])
@@ -220,24 +272,28 @@ function bigintChecks(schema: JSONSchema): readonly NumericBound[] {
     bounds.push(
       exclusiveMaximum === true
         ? [
-            `BigInt(value)<${bigintLiteral(maximum)}`,
+            `globalThis.BigInt(value)<${bigintLiteral(maximum)}`,
             'exclusiveMaximum',
             `must be < ${BigInt(maximum)}`,
           ]
-        : [`BigInt(value)<=${bigintLiteral(maximum)}`, 'maximum', `must be <= ${BigInt(maximum)}`],
+        : [
+            `globalThis.BigInt(value)<=${bigintLiteral(maximum)}`,
+            'maximum',
+            `must be <= ${BigInt(maximum)}`,
+          ],
     )
   }
   if (typeof exclusiveMaximum === 'number') {
     uppers.push(BigInt(exclusiveMaximum))
     bounds.push([
-      `BigInt(value)<${bigintLiteral(exclusiveMaximum)}`,
+      `globalThis.BigInt(value)<${bigintLiteral(exclusiveMaximum)}`,
       'exclusiveMaximum',
       `must be < ${BigInt(exclusiveMaximum)}`,
     ])
   }
   if (multipleOf !== undefined) {
     bounds.push([
-      `BigInt(value)%${bigintLiteral(multipleOf)}===0n`,
+      `globalThis.BigInt(value)%${bigintLiteral(multipleOf)}===0n`,
       'multipleOf',
       `must be multiple of ${BigInt(multipleOf)}`,
     ])
@@ -252,10 +308,10 @@ function bigintChecks(schema: JSONSchema): readonly NumericBound[] {
   return [
     ...(lowers.some((bound) => bound >= BigInt(low))
       ? []
-      : [[`BigInt(value)>=${range.minimum}`, 'error', `must be >= ${low}`] as const]),
+      : [[`globalThis.BigInt(value)>=${range.minimum}`, 'error', `must be >= ${low}`] as const]),
     ...(uppers.some((bound) => bound <= BigInt(high))
       ? []
-      : [[`BigInt(value)<=${range.maximum}`, 'error', `must be <= ${high}`] as const]),
+      : [[`globalThis.BigInt(value)<=${range.maximum}`, 'error', `must be <= ${high}`] as const]),
     ...bounds,
   ]
 }
@@ -267,15 +323,19 @@ type NumericBound = readonly [
   message: string,
 ]
 
-/** The check that `Number(value)` is finite, or a safe integer for an integer wire. */
+/** The check that `globalThis.Number(value)` is finite, or a safe integer for an integer wire. */
 function numericRange(kind: 'integer' | 'number'): NumericBound {
   return kind === 'integer'
-    ? ['Number.isSafeInteger(Number(value))', 'error', 'must be a safe integer']
-    : ['Number.isFinite(Number(value))', 'error', 'must be a finite number']
+    ? [
+        'globalThis.Number.isSafeInteger(globalThis.Number(value))',
+        'error',
+        'must be a safe integer',
+      ]
+    : ['globalThis.Number.isFinite(globalThis.Number(value))', 'error', 'must be a finite number']
 }
 
 /**
- * The range of a fixed-width `format` on `Number(value)`: `int32` / `uint32` on an integer
+ * The range of a fixed-width `format` on `globalThis.Number(value)`: `int32` / `uint32` on an integer
  * wire, `float` / `float32` on a number wire, with the bounds the other generators' wires
  * check (`float32` is bounded by the double nearest `FLT_MAX`, as `z.float32()` is). A
  * side the schema already bounds as tightly is left to that keyword's check and message.
@@ -286,27 +346,27 @@ function formatRange(schema: JSONSchema, kind: 'integer' | 'number'): readonly N
   return [
     ...(minimum === undefined
       ? []
-      : [[`Number(value)>=${minimum}`, 'error', `must be >= ${minimum}`] as const]),
+      : [[`globalThis.Number(value)>=${minimum}`, 'error', `must be >= ${minimum}`] as const]),
     ...(maximum === undefined
       ? []
-      : [[`Number(value)<=${maximum}`, 'error', `must be <= ${maximum}`] as const]),
+      : [[`globalThis.Number(value)<=${maximum}`, 'error', `must be <= ${maximum}`] as const]),
   ]
 }
 
-/** The checks of the numeric keywords on `Number(value)`, with TypeBox's own messages. */
+/** The checks of the numeric keywords on `globalThis.Number(value)`, with TypeBox's own messages. */
 function numericBounds(schema: JSONSchema) {
   const bounds: NumericBound[] = []
   const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf } = schema
   if (minimum !== undefined) {
     bounds.push(
       exclusiveMinimum === true
-        ? [`Number(value)>${minimum}`, 'exclusiveMinimum', `must be > ${minimum}`]
-        : [`Number(value)>=${minimum}`, 'minimum', `must be >= ${minimum}`],
+        ? [`globalThis.Number(value)>${minimum}`, 'exclusiveMinimum', `must be > ${minimum}`]
+        : [`globalThis.Number(value)>=${minimum}`, 'minimum', `must be >= ${minimum}`],
     )
   }
   if (typeof exclusiveMinimum === 'number') {
     bounds.push([
-      `Number(value)>${exclusiveMinimum}`,
+      `globalThis.Number(value)>${exclusiveMinimum}`,
       'exclusiveMinimum',
       `must be > ${exclusiveMinimum}`,
     ])
@@ -314,13 +374,13 @@ function numericBounds(schema: JSONSchema) {
   if (maximum !== undefined) {
     bounds.push(
       exclusiveMaximum === true
-        ? [`Number(value)<${maximum}`, 'exclusiveMaximum', `must be < ${maximum}`]
-        : [`Number(value)<=${maximum}`, 'maximum', `must be <= ${maximum}`],
+        ? [`globalThis.Number(value)<${maximum}`, 'exclusiveMaximum', `must be < ${maximum}`]
+        : [`globalThis.Number(value)<=${maximum}`, 'maximum', `must be <= ${maximum}`],
     )
   }
   if (typeof exclusiveMaximum === 'number') {
     bounds.push([
-      `Number(value)<${exclusiveMaximum}`,
+      `globalThis.Number(value)<${exclusiveMaximum}`,
       'exclusiveMaximum',
       `must be < ${exclusiveMaximum}`,
     ])
@@ -329,7 +389,7 @@ function numericBounds(schema: JSONSchema) {
     // TypeBox's own `multipleOf` check: an integer passes a divisor of the form 1/n
     // outright, and any other value within its tolerance for binary fractions.
     bounds.push([
-      `((number)=>(Number.isInteger(number)&&(1/${multipleOf})%1===0)||((remainder)=>Math.min(Math.abs(remainder),Math.abs(remainder-${multipleOf}),Math.abs(remainder+${multipleOf}))<1e-10)(number%${multipleOf}))(Number(value))`,
+      `((number)=>(globalThis.Number.isInteger(number)&&(1/${multipleOf})%1===0)||((remainder)=>globalThis.Math.min(globalThis.Math.abs(remainder),globalThis.Math.abs(remainder-${multipleOf}),globalThis.Math.abs(remainder+${multipleOf}))<1e-10)(number%${multipleOf}))(globalThis.Number(value))`,
       'multipleOf',
       `must be multiple of ${multipleOf}`,
     ])
@@ -386,9 +446,16 @@ export function typebox(
   options?: TypeboxOptions,
 ): string {
   // Object keywords beside a combinator hold the keys the node names.
-  const split = objectBesideCombinator(schema, options?.definitions)
-  if (split !== undefined) return typebox(split, rootName, isTypebox, options)
   const isStringWireParam = isStringWireLocation(options?.paramIn) && schema['x-coerce'] !== false
+  // On the wire the alternatives for other values coerce the text, so a union beside
+  // `unevaluatedProperties` whose members take other values is left unsplit there (#388 review).
+  const isWireUnion =
+    isStringWireParam &&
+    hasRestrictiveUnevaluated(schema) &&
+    schema.allOf === undefined &&
+    !combinatorTakesObjectsOnly(schema, options.definitions)
+  const split = isWireUnion ? undefined : objectBesideCombinator(schema, options?.definitions, true)
+  if (split !== undefined) return typebox(split, rootName, isTypebox, options)
   const readonly = (v: string) => (options?.readonly ? `Type.Readonly(${v})` : v)
   const hostRef = options?.ref
   const childOptions = nestedTypeboxOptions(options)
@@ -460,13 +527,19 @@ export function typebox(
       return `Type.Intersect([${member},Type.Object({${makeOwnKey(discriminated.propertyName)}:${literal}})])`
     })
     return typeboxWrap(
-      tbComp(
-        'Type.Union',
-        `[${schemas.join(',')}]`,
+      unevaluatedRefine(
+        tbComp(
+          'Type.Union',
+          `[${schemas.join(',')}]`,
+          schema,
+          messageOpt(schema['x-oneOf-message'] ?? schema['x-error-message']),
+          hostRef,
+          definitions,
+        ),
         schema,
-        messageOpt(schema['x-oneOf-message']),
-        hostRef,
         definitions,
+        (value) => typebox(value, rootName, isTypebox, childOptions),
+        isStringWireParam,
       ),
       schema,
       definitions,
@@ -478,15 +551,22 @@ export function typebox(
       return typeboxWrap(tbPrim('Type.Any', schema, [], hostRef), schema)
     }
     const schemas = schema.anyOf.map((s) => typebox(s, rootName, isTypebox, childOptions))
-    const anyOfMessage = schema['x-implication-message'] ?? schema['x-anyOf-message']
+    const anyOfMessage =
+      schema['x-implication-message'] ?? schema['x-anyOf-message'] ?? schema['x-error-message']
     return typeboxWrap(
-      tbComp(
-        'Type.Union',
-        `[${schemas.join(',')}]`,
+      unevaluatedRefine(
+        tbComp(
+          'Type.Union',
+          `[${schemas.join(',')}]`,
+          schema,
+          messageOpt(anyOfMessage),
+          hostRef,
+          definitions,
+        ),
         schema,
-        messageOpt(anyOfMessage),
-        hostRef,
         definitions,
+        (value) => typebox(value, rootName, isTypebox, childOptions),
+        isStringWireParam,
       ),
       schema,
       definitions,
@@ -499,18 +579,43 @@ export function typebox(
     }
     const nullable = isNullable(schema) || schema.allOf.some(isNullTypeMember)
     const defaultValue = schema.allOf.find(isDefaultOnlyMember)?.default
-    const schemas = foldAllOfMembers(
-      schema.allOf.filter((s) => !isShapelessMember(s)),
-      isStringWireParam,
-    ).map((s) =>
-      isKeywordOnlyMember(s) ? keywordSchema(s) : typebox(s, rootName, isTypebox, childOptions),
-    )
+    const unevaluated = schema.unevaluatedProperties
+    // TypeBox evaluates `unevaluatedProperties` against the intersection's members only, so
+    // the keys the node's own `properties` name join it as a member of their own (#321).
+    // Only beside a member that takes objects alone, as the member refuses any other value;
+    // a key with no schema of its own is `Type.Unknown()`, which leaves its static type as
+    // the other members give it.
+    const { properties } = schema
+    const ownProperties =
+      properties !== undefined &&
+      hasRestrictiveUnevaluated(schema) &&
+      combinatorTakesObjectsOnly({ allOf: schema.allOf }, definitions)
+        ? [
+            `Type.Object({${Object.entries(properties)
+              .map(([key, value]) => {
+                const isEmpty = isRecord(value) && Object.keys(value).length === 0
+                const inner = isEmpty
+                  ? 'Type.Unknown()'
+                  : typebox(value, rootName, isTypebox, childOptions)
+                return `${makeOwnKey(key)}:Type.Optional(${inner})`
+              })
+              .join(',')}})`,
+          ]
+        : []
+    const schemas = [
+      ...foldAllOfMembers(
+        schema.allOf.filter((s) => !isShapelessMember(s)),
+        isStringWireParam,
+      ).map((s) =>
+        isKeywordOnlyMember(s) ? keywordSchema(s) : typebox(s, rootName, isTypebox, childOptions),
+      ),
+      ...ownProperties,
+    ]
     if (schemas.length === 0) {
       return typeboxWrap(tbPrim('Type.Any', schema, [], hostRef), { ...schema, nullable })
     }
     // TypeBox evaluates `patternProperties` and `unevaluatedProperties` across the
     // intersection itself.
-    const unevaluated = schema.unevaluatedProperties
     const patternOpt =
       schema.patternProperties === undefined
         ? []
@@ -612,7 +717,7 @@ export function typebox(
     if (isStringWireParam) {
       const wire = numericWire(schema, 'number', hostRef)
       return typeboxWrap(
-        `Codec(${wire}).Decode((value)=>Number(value)).Encode((value)=>String(value))`,
+        `Codec(${wire}).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))`,
         schema,
         undefined,
         { stringWire: true },
@@ -623,7 +728,7 @@ export function typebox(
   if (types.includes('integer')) {
     if (isStringWireParam && isBigintWire(schema)) {
       return typeboxWrap(
-        `Codec(${bigintWire(schema, hostRef)}).Decode((value)=>BigInt(value)).Encode((value)=>String(value))`,
+        `Codec(${bigintWire(schema, hostRef)}).Decode((value)=>globalThis.BigInt(value)).Encode((value)=>globalThis.String(value))`,
         schema,
         undefined,
         { stringWire: true },
@@ -632,7 +737,7 @@ export function typebox(
     if (isStringWireParam) {
       const wire = numericWire(schema, 'integer', hostRef)
       return typeboxWrap(
-        `Codec(${wire}).Decode((value)=>Number(value)).Encode((value)=>String(value))`,
+        `Codec(${wire}).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))`,
         schema,
         undefined,
         { stringWire: true },
@@ -743,7 +848,7 @@ export function typebox(
     // over an ISO string, which is also what the query/path wire form uses.
     const wire = wireString(schema, hostRef)
     return typeboxWrap(
-      `Codec(${wire}).Decode((value)=>new Date(value)).Encode((value)=>value.toISOString())`,
+      `Codec(${wire}).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString())`,
       schema,
     )
   }

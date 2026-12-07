@@ -9,6 +9,8 @@ import { Filters } from '../object-default/output.ts'
 import { Headers } from '../param-header-array/output.ts'
 import { Metadata } from '../pattern-hex/output.ts'
 import { Combined } from '../allof/output.ts'
+import { Upload as BinaryFileUpload } from '../binary-file-def/output.ts'
+import { Holder as AllOfNullableRefHolder } from '../allof-nullable-ref/output.ts'
 import { Merged } from '../allof-message/output.ts'
 import { StringOrNumber } from '../anyof/output.ts'
 import { BrandedTypes } from '../brand/output.ts'
@@ -43,9 +45,15 @@ import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Proto } from '../proto-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
+import { Beside } from '../combinator-beside/output.ts'
+import { Shadowed } from '../allof-shadowed-key/output.ts'
+import { Unevaluated } from '../unevaluated-union/output.ts'
+import { UnionKeys } from '../unevaluated-union-keys/output.ts'
+import { InnerDefault } from '../allof-inner-default/output.ts'
 import { Defaulted as SiblingObjectDefault } from '../sibling-object-default/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
+import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownResult(schema)(value)
@@ -848,6 +856,13 @@ describe('proto-key (#161)', () => {
     expect(Object.hasOwn(out, '__proto__')).toBe(true)
     expect(Object.getPrototypeOf(out)).toBe(Object.prototype)
   })
+
+  it('keeps __proto__ an own key of an allOf merge, its prototype untouched (#353)', () => {
+    const out: object = Object(Schema.decodeUnknownSync(AllOfNullableRefHolder)(JSON.parse('{"loose":{"__proto__":"p","id":1}}')).loose)
+    expect(Object.hasOwn(out, '__proto__')).toBe(true)
+    expect(Object.getOwnPropertyDescriptor(out, '__proto__')?.value).toBe('p')
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype)
+  })
 })
 
 describe('open-object-keys (#170)', () => {
@@ -935,5 +950,142 @@ describe('additional-beside-allof: additionalProperties beside a combinator (#17
   it('reports x-additionalProperties-message', () => {
     const result = decode(Closed, { messaged: { c: 1 } })
     expect(Result.isFailure(result) && result.failure.message.includes('no extra keys')).toBe(true)
+  })
+})
+
+describe('shadowed-globals (#337)', () => {
+  it('reads Object through globalThis when a schema is named Object', () => {
+    expect(Schema.decodeUnknownSync(ShadowedObject)({ a: 'x', b: 1 })).toStrictEqual({ a: 'x', b: 1 })
+    expect(Result.isSuccess(decode(ShadowedObject, {}))).toBe(false)
+    expect(Result.isSuccess(decode(ShadowedObject, { a: 'x' }))).toBe(false)
+  })
+})
+
+describe('binary-file-def (#356)', () => {
+  it('checks a binary string against the File class, not a $defs entry named File', () => {
+    const file = new globalThis.File(['x'], 'x.txt')
+    expect(Result.isSuccess(Schema.decodeUnknownResult(BinaryFileUpload)({ blob: file, meta: { name: 'x' } }))).toBe(true)
+    expect(Result.isSuccess(Schema.decodeUnknownResult(BinaryFileUpload)({ blob: { name: 'x' } }))).toBe(false)
+  })
+})
+
+describe('combinator-beside (#321)', () => {
+  const passes = (value: unknown) => Result.isSuccess(Schema.decodeUnknownResult(Beside)(value))
+  it.each([
+    { closed: { a: 'x', b: 'y' } },
+    { closed: { b: 'y' } },
+    { either: 'x' },
+    { either: 1 },
+    { any: true },
+  ])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([
+    { closed: { a: 'x' } },
+    { closed: { b: 1 } },
+    { closed: { b: 'y', c: 1 } },
+    { either: true },
+    { any: 1 },
+  ])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+
+  const message = (value: unknown) => {
+    const result = Schema.decodeUnknownResult(Beside)(value)
+    return Result.isFailure(result) ? result.failure.message : undefined
+  }
+  it('keeps the keys the node names in the decoded value', () => {
+    expect(Schema.decodeUnknownSync(Beside)({ closed: { a: 'x', b: 'y' } })).toStrictEqual({
+      closed: { a: 'x', b: 'y' },
+    })
+  })
+
+  it.each([
+    [{ either: true }, 'a string or a number\n  at ["either"]'],
+    [{ any: 1 }, 'a string or a boolean\n  at ["any"]'],
+  ])('%j reports x-error-message beside the combinator', (value, expected) => {
+    expect(message(value)).toStrictEqual(expected)
+  })
+})
+
+describe('allof-shadowed-key (#378)', () => {
+  const passes = (value: unknown) => Result.isSuccess(Schema.decodeUnknownResult(Shadowed)(value))
+  it.each([{ merged: { b: 'x' } }, { beside: { b: 'x' } }, { merged: {} }, { beside: {} }])(
+    'accepts %j',
+    (value) => {
+      expect(passes(value)).toBe(true)
+    },
+  )
+
+  it.each([{ merged: { b: 1 } }, { beside: { b: 1 } }])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+})
+
+describe('unevaluated-union (#381)', () => {
+  it('keeps the keys written beside the union in the decoded value', () => {
+    expect(Schema.decodeUnknownSync(Unevaluated)({ beside: { a: 'x', b: 'y' } })).toStrictEqual({
+      beside: { a: 'x', b: 'y' },
+    })
+  })
+
+  const passes = (value: unknown) => Result.isSuccess(Schema.decodeUnknownResult(Unevaluated)(value))
+  it.each([
+    { either: { a: 'x' } },
+    { either: { d: 1 } },
+    { mixed: 's' },
+    { mixed: { a: 'x' } },
+    { beside: { a: 'x', b: 'y' } },
+    // A key any member names counts as evaluated, even one only a failing member names.
+    { either: { a: 'x', d: 's' } },
+  ])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([
+    { either: { a: 'x', z: 1 } },
+    { mixed: { a: 'x', z: 1 } },
+    { mixed: 3 },
+    { beside: { a: 'x', b: 'y', z: 1 } },
+    { beside: { a: 'x' } },
+  ])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+})
+
+describe('unevaluated-union-keys (#388)', () => {
+  const passes = (value: unknown) => Result.isSuccess(Schema.decodeUnknownResult(UnionKeys)(value))
+  it.each([
+    { mixed: 's' },
+    { mixed: { a: 'x', b: 1 } },
+    { patterned: { a: 'x', x1: 'y' } },
+  ])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([
+    { mixed: { a: 'x' } },
+    { mixed: { a: 'x', b: 'nope' } },
+    { mixed: { a: 'x', b: 1, z: 1 } },
+    { patterned: { a: 'x', x1: 5 } },
+    { patterned: { a: 'x', z: 'y' } },
+  ])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+})
+
+describe('allof-inner-default (#391)', () => {
+  it('fills the inner default when the property is given', () => {
+    expect(Schema.decodeUnknownSync(InnerDefault)({ p: {} })).toStrictEqual({ p: { c: 'd' } })
+  })
+
+  const passes = (value: unknown) => Result.isSuccess(Schema.decodeUnknownResult(InnerDefault)(value))
+  it.each([{}, { p: {} }, { p: { b: 'x' } }])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it('rejects a mistyped key', () => {
+    expect(passes({ p: { b: 1 } })).toBe(false)
   })
 })

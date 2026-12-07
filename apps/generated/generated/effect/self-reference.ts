@@ -12,7 +12,7 @@ const Node: Schema.Schema<_Node> = Schema.StructWithRest(
   [Schema.Record(Schema.String, Schema.Unknown)],
 ).check(
   Schema.makeFilter((input) =>
-    Object.keys(input).every((key) => ['name', 'children'].includes(key)),
+    globalThis.Object.keys(input).every((key) => ['name', 'children'].includes(key)),
   ),
 )
 

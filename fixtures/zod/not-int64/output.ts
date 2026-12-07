@@ -2,7 +2,7 @@ import * as z from 'zod'
 
 export const Amount = z
   .union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)])
-  .transform((val) => BigInt(val))
+  .transform((val) => globalThis.BigInt(val))
   .pipe(z.int64())
   .refine((val) => ![0n].includes(val))
 

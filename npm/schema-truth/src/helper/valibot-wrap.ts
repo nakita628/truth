@@ -2,6 +2,7 @@ import { isNullable } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { coerceDefault } from '../utils/index.js'
 import {
+  bigintDefaultLiteral,
   bigintFormatOf,
   bigintValueLiteral,
   isBigintSchema,
@@ -205,7 +206,7 @@ function defaultLiteral(format: string | undefined, value: unknown, stringWire: 
   if (stringWire) return jsLiteral(wireDefaultValue(value))
   if (typeof value === 'number') {
     if (format === 'int64' || format === 'uint64') return bigintValueLiteral(value)
-    if (format === 'bigint') return `BigInt(${value})`
+    if (format === 'bigint') return `globalThis.BigInt(${value})`
   }
   return jsLiteral(value)
 }
@@ -256,10 +257,19 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
     typeof defaultResult?.value === 'number'
       ? bigintFormatOf(schema, options?.definitions, isBigintSchema)
       : undefined
+  // A default holding 64-bit integers (an array's items, an object's fields) is written with
+  // bigint literals; on
+  // the string wire a default is the text, as it is.
+  const bigintLiteralDefault =
+    defaultResult?.keep === true && options?.stringWire !== true
+      ? bigintDefaultLiteral(schema, defaultResult.value, options?.definitions, jsLiteral)
+      : undefined
   const hasDefault =
-    defaultResult?.keep === true && isWritableBigintDefault(defaultResult.value, defaultFormat)
+    defaultResult?.keep === true &&
+    bigintLiteralDefault !== null &&
+    isWritableBigintDefault(defaultResult.value, defaultFormat)
   const withDefault = hasDefault
-    ? `v.optional(${withNullText},${defaultLiteral(defaultFormat, defaultResult.value, options?.stringWire === true)})`
+    ? `v.optional(${withNullText},${bigintLiteralDefault ?? defaultLiteral(defaultFormat, defaultResult.value, options?.stringWire === true)})`
     : withNullText
 
   const examples = examplesOf(schema)

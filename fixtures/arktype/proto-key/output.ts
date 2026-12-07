@@ -9,7 +9,7 @@ export const Proto = type({
     ),
   ),
 })
-  .narrow((data) => Object.hasOwn(data, '__proto__'))
+  .narrow((data) => globalThis.Object.hasOwn(data, '__proto__'))
   .and(
     type('object').narrow(
       (data, ctx) =>

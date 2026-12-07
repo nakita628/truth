@@ -43,6 +43,7 @@ import {
   mixedWireRead,
   withoutParameterSerialization,
   evaluatedProperties,
+  isKeyCheckedUnion,
   isEvaluatedKeyExpression,
   unlessEvaluated,
   discriminatedMembers,
@@ -52,7 +53,7 @@ import {
   untypedObjectSchema,
 } from '../../helper/index.js'
 import type { ValibotWrapOptions } from '../../helper/index.js'
-import { regexConstructor } from '../../helper/regex.js'
+import { regexScope } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import {
@@ -139,7 +140,8 @@ function forwardKeyIssues(message: string | undefined) {
 }
 
 /**
- * An `allOf` with `patternProperties` or `unevaluatedProperties` beside it: the members'
+ * An `allOf`, `anyOf` or `oneOf` with `patternProperties` or `unevaluatedProperties` beside
+ * it (#381): the members'
  * objects strip what they do not declare, so the keys are checked on the input before it
  * is parsed — a key a pattern matches against that pattern's schema, a key no member
  * evaluates against `unevaluatedProperties`. `inner` as given when there is nothing to check.
@@ -160,10 +162,12 @@ function objectKeysCheck(
       : undefined
   if (patterns.length === 0 && evaluated === undefined) return inner
   const patternMessage = schema['x-patternProperties-message']
+  // Each pattern is compiled once per check, ahead of the key loop.
+  const regexes = regexScope()
   const patternChecks = patterns
     .map(
       ([pattern, propSchema]) =>
-        `if(${regexConstructor(pattern)}.test(k)){const result=v.safeParse(${valibot(propSchema, rootName, isValibot, options)},val);if(!result.success){${forwardKeyIssues(patternMessage)}}}`,
+        `if(${regexes.name(pattern)}.test(k)){const result=v.safeParse(${valibot(propSchema, rootName, isValibot, options)},val);if(!result.success){${forwardKeyIssues(patternMessage)}}}`,
     )
     .join('')
   const message = schema['x-unevaluatedProperties-message']
@@ -171,12 +175,12 @@ function objectKeysCheck(
     evaluated === undefined
       ? ''
       : unlessEvaluated(
-          isEvaluatedKeyExpression(evaluated, 'k'),
+          isEvaluatedKeyExpression(evaluated, 'k', regexes),
           unevaluatedSchema === undefined
             ? `addIssue({message:${message === undefined ? `'Unevaluated property: '+k` : JSON.stringify(message)}})`
             : `const result=v.safeParse(${valibot(unevaluatedSchema, rootName, isValibot, options)},val);if(!result.success){${forwardKeyIssues(message)}}`,
         )
-  return `v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||Array.isArray(o))return;for(const [k,val] of Object.entries(o)){${patternChecks}${unevaluatedCheck}}}),${inner})`
+  return `v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;${regexes.declare()}for(const [k,val] of globalThis.Object.entries(o)){${patternChecks}${unevaluatedCheck}}}),${inner})`
 }
 
 /**
@@ -290,7 +294,7 @@ function node(
           'v.string()',
           `v.regex(${pattern})`,
           wireNumberMetadata(kind, schema, values),
-          'v.transform((input)=>Number(input))',
+          'v.transform((input)=>globalThis.Number(input))',
         ]
       }
     }
@@ -330,6 +334,8 @@ function node(
     if (schema.oneOf.length === 0) return valibotWrap('v.any()', schema)
     const discriminator = schema.discriminator?.propertyName
     const hasRefOrAllOf = schema.oneOf.some((s) => s.$ref !== undefined || s.allOf !== undefined)
+    // A union wrapped in its key check is no object a discriminated union can read (#381).
+    const isDiscriminable = !hasRefOrAllOf && !schema.oneOf.some(isKeyCheckedUnion)
     // A referenced member is held to the discriminator values that select it, so members
     // that overlap (subtypes of one base) do not both match.
     const discriminated = hasRefOrAllOf
@@ -345,21 +351,31 @@ function node(
           : `v.picklist(${JSON.stringify(values)})`
       return `v.intersect([${member},v.object({${makeSafeKey(discriminated.propertyName)}:${literal}})])`
     })
-    const oneOfMessage = schema['x-oneOf-message']
+    const oneOfMessage = schema['x-oneOf-message'] ?? schema['x-error-message']
     const errorPart = valibotErrorPart(oneOfMessage)
     const expr =
-      discriminator && !hasRefOrAllOf
+      discriminator && isDiscriminable
         ? `v.variant('${discriminator}',[${schemas.join(',')}]${errorPart})`
         : `v.union([${schemas.join(',')}]${errorPart})`
-    return valibotWrap(expr, schema)
+    return valibotWrap(objectKeysCheck(expr, schema, rootName, isValibot, options), schema)
   }
 
   if (schema.anyOf) {
     if (schema.anyOf.length === 0) return valibotWrap('v.any()', schema)
     const schemas = schema.anyOf.map((s) => valibot(s, rootName, isValibot, options))
-    const anyOfMessage = schema['x-implication-message'] ?? schema['x-anyOf-message']
+    const anyOfMessage =
+      schema['x-implication-message'] ?? schema['x-anyOf-message'] ?? schema['x-error-message']
     const errorPart = valibotErrorPart(anyOfMessage)
-    return valibotWrap(`v.union([${schemas.join(',')}]${errorPart})`, schema)
+    return valibotWrap(
+      objectKeysCheck(
+        `v.union([${schemas.join(',')}]${errorPart})`,
+        schema,
+        rootName,
+        isValibot,
+        options,
+      ),
+      schema,
+    )
   }
 
   if (schema.allOf) {
@@ -562,7 +578,7 @@ function node(
         ? `v.maxLength(${schema.maxItems}${maxArg})`
         : undefined,
       schema.uniqueItems === true
-        ? `v.check((input) => new Set(input).size === input.length${uniqueArg})`
+        ? `v.check((input) => new globalThis.Set(input).size === input.length${uniqueArg})`
         : undefined,
       ...containsActions,
     ].filter((v) => v !== undefined)
@@ -576,7 +592,7 @@ function node(
   if (types.includes('date')) {
     if (isWireCoerced) {
       return valibotWrap(
-        `v.pipe(v.string(),v.transform((input)=>new Date(input)),v.date())`,
+        `v.pipe(v.string(),v.transform((input)=>new globalThis.Date(input)),v.date())`,
         schema,
       )
     }
@@ -594,7 +610,7 @@ function node(
   if (isUntypedObjectCheck(schema)) {
     const objectSchema = valibot(untypedObjectSchema(schema), rootName, isValibot, options)
     return valibotWrap(
-      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||Array.isArray(input)||v.safeParse(${objectSchema},input).success${valibotErrorPart(schema['x-error-message'])}))`,
+      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(${objectSchema},input).success${valibotErrorPart(schema['x-error-message'])}))`,
       schema,
     )
   }

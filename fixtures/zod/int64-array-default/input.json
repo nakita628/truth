@@ -1,0 +1,16 @@
+{
+  "title": "Ids",
+  "type": "object",
+  "properties": {
+    "ids": { "type": "array", "items": { "type": "integer", "format": "int64" }, "default": ["4", 5] },
+    "nullable": {
+      "anyOf": [{ "type": "array", "items": { "type": "integer", "format": "int64" } }, { "type": "null" }],
+      "default": [7]
+    },
+    "rows": {
+      "type": "array",
+      "items": { "type": "object", "properties": { "id": { "type": "integer", "format": "int64" } } },
+      "default": [{ "id": 1 }]
+    }
+  }
+}

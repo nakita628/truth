@@ -5,7 +5,7 @@ export const Open = v.partial(
     open: v.partial(v.looseObject({ a: v.string() })),
     counted: v.pipe(
       v.partial(v.looseObject({})),
-      v.check((input) => Object.keys(input).length >= 2),
+      v.check((input) => globalThis.Object.keys(input).length >= 2),
     ),
     merged: v.intersect([v.object({ a: v.string() }), v.looseObject({ b: v.string() })]),
     cond: v.pipe(
@@ -20,11 +20,13 @@ export const Open = v.partial(
                 (input) =>
                   typeof input !== 'object' ||
                   input === null ||
-                  Array.isArray(input) ||
+                  globalThis.Array.isArray(input) ||
                   v.safeParse(
                     v.pipe(
                       v.looseObject({}),
-                      v.check((input) => ['b'].every((key) => Object.hasOwn(input, key))),
+                      v.check((input) =>
+                        ['b'].every((key) => globalThis.Object.hasOwn(input, key)),
+                      ),
                     ),
                     input,
                   ).success,

@@ -1,0 +1,9 @@
+{
+  "title": "Box",
+  "type": "object",
+  "properties": {
+    "label": { "$ref": "#/$defs/Label" },
+    "tags": { "type": ["array", "null"], "items": { "type": "string" }, "x-readonly": true }
+  },
+  "$defs": { "Label": { "type": "string" } }
+}

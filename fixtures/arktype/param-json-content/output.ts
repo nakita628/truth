@@ -4,7 +4,7 @@ export const Payload = type('unknown').pipe(
   (data) => {
     if (typeof data !== 'string') return data
     try {
-      return JSON.parse(data)
+      return globalThis.JSON.parse(data)
     } catch {
       return data
     }

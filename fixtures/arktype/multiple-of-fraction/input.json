@@ -1,0 +1,11 @@
+{
+  "title": "Steps",
+  "type": "object",
+  "properties": {
+    "price": { "type": "number", "multipleOf": 0.01 },
+    "half": { "type": "number", "multipleOf": 0.5, "x-multipleOf-message": "half steps" },
+    "tenth": { "type": "integer", "multipleOf": 0.1 },
+    "count": { "type": "integer", "multipleOf": 2 }
+  },
+  "required": ["price", "half", "tenth", "count"]
+}

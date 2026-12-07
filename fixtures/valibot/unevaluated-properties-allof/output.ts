@@ -11,8 +11,8 @@ export const Bucket: v.GenericSchema<unknown, _Bucket> = v.pipe(
   v.rawCheck(({ dataset, addIssue }) => {
     if (!dataset.typed) return
     const o = dataset.value
-    if (typeof o !== 'object' || o === null || Array.isArray(o)) return
-    for (const [k, val] of Object.entries(o)) {
+    if (typeof o !== 'object' || o === null || globalThis.Array.isArray(o)) return
+    for (const [k, val] of globalThis.Object.entries(o)) {
       if (!['meta', 'doc_count'].includes(k)) {
         const result = v.safeParse(
           v.lazy(() => Base),

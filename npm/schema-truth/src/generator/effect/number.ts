@@ -72,7 +72,7 @@ function rangeCheck(format: string | undefined, suffix = '') {
  */
 export function wireNumericInput(kind: 'integer' | 'number') {
   const pattern = kind === 'integer' ? integerWirePattern() : numberWirePattern()
-  return `Schema.String.check(Schema.isPattern(${pattern})).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)})))`
+  return `Schema.String.check(Schema.isPattern(${pattern})).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)})))`
 }
 
 /**

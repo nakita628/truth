@@ -9,7 +9,7 @@ export const Amount = Schema.Union([
     Schema.decodeTo(
       Schema.BigInt,
       SchemaTransformation.transform({
-        decode: (input) => BigInt(input),
+        decode: (input) => globalThis.BigInt(input),
         encode: (output) => output,
       }),
     ),

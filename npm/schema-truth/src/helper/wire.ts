@@ -86,12 +86,12 @@ export function isNullMatchedFirst(schema: JSONSchema) {
 
 /** A wire array sent once arrives as its one element: wrapped, it is an array of one. */
 export function wireArrayOnce(param: string) {
-  return `(${param})=>(${param}===undefined||Array.isArray(${param})?${param}:[${param}])`
+  return `(${param})=>(${param}===undefined||globalThis.Array.isArray(${param})?${param}:[${param}])`
 }
 
 /** The same for a nullable wire array: a `null` stays `null`, not an array of one. */
 export function wireArrayOrNull(param: string) {
-  return `(${param})=>(${param}===undefined||${param}===null||Array.isArray(${param})?${param}:[${param}])`
+  return `(${param})=>(${param}===undefined||${param}===null||globalThis.Array.isArray(${param})?${param}:[${param}])`
 }
 
 /** The text `null` on the wire, read as the `null` a nullable non-string schema takes. */
@@ -104,7 +104,7 @@ export function wireNullText(param: string) {
  * member. Copied onto a null-prototype object, it holds only what the request carried.
  */
 export function ownProperties(param: string) {
-  return `(${param})=>(typeof ${param}==="object"&&${param}!==null&&!Array.isArray(${param})?Object.assign(Object.create(null),${param}):${param})`
+  return `(${param})=>(typeof ${param}==="object"&&${param}!==null&&!globalThis.Array.isArray(${param})?globalThis.Object.assign(globalThis.Object.create(null),${param}):${param})`
 }
 
 /** The regex literal of integer text on the wire. */

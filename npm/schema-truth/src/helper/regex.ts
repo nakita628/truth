@@ -143,20 +143,20 @@ export function literalBody(source: string) {
 }
 
 /**
- * A `new RegExp(...)` expression for a JSON Schema `pattern`, for a check built inside a
+ * A `new globalThis.RegExp(...)` expression for a JSON Schema `pattern`, for a check built inside a
  * callback: the pattern is a JSON string, so a `/`, an escaped backslash or a line
  * terminator needs no rewriting, and a pattern the engine rejects throws when the check
  * runs instead of when the generated module loads. Its flags are {@link regexParts}'s.
  *
  * @example
  * ```ts
- * regexConstructor('^[a-z]+$')  // 'new RegExp("^[a-z]+$")'
- * regexConstructor('^\\p{L}+$')  // 'new RegExp("^\\\\p{L}+$","u")'
+ * regexConstructor('^[a-z]+$')  // 'new globalThis.RegExp("^[a-z]+$")'
+ * regexConstructor('^\\p{L}+$')  // 'new globalThis.RegExp("^\\\\p{L}+$","u")'
  * ```
  */
 export function regexConstructor(pattern: string) {
   const { source, flags } = regexParts(pattern)
-  return `new RegExp(${JSON.stringify(source)}${flags === '' ? '' : `,"${flags}"`})`
+  return `new globalThis.RegExp(${JSON.stringify(source)}${flags === '' ? '' : `,"${flags}"`})`
 }
 
 /** Whether `pattern` has a `\p{`, `\P{` or `\u{` whose backslash is not itself escaped. */
@@ -216,4 +216,53 @@ function rewriteBracedHex(pattern: string) {
     out += char
   }
   return { pattern: out, unicode }
+}
+
+/**
+ * The patterns one emitted check tests keys against, each compiled at most once for the
+ * check rather than once per key. `name` gives the expression a pattern is tested with:
+ * its variable (`$re0`, `$re1`, ... in the order first asked for; a schema identifier never
+ * holds a `$`, as `toPascalCase` and `toIdentifierPascalCase` drop it), compiled on first use. `wrap` binds the variables
+ * around an expression in an immediately called arrow, and `declare` writes them as one `let`
+ * ahead of a loop. A pattern is compiled only when a key reaches it, so a pattern the engine
+ * rejects still throws only then, as when it was compiled per key.
+ *
+ * @example
+ * ```ts
+ * const scope = regexScope()
+ * scope.wrap(`keys.every((key)=>${scope.name('^a')}.test(key))`)
+ * // '(($re0:globalThis.RegExp|undefined)=>keys.every((key)=>($re0??=new globalThis.RegExp("^a")).test(key)))(undefined)'
+ * ```
+ */
+export function regexScope() {
+  const names = new Map<string, string>()
+  const name = (pattern: string) => {
+    const known = names.get(pattern) ?? `$re${names.size}`
+    names.set(pattern, known)
+    return `(${known}??=${regexConstructor(pattern)})`
+  }
+  const variables = () => [...names.values()]
+  const wrap = (expression: string) =>
+    names.size === 0
+      ? expression
+      : `((${variables()
+          .map((variable) => `${variable}:globalThis.RegExp|undefined`)
+          .join(',')})=>${expression})(${variables()
+          .map(() => 'undefined')
+          .join(',')})`
+  const declare = () =>
+    names.size === 0
+      ? ''
+      : `let ${variables()
+          .map((variable) => `${variable}:globalThis.RegExp|undefined`)
+          .join(',')};`
+  return { name, wrap, declare }
+}
+
+export type RegexScope = ReturnType<typeof regexScope>
+
+/** `body` over one pattern's variable, the pattern compiled once around it. */
+export function withRegex(pattern: string, body: (regex: string) => string) {
+  const scope = regexScope()
+  return scope.wrap(body(scope.name(pattern)))
 }

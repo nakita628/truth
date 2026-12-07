@@ -3,17 +3,17 @@ import * as z from 'zod'
 export const Formats = z.object({
   id: z
     .union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)])
-    .transform((val) => BigInt(val))
+    .transform((val) => globalThis.BigInt(val))
     .pipe(z.int64().min(0n))
     .exactOptional(),
   size: z
     .union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)])
-    .transform((val) => BigInt(val))
+    .transform((val) => globalThis.BigInt(val))
     .pipe(z.uint64())
     .exactOptional(),
   kind: z
     .union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)])
-    .transform((val) => BigInt(val))
+    .transform((val) => globalThis.BigInt(val))
     .pipe(z.union([z.literal(1n), z.literal(2n)]))
     .exactOptional(),
   at: z.iso.datetime({ offset: true }).exactOptional(),
@@ -29,7 +29,7 @@ export const Formats = z.object({
     .refine((val) => {
       let sum = 0
       for (let i = 0; i < val.length; i++) {
-        let digit = Number(val[val.length - 1 - i])
+        let digit = globalThis.Number(val[val.length - 1 - i])
         if (i % 2 === 1) {
           digit *= 2
           if (digit > 9) digit -= 9
@@ -45,7 +45,7 @@ export const Formats = z.object({
     .refine((val) => {
       let rest = 0
       for (const char of val.slice(4) + val.slice(0, 4)) {
-        const n = Number.parseInt(char, 36)
+        const n = globalThis.Number.parseInt(char, 36)
         rest = (n > 9 ? rest * 100 + n : rest * 10 + n) % 97
       }
       return rest === 1

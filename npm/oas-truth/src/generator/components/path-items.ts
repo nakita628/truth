@@ -22,6 +22,7 @@ export function makePathItemsDeclarations(
       slot: 'response-content',
       ...(options?.identifiers && { identifiers: options.identifiers }),
       ...(components.schemas && { schemas: components.schemas }),
+      ...(components.mediaTypes && { mediaTypes: components.mediaTypes }),
     })
     return {
       name,

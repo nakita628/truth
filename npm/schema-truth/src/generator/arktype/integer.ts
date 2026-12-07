@@ -5,7 +5,9 @@ import { regexSource } from '../../helper/format.js'
 import type { JSONSchema } from '../../parser/index.js'
 import {
   constraintDefinition,
+  fractionalStepNarrow,
   hasPerKeywordMessage,
+  nonEmptyMessage,
   methodChain,
   numericConstraints,
   numericNarrows,
@@ -26,9 +28,9 @@ export function isInt64(schema: JSONSchema) {
 export function bigintMorph(isWire: boolean) {
   const digits = regexSource(INTEGER_TEXT_PATTERN)
   if (isWire) {
-    return `type("string").pipe((data, ctx) => (${digits}.test(data) ? BigInt(data) : ctx.error("an integer")))`
+    return `type("string").pipe((data, ctx) => (${digits}.test(data) ? globalThis.BigInt(data) : ctx.error("an integer")))`
   }
-  return `type("bigint | number.integer").or(${digits}).pipe((data) => BigInt(data))`
+  return `type("bigint | number.integer").or(${digits}).pipe((data) => globalThis.BigInt(data))`
 }
 
 /**
@@ -37,29 +39,37 @@ export function bigintMorph(isWire: boolean) {
  */
 function bigintNarrows(schema: BigintSchema, lit: (n: number | bigint) => string) {
   const range = schema.format === undefined ? undefined : NUMBER_RANGES[schema.format]
+  // Each bound reads its own message, else `x-error-message`, else the default (#344).
+  const errorMessage = nonEmptyMessage(schema['x-error-message'])
+  const say = (own: string | undefined, fallback: string) =>
+    JSON.stringify(nonEmptyMessage(own) ?? errorMessage ?? fallback)
+  const minimumMessage = schema['x-minimum-message']
+  const maximumMessage = schema['x-maximum-message']
+  const exclusiveMinimumMessage = schema['x-exclusiveMinimum-message']
+  const exclusiveMaximumMessage = schema['x-exclusiveMaximum-message']
   const narrows = [
     range === undefined
       ? undefined
-      : `.narrow((data, ctx) => (data >= ${range.minimum} && data <= ${range.maximum}) || ctx.mustBe(${JSON.stringify(schema.format === 'uint64' ? 'a uint64' : 'an int64')}))`,
+      : `.narrow((data, ctx) => (data >= ${range.minimum} && data <= ${range.maximum}) || ctx.mustBe(${JSON.stringify(errorMessage ?? (schema.format === 'uint64' ? 'a uint64' : 'an int64'))}))`,
     schema.minimum === undefined
       ? undefined
       : schema.exclusiveMinimum === true
-        ? `.narrow((data, ctx) => data > ${lit(schema.minimum)} || ctx.mustBe(${JSON.stringify(`more than ${BigInt(schema.minimum)}`)}))`
-        : `.narrow((data, ctx) => data >= ${lit(schema.minimum)} || ctx.mustBe(${JSON.stringify(`at least ${BigInt(schema.minimum)}`)}))`,
+        ? `.narrow((data, ctx) => data > ${lit(schema.minimum)} || ctx.mustBe(${say(exclusiveMinimumMessage, `more than ${BigInt(schema.minimum)}`)}))`
+        : `.narrow((data, ctx) => data >= ${lit(schema.minimum)} || ctx.mustBe(${say(minimumMessage, `at least ${BigInt(schema.minimum)}`)}))`,
     typeof schema.exclusiveMinimum === 'number'
-      ? `.narrow((data, ctx) => data > ${lit(schema.exclusiveMinimum)} || ctx.mustBe(${JSON.stringify(`more than ${BigInt(schema.exclusiveMinimum)}`)}))`
+      ? `.narrow((data, ctx) => data > ${lit(schema.exclusiveMinimum)} || ctx.mustBe(${say(exclusiveMinimumMessage, `more than ${BigInt(schema.exclusiveMinimum)}`)}))`
       : undefined,
     schema.maximum === undefined
       ? undefined
       : schema.exclusiveMaximum === true
-        ? `.narrow((data, ctx) => data < ${lit(schema.maximum)} || ctx.mustBe(${JSON.stringify(`less than ${BigInt(schema.maximum)}`)}))`
-        : `.narrow((data, ctx) => data <= ${lit(schema.maximum)} || ctx.mustBe(${JSON.stringify(`at most ${BigInt(schema.maximum)}`)}))`,
+        ? `.narrow((data, ctx) => data < ${lit(schema.maximum)} || ctx.mustBe(${say(exclusiveMaximumMessage, `less than ${BigInt(schema.maximum)}`)}))`
+        : `.narrow((data, ctx) => data <= ${lit(schema.maximum)} || ctx.mustBe(${say(maximumMessage, `at most ${BigInt(schema.maximum)}`)}))`,
     typeof schema.exclusiveMaximum === 'number'
-      ? `.narrow((data, ctx) => data < ${lit(schema.exclusiveMaximum)} || ctx.mustBe(${JSON.stringify(`less than ${BigInt(schema.exclusiveMaximum)}`)}))`
+      ? `.narrow((data, ctx) => data < ${lit(schema.exclusiveMaximum)} || ctx.mustBe(${say(exclusiveMaximumMessage, `less than ${BigInt(schema.exclusiveMaximum)}`)}))`
       : undefined,
     schema.multipleOf === undefined
       ? undefined
-      : `.narrow((data, ctx) => data % ${lit(schema.multipleOf)} === 0n || ctx.mustBe(${JSON.stringify(`a multiple of ${BigInt(schema.multipleOf)}`)}))`,
+      : `.narrow((data, ctx) => data % ${lit(schema.multipleOf)} === 0n || ctx.mustBe(${say(schema['x-multipleOf-message'], `a multiple of ${BigInt(schema.multipleOf)}`)}))`,
   ].filter((v) => v !== undefined)
   return narrows.join('')
 }
@@ -70,7 +80,7 @@ function bigintNarrows(schema: BigintSchema, lit: (n: number | bigint) => string
  * wherever they come from, and `bigint` is one too; their bounds are narrows.
  */
 export function integer(schema: JSONSchema, options?: { readonly wire?: boolean }) {
-  const errorMessage = schema['x-error-message'] ?? schema['x-required-message']
+  const errorMessage = nonEmptyMessage(schema['x-error-message']) ?? schema['x-required-message']
   const describe = errorMessage ? `.describe(${JSON.stringify(errorMessage)})` : ''
 
   if (schema.format === 'bigint') {
@@ -93,10 +103,15 @@ export function integer(schema: JSONSchema, options?: { readonly wire?: boolean 
     const base = usesExponent(range)
       ? methodChain('number.integer', range)
       : `type(${constraintDefinition('number.integer', range)})`
-    return `${base}${numericNarrows(schema, errorMessage)}${describe}`
+    // The required message is not why a bound fails, so only `x-error-message` stands in.
+    return `${base}${numericNarrows(schema, schema['x-error-message'])}${describe}`
   }
-  if (usesExponent(constraints)) return `${methodChain('number.integer', constraints)}${describe}`
+  // The required message is not a reason a step fails, so only `x-error-message` stands in.
+  const step = fractionalStepNarrow(schema, schema['x-error-message'])
+  if (usesExponent(constraints)) {
+    return `${methodChain('number.integer', constraints)}${step}${describe}`
+  }
   const definition = constraintDefinition('number.integer', constraints)
-  if (errorMessage) return `type(${definition})${describe}`
+  if (errorMessage || step) return `type(${definition})${step}${describe}`
   return definition
 }

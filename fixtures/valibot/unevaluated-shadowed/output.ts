@@ -5,7 +5,7 @@ export const Shadowed = v.partial(
     typed: v.pipe(
       v.partial(v.looseObject({ a: v.string() })),
       v.check((input) =>
-        Object.entries(input).every(
+        globalThis.Object.entries(input).every(
           ([key, value]) => ['a'].includes(key) || v.safeParse(v.string(), value).success,
         ),
       ),

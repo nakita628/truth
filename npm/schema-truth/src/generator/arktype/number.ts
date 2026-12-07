@@ -1,5 +1,10 @@
 import { NUMBER_RANGES } from '../../constants/index.js'
-import { integerWirePattern, numberWirePattern } from '../../helper/index.js'
+import {
+  fractionalMultipleOfTest,
+  integerWirePattern,
+  isFractionalStep,
+  numberWirePattern,
+} from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 
 /** One numeric comparator. `value` is the source literal, which may be exponent notation. */
@@ -35,8 +40,10 @@ export function numericConstraints(schema: JSONSchema) {
             op: schema.exclusiveMaximum === true ? '<' : '<=',
             value: String(schema.maximum),
           } as const)
+  // ArkType's `%` takes an integer divisor only, so a fractional step is a narrow instead
+  // (`fractionalStepNarrow`, #294).
   const multipleOf =
-    schema.multipleOf !== undefined
+    schema.multipleOf !== undefined && !isFractionalStep(schema.multipleOf)
       ? ({ op: '%', value: String(schema.multipleOf) } as const)
       : undefined
   return [minimum, maximum, multipleOf].filter((bound) => bound !== undefined)
@@ -75,60 +82,81 @@ export function methodChain(base: string, bounds: readonly NumericBound[]) {
   return `type("${base}")${bounds.map(boundMethod).join('')}`
 }
 
+/** A message, with an empty one read as none, as `hasPerKeywordMessage` reads it (#341). */
+export function nonEmptyMessage(text: string | undefined) {
+  return text === '' ? undefined : text
+}
+
 /**
  * The `.narrow(...)` chain of a numeric node whose bounds carry their own messages: the
  * DSL has no message slot, so each keyword becomes a predicate with `ctx.mustBe`.
  */
-export function numericNarrows(schema: JSONSchema, errorMessage: string | undefined) {
-  const minMessage = schema['x-minimum-message']
-  const maxMessage = schema['x-maximum-message']
-  const exclusiveMinimumMessage = schema['x-exclusiveMinimum-message']
-  const exclusiveMaximumMessage = schema['x-exclusiveMaximum-message']
-  const multipleOfMessage = schema['x-multipleOf-message']
+export function numericNarrows(schema: JSONSchema, nodeMessage: string | undefined) {
+  // `ctx.mustBe` writes "must be " ahead of the default, so the default names only the
+  // requirement, as ArkType's own messages do (#326).
+  const minMessage = nonEmptyMessage(schema['x-minimum-message'])
+  const maxMessage = nonEmptyMessage(schema['x-maximum-message'])
+  const exclusiveMinimumMessage = nonEmptyMessage(schema['x-exclusiveMinimum-message'])
+  const exclusiveMaximumMessage = nonEmptyMessage(schema['x-exclusiveMaximum-message'])
+  const multipleOfMessage = nonEmptyMessage(schema['x-multipleOf-message'])
+  const errorMessage = nonEmptyMessage(nodeMessage)
   const narrows: string[] = []
   if (schema.minimum !== undefined && schema.exclusiveMinimum !== true) {
-    const msg = minMessage ?? errorMessage ?? `must be >= ${schema.minimum}`
+    const msg = minMessage ?? errorMessage ?? `at least ${schema.minimum}`
     narrows.push(
       `.narrow((data, ctx) => data >= ${schema.minimum} || ctx.mustBe(${JSON.stringify(msg)}))`,
     )
   }
   if (schema.exclusiveMinimum === true && schema.minimum !== undefined) {
-    const msg = exclusiveMinimumMessage ?? errorMessage ?? `must be > ${schema.minimum}`
+    const msg = exclusiveMinimumMessage ?? errorMessage ?? `more than ${schema.minimum}`
     narrows.push(
       `.narrow((data, ctx) => data > ${schema.minimum} || ctx.mustBe(${JSON.stringify(msg)}))`,
     )
   }
   if (typeof schema.exclusiveMinimum === 'number') {
-    const msg = exclusiveMinimumMessage ?? errorMessage ?? `must be > ${schema.exclusiveMinimum}`
+    const msg = exclusiveMinimumMessage ?? errorMessage ?? `more than ${schema.exclusiveMinimum}`
     narrows.push(
       `.narrow((data, ctx) => data > ${schema.exclusiveMinimum} || ctx.mustBe(${JSON.stringify(msg)}))`,
     )
   }
   if (schema.maximum !== undefined && schema.exclusiveMaximum !== true) {
-    const msg = maxMessage ?? errorMessage ?? `must be <= ${schema.maximum}`
+    const msg = maxMessage ?? errorMessage ?? `at most ${schema.maximum}`
     narrows.push(
       `.narrow((data, ctx) => data <= ${schema.maximum} || ctx.mustBe(${JSON.stringify(msg)}))`,
     )
   }
   if (schema.exclusiveMaximum === true && schema.maximum !== undefined) {
-    const msg = exclusiveMaximumMessage ?? errorMessage ?? `must be < ${schema.maximum}`
+    const msg = exclusiveMaximumMessage ?? errorMessage ?? `less than ${schema.maximum}`
     narrows.push(
       `.narrow((data, ctx) => data < ${schema.maximum} || ctx.mustBe(${JSON.stringify(msg)}))`,
     )
   }
   if (typeof schema.exclusiveMaximum === 'number') {
-    const msg = exclusiveMaximumMessage ?? errorMessage ?? `must be < ${schema.exclusiveMaximum}`
+    const msg = exclusiveMaximumMessage ?? errorMessage ?? `less than ${schema.exclusiveMaximum}`
     narrows.push(
       `.narrow((data, ctx) => data < ${schema.exclusiveMaximum} || ctx.mustBe(${JSON.stringify(msg)}))`,
     )
   }
   if (schema.multipleOf !== undefined) {
-    const msg = multipleOfMessage ?? errorMessage ?? `must be a multiple of ${schema.multipleOf}`
-    narrows.push(
-      `.narrow((data, ctx) => data % ${schema.multipleOf} === 0 || ctx.mustBe(${JSON.stringify(msg)}))`,
-    )
+    const msg = multipleOfMessage ?? errorMessage ?? `a multiple of ${schema.multipleOf}`
+    const step = schema.multipleOf
+    const test = isFractionalStep(step)
+      ? fractionalMultipleOfTest('data', step)
+      : `data % ${String(step)} === 0`
+    narrows.push(`.narrow((data, ctx) => ${test} || ctx.mustBe(${JSON.stringify(msg)}))`)
   }
   return narrows.join('')
+}
+
+/**
+ * The narrow holding a number to a fractional `multipleOf`, which the comparators leave
+ * out: ArkType's `%` takes an integer divisor only, and a remainder test rejects `0.3`
+ * for a step of `0.1` (#294).
+ */
+export function fractionalStepNarrow(schema: JSONSchema, errorMessage: string | undefined) {
+  if (!isFractionalStep(schema.multipleOf)) return ''
+  const msg = nonEmptyMessage(errorMessage) ?? `a multiple of ${schema.multipleOf}`
+  return `.narrow((data, ctx) => ${fractionalMultipleOfTest('data', schema.multipleOf)} || ctx.mustBe(${JSON.stringify(msg)}))`
 }
 
 /** Whether any bound of a numeric node carries a message of its own. */
@@ -151,7 +179,7 @@ export function hasPerKeywordMessage(schema: JSONSchema) {
  */
 export function numberMorph(guard: 'isFinite' | 'isSafeInteger', expected: string) {
   const pattern = guard === 'isSafeInteger' ? integerWirePattern() : numberWirePattern()
-  return `type("string").pipe((data, ctx) => { const value = ${pattern}.test(data) ? Number(data) : Number.NaN; return Number.${guard}(value) ? value : ctx.error(${JSON.stringify(expected)}) })`
+  return `type("string").pipe((data, ctx) => { const value = ${pattern}.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.${guard}(value) ? value : ctx.error(${JSON.stringify(expected)}) })`
 }
 
 /**
@@ -160,7 +188,7 @@ export function numberMorph(guard: 'isFinite' | 'isSafeInteger', expected: strin
  * `.narrow()` chain instead.
  */
 export function number(schema: JSONSchema) {
-  const errorMessage = schema['x-error-message'] ?? schema['x-required-message']
+  const errorMessage = nonEmptyMessage(schema['x-error-message']) ?? schema['x-required-message']
   const describe = errorMessage ? `.describe(${JSON.stringify(errorMessage)})` : ''
   const isFloat32 = schema.format === 'float' || schema.format === 'float32'
   const range = rangeConstraints(isFloat32 ? 'float32' : undefined)
@@ -169,11 +197,14 @@ export function number(schema: JSONSchema) {
     const base = usesExponent(range)
       ? methodChain('number', range)
       : `type(${constraintDefinition('number', range)})`
-    return `${base}${numericNarrows(schema, errorMessage)}${describe}`
+    // The required message is not why a bound fails, so only `x-error-message` stands in.
+    return `${base}${numericNarrows(schema, schema['x-error-message'])}${describe}`
   }
-  if (usesExponent(constraints)) return `${methodChain('number', constraints)}${describe}`
+  // The required message is not a reason a step fails, so only `x-error-message` stands in.
+  const step = fractionalStepNarrow(schema, schema['x-error-message'])
+  if (usesExponent(constraints)) return `${methodChain('number', constraints)}${step}${describe}`
   const definition = constraintDefinition('number', constraints)
-  if (errorMessage) return `type(${definition})${describe}`
+  if (errorMessage || step) return `type(${definition})${step}${describe}`
   return definition
 }
 

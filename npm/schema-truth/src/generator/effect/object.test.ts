@@ -50,7 +50,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>Object.keys(input).length>=2))',
+        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>globalThis.Object.keys(input).length>=2))',
       )
     })
 
@@ -70,7 +70,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>Object.keys(input).length>=1,{message:"too few"}),Schema.makeFilter((input)=>Object.keys(input).length<=3,{message:"too many"}))',
+        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>globalThis.Object.keys(input).length>=1,{message:"too few"}),Schema.makeFilter((input)=>globalThis.Object.keys(input).length<=3,{message:"too many"}))',
       )
     })
   })
@@ -79,19 +79,19 @@ describe('object', () => {
     it.each<[JSONSchema, string]>([
       [
         { type: 'object', propertyNames: { enum: [] } },
-        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>Object.keys(input).length===0))',
+        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>globalThis.Object.keys(input).length===0))',
       ],
       [
         { type: 'object', propertyNames: { pattern: '^a' } },
-        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^a"))))',
+        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("^a"))))',
       ],
       [
         { type: 'object', additionalProperties: true, propertyNames: { pattern: '^a' } },
-        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^a"))))',
+        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("^a"))))',
       ],
       [
         { type: 'object', propertyNames: { pattern: '^a' }, minProperties: 1 },
-        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>Object.keys(input).length>=1),Schema.makeFilter((input)=>((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^a"))))',
+        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>globalThis.Object.keys(input).length>=1),Schema.makeFilter((input)=>((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("^a"))))',
       ],
     ])(
       'checks the keys of an object with no properties or additionalProperties schema (#88): %o → %s',
@@ -113,7 +113,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^[a-z]+$"))))',
+        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("^[a-z]+$"))))',
       )
     })
 
@@ -130,7 +130,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>Object.keys(input).every((key)=>["a","b","c"].includes(key))))',
+        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>globalThis.Object.keys(input).every((key)=>["a","b","c"].includes(key))))',
       )
     })
 
@@ -148,7 +148,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>((re)=>Object.keys(input).every((key)=>re.test(key)))(new RegExp("^[a-z]+$")),{message:"lowercase only"}))',
+        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("^[a-z]+$")),{message:"lowercase only"}))',
       )
     })
   })
@@ -167,7 +167,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>Object.entries(input).every(([key,value])=>!new RegExp("^x-").test(key)||Schema.is(Schema.toEncoded(Schema.String))(value))))',
+        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(input).every(([key,value])=>!($re0??=new globalThis.RegExp("^x-")).test(key)||Schema.is(Schema.toEncoded(Schema.String))(value)))(undefined)))',
       )
     })
 
@@ -183,7 +183,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>Object.entries(input).every(([key,value])=>!new RegExp("^id_").test(key)||Schema.is(Schema.toEncoded(Schema.Number))(value))),Schema.makeFilter((input)=>Object.entries(input).every(([key,value])=>new RegExp("^id_").test(key)||Schema.is(Schema.toEncoded(Schema.String))(value))))',
+        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(input).every(([key,value])=>!($re0??=new globalThis.RegExp("^id_")).test(key)||Schema.is(Schema.toEncoded(Schema.Number))(value)))(undefined)),Schema.makeFilter((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(input).every(([key,value])=>($re0??=new globalThis.RegExp("^id_")).test(key)||Schema.is(Schema.toEncoded(Schema.String))(value)))(undefined)))',
       )
     })
   })
@@ -205,7 +205,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'Schema.StructWithRest(Schema.Struct({card:Schema.String,billing:Schema.optionalKey(Schema.String)}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>!Object.hasOwn(input,"card")||(Object.hasOwn(input,"billing"))))',
+        'Schema.StructWithRest(Schema.Struct({card:Schema.String,billing:Schema.optionalKey(Schema.String)}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>!globalThis.Object.hasOwn(input,"card")||(globalThis.Object.hasOwn(input,"billing"))))',
       )
     })
 
@@ -226,7 +226,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'Schema.StructWithRest(Schema.Struct({a:Schema.optionalKey(Schema.String),b:Schema.optionalKey(Schema.String),c:Schema.optionalKey(Schema.String)}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>!Object.hasOwn(input,"a")||(Object.hasOwn(input,"b")&&Object.hasOwn(input,"c")),{message:"a needs b and c"}))',
+        'Schema.StructWithRest(Schema.Struct({a:Schema.optionalKey(Schema.String),b:Schema.optionalKey(Schema.String),c:Schema.optionalKey(Schema.String)}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>!globalThis.Object.hasOwn(input,"a")||(globalThis.Object.hasOwn(input,"b")&&globalThis.Object.hasOwn(input,"c")),{message:"a needs b and c"}))',
       )
     })
   })
@@ -255,7 +255,7 @@ describe('object', () => {
       expect(
         object({ type: 'object', properties: {}, additionalProperties: false }, 'Schema', false),
       ).toBe(
-        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>Object.keys(input).length===0))',
+        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>globalThis.Object.keys(input).length===0))',
       )
     })
 
@@ -266,7 +266,9 @@ describe('object', () => {
           'Schema',
           false,
         ),
-      ).toContain('Object.keys(input).every((key)=>new RegExp("^x-").test(key))')
+      ).toContain(
+        '(($re0:globalThis.RegExp|undefined)=>globalThis.Object.keys(input).every((key)=>($re0??=new globalThis.RegExp("^x-")).test(key)))(undefined)',
+      )
     })
   })
 
@@ -274,7 +276,7 @@ describe('object', () => {
     it.each<[JSONSchema, string]>([
       [
         { type: 'object', properties: {}, additionalProperties: { type: 'string' } },
-        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>Object.values(input).every((value)=>Schema.is(Schema.toEncoded(Schema.String))(value))))',
+        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>globalThis.Object.values(input).every((value)=>Schema.is(Schema.toEncoded(Schema.String))(value))))',
       ],
     ])('reads no key it does not need: %j', (schema, expected) => {
       expect(object(schema, 'Schema', false)).toBe(expected)

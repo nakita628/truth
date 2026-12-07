@@ -3,7 +3,7 @@ import { type } from 'arktype'
 export const Shadowed = type({
   'typed?': type({ 'a?': 'string' })
     .narrow((data) =>
-      Object.entries(data).every(
+      globalThis.Object.entries(data).every(
         ([key, value]) => ['a'].includes(key) || type('string').allows(value),
       ),
     )

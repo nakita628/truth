@@ -20,7 +20,7 @@ const Animal: Schema.Schema<_Animal> = Schema.StructWithRest(
 )
   .check(
     Schema.makeFilter((input) =>
-      Object.keys(input).every((key) => ['name', 'species', 'offspring'].includes(key)),
+      globalThis.Object.keys(input).every((key) => ['name', 'species', 'offspring'].includes(key)),
     ),
   )
   .annotate({ description: 'An animal that can have offspring' })

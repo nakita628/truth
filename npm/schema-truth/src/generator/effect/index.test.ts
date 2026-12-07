@@ -766,7 +766,7 @@ export type Root = typeof Root.Type`
 
 type _Root = {readonly ts?: _Timestamp}
 
-type _Timestamp = Date
+type _Timestamp = globalThis.Date
 
 const Timestamp: Schema.Schema<_Timestamp> = Schema.Date
 

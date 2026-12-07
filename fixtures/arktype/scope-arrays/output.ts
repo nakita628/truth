@@ -16,7 +16,7 @@ const $ = scope({
         ':',
         (data: unknown[], ctx): boolean =>
           data.some((item) => $.type('1').allows(item)) ||
-          ctx.mustBe('must contain at least one matching item'),
+          ctx.mustBe('an array containing a matching item'),
       ],
       'refList?': 'Leaf[]',
       'empty?': [],

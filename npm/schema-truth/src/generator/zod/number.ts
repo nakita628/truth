@@ -11,7 +11,7 @@ import { zodBaseError, zodError } from '../../utils/index.js'
  */
 export function zodWireNumber(kind: 'integer' | 'number', inner: string) {
   const pattern = kind === 'integer' ? integerWirePattern() : numberWirePattern()
-  return `z.preprocess((val)=>typeof val==='string'&&${pattern}.test(val)?Number(val):val,${inner})`
+  return `z.preprocess((val)=>typeof val==='string'&&${pattern}.test(val)?globalThis.Number(val):val,${inner})`
 }
 
 /** Two chained checks as one, or `undefined` when neither is there. */

@@ -56,7 +56,9 @@ export const Siblings = Schema.Struct({
   ),
   either: Schema.optionalKey(
     Schema.StructWithRest(Schema.Struct({}), [Schema.Record(Schema.String, Schema.Unknown)])
-      .check(Schema.makeFilter((input) => ['kind'].every((key) => Object.hasOwn(input, key))))
+      .check(
+        Schema.makeFilter((input) => ['kind'].every((key) => globalThis.Object.hasOwn(input, key))),
+      )
       .check(
         Schema.makeFilter((input) =>
           Schema.is(

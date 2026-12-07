@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import { makeAdapter } from '../../adapter/index.js'
 import type { Components } from '../../openapi/index.js'
+import { makeParametersDeclarations } from './parameters.js'
 import { makePathItemsCode, makePathItemsDeclarations } from './path-items.js'
 
 const zod = makeAdapter('zod')
@@ -127,5 +128,212 @@ describe("an inline discriminator takes its members' own values (#109)", () => {
     const code = makePathItemsCode(components, zod, false)
     expect(code).toContain(ownValues)
     expect(code).not.toContain('"ComparisonFilter"')
+  })
+})
+
+describe('headers and parameters given by content in a path item (#246)', () => {
+  const content = {
+    'application/json': { schema: { type: 'object', properties: { a: { type: 'integer' } } } },
+  }
+
+  it('reads a JSON parameter and a JSON response header as the component ones are read', () => {
+    const components = {
+      pathItems: {
+        Item: {
+          parameters: [{ name: 'filter', in: 'query', content }],
+          get: {
+            responses: { '200': { description: 'OK', headers: { 'X-Meta': { content } } } },
+          },
+        },
+      },
+    } as unknown as Components
+    const code = makePathItemsCode(components, zod, false)
+    expect(code.match(/JSON\.parse/gu)).toHaveLength(2)
+    const component = (
+      makeParametersDeclarations(
+        {
+          parameters: { Filter: { name: 'filter', in: 'query', content } },
+        } as unknown as Components,
+        zod,
+      )[0]?.code ?? ''
+    ).replace('export const FilterParamsSchema=', '')
+    expect(code).toContain(component)
+  })
+
+  it('keeps the schema slot of a parameter given by content for an adapter that cannot parse it', () => {
+    const components = {
+      pathItems: { Item: { parameters: [{ name: 'filter', in: 'query', content }] } },
+    } as unknown as Components
+    expect(makePathItemsCode(components, makeAdapter('typebox'), false)).not.toContain('JSON.parse')
+  })
+})
+
+describe('headers and parameters given by content in a path item (#300 review)', () => {
+  it('reads a content entry that names components.mediaTypes, its other keys kept', () => {
+    const components = {
+      mediaTypes: {
+        Meta: {
+          schema: { type: 'object', properties: { a: { type: 'integer' } } },
+          example: { a: 1 },
+        },
+      },
+      pathItems: {
+        Item: {
+          get: {
+            responses: {
+              '200': {
+                description: 'OK',
+                headers: {
+                  'X-Meta': {
+                    content: { 'application/json': { $ref: '#/components/mediaTypes/Meta' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    } as unknown as Components
+    const code = makePathItemsCode(components, zod, false)
+    expect(code).toContain('JSON.parse')
+    expect(code).toContain('example:{a:1}')
+    expect(code).not.toContain('$ref')
+  })
+
+  it('reads an empty value of a content parameter with allowEmptyValue as absent', () => {
+    const components = {
+      pathItems: {
+        Item: {
+          parameters: [
+            {
+              name: 'filter',
+              in: 'query',
+              allowEmptyValue: true,
+              content: { 'application/json': { schema: { type: 'object' } } },
+            },
+          ],
+        },
+      },
+    } as unknown as Components
+    expect(makePathItemsCode(components, zod, false)).toContain("val===''?undefined:val")
+  })
+
+  it('reads a schema shared with a body as JSON text only in the content slot', () => {
+    const shared = { type: 'object', properties: { a: { type: 'integer' } } }
+    const components = {
+      pathItems: {
+        Item: {
+          post: {
+            requestBody: { content: { 'application/json': { schema: shared } } },
+            responses: {
+              '200': {
+                description: 'OK',
+                headers: { 'X-Meta': { content: { 'application/json': { schema: shared } } } },
+              },
+            },
+          },
+        },
+      },
+    } as unknown as Components
+    const code = makePathItemsCode(components, zod, false)
+    expect(code.match(/JSON\.parse/gu)).toHaveLength(1)
+    const body = code.slice(code.indexOf('requestBody'), code.indexOf('responses'))
+    expect(body).not.toContain('JSON.parse')
+  })
+})
+
+describe('headers and parameters given by content in a path item (#300 second review)', () => {
+  const media = { schema: { type: 'object', properties: { a: { type: 'integer' } } } }
+
+  it('reads a media entry shared with a response body as JSON text only in the header', () => {
+    const components = {
+      pathItems: {
+        Item: {
+          get: {
+            responses: {
+              '200': {
+                description: 'OK',
+                headers: { 'X-Meta': { content: { 'application/json': media } } },
+                content: { 'application/json': media },
+              },
+            },
+          },
+        },
+      },
+    } as unknown as Components
+    const code = makePathItemsCode(components, zod, false)
+    expect(code.match(/JSON\.parse/gu)).toHaveLength(1)
+  })
+
+  it('replaces the schemas under the media entry, an encoding header among them', () => {
+    const components = {
+      pathItems: {
+        Item: {
+          get: {
+            responses: {
+              '200': {
+                description: 'OK',
+                headers: {
+                  'X-Parts': {
+                    content: {
+                      'application/json': {
+                        schema: { type: 'object' },
+                        encoding: { a: { headers: { H: { schema: { type: 'integer' } } } } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    } as unknown as Components
+    const code = makePathItemsCode(components, zod, false)
+    expect(code).toContain('H:{schema:z.int()}')
+  })
+
+  it("keeps a $ref content entry's own keys over the media type it names", () => {
+    const components = {
+      mediaTypes: { Meta: { schema: { type: 'object' }, description: 'target' } },
+      pathItems: {
+        Item: {
+          parameters: [
+            {
+              name: 'm',
+              in: 'query',
+              content: {
+                'application/json': { $ref: '#/components/mediaTypes/Meta', description: 'own' },
+              },
+            },
+          ],
+        },
+      },
+    } as unknown as Components
+    const code = makePathItemsCode(components, zod, false)
+    expect(code).toContain('description:"own"')
+    expect(code).not.toContain('target')
+  })
+
+  it("leaves a Link Object's parameters and an example's value as data", () => {
+    const value = { name: 'x', content: { 'application/json': { schema: { type: 'object' } } } }
+    const components = {
+      pathItems: {
+        Item: {
+          get: {
+            responses: {
+              '200': {
+                description: 'OK',
+                links: { L: { operationId: 'op', parameters: { p: value } } },
+                content: {
+                  'application/json': { examples: { E: { value: { headers: { h: value } } } } },
+                },
+              },
+            },
+          },
+        },
+      },
+    } as unknown as Components
+    expect(makePathItemsCode(components, zod, false)).not.toContain('JSON.parse')
   })
 })

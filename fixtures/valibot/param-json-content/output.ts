@@ -11,7 +11,7 @@ export const Payload = v.pipe(
   v.transform((input) => {
     if (typeof input !== 'string') return input
     try {
-      return JSON.parse(input)
+      return globalThis.JSON.parse(input)
     } catch {
       return input
     }

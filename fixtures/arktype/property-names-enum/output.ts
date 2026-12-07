@@ -2,7 +2,7 @@ import { type } from 'arktype'
 
 export const Schema = type({
   'none?': type({ 'a?': 'string' })
-    .narrow((data) => Object.keys(data).length === 0)
+    .narrow((data) => globalThis.Object.keys(data).length === 0)
     .and(
       type('object').narrow(
         (data, ctx) =>
@@ -11,7 +11,7 @@ export const Schema = type({
       ),
     ),
   'mixed?': type({ 'a?': 'string' })
-    .narrow((data) => Object.keys(data).every((key) => ['a'].includes(key)))
+    .narrow((data) => globalThis.Object.keys(data).every((key) => ['a'].includes(key)))
     .and(
       type('object').narrow(
         (data, ctx) =>
@@ -20,7 +20,7 @@ export const Schema = type({
       ),
     ),
   'record?': type({ '[string]': 'string' })
-    .narrow((data) => Object.keys(data).length === 0)
+    .narrow((data) => globalThis.Object.keys(data).length === 0)
     .and(
       type('object').narrow(
         (data, ctx) =>
@@ -29,7 +29,7 @@ export const Schema = type({
       ),
     ),
   'bare?': type({})
-    .narrow((data) => Object.keys(data).length === 0)
+    .narrow((data) => globalThis.Object.keys(data).length === 0)
     .and(
       type('object').narrow(
         (data, ctx) =>
@@ -38,7 +38,11 @@ export const Schema = type({
       ),
     ),
   'pattern?': type({})
-    .narrow((data) => ((re) => Object.keys(data).every((key) => re.test(key)))(new RegExp('^a')))
+    .narrow((data) =>
+      ((re) => globalThis.Object.keys(data).every((key) => re.test(key)))(
+        new globalThis.RegExp('^a'),
+      ),
+    )
     .and(
       type('object').narrow(
         (data, ctx) =>
@@ -47,7 +51,11 @@ export const Schema = type({
       ),
     ),
   'open?': type({})
-    .narrow((data) => ((re) => Object.keys(data).every((key) => re.test(key)))(new RegExp('^a')))
+    .narrow((data) =>
+      ((re) => globalThis.Object.keys(data).every((key) => re.test(key)))(
+        new globalThis.RegExp('^a'),
+      ),
+    )
     .and(
       type('object').narrow(
         (data, ctx) =>
@@ -58,8 +66,9 @@ export const Schema = type({
   'both?': type({})
     .narrow(
       (data) =>
-        ((re) => Object.keys(data).every((key) => re.test(key)))(new RegExp('^[a-z]+$')) &&
-        Object.keys(data).every((key) => ['a', 'B'].includes(key)),
+        ((re) => globalThis.Object.keys(data).every((key) => re.test(key)))(
+          new globalThis.RegExp('^[a-z]+$'),
+        ) && globalThis.Object.keys(data).every((key) => ['a', 'B'].includes(key)),
     )
     .and(
       type('object').narrow(
@@ -69,7 +78,7 @@ export const Schema = type({
       ),
     ),
   'closed?': type({})
-    .narrow((data) => Object.keys(data).length === 0)
+    .narrow((data) => globalThis.Object.keys(data).length === 0)
     .and(
       type('object').narrow(
         (data, ctx) =>
@@ -78,7 +87,7 @@ export const Schema = type({
       ),
     ),
   'single?': type({})
-    .narrow((data) => Object.keys(data).every((key) => ['a'].includes(key)))
+    .narrow((data) => globalThis.Object.keys(data).every((key) => ['a'].includes(key)))
     .and(
       type('object').narrow(
         (data, ctx) =>
@@ -88,7 +97,9 @@ export const Schema = type({
     ),
   'letters?': type({})
     .narrow((data) =>
-      ((re) => Object.keys(data).every((key) => re.test(key)))(new RegExp('^\\p{L}+$', 'u')),
+      ((re) => globalThis.Object.keys(data).every((key) => re.test(key)))(
+        new globalThis.RegExp('^\\p{L}+$', 'u'),
+      ),
     )
     .and(
       type('object').narrow(
@@ -100,8 +111,8 @@ export const Schema = type({
   'short?': type({})
     .narrow(
       (data) =>
-        Object.keys(data).every((key) => Array.from(key).length >= 1) &&
-        Object.keys(data).every((key) => Array.from(key).length <= 2),
+        globalThis.Object.keys(data).every((key) => globalThis.Array.from(key).length >= 1) &&
+        globalThis.Object.keys(data).every((key) => globalThis.Array.from(key).length <= 2),
     )
     .and(
       type('object').narrow(

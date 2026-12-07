@@ -12,23 +12,25 @@ export const Keys = type(
       ),
     ).and(
       type('object').narrow((data, ctx) =>
-        Object.entries(data).every(
-          ([key, value]) =>
-            !new RegExp('^\\p{L}+$', 'u').test(key) ||
-            type('number').allows(value) ||
-            ctx.reject({ relativePath: [key], expected: type('number').description, actual: '' }),
-        ),
+        (($re0: globalThis.RegExp | undefined) =>
+          globalThis.Object.entries(data).every(
+            ([key, value]) =>
+              !($re0 ??= new globalThis.RegExp('^\\p{L}+$', 'u')).test(key) ||
+              type('number').allows(value) ||
+              ctx.reject({ relativePath: [key], expected: type('number').description, actual: '' }),
+          ))(undefined),
       ),
     ),
   ).and({ '[/^a\\/b$/]': 'string' }),
 ).and(
   type('object').narrow((data, ctx) =>
-    Object.entries(data).every(
-      ([key, value]) =>
-        new RegExp('^\\p{L}+$', 'u').test(key) ||
-        new RegExp('^a\\/b$').test(key) ||
-        ctx.reject({ relativePath: [key], expected: 'removed', actual: '' }),
-    ),
+    (($re0: globalThis.RegExp | undefined, $re1: globalThis.RegExp | undefined) =>
+      globalThis.Object.entries(data).every(
+        ([key, value]) =>
+          ($re0 ??= new globalThis.RegExp('^\\p{L}+$', 'u')).test(key) ||
+          ($re1 ??= new globalThis.RegExp('^a\\/b$')).test(key) ||
+          ctx.reject({ relativePath: [key], expected: 'removed', actual: '' }),
+      ))(undefined, undefined),
   ),
 )
 

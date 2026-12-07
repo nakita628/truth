@@ -1,0 +1,12 @@
+{
+  "title": "InnerDefault",
+  "type": "object",
+  "properties": {
+    "p": {
+      "allOf": [
+        { "type": "object", "properties": { "b": { "type": "string" } } },
+        { "type": "object", "properties": { "c": { "type": "string", "default": "d" } } }
+      ]
+    }
+  }
+}
