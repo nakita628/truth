@@ -43,6 +43,7 @@ import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { Query as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { Query as WireConstUnion } from '../wire-const-union/output.ts'
+import { Query as WireDefaultReader } from '../wire-default-reader/output.ts'
 import { Tags as WireScopeArrayTags } from '../wire-scope-array/output.ts'
 import { Query as WireScopeUnionQuery } from '../wire-scope-union/output.ts'
 import { Query as WireScopeNullableQuery } from '../wire-scope-nullable/output.ts'
@@ -1713,5 +1714,15 @@ describe('wire-const-union: a union of consts reads each text as its first membe
   })
   it('refuses a text no member reads', () => {
     expect(WireConstUnion({ level: '3' }) instanceof type.errors).toBe(true)
+  })
+})
+
+describe('wire-default-reader: a default beside a $ref, an allOf or an array (#415)', () => {
+  it('reads the text where the reader reads text, and the value where it takes it', () => {
+    expect(WireDefaultReader({ count: 2, page: '2', ids: ['3'] })).toStrictEqual({
+      count: 2,
+      page: 2,
+      ids: [3],
+    })
   })
 })

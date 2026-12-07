@@ -1,0 +1,13 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "count": { "$ref": "#/$defs/Count", "default": 1 },
+    "limit": { "allOf": [{ "type": "integer", "x-coerce": false }], "default": 10 },
+    "page": { "allOf": [{ "type": "integer" }], "x-coerce": false, "default": 1 },
+    "ids": { "type": "array", "items": { "type": "integer" }, "x-coerce": false, "default": [1, 2] }
+  },
+  "$defs": {
+    "Count": { "type": "integer", "x-coerce": false }
+  }
+}
