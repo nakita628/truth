@@ -101,19 +101,20 @@ export const Doc: z.ZodType<_Doc> = (() => {
     .pipe(Schema)
 })()
   .refine((val) =>
-    ((re0) =>
+    ((__re0: RegExp | undefined) =>
       Object.entries(val).every(
-        ([key, value]) => !re0.test(key) || z.lazy(() => Base).safeParse(value).success,
-      ))(new RegExp('^p-')),
+        ([key, value]) =>
+          !(__re0 ??= new RegExp('^p-')).test(key) || z.lazy(() => Base).safeParse(value).success,
+      ))(undefined),
   )
   .refine((val) =>
-    ((re0) =>
+    ((__re0: RegExp | undefined) =>
       Object.entries(val).every(
         ([key, value]) =>
           ['a', 'list', 'kind'].includes(key) ||
-          re0.test(key) ||
+          (__re0 ??= new RegExp('^p-')).test(key) ||
           z.lazy(() => Base).safeParse(value).success,
-      ))(new RegExp('^p-')),
+      ))(undefined),
   )
   .refine((val) => !Object.hasOwn(val, 'a') || z.lazy(() => NeedsKind).safeParse(val).success)
 

@@ -55,15 +55,15 @@ describe('isEvaluatedKeyExpression', () => {
   it('tests the names, then each pattern', () => {
     const regexes = regexScope()
     expect(isEvaluatedKeyExpression({ names: ['a'], patterns: ['^x-'] }, 'k', regexes)).toBe(
-      '["a"].includes(k)||re0.test(k)',
+      '["a"].includes(k)||(__re0??=new RegExp("^x-")).test(k)',
     )
-    // The pattern is compiled once, around the check (#257).
-    expect(regexes.wrap('check')).toBe('((re0)=>check)(new RegExp("^x-"))')
+    // The pattern is compiled at most once, on first use, for the check (#257).
+    expect(regexes.wrap('check')).toBe('((__re0:RegExp|undefined)=>check)(undefined)')
   })
 
   it('leaves out the lookup when no name is evaluated, as `[].includes(k)` does not type-check (#60)', () => {
     expect(isEvaluatedKeyExpression({ names: [], patterns: ['^x-'] }, 'k', regexScope())).toBe(
-      're0.test(k)',
+      '(__re0??=new RegExp("^x-")).test(k)',
     )
     expect(isEvaluatedKeyExpression({ names: [], patterns: [] }, 'k', regexScope())).toBeUndefined()
   })
@@ -164,7 +164,7 @@ describe('objectEvaluatedKeys', () => {
     })
     expect(hasBranchKeys(keys)).toBe(true)
     expect(isEvaluatedObjectKeyExpression(keys, 'key', 'input', () => 'IF', regexScope())).toBe(
-      '["a"].includes(key)||re0.test(key)||(IF&&(["flag","c"].includes(key)))||(!(IF)&&(["d"].includes(key)))||(Object.hasOwn(input,"a")&&(["b"].includes(key)))',
+      '["a"].includes(key)||(__re0??=new RegExp("^x-")).test(key)||(IF&&(["flag","c"].includes(key)))||(!(IF)&&(["d"].includes(key)))||(Object.hasOwn(input,"a")&&(["b"].includes(key)))',
     )
   })
 
@@ -386,14 +386,16 @@ describe('each pattern compiled once per check (#257)', () => {
     patternProperties: { '^x-': { type: 'string' } },
     unevaluatedProperties: false,
   } satisfies JSONSchema
+  const compiled = '(__re0??=new RegExp("^x-")).test('
 
   it.each([
     ['zod', () => zod({ ...beside, allOf: [{ type: 'object' }] })],
     ['valibot', () => valibot({ ...beside, allOf: [{ type: 'object' }] })],
-  ])('declares the pattern ahead of the key loop in %s', (_, emit) => {
+  ])('declares the pattern ahead of the key loop and compiles it on first use in %s', (_, emit) => {
     const out = emit()
-    expect(out).toContain('const re0=new RegExp("^x-");for(const [k,')
-    expect(out).not.toMatch(/for\(const \[k,[^\]]*\] of Object\.entries\(o\)\)\{[^]*new RegExp/u)
+    expect(out).toContain('let __re0:RegExp|undefined;for(const [k,')
+    expect(out.split(compiled).length - 1).toBe(2)
+    expect(out.split('new RegExp(').length - 1).toBe(2)
   })
 
   it.each([
@@ -401,9 +403,22 @@ describe('each pattern compiled once per check (#257)', () => {
     ['valibot', () => valibot(schema)],
     ['effect', () => effect(schema)],
     ['arktype', () => arktype(schema)],
-  ])('compiles the pattern outside the per-key callback in %s', (_, emit) => {
+  ])('binds the pattern around the check and compiles it on first use in %s', (_, emit) => {
     const out = emit()
-    expect(out).not.toMatch(/\.every\(\(?\[?key[^)]*\)?\]?\)?\s*=>[^]*?new RegExp\("\^x-"\)\.test/u)
-    expect(out).toMatch(/\(new RegExp\("\^x-"\)\)/u)
+    expect(out).toContain('((__re0:RegExp|undefined)=>')
+    expect(out).toContain(compiled)
+    // Every construction is the cached one, so none runs once per key.
+    expect(out.split('new RegExp(')).toHaveLength(out.split('??=new RegExp(').length)
+  })
+
+  it('compiles no pattern for an object no key reaches', () => {
+    const check = zod({
+      type: 'object',
+      patternProperties: { '(': {} },
+      additionalProperties: false,
+    })
+    // A pattern the engine rejects throws only when a key is tested against it.
+    expect(check).toContain('(__re0??=new RegExp("("))')
+    expect(check).not.toContain(')(new RegExp(')
   })
 })

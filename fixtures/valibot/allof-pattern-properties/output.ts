@@ -6,9 +6,9 @@ export const Extended = v.pipe(
     if (!dataset.typed) return
     const o = dataset.value
     if (typeof o !== 'object' || o === null || Array.isArray(o)) return
-    const re0 = new RegExp('^x-')
+    let __re0: RegExp | undefined
     for (const [k, val] of Object.entries(o)) {
-      if (re0.test(k)) {
+      if ((__re0 ??= new RegExp('^x-')).test(k)) {
         const result = v.safeParse(v.string(), val)
         if (!result.success) {
           for (const issue of result.issues) {
@@ -16,7 +16,7 @@ export const Extended = v.pipe(
           }
         }
       }
-      if (!(['a'].includes(k) || re0.test(k))) {
+      if (!(['a'].includes(k) || (__re0 ??= new RegExp('^x-')).test(k))) {
         addIssue({ message: 'Unevaluated property: ' + k })
       }
     }

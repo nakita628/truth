@@ -68,27 +68,27 @@ export const Doc: v.GenericSchema<unknown, _Doc> = v.pipe(
     ),
   ),
   v.check((input) =>
-    ((re0) =>
+    ((__re0: RegExp | undefined) =>
       Object.entries(input).every(
         ([key, value]) =>
-          !re0.test(key) ||
+          !(__re0 ??= new RegExp('^p-')).test(key) ||
           v.safeParse(
             v.lazy(() => Base),
             value,
           ).success,
-      ))(new RegExp('^p-')),
+      ))(undefined),
   ),
   v.check((input) =>
-    ((re0) =>
+    ((__re0: RegExp | undefined) =>
       Object.entries(input).every(
         ([key, value]) =>
           ['a', 'list', 'kind'].includes(key) ||
-          re0.test(key) ||
+          (__re0 ??= new RegExp('^p-')).test(key) ||
           v.safeParse(
             v.lazy(() => Base),
             value,
           ).success,
-      ))(new RegExp('^p-')),
+      ))(undefined),
   ),
   v.check(
     (input) =>

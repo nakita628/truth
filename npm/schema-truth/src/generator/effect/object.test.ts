@@ -167,7 +167,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>((re0)=>Object.entries(input).every(([key,value])=>!re0.test(key)||Schema.is(Schema.toEncoded(Schema.String))(value)))(new RegExp("^x-"))))',
+        'Schema.StructWithRest(Schema.Struct({a:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>((__re0:RegExp|undefined)=>Object.entries(input).every(([key,value])=>!(__re0??=new RegExp("^x-")).test(key)||Schema.is(Schema.toEncoded(Schema.String))(value)))(undefined)))',
       )
     })
 
@@ -183,7 +183,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>((re0)=>Object.entries(input).every(([key,value])=>!re0.test(key)||Schema.is(Schema.toEncoded(Schema.Number))(value)))(new RegExp("^id_"))),Schema.makeFilter((input)=>((re0)=>Object.entries(input).every(([key,value])=>re0.test(key)||Schema.is(Schema.toEncoded(Schema.String))(value)))(new RegExp("^id_"))))',
+        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>((__re0:RegExp|undefined)=>Object.entries(input).every(([key,value])=>!(__re0??=new RegExp("^id_")).test(key)||Schema.is(Schema.toEncoded(Schema.Number))(value)))(undefined)),Schema.makeFilter((input)=>((__re0:RegExp|undefined)=>Object.entries(input).every(([key,value])=>(__re0??=new RegExp("^id_")).test(key)||Schema.is(Schema.toEncoded(Schema.String))(value)))(undefined)))',
       )
     })
   })
@@ -266,7 +266,9 @@ describe('object', () => {
           'Schema',
           false,
         ),
-      ).toContain('((re0)=>Object.keys(input).every((key)=>re0.test(key)))(new RegExp("^x-"))')
+      ).toContain(
+        '((__re0:RegExp|undefined)=>Object.keys(input).every((key)=>(__re0??=new RegExp("^x-")).test(key)))(undefined)',
+      )
     })
   })
 

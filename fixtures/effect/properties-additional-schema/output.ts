@@ -4,19 +4,21 @@ export const Tagged = Schema.StructWithRest(Schema.Struct({ name: Schema.String 
   Schema.Record(Schema.String, Schema.Unknown),
 ]).check(
   Schema.makeFilter((input) =>
-    ((re0) =>
+    ((__re0: RegExp | undefined) =>
       Object.entries(input).every(
-        ([key, value]) => !re0.test(key) || Schema.is(Schema.toEncoded(Schema.String))(value),
-      ))(new RegExp('^x-')),
+        ([key, value]) =>
+          !(__re0 ??= new RegExp('^x-')).test(key) ||
+          Schema.is(Schema.toEncoded(Schema.String))(value),
+      ))(undefined),
   ),
   Schema.makeFilter((input) =>
-    ((re0) =>
+    ((__re0: RegExp | undefined) =>
       Object.entries(input).every(
         ([key, value]) =>
           ['name'].includes(key) ||
-          re0.test(key) ||
+          (__re0 ??= new RegExp('^x-')).test(key) ||
           Schema.is(Schema.toEncoded(Schema.Number.check(Schema.isInt())))(value),
-      ))(new RegExp('^x-')),
+      ))(undefined),
   ),
 )
 

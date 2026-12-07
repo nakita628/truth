@@ -12,25 +12,25 @@ export const Keys = type(
       ),
     ).and(
       type('object').narrow((data, ctx) =>
-        ((re0) =>
+        ((__re0: RegExp | undefined) =>
           Object.entries(data).every(
             ([key, value]) =>
-              !re0.test(key) ||
+              !(__re0 ??= new RegExp('^\\p{L}+$', 'u')).test(key) ||
               type('number').allows(value) ||
               ctx.reject({ relativePath: [key], expected: type('number').description, actual: '' }),
-          ))(new RegExp('^\\p{L}+$', 'u')),
+          ))(undefined),
       ),
     ),
   ).and({ '[/^a\\/b$/]': 'string' }),
 ).and(
   type('object').narrow((data, ctx) =>
-    ((re0, re1) =>
+    ((__re0: RegExp | undefined, __re1: RegExp | undefined) =>
       Object.entries(data).every(
         ([key, value]) =>
-          re0.test(key) ||
-          re1.test(key) ||
+          (__re0 ??= new RegExp('^\\p{L}+$', 'u')).test(key) ||
+          (__re1 ??= new RegExp('^a\\/b$')).test(key) ||
           ctx.reject({ relativePath: [key], expected: 'removed', actual: '' }),
-      ))(new RegExp('^\\p{L}+$', 'u'), new RegExp('^a\\/b$')),
+      ))(undefined, undefined),
   ),
 )
 

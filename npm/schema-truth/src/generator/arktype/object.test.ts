@@ -162,7 +162,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'type({a:"string"}).narrow((data) => ((re0)=>Object.entries(data).every(([key, value]) => !re0.test(key) || type("string").allows(value)))(new RegExp("^x-")))',
+        'type({a:"string"}).narrow((data) => ((__re0:RegExp|undefined)=>Object.entries(data).every(([key, value]) => !(__re0??=new RegExp("^x-")).test(key) || type("string").allows(value)))(undefined))',
       )
     })
 
@@ -178,7 +178,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'type({}).narrow((data) => ((re0)=>Object.entries(data).every(([key, value]) => !re0.test(key) || type("number").allows(value)))(new RegExp("^id_"))).narrow((data) => ((re0)=>Object.entries(data).every(([key, value]) => re0.test(key) || type("string").allows(value)))(new RegExp("^id_"))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+        'type({}).narrow((data) => ((__re0:RegExp|undefined)=>Object.entries(data).every(([key, value]) => !(__re0??=new RegExp("^id_")).test(key) || type("number").allows(value)))(undefined)).narrow((data) => ((__re0:RegExp|undefined)=>Object.entries(data).every(([key, value]) => (__re0??=new RegExp("^id_")).test(key) || type("string").allows(value)))(undefined)).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       )
     })
   })
@@ -379,7 +379,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         properties: { a: { type: 'string' } },
         patternProperties: { '^x-': { type: 'number' } },
       },
-      'type({"a?":"string"}).narrow((data) => ((re0)=>Object.entries(data).every(([key, value]) => !re0.test(key) || type("number").allows(value)))(new RegExp("^x-"))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+      'type({"a?":"string"}).narrow((data) => ((__re0:RegExp|undefined)=>Object.entries(data).every(([key, value]) => !(__re0??=new RegExp("^x-")).test(key) || type("number").allows(value)))(undefined)).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
     ],
     [
       {

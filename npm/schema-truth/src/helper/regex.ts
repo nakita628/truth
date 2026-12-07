@@ -219,36 +219,43 @@ function rewriteBracedHex(pattern: string) {
 }
 
 /**
- * The patterns one emitted check tests keys against, each compiled once for the check rather
- * than once per key. `name` gives a pattern's variable (`re0`, `re1`, ... in the order first
- * asked for), `wrap` binds them around an expression in an immediately called arrow, and
- * `declare` writes them as one `const` statement ahead of a loop. A pattern the engine
- * rejects still throws when the check runs, not when the module loads.
+ * The patterns one emitted check tests keys against, each compiled at most once for the
+ * check rather than once per key. `name` gives the expression a pattern is tested with:
+ * its variable (`__re0`, `__re1`, ... in the order first asked for, a prefix no schema
+ * identifier takes, as `__ifPassed`), compiled on first use. `wrap` binds the variables
+ * around an expression in an immediately called arrow, and `declare` writes them as one `let`
+ * ahead of a loop. A pattern is compiled only when a key reaches it, so a pattern the engine
+ * rejects still throws only then, as when it was compiled per key.
  *
  * @example
  * ```ts
  * const scope = regexScope()
  * scope.wrap(`keys.every((key)=>${scope.name('^a')}.test(key))`)
- * // '((re0)=>keys.every((key)=>re0.test(key)))(new RegExp("^a"))'
+ * // '((__re0:RegExp|undefined)=>keys.every((key)=>(__re0??=new RegExp("^a")).test(key)))(undefined)'
  * ```
  */
 export function regexScope() {
   const names = new Map<string, string>()
   const name = (pattern: string) => {
-    const known = names.get(pattern)
-    if (known !== undefined) return known
-    const fresh = `re${names.size}`
-    names.set(pattern, fresh)
-    return fresh
+    const known = names.get(pattern) ?? `__re${names.size}`
+    names.set(pattern, known)
+    return `(${known}??=${regexConstructor(pattern)})`
   }
+  const variables = () => [...names.values()]
   const wrap = (expression: string) =>
     names.size === 0
       ? expression
-      : `((${[...names.values()].join(',')})=>${expression})(${[...names.keys()].map(regexConstructor).join(',')})`
+      : `((${variables()
+          .map((variable) => `${variable}:RegExp|undefined`)
+          .join(',')})=>${expression})(${variables()
+          .map(() => 'undefined')
+          .join(',')})`
   const declare = () =>
     names.size === 0
       ? ''
-      : `const ${[...names].map(([pattern, variable]) => `${variable}=${regexConstructor(pattern)}`).join(',')};`
+      : `let ${variables()
+          .map((variable) => `${variable}:RegExp|undefined`)
+          .join(',')};`
   return { name, wrap, declare }
 }
 
