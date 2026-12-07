@@ -36,17 +36,40 @@ export function bigintDigitsLiteral(format: string | undefined, value: unknown) 
 }
 
 /**
- * Whether digits written for `node` are its bigint: an integer node of no other type and no
- * `enum` / `const`, whose string default is not the digits as text (#312).
+ * Whether digits written for `node` are its bigint (#312): an `integer` with no `number` or
+ * `string` type beside it and no `enum` / `const`, which would keep the digits as text. The
+ * node is read as {@link coerceDefault} and {@link bigintFormatOf} read it: a `$ref` as its
+ * definition, a union through every member but `null`, and an `allOf` with no type of its
+ * own through its members, one of which reads the digits and none of which reads them
+ * otherwise (`{ minimum: 0 }` reads nothing).
  */
-export function readsBigintDigits(node: DefaultSchema) {
-  const types = normalizeTypes(node.type).filter((type) => type !== 'null')
-  return (
-    types.length > 0 &&
-    types.every((type) => type === 'integer') &&
-    node.enum === undefined &&
-    node.const === undefined
-  )
+export function isBigintDigitsReader(
+  node: DefaultSchema,
+  definitions?: { readonly [name: string]: DefaultSchema },
+) {
+  /** `true` when `current` reads the digits as a bigint, `false` when as something else. */
+  const reads = (current: DefaultSchema, reading: ReadonlySet<string>): boolean | undefined => {
+    if (current.$ref !== undefined) {
+      const target = reading.has(current.$ref) ? undefined : definitionOf(current.$ref, definitions)
+      if (target === undefined) return undefined
+      const { $ref, ...beside } = current
+      return reads({ ...target, ...beside }, new Set([...reading, $ref]))
+    }
+    const members = current.oneOf ?? current.anyOf
+    if (members !== undefined && members.length > 0) {
+      const valued = members.filter((member) => member.type !== 'null')
+      return valued.length > 0 && valued.every((member) => reads(member, reading) === true)
+    }
+    if (current.enum !== undefined || current.const !== undefined) return false
+    const types = normalizeTypes(current.type).filter((type) => type !== 'null')
+    if (types.length > 0) {
+      return types.includes('integer') && !types.includes('number') && !types.includes('string')
+    }
+    const found = new Set((current.allOf ?? []).map((member) => reads(member, reading)))
+    if (found.has(false)) return false
+    return found.has(true) ? true : undefined
+  }
+  return reads(node, new Set()) === true
 }
 
 /**
@@ -58,10 +81,12 @@ export function isUnwritableDigits(
   result: { readonly value: unknown; readonly digits?: true } | undefined,
   node: DefaultSchema,
   format: string | undefined,
+  definitions?: { readonly [name: string]: DefaultSchema },
 ) {
   return (
     result?.digits === true &&
-    (!readsBigintDigits(node) || bigintDigitsLiteral(format, result.value) === undefined)
+    (!isBigintDigitsReader(node, definitions) ||
+      bigintDigitsLiteral(format, result.value) === undefined)
   )
 }
 
@@ -310,15 +335,19 @@ export function bigintDefaultLiteral(
     }
     const members = node.oneOf ?? node.anyOf
     if (members !== undefined && members.length > 0) {
-      // The member that keeps the value as it is, else the first that keeps it.
+      // The member that keeps the value as it is, else the first that keeps it, as
+      // `coerceDefault` picks it: digits an integer member kept are a bigint, not the value
+      // as it is (#312).
       const kept = members.filter((member) => coerceDefault(member, item, definitions).keep)
       const member =
-        kept.find((candidate) => coerceDefault(candidate, item, definitions).value === item) ??
-        kept[0]
+        kept.find((candidate) => {
+          const result = coerceDefault(candidate, item, definitions)
+          return result.value === item && result.digits !== true
+        }) ?? kept[0]
       return write(member, item, reading)
     }
     // Digits `coerceDefault` kept for a bigint past 2^53 are written from the string (#312).
-    if (isBigintDigits(item) && readsBigintDigits(node)) {
+    if (isBigintDigits(item) && isBigintDigitsReader(node, definitions)) {
       const text = bigintDigitsLiteral(bigintFormatOf(node, definitions, isBigintSchema), item)
       if (text !== undefined) return { text, bigint: true, dropped: false }
     }

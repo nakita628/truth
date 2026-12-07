@@ -270,7 +270,8 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
       : undefined
   const hasDefault =
     defaultResult?.keep === true &&
-    (options?.stringWire === true || !isUnwritableDigits(defaultResult, schema, defaultFormat)) &&
+    (options?.stringWire === true ||
+      !isUnwritableDigits(defaultResult, schema, defaultFormat, options?.definitions)) &&
     bigintLiteralDefault !== null &&
     isWritableBigintDefault(defaultResult.value, defaultFormat)
   const withDefault = hasDefault

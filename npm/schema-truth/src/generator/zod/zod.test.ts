@@ -2518,4 +2518,69 @@ describe('a 64-bit digit-string default (#312)', () => {
       '.default(',
     )
   })
+
+  const int64: JSONSchema = { type: 'integer', format: 'int64' }
+  const definitions = { Big: int64 }
+  const big = '#/components/schemas/Big'
+
+  it.each<[string, JSONSchema]>([
+    ['beside a $ref', { $ref: big, default: '9223372036854775807' }],
+    ['behind an allOf', { allOf: [int64], default: '9223372036854775807' }],
+    [
+      'in a nullable anyOf',
+      { anyOf: [{ $ref: big }, { type: 'null' }], default: '9223372036854775807' },
+    ],
+    [
+      'in a oneOf of 64-bit integers',
+      { oneOf: [int64, { type: 'integer', format: 'uint64' }], default: '9223372036854775807' },
+    ],
+  ])('writes digits %s from the node it resolves to (#336 review)', (_, schema) => {
+    expect(zod(schema, 'Schema', false, { definitions })).toMatch(
+      /\.default\(9223372036854775807n\)$/u,
+    )
+  })
+
+  it('keeps the digits mark through every allOf member, in any order (#336 review)', () => {
+    for (const allOf of [
+      [int64, { minimum: 0 }],
+      [{ minimum: 0 }, int64],
+    ]) {
+      expect(zod({ allOf, default: '9223372036854775807' })).toMatch(
+        /\.default\(9223372036854775807n\)$/u,
+      )
+    }
+  })
+
+  it('writes the digits of an item or a field behind an allOf as a bigint (#336 review)', () => {
+    expect(
+      zod({
+        type: 'array',
+        items: { allOf: [{ type: 'integer', format: 'bigint' }] },
+        default: ['123456789012345678901'],
+      }),
+    ).toMatch(/\.default\(\[globalThis\.BigInt\("123456789012345678901"\)\]\)$/u)
+    expect(
+      zod({
+        type: 'object',
+        properties: { a: { allOf: [int64] } },
+        default: { a: '9223372036854775807' },
+      }),
+    ).toMatch(/\.default\(\{"a":9223372036854775807n\}\)$/u)
+  })
+
+  it('keeps an item text when the union member that keeps it reads text (#336 review)', () => {
+    expect(
+      zod({
+        type: 'array',
+        items: { anyOf: [int64, { type: 'string' }] },
+        default: ['9223372036854775807'],
+      }),
+    ).toMatch(/\.default\(\["9223372036854775807"\]\)$/u)
+  })
+
+  it('reads digits beside a number type as a number, in either order (#336 review)', () => {
+    const read = (type: JSONSchema['type']) =>
+      zod({ type, format: 'int64', default: '9223372036854775807' })
+    expect(read(['integer', 'number'])).toBe(read(['number', 'integer']))
+  })
 })

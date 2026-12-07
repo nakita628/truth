@@ -2,6 +2,7 @@ import { runInNewContext } from 'node:vm'
 
 import { describe, expect, it } from 'vite-plus/test'
 
+import type { JSONSchema } from '../parser/index.js'
 import {
   coerceDefault,
   effectError,
@@ -524,5 +525,32 @@ describe('a 64-bit digit-string default (#312)', () => {
       keep: true,
       value: 7,
     })
+  })
+
+  it('keeps the mark through an allOf member that keeps the digits (#336 review)', () => {
+    const int64: JSONSchema = { type: 'integer', format: 'int64' }
+    const minimum: JSONSchema = { minimum: 0 }
+    for (const allOf of [
+      [int64, minimum],
+      [minimum, int64],
+    ]) {
+      expect(coerceDefault({ allOf }, '9223372036854775807')).toStrictEqual({
+        keep: true,
+        value: '9223372036854775807',
+        digits: true,
+      })
+    }
+  })
+
+  it('reads digits beside a number type as a number, in either order (#336 review)', () => {
+    for (const type of [
+      ['integer', 'number'],
+      ['number', 'integer'],
+    ]) {
+      expect(coerceDefault({ type, format: 'int64' }, '9223372036854775807')).toStrictEqual({
+        keep: true,
+        value: Number('9223372036854775807'),
+      })
+    }
   })
 })

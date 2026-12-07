@@ -1587,3 +1587,21 @@ describe('allOf merge keeps own keys (#353)', () => {
     expect(out).not.toContain('Object.assign({},...values)')
   })
 })
+
+describe('a 64-bit digit-string default (#312)', () => {
+  const int64: JSONSchema = { type: 'integer', format: 'int64' }
+
+  it('writes digits beside a $ref and through every allOf member (#336 review)', () => {
+    expect(
+      effect(
+        { $ref: '#/components/schemas/Big', default: '9223372036854775807' },
+        'Schema',
+        false,
+        { definitions: { Big: int64 } },
+      ),
+    ).toMatch(/\(Effect\.succeed\(9223372036854775807n\)\)\)$/u)
+    expect(effect({ allOf: [int64, { minimum: 0 }], default: '9223372036854775807' })).toMatch(
+      /\(Effect\.succeed\(9223372036854775807n\)\)\)$/u,
+    )
+  })
+})

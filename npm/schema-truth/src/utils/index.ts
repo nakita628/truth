@@ -218,10 +218,15 @@ function conformDefault(
       const memberTypes = normalizeTypes(member.type)
       return memberTypes.length === 0 || memberTypes.some((memberType) => memberType !== 'null')
     })
-    return shaped.reduce<DefaultResult>(
-      (result, member) => (result.keep ? conform(member, result.value) : result),
-      asIs,
-    )
+    return shaped.reduce<DefaultResult>((result, member) => {
+      if (!result.keep) return result
+      const next = conform(member, result.value)
+      // Digits a member kept as a bigint stay marked through a member that keeps them as
+      // they are (`{ minimum: 0 }`), whichever comes first (#312).
+      return result.digits === true && next.keep && next.value === result.value
+        ? { ...next, digits: true }
+        : next
+    }, asIs)
   }
   const valueTypes = types.filter((valueType) => valueType !== 'null')
   // `type: 'null'` takes nothing but the `null` read above.
@@ -237,8 +242,12 @@ function conformDefault(
     }
     if (type === 'number' || type === 'integer') {
       // A 64-bit integer past 2^53 written as digits keeps its digits, which `Number` would
-      // round (#312). Digits outside the format's range are dropped.
-      const digits = type === 'integer' ? bigintDigits(schema.format, value) : undefined
+      // round (#312), on a node with no `number` or `string` type beside its `integer`, as
+      // `isBigintWire` reads one. Digits outside the format's range are dropped.
+      const digits =
+        type === 'integer' && !valueTypes.includes('number') && !valueTypes.includes('string')
+          ? bigintDigits(schema.format, value)
+          : undefined
       if (digits !== undefined) {
         return digits === null ? undefined : { keep: true, value: digits, digits: true as const }
       }

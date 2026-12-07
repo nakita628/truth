@@ -113,7 +113,7 @@ export function effectWrap(effectStr: string, schema: JSONSchema, options?: Effe
       : undefined
   const withDefault =
     defaultResult?.keep === true &&
-    !isUnwritableDigits(defaultResult, schema, defaultFormat) &&
+    !isUnwritableDigits(defaultResult, schema, defaultFormat, options?.definitions) &&
     isWritableBigintDefault(defaultResult.value, defaultFormat)
       ? `${withCodeExts}.pipe(${decodingDefault}(Effect.succeed(${defaultLiteral(defaultFormat, defaultResult.value)})))`
       : withCodeExts

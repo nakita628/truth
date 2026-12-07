@@ -1638,4 +1638,30 @@ describe('a 64-bit digit-string default (#312)', () => {
       /,9223372036854775807n\)$/u,
     )
   })
+
+  const int64: JSONSchema = { type: 'integer', format: 'int64' }
+
+  it('writes digits beside a $ref and through every allOf member (#336 review)', () => {
+    expect(
+      valibot(
+        { $ref: '#/components/schemas/Big', default: '9223372036854775807' },
+        'Schema',
+        false,
+        { definitions: { Big: int64 } },
+      ),
+    ).toMatch(/,9223372036854775807n\)$/u)
+    expect(valibot({ allOf: [int64, { minimum: 0 }], default: '9223372036854775807' })).toMatch(
+      /,9223372036854775807n\)$/u,
+    )
+  })
+
+  it('writes the digits of an item behind an allOf as a bigint (#336 review)', () => {
+    expect(
+      valibot({
+        type: 'array',
+        items: { allOf: [{ type: 'integer', format: 'bigint' }] },
+        default: ['123456789012345678901'],
+      }),
+    ).toMatch(/,\[globalThis\.BigInt\("123456789012345678901"\)\]\)$/u)
+  })
 })
