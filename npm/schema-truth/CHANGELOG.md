@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.20
+
+### Patch Changes
+
+- [#315](https://github.com/nakita628/truth/pull/315) [`230c4cb`](https://github.com/nakita628/truth/commit/230c4cb0e646e5190f37916178a4f78b85dde832) Thanks [@nakita628](https://github.com/nakita628)! - Under `unevaluatedProperties: false`, an `if` that requires a defaulted key, or whose patterns match one, now leaves its branch keys unevaluated, as an `if` that declares that key already did. Before, it could accept a payload that JSON Schema refuses. A default from an `allOf` member or Zod's `x-prefault` counts too, and a `default` the generators drop no longer does. As before, a `then` / `else` key is refused even when the input sent the defaulted key itself: the check reads the value after defaults are filled in.
+
 ## 0.15.19
 
 ### Patch Changes
