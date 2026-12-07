@@ -2,6 +2,7 @@ import type { JSONSchema } from '../parser/index.js'
 import {
   coerceDefault,
   definitionOf,
+  bigintDigits,
   firstSchemaOf,
   isBigintDigits,
   isDefaultSchemaList,
@@ -20,15 +21,47 @@ export type BigintSchema = Omit<JSONSchema, 'multipleOf'> & {
 }
 
 /**
- * The digits `coerceDefault` keeps for a bigint past 2^53 (#312) as the literal of a node of
- * `format`: `9223372036854775807n`, or `BigInt("...")` for `format: bigint`. `undefined` for
- * any other value or format.
+ * Digits for a bigint past 2^53 (#312) as the literal of a node of `format`, written from
+ * their canonical form (`9223372036854775807n`, or `BigInt("...")` for `format: bigint`).
+ * `undefined` for any other value or format, or for digits outside an `int64` / `uint64`
+ * range.
  */
 export function bigintDigitsLiteral(format: string | undefined, value: unknown) {
   if (!isBigintDigits(value) || Number.isSafeInteger(Number(value))) return undefined
-  if (format === 'int64' || format === 'uint64') return `${value}n`
-  if (format === 'bigint') return `BigInt(${JSON.stringify(value)})`
-  return undefined
+  if (format !== 'int64' && format !== 'uint64' && format !== 'bigint') return undefined
+  const digits = bigintDigits(format, value)
+  if (typeof digits !== 'string') return undefined
+  return format === 'bigint' ? `BigInt(${JSON.stringify(digits)})` : `${digits}n`
+}
+
+/**
+ * Whether digits written for `node` are its bigint: an integer node of no other type and no
+ * `enum` / `const`, whose string default is not the digits as text (#312).
+ */
+export function readsBigintDigits(node: DefaultSchema) {
+  const types = normalizeTypes(node.type).filter((type) => type !== 'null')
+  return (
+    types.length > 0 &&
+    types.every((type) => type === 'integer') &&
+    node.enum === undefined &&
+    node.const === undefined
+  )
+}
+
+/**
+ * Whether a default `coerceDefault` kept as the digits of a bigint (#312) has no bigint
+ * spelling on `node` (a union of a 64-bit and a 32-bit integer, a format with no bigint),
+ * so it is dropped rather than written as text.
+ */
+export function isUnwritableDigits(
+  result: { readonly value: unknown; readonly digits?: true } | undefined,
+  node: DefaultSchema,
+  format: string | undefined,
+) {
+  return (
+    result?.digits === true &&
+    (!readsBigintDigits(node) || bigintDigitsLiteral(format, result.value) === undefined)
+  )
 }
 
 /** A bigint literal, `5n`, spelled in digits however the number prints. */
@@ -284,15 +317,9 @@ export function bigintDefaultLiteral(
       return write(member, item, reading)
     }
     // Digits `coerceDefault` kept for a bigint past 2^53 are written from the string (#312).
-    if (isBigintDigits(item) && !Number.isSafeInteger(Number(item))) {
-      const format = bigintFormatOf(node, definitions, isBigintSchema)
-      if (format !== undefined) {
-        return {
-          text: bigintDigitsLiteral(format, item) ?? `${item}n`,
-          bigint: true,
-          dropped: false,
-        }
-      }
+    if (isBigintDigits(item) && readsBigintDigits(node)) {
+      const text = bigintDigitsLiteral(bigintFormatOf(node, definitions, isBigintSchema), item)
+      if (text !== undefined) return { text, bigint: true, dropped: false }
     }
     if (typeof item === 'number') {
       const format = bigintFormatOf(node, definitions, isBigintSchema)

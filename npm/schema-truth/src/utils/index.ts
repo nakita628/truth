@@ -2,6 +2,7 @@ import {
   DEFAULT_ROOT_NAME,
   DEFINITION_REF_PREFIXES,
   NON_IDENTIFIER_CHARACTER_PATTERN,
+  NUMBER_RANGES,
   OPENAPI_COMPONENT_SUFFIX_MAP,
 } from '../constants/index.js'
 import { isArrowExpression, isValidIdentifier } from '../guard/index.js'
@@ -111,7 +112,11 @@ export type DefaultSchema = {
   readonly anyOf?: readonly DefaultSchema[]
 }
 
-type DefaultResult = { readonly keep: boolean; readonly value: unknown }
+/**
+ * `digits` marks the digits of a bigint past 2^53 kept from an integer read (#312), which the
+ * writers spell as a bigint literal.
+ */
+type DefaultResult = { readonly keep: boolean; readonly value: unknown; readonly digits?: true }
 
 /**
  * Reconcile a schema's `default` value with the type the schema actually emits
@@ -194,7 +199,9 @@ function conformDefault(
   if (members !== undefined && members.length > 0) {
     const results = members.map((member) => conform(member, value))
     return (
-      results.find((result) => result.keep && result.value === value) ??
+      // A member that keeps the value as written comes first; digits an integer member kept
+      // are not the string as written, but a bigint (#312).
+      results.find((result) => result.keep && result.value === value && result.digits !== true) ??
       results.find((result) => result.keep) ??
       drop
     )
@@ -232,7 +239,9 @@ function conformDefault(
       // A 64-bit integer past 2^53 written as digits keeps its digits, which `Number` would
       // round (#312). Digits outside the format's range are dropped.
       const digits = type === 'integer' ? bigintDigits(schema.format, value) : undefined
-      if (digits !== undefined) return digits === null ? undefined : { keep: true, value: digits }
+      if (digits !== undefined) {
+        return digits === null ? undefined : { keep: true, value: digits, digits: true as const }
+      }
       const number =
         typeof value === 'number'
           ? value
@@ -624,12 +633,6 @@ export function jsonLiteral(value: unknown): string {
   return `{${members.join(',')}}`
 }
 
-/** The ranges of the 64-bit integer formats; `bigint` has none. */
-const BIGINT_FORMAT_RANGES: { readonly [format: string]: readonly [bigint, bigint] | undefined } = {
-  int64: [-(2n ** 63n), 2n ** 63n - 1n],
-  uint64: [0n, 2n ** 64n - 1n],
-}
-
 /**
  * A digit-string default of a bigint-format integer that a number cannot hold exactly, as
  * its canonical digits (#312): `null` when it is outside the format's range, `undefined`
@@ -643,8 +646,14 @@ export function bigintDigits(
   if (typeof value !== 'string' || !/^-?\d+$/u.test(value)) return undefined
   if (Number.isSafeInteger(Number(value))) return undefined
   const n = BigInt(value)
-  const range = BIGINT_FORMAT_RANGES[format]
-  if (range !== undefined && (n < range[0] || n > range[1])) return null
+  // The 64-bit range `NUMBER_RANGES` holds as literals; `bigint` has none.
+  const range = format === 'bigint' ? undefined : NUMBER_RANGES[format]
+  if (
+    range !== undefined &&
+    (n < BigInt(range.minimum.slice(0, -1)) || n > BigInt(range.maximum.slice(0, -1)))
+  ) {
+    return null
+  }
   return n.toString()
 }
 

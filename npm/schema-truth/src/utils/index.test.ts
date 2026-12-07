@@ -501,13 +501,13 @@ describe('a 64-bit digit-string default (#312)', () => {
   it('keeps the digits of an int64, uint64 or bigint past 2^53', () => {
     expect(
       coerceDefault({ type: 'integer', format: 'int64' }, '9223372036854775807'),
-    ).toStrictEqual({ keep: true, value: '9223372036854775807' })
+    ).toStrictEqual({ keep: true, value: '9223372036854775807', digits: true })
     expect(
       coerceDefault({ type: 'integer', format: 'uint64' }, '18446744073709551615'),
-    ).toStrictEqual({ keep: true, value: '18446744073709551615' })
+    ).toStrictEqual({ keep: true, value: '18446744073709551615', digits: true })
     expect(
       coerceDefault({ type: 'integer', format: 'bigint' }, '123456789012345678901'),
-    ).toStrictEqual({ keep: true, value: '123456789012345678901' })
+    ).toStrictEqual({ keep: true, value: '123456789012345678901', digits: true })
   })
 
   it('drops digits outside the format range', () => {

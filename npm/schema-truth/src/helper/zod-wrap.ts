@@ -7,7 +7,9 @@ import {
   bigintFormatOf,
   bigintValueLiteral,
   isBigintSchema,
+  isUnwritableDigits,
   isWritableBigintDefault,
+  readsBigintDigits,
 } from './bigint.js'
 import { readCodeExtension } from './code-extensions.js'
 import type { CodeExtensionOptions } from './code-extensions.js'
@@ -43,7 +45,10 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
   const bigintFormat = () => bigintFormatOf(schema, options?.definitions, isBigintSchema)
   const formatLiteral = (value: unknown) => {
     if (typeof value === 'boolean') return `${value}`
-    const digits = bigintDigitsLiteral(bigintFormat(), value)
+    // Digits past 2^53 on an integer node are its bigint (#312); a string node keeps text.
+    const digits = readsBigintDigits(schema)
+      ? bigintDigitsLiteral(bigintFormat(), value)
+      : undefined
     if (digits !== undefined) return digits
     if (typeof value === 'number') {
       const format = bigintFormat()
@@ -70,8 +75,11 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
     defaultResult?.keep === true
       ? bigintDefaultLiteral(schema, defaultResult.value, options?.definitions, formatLiteral)
       : undefined
+  // Digits an integer read kept are written as a bigint, or dropped where the node has no
+  // bigint spelling for them (a union of a 64-bit and a 32-bit integer) (#312).
   const withDefault =
     defaultResult?.keep === true &&
+    !isUnwritableDigits(defaultResult, schema, bigintFormat()) &&
     bigintLiteralDefault !== null &&
     (typeof defaultResult.value !== 'number' ||
       isWritableBigintDefault(defaultResult.value, bigintFormat()))

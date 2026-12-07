@@ -1,11 +1,12 @@
 import { isNullable } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { coerceDefault, isBigintDigits } from '../utils/index.js'
+import { coerceDefault } from '../utils/index.js'
 import {
   bigintFormatOf,
   bigintDigitsLiteral,
   bigintValueLiteral,
   isBigintSchema,
+  isUnwritableDigits,
   isWritableBigintDefault,
 } from './bigint.js'
 import { readCodeExtension } from './code-extensions.js'
@@ -107,11 +108,13 @@ export function effectWrap(effectStr: string, schema: JSONSchema, options?: Effe
     options?.stringWire === true ? 'Schema.withDecodingDefaultType' : 'Schema.withDecodingDefault'
   // A `default` beside a `$ref` is the bigint its target holds; a fraction there is dropped.
   const defaultFormat =
-    typeof defaultResult?.value === 'number' || isBigintDigits(defaultResult?.value)
+    typeof defaultResult?.value === 'number' || defaultResult?.digits === true
       ? bigintFormatOf(schema, options?.definitions, isBigintSchema)
       : undefined
   const withDefault =
-    defaultResult?.keep === true && isWritableBigintDefault(defaultResult.value, defaultFormat)
+    defaultResult?.keep === true &&
+    !isUnwritableDigits(defaultResult, schema, defaultFormat) &&
+    isWritableBigintDefault(defaultResult.value, defaultFormat)
       ? `${withCodeExts}.pipe(${decodingDefault}(Effect.succeed(${defaultLiteral(defaultFormat, defaultResult.value)})))`
       : withCodeExts
 

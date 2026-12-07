@@ -1,12 +1,13 @@
 import { isNullable } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { coerceDefault, isBigintDigits } from '../utils/index.js'
+import { coerceDefault } from '../utils/index.js'
 import {
   bigintDefaultLiteral,
   bigintFormatOf,
   bigintDigitsLiteral,
   bigintValueLiteral,
   isBigintSchema,
+  isUnwritableDigits,
   isWritableBigintDefault,
 } from './bigint.js'
 import { readCodeExtension } from './code-extensions.js'
@@ -257,7 +258,7 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
       : undefined
   // A `default` beside a `$ref` is the bigint its target holds; a fraction there is dropped.
   const defaultFormat =
-    typeof defaultResult?.value === 'number' || isBigintDigits(defaultResult?.value)
+    typeof defaultResult?.value === 'number' || defaultResult?.digits === true
       ? bigintFormatOf(schema, options?.definitions, isBigintSchema)
       : undefined
   // A default holding 64-bit integers (an array's items, an object's fields) is written with
@@ -269,6 +270,7 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
       : undefined
   const hasDefault =
     defaultResult?.keep === true &&
+    (options?.stringWire === true || !isUnwritableDigits(defaultResult, schema, defaultFormat)) &&
     bigintLiteralDefault !== null &&
     isWritableBigintDefault(defaultResult.value, defaultFormat)
   const withDefault = hasDefault

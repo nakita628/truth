@@ -2454,6 +2454,38 @@ describe('a 64-bit digit-string default (#312)', () => {
     )
   })
 
+  it('writes canonical digits, so a leading zero still parses (#336 review)', () => {
+    expect(zod({ type: 'integer', format: 'int64', default: '09223372036854775807' })).toMatch(
+      /\.default\(9223372036854775807n\)$/u,
+    )
+  })
+
+  it('keeps a string default a string member or an enum kept (#336 review)', () => {
+    expect(
+      zod({ type: ['integer', 'string'], format: 'int64', default: '9223372036854775807' }),
+    ).toContain('.default("9223372036854775807")')
+    expect(
+      zod({
+        type: 'integer',
+        format: 'int64',
+        enum: ['9223372036854775807'],
+        default: '9223372036854775807',
+      }),
+    ).not.toContain('.default(9223372036854775807n)')
+  })
+
+  it('drops digits a union has no bigint spelling for (#336 review)', () => {
+    expect(
+      zod({
+        anyOf: [
+          { type: 'integer', format: 'int64' },
+          { type: 'integer', format: 'int32' },
+        ],
+        default: '9223372036854775807',
+      }),
+    ).not.toContain('.default(')
+  })
+
   it('drops a default outside the int64 range', () => {
     expect(zod({ type: 'integer', format: 'int64', default: '9223372036854775808' })).not.toContain(
       '.default(',
