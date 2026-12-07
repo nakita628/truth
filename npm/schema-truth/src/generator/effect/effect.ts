@@ -429,15 +429,21 @@ function node(
     splitCombinator.allOf === undefined &&
     checkOnlySplit(split, options?.definitions) === undefined
   ) {
+    // The key check reads these, the names the split put on the combinator included; the
+    // union left decodes as a member of the merge.
     const {
       unevaluatedProperties: _unevaluated,
       'x-unevaluatedProperties-message': _message,
       patternProperties: _patterns,
       'x-patternProperties-message': _patternMessage,
+      properties: _names,
       ...open
     } = splitCombinator
-    const merged = node({ ...split, allOf: [splitMember, open] }, rootName, isEffect, options)
-    return objectKeysCheck(merged, splitCombinator, rootName, isEffect, options)
+    // The node's default and wrappers go around the key check, so a missing key still reads
+    // as optional with its default.
+    const { allOf: _members, ...outer } = split
+    const merged = node({ allOf: [splitMember, open] }, rootName, isEffect, options)
+    return effectWrap(objectKeysCheck(merged, splitCombinator, rootName, isEffect, options), outer)
   }
   if (split !== undefined) {
     const { allOf: members = [], ...outer } = split

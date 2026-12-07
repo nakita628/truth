@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { isEvaluatedKeyInline } from '../helper/unevaluated.js'
+import { isEvaluatedKeyInline, isKeyCheckedUnion } from '../helper/unevaluated.js'
 import type { JSONSchema } from '../parser/index.js'
 import { arktype } from './arktype/arktype.js'
 import { effect } from './effect/effect.js'
@@ -101,5 +101,29 @@ describe('isEvaluatedKeyInline (#381)', () => {
     [{ names: [], patterns: [] }, 'false'],
   ])('%j -> %s', (evaluated, expected) => {
     expect(isEvaluatedKeyInline(evaluated, 'key')).toBe(expected)
+  })
+})
+
+describe('effect: keys beside a union with unevaluatedProperties and a default (#387 review)', () => {
+  it('keeps the default outside the key check, so the key stays optional', () => {
+    const code = effect({
+      type: 'object',
+      properties: {
+        p: {
+          oneOf: members,
+          properties: { b: { type: 'string' } },
+          default: { a: 'x' },
+          unevaluatedProperties: false,
+        },
+      },
+    })
+    expect(code.endsWith(').pipe(Schema.withDecodingDefault(Effect.succeed({"a":"x"})))})')).toBe(
+      true,
+    )
+  })
+
+  it('isKeyCheckedUnion: unevaluatedProperties: true wraps nothing', () => {
+    expect(isKeyCheckedUnion({ oneOf: members, unevaluatedProperties: true })).toBe(false)
+    expect(isKeyCheckedUnion({ oneOf: members, unevaluatedProperties: false })).toBe(true)
   })
 })

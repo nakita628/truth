@@ -1,4 +1,5 @@
 import { DEFINITION_REF_PREFIXES } from '../constants/index.js'
+import { isRecord } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { isPatternMatch } from '../utils/index.js'
 import { regexConstructor, regexScope } from './regex.js'
@@ -95,9 +96,13 @@ export function isEvaluatedKeyExpression(
  * input piped into the union, which a discriminated union cannot take as an option.
  */
 export function isKeyCheckedUnion(member: JSONSchema) {
+  const { unevaluatedProperties: unevaluated, patternProperties: patterns } = member
+  // `true` or `{}` refuses nothing, so no check wraps the union for it.
+  const refuses =
+    unevaluated === false || (isRecord(unevaluated) && Object.keys(unevaluated).length > 0)
   return (
     (member.anyOf !== undefined || member.oneOf !== undefined) &&
-    (member.unevaluatedProperties !== undefined || member.patternProperties !== undefined)
+    (refuses || (patterns !== undefined && Object.keys(patterns).length > 0))
   )
 }
 

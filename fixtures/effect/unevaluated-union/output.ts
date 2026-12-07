@@ -56,25 +56,9 @@ export const Unevaluated = Schema.Struct({
           Schema.makeFilter((input) =>
             Schema.is(
               Schema.Union([
-                Schema.String,
-                Schema.Number,
-                Schema.Boolean,
-                Schema.Null,
-                Schema.Array(Schema.Unknown),
-                Schema.BigInt,
-                Schema.StructWithRest(Schema.Struct({ b: Schema.optionalKey(Schema.Unknown) }), [
-                  Schema.Record(Schema.String, Schema.Unknown),
-                ]),
-              ]).check(
-                Schema.makeFilter((input) =>
-                  Schema.is(
-                    Schema.Union([
-                      Schema.Struct({ a: Schema.String }),
-                      Schema.Struct({ c: Schema.String }),
-                    ]),
-                  )(input),
-                ),
-              ),
+                Schema.Struct({ a: Schema.String }),
+                Schema.Struct({ c: Schema.String }),
+              ]),
             )(input),
           ),
         ),

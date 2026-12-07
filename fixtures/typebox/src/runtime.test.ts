@@ -1119,6 +1119,8 @@ describe('unevaluated-union (#381)', () => {
     { mixed: 's' },
     { mixed: { a: 'x' } },
     { beside: { a: 'x', b: 'y' } },
+    // A key any member names counts as evaluated, even one only a failing member names.
+    { either: { a: 'x', d: 's' } },
   ])('accepts %j', (value) => {
     expect(passes(value)).toBe(true)
   })
