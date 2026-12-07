@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.24
+
+### Patch Changes
+
+- [#334](https://github.com/nakita628/truth/pull/334) [`0d085c6`](https://github.com/nakita628/truth/commit/0d085c6982da40b287335285e2acb1ab20463c42) Thanks [@nakita628](https://github.com/nakita628)! - - **Effect, `additionalProperties` beside a combinator:** a refused key reports `x-additionalProperties-message`, else the node's `x-error-message`, and the message is emitted once. The copy inside `Schema.is` never surfaced.
+
 ## 0.15.23
 
 ### Patch Changes
