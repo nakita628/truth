@@ -15,10 +15,10 @@ const Big: Schema.Schema<_Big> = Schema.BigInt
 export const Limits: Schema.Schema<_Limits> = Schema.Struct({
   between: Schema.optionalKey(
     Schema.BigInt.check(
-      Schema.isGreaterThanOrEqualToBigInt(BigInt(1)),
-      Schema.isGreaterThanBigInt(BigInt(5)),
-      Schema.isLessThanOrEqualToBigInt(BigInt(10)),
-      Schema.isLessThanBigInt(BigInt(8)),
+      Schema.isGreaterThanOrEqualToBigInt(globalThis.BigInt(1)),
+      Schema.isGreaterThanBigInt(globalThis.BigInt(5)),
+      Schema.isLessThanOrEqualToBigInt(globalThis.BigInt(10)),
+      Schema.isLessThanBigInt(globalThis.BigInt(8)),
     ),
   ),
   large: Schema.Union([
@@ -30,7 +30,7 @@ export const Limits: Schema.Schema<_Limits> = Schema.Struct({
       Schema.decodeTo(
         Schema.BigInt,
         SchemaTransformation.transform({
-          decode: (input) => BigInt(input),
+          decode: (input) => globalThis.BigInt(input),
           encode: (output) => output,
         }),
       ),
@@ -49,16 +49,18 @@ export const Limits: Schema.Schema<_Limits> = Schema.Struct({
         Schema.decodeTo(
           Schema.BigInt,
           SchemaTransformation.transform({
-            decode: (input) => BigInt(input),
+            decode: (input) => globalThis.BigInt(input),
             encode: (output) => output,
           }),
         ),
       )
       .pipe(Schema.decodeTo(Schema.Literals([9007199254740992n, 2n]))),
   ),
-  big: Schema.suspend(() => Big).pipe(Schema.withDecodingDefault(Effect.succeed(BigInt(5)))),
+  big: Schema.suspend(() => Big).pipe(
+    Schema.withDecodingDefault(Effect.succeed(globalThis.BigInt(5))),
+  ),
   maybe: Schema.Union([Schema.suspend(() => Big), Schema.Null]).pipe(
-    Schema.withDecodingDefault(Effect.succeed(BigInt(6))),
+    Schema.withDecodingDefault(Effect.succeed(globalThis.BigInt(6))),
   ),
 })
 

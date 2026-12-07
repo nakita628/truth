@@ -8,7 +8,7 @@ export const Open = type({
     ),
   ),
   'counted?': type({})
-    .narrow((data) => Object.keys(data).length >= 2)
+    .narrow((data) => globalThis.Object.keys(data).length >= 2)
     .and(
       type('object').narrow(
         (data, ctx) =>
@@ -26,7 +26,7 @@ export const Open = type({
             (data) =>
               typeof data !== 'object' ||
               data === null ||
-              Array.isArray(data) ||
+              globalThis.Array.isArray(data) ||
               type({ b: 'unknown' }).allows(data),
           )
           .allows(data),

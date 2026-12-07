@@ -47,9 +47,9 @@ const TRANSFORM_FORMATS: { readonly [k: string]: string } = {
   touppercase: '.toUpperCase()',
 }
 
-const LUHN_CHECK = `(val)=>{let sum=0;for(let i=0;i<val.length;i++){let digit=Number(val[val.length-1-i]);if(i%2===1){digit*=2;if(digit>9)digit-=9}sum+=digit}return sum%10===0}`
+const LUHN_CHECK = `(val)=>{let sum=0;for(let i=0;i<val.length;i++){let digit=globalThis.Number(val[val.length-1-i]);if(i%2===1){digit*=2;if(digit>9)digit-=9}sum+=digit}return sum%10===0}`
 
-const IBAN_CHECK = `(val)=>{let rest=0;for(const char of val.slice(4)+val.slice(0,4)){const n=Number.parseInt(char,36);rest=(n>9?rest*100+n:rest*10+n)%97}return rest===1}`
+const IBAN_CHECK = `(val)=>{let rest=0;for(const char of val.slice(4)+val.slice(0,4)){const n=globalThis.Number.parseInt(char,36);rest=(n>9?rest*100+n:rest*10+n)%97}return rest===1}`
 
 /**
  * The checks chained onto `z.string()` for a format Zod has no validator of its own for,

@@ -459,7 +459,7 @@ export type Def = Static<typeof Def>`
     })
     const expected = `import { Codec, Type, type Static } from 'typebox'
 
-export const D = Codec(Type.String()).Decode((value)=>new Date(value)).Encode((value)=>value.toISOString())
+export const D = Codec(Type.String()).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString())
 
 export type D = Static<typeof D>`
     expect(result).toBe(expected)
@@ -727,7 +727,7 @@ export type Null = Static<typeof Null>`
 
     it('puts ref on the Type.String inside a date Codec', () => {
       expect(schemaToTypebox({ title: 'D', type: 'date' }, { exportType: false, ref: 'D' })).toBe(
-        `import { Codec, Type, type Static } from 'typebox'\n\nexport const D = Codec(Type.String({ref:"D"})).Decode((value)=>new Date(value)).Encode((value)=>value.toISOString())`,
+        `import { Codec, Type, type Static } from 'typebox'\n\nexport const D = Codec(Type.String({ref:"D"})).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString())`,
       )
     })
 

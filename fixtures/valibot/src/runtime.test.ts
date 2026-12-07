@@ -45,8 +45,14 @@ import { Closed } from '../additional-beside-allof/output.ts'
 import { Proto } from '../proto-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
+import { Beside } from '../combinator-beside/output.ts'
+import { Shadowed } from '../allof-shadowed-key/output.ts'
+import { Unevaluated } from '../unevaluated-union/output.ts'
+import { UnionKeys } from '../unevaluated-union-keys/output.ts'
+import { InnerDefault } from '../allof-inner-default/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Steps as MultipleOfFraction } from '../multiple-of-fraction/output.ts'
+import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 // valibot 1.3.x internals exposed in issue objects.
 const NAME_REGEX = /^[a-zA-Z]+$/
@@ -1673,5 +1679,124 @@ describe('multiple-of-fraction (#294)', () => {
   it('reports the step message', () => {
     const result = v.safeParse(MultipleOfFraction, { price: 1, half: 0.25, tenth: 1, count: 2 })
     expect(result.issues?.[0]?.message).toBe('half steps')
+  })
+})
+
+describe('shadowed-globals (#337)', () => {
+  it('reads Object through globalThis when a schema is named Object', () => {
+    expect(v.parse(ShadowedObject, { a: 'x', b: 1 })).toStrictEqual({ a: 'x', b: 1 })
+    expect(v.safeParse(ShadowedObject, {}).success).toBe(false)
+    expect(v.safeParse(ShadowedObject, { a: 'x' }).success).toBe(false)
+  })
+})
+
+describe('combinator-beside (#321)', () => {
+  const passes = (value: unknown) => v.safeParse(Beside, value).success
+  it.each([
+    { closed: { a: 'x', b: 'y' } },
+    { closed: { b: 'y' } },
+    { either: 'x' },
+    { either: 1 },
+    { any: true },
+  ])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([
+    { closed: { a: 'x' } },
+    { closed: { b: 1 } },
+    { closed: { b: 'y', c: 1 } },
+    { either: true },
+    { any: 1 },
+  ])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+
+  const messages = (value: unknown) => v.safeParse(Beside, value).issues?.map((i) => i.message)
+  it.each([
+    [{ either: true }, ['a string or a number']],
+    [{ any: 1 }, ['a string or a boolean']],
+  ])('%j reports x-error-message beside the combinator', (value, expected) => {
+    expect(messages(value)).toStrictEqual(expected)
+  })
+})
+
+describe('allof-shadowed-key (#378)', () => {
+  const passes = (value: unknown) => v.safeParse(Shadowed, value).success
+  it.each([{ merged: { b: 'x' } }, { beside: { b: 'x' } }, { merged: {} }, { beside: {} }])(
+    'accepts %j',
+    (value) => {
+      expect(passes(value)).toBe(true)
+    },
+  )
+
+  it.each([{ merged: { b: 1 } }, { beside: { b: 1 } }])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+})
+
+describe('unevaluated-union (#381)', () => {
+  const passes = (value: unknown) => v.safeParse(Unevaluated, value).success
+  it.each([
+    { either: { a: 'x' } },
+    { either: { d: 1 } },
+    { mixed: 's' },
+    { mixed: { a: 'x' } },
+    { beside: { a: 'x', b: 'y' } },
+    // A key any member names counts as evaluated, even one only a failing member names.
+    { either: { a: 'x', d: 's' } },
+  ])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([
+    { either: { a: 'x', z: 1 } },
+    { mixed: { a: 'x', z: 1 } },
+    { mixed: 3 },
+    { beside: { a: 'x', b: 'y', z: 1 } },
+    { beside: { a: 'x' } },
+  ])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+})
+
+describe('unevaluated-union-keys (#388)', () => {
+  const passes = (value: unknown) => v.safeParse(UnionKeys, value).success
+  it.each([
+    { mixed: 's' },
+    { mixed: { a: 'x', b: 1 } },
+    { patterned: { a: 'x', x1: 'y' } },
+  ])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([
+    { mixed: { a: 'x' } },
+    { mixed: { a: 'x', b: 'nope' } },
+    { mixed: { a: 'x', b: 1, z: 1 } },
+    { patterned: { a: 'x', x1: 5 } },
+    { patterned: { a: 'x', z: 'y' } },
+  ])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+})
+
+describe('allof-inner-default (#391)', () => {
+  const passes = (value: unknown) => v.safeParse(InnerDefault, value).success
+  it.each([{}, { p: {} }, { p: { b: 'x' } }])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it('rejects a mistyped key', () => {
+    expect(passes({ p: { b: 1 } })).toBe(false)
+  })
+})
+
+describe('wire-query: an enum of strings and numbers reads each text as its member (#217)', () => {
+  it.each([['1', 1], ['2', 2], ['none', 'none'], ['3', '3']])('reads %j as %j', (text, value) => {
+    expect(v.parse(WireQuery, { level: text }).level).toBe(value)
+  })
+  it('refuses a text no member spells', () => {
+    expect(v.safeParse(WireQuery, { level: '4' }).success).toBe(false)
   })
 })

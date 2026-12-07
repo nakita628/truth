@@ -210,7 +210,7 @@ function defaultLiteral(format: string | undefined, value: unknown, stringWire: 
   if (digits !== undefined) return digits
   if (typeof value === 'number') {
     if (format === 'int64' || format === 'uint64') return bigintValueLiteral(value)
-    if (format === 'bigint') return `BigInt(${value})`
+    if (format === 'bigint') return `globalThis.BigInt(${value})`
   }
   return jsLiteral(value)
 }

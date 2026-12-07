@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { checkOnlySplit, objectBesideCombinator } from './additional-beside.js'
+import {
+  checkOnlySplit,
+  combinatorWithObjectKeys,
+  keepsUnevaluated,
+  objectBesideCombinator,
+} from './additional-beside.js'
 
 describe('objectBesideCombinator (#179)', () => {
   it('splits sibling object keywords into an allOf member that applies to objects', () => {
@@ -118,5 +123,162 @@ describe('checkOnlySplit on an untyped node (#261)', () => {
       allOf: [{ type: 'object', properties: { n: { type: 'number', 'x-coerce': true } } }],
     })
     expect(parts && checkOnlySplit(parts) !== undefined).toBe(true)
+  })
+})
+
+describe('objectBesideCombinator beside unevaluatedProperties (#321)', () => {
+  it('splits the object keywords out and names their keys on the combinator', () => {
+    expect(
+      objectBesideCombinator({
+        type: 'object',
+        allOf: [{ type: 'object', properties: { a: { type: 'string' } } }],
+        properties: { b: { type: 'string' } },
+        required: ['b'],
+        unevaluatedProperties: false,
+        'x-unevaluatedProperties-message': 'no extra keys',
+      }),
+    ).toStrictEqual({
+      type: 'object',
+      allOf: [
+        {
+          properties: { b: { type: 'string' } },
+          required: ['b'],
+          type: 'object',
+          additionalProperties: true,
+        },
+        {
+          allOf: [{ type: 'object', properties: { a: { type: 'string' } } }],
+          unevaluatedProperties: false,
+          'x-unevaluatedProperties-message': 'no extra keys',
+          properties: { b: {} },
+        },
+      ],
+    })
+  })
+
+  it('keeps patternProperties with the combinator, which reads them beside it', () => {
+    expect(
+      objectBesideCombinator({
+        type: 'object',
+        allOf: [{ type: 'object' }],
+        patternProperties: { '^x-': { type: 'string' } },
+        required: ['b'],
+        unevaluatedProperties: false,
+      }),
+    ).toStrictEqual({
+      type: 'object',
+      allOf: [
+        { required: ['b'], type: 'object', additionalProperties: true },
+        {
+          allOf: [{ type: 'object' }],
+          patternProperties: { '^x-': { type: 'string' } },
+          unevaluatedProperties: false,
+        },
+      ],
+    })
+  })
+
+  it.each<JSONSchema>([
+    // Only the names are left, which the node already reads.
+    { allOf: [{ type: 'object' }], properties: { b: {} }, unevaluatedProperties: false },
+    {
+      allOf: [{ type: 'object' }],
+      patternProperties: { '^x-': { type: 'string' } },
+      unevaluatedProperties: false,
+    },
+    // A key a dependentSchemas member evaluates cannot be named on the combinator.
+    {
+      allOf: [{ type: 'object' }],
+      required: ['b'],
+      dependentSchemas: { b: { properties: { c: {} } } },
+      unevaluatedProperties: false,
+    },
+  ])('leaves %j as it is', (schema) => {
+    expect(objectBesideCombinator(schema)).toBeUndefined()
+  })
+})
+
+describe('objectBesideCombinator narrowToObjects (#321)', () => {
+  const schema: JSONSchema = {
+    oneOf: [{ type: 'object' }, { $ref: '#/$defs/B' }],
+    properties: { a: { type: 'string' } },
+  }
+  const member = {
+    properties: { a: { type: 'string' } },
+    type: 'object',
+    additionalProperties: true,
+  }
+
+  it('gives an object member with no alternatives when the combinator takes only objects', () => {
+    expect(
+      objectBesideCombinator(schema, { B: { type: 'object' } }, true)?.allOf?.[0],
+    ).toStrictEqual(member)
+  })
+
+  it.each<[string, { [key: string]: JSONSchema }, JSONSchema?]>([
+    ['a member that is nullable', { B: { type: 'object', nullable: true } }],
+    [
+      'a reference with nullable beside it',
+      { B: { type: 'object' } },
+      { ...schema, oneOf: [{ type: 'object' }, { $ref: '#/$defs/B', nullable: true }] },
+    ],
+    ['a member that is not an object', { B: { type: 'string' } }],
+    ['a reference it cannot read', {}],
+  ])('keeps the alternatives for %s', (_, definitions, node = schema) => {
+    expect(
+      objectBesideCombinator(node, definitions, true)?.allOf?.[0]?.anyOf?.at(-1),
+    ).toStrictEqual(member)
+  })
+
+  it('keeps the alternatives unless asked', () => {
+    expect(
+      objectBesideCombinator(schema, { B: { type: 'object' } })?.allOf?.[0]?.anyOf,
+    ).toHaveLength(7)
+  })
+})
+
+describe('objectBesideCombinator narrowToObjects beside unevaluatedProperties (#321)', () => {
+  it('leaves the node as it is when the combinator takes other values too', () => {
+    expect(
+      objectBesideCombinator(
+        {
+          allOf: [{ properties: { a: { type: 'string' } } }],
+          properties: { b: { type: 'string' } },
+          required: ['b'],
+          unevaluatedProperties: false,
+        },
+        undefined,
+        true,
+      ),
+    ).toBeUndefined()
+  })
+})
+
+describe('combinatorWithObjectKeys (#321)', () => {
+  it('leaves out a key a member declares, which keeps its own field', () => {
+    const split = objectBesideCombinator({
+      type: 'object',
+      allOf: [{ type: 'object', properties: { a: { type: 'string' } } }],
+      properties: { a: { maxLength: 3 }, b: { type: 'string' } },
+      required: ['a', 'b'],
+      unevaluatedProperties: false,
+    })
+    expect(split && combinatorWithObjectKeys(split)?.allOf?.at(-1)).toStrictEqual({
+      type: 'object',
+      properties: { b: { type: 'string' } },
+      required: ['b'],
+    })
+  })
+})
+
+describe('keepsUnevaluated (#321)', () => {
+  it.each<[JSONSchema, boolean]>([
+    [{ allOf: [{ type: 'object' }], required: ['b'], unevaluatedProperties: false }, true],
+    [{ allOf: [{ type: 'object' }], required: ['b'], unevaluatedProperties: true }, false],
+    // Read beside a oneOf too (#381).
+    [{ oneOf: [{ type: 'object' }], required: ['b'], unevaluatedProperties: false }, true],
+  ])('%j -> %s', (schema, expected) => {
+    const split = objectBesideCombinator(schema)
+    expect(split && keepsUnevaluated(split)).toBe(expected)
   })
 })

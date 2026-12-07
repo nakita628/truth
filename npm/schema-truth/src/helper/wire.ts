@@ -86,12 +86,12 @@ export function isNullMatchedFirst(schema: JSONSchema) {
 
 /** A wire array sent once arrives as its one element: wrapped, it is an array of one. */
 export function wireArrayOnce(param: string) {
-  return `(${param})=>(${param}===undefined||Array.isArray(${param})?${param}:[${param}])`
+  return `(${param})=>(${param}===undefined||globalThis.Array.isArray(${param})?${param}:[${param}])`
 }
 
 /** The same for a nullable wire array: a `null` stays `null`, not an array of one. */
 export function wireArrayOrNull(param: string) {
-  return `(${param})=>(${param}===undefined||${param}===null||Array.isArray(${param})?${param}:[${param}])`
+  return `(${param})=>(${param}===undefined||${param}===null||globalThis.Array.isArray(${param})?${param}:[${param}])`
 }
 
 /** The text `null` on the wire, read as the `null` a nullable non-string schema takes. */
@@ -104,7 +104,7 @@ export function wireNullText(param: string) {
  * member. Copied onto a null-prototype object, it holds only what the request carried.
  */
 export function ownProperties(param: string) {
-  return `(${param})=>(typeof ${param}==="object"&&${param}!==null&&!Array.isArray(${param})?Object.assign(Object.create(null),${param}):${param})`
+  return `(${param})=>(typeof ${param}==="object"&&${param}!==null&&!globalThis.Array.isArray(${param})?globalThis.Object.assign(globalThis.Object.create(null),${param}):${param})`
 }
 
 /** The regex literal of integer text on the wire. */
@@ -131,6 +131,37 @@ export function wireNumericKind(schema: JSONSchema, values: readonly unknown[]) 
     return 'integer'
   }
   return 'number'
+}
+
+/**
+ * The wire texts of an enum that mixes strings, numbers and booleans, each paired with
+ * the member it reads as (#217). A text a string member spells is that string, so only the
+ * other members' texts are read, each as its exact `String()` text: `"1.0"` is not `1`, and
+ * `"yes"` is not `true`. `undefined` when the enum holds one kind only, or a value with no
+ * single text (an object, a non-finite number).
+ */
+export function mixedWireTexts(values: readonly unknown[]) {
+  if (!values.every((v) => typeof v === 'string' || typeof v === 'boolean' || Number.isFinite(v))) {
+    return undefined
+  }
+  // An enum of one kind is read by that kind's own path.
+  if (new Set(values.map((v) => typeof v)).size < 2) return undefined
+  const strings = new Set(values.filter((v) => typeof v === 'string'))
+  const others = values.filter(
+    (v): v is number | boolean => typeof v === 'number' || typeof v === 'boolean',
+  )
+  return others.map((v) => [String(v), v] as const).filter(([text]) => !strings.has(text))
+}
+
+/** An expression that reads `param` as the member its wire text spells, else as itself. */
+export function mixedWireRead(
+  texts: readonly (readonly [string, number | boolean])[],
+  param: string,
+) {
+  return texts.reduceRight(
+    (rest, [text, value]) => `${param}===${JSON.stringify(text)}?${String(value)}:${rest}`,
+    param,
+  )
 }
 
 /** The regex literal of every spelling of a boolean on the wire. */

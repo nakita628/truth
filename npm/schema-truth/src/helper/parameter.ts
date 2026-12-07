@@ -112,12 +112,12 @@ function emptyValueReader(param: string) {
 
 /** The text of a `content: application/json` parameter, read as the JSON document it holds. */
 function jsonReader(param: string) {
-  return `(${param})=>{if(typeof ${param}!=='string')return ${param};try{return JSON.parse(${param})}catch{return ${param}}}`
+  return `(${param})=>{if(typeof ${param}!=='string')return ${param};try{return globalThis.JSON.parse(${param})}catch{return ${param}}}`
 }
 
 /** `deep[age]=5&deep[name]=bob`, gathered into the one object `{ age, name }`. */
 function deepObjectReader(param: string) {
-  return String.raw`(${param})=>{if(typeof ${param}!=='object'||${param}===null||Array.isArray(${param}))return ${param};const out=Object.entries(${param}).reduce<{[k:string]:unknown}>((acc,[key,value])=>{const name=/^[^[\]]+\[([^\]]+)\]$/u.exec(key)?.[1];return name===undefined?acc:{...acc,[name]:value}},{});return Object.keys(out).length>0?out:${param}}`
+  return String.raw`(${param})=>{if(typeof ${param}!=='object'||${param}===null||globalThis.Array.isArray(${param}))return ${param};const out=globalThis.Object.entries(${param}).reduce<{[k:string]:unknown}>((acc,[key,value])=>{const name=/^[^[\]]+\[([^\]]+)\]$/u.exec(key)?.[1];return name===undefined?acc:{...acc,[name]:value}},{});return globalThis.Object.keys(out).length>0?out:${param}}`
 }
 
 /** A reader of a string value: `body` maps `text`, the value with `prefix` removed. */

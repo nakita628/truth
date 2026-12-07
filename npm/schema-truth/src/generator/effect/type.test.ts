@@ -136,7 +136,9 @@ describe('effect type', () => {
     })
 
     it('should handle date', () => {
-      expect(type({ type: 'date' })).toBe('Date')
+      expect(type({ type: 'date' })).toBe('globalThis.Date')
+      // A `binary` string is a file, read through `globalThis` (#356).
+      expect(type({ type: 'string', format: 'binary' })).toBe('globalThis.File')
     })
 
     it('should handle null', () => {

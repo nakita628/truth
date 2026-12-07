@@ -306,7 +306,7 @@ describe('valibot', () => {
       [{ not: { type: 'string' } }, "v.custom<unknown>((input) => typeof input !== 'string')"],
       [
         { not: { type: 'integer' } },
-        "v.custom<unknown>((input) => typeof input !== 'number' || !Number.isInteger(input))",
+        "v.custom<unknown>((input) => typeof input !== 'number' || !globalThis.Number.isInteger(input))",
       ],
       [{ not: { type: 'boolean' } }, "v.custom<unknown>((input) => typeof input !== 'boolean')"],
       [
@@ -324,7 +324,7 @@ describe('valibot', () => {
       ],
       [
         { type: 'integer', format: 'int64', not: { enum: [0] } },
-        'v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>BigInt(input)),v.minValue(-9223372036854775808n),v.maxValue(9223372036854775807n),v.check((input) => ![0n].some((item) => item === input)))',
+        'v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>globalThis.BigInt(input)),v.minValue(-9223372036854775808n),v.maxValue(9223372036854775807n),v.check((input) => ![0n].some((item) => item === input)))',
       ],
     ])('valibot(%o) → %s', (input, expected) => {
       expect(valibot(input)).toBe(expected)
@@ -337,10 +337,10 @@ describe('valibot', () => {
       [{ const: 'fixed', nullable: true }, 'v.nullable(v.literal("fixed"))'],
       [{ type: ['null'], const: 'fixed' }, 'v.nullable(v.literal("fixed"))'],
       [{ const: null }, 'v.null()'],
-      [{ const: [] }, 'v.custom<[]>((input) => Array.isArray(input)&&input.length===0)'],
+      [{ const: [] }, 'v.custom<[]>((input) => globalThis.Array.isArray(input)&&input.length===0)'],
       [
         { const: {} },
-        "v.custom<{}>((input) => typeof input==='object'&&input!==null&&!Array.isArray(input)&&Object.keys(input).length===0)",
+        "v.custom<{}>((input) => typeof input==='object'&&input!==null&&!globalThis.Array.isArray(input)&&globalThis.Object.keys(input).length===0)",
       ],
     ])('valibot(%o) → %s', (input, expected) => {
       expect(valibot(input)).toBe(expected)
@@ -527,19 +527,19 @@ describe('valibot', () => {
         [{ type: ['integer', 'null'], format: 'bigint' }, 'v.nullable(v.bigint())'],
         [
           { type: 'integer', format: 'bigint', minimum: 100 },
-          'v.pipe(v.bigint(),v.minValue(BigInt(100)))',
+          'v.pipe(v.bigint(),v.minValue(globalThis.BigInt(100)))',
         ],
         [
           { type: 'integer', format: 'bigint', minimum: 0 },
-          'v.pipe(v.bigint(),v.minValue(BigInt(0)))',
+          'v.pipe(v.bigint(),v.minValue(globalThis.BigInt(0)))',
         ],
         [
           { type: 'integer', format: 'bigint', maximum: 100 },
-          'v.pipe(v.bigint(),v.maxValue(BigInt(100)))',
+          'v.pipe(v.bigint(),v.maxValue(globalThis.BigInt(100)))',
         ],
         [
           { type: 'integer', format: 'bigint', maximum: 0 },
-          'v.pipe(v.bigint(),v.maxValue(BigInt(0)))',
+          'v.pipe(v.bigint(),v.maxValue(globalThis.BigInt(0)))',
         ],
       ])('valibot(%o) → %s', (input, expected) => {
         expect(valibot(input)).toBe(expected)
@@ -1117,13 +1117,13 @@ describe('valibot', () => {
   describe('paramIn coercion', () => {
     it('query: integer → string transform', () => {
       expect(valibot({ type: 'integer' }, 'Schema', false, { paramIn: 'query' })).toBe(
-        "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>Number(input)),v.number(),v.safeInteger())",
+        "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())",
       )
     })
 
     it('query: number → string transform', () => {
       expect(valibot({ type: 'number' }, 'Schema', false, { paramIn: 'query' })).toBe(
-        "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/),v.metadata({type:'number'}),v.transform((input)=>Number(input)),v.number(),v.finite())",
+        "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/),v.metadata({type:'number'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.finite())",
       )
     })
 
@@ -1147,13 +1147,13 @@ describe('valibot', () => {
       expect(
         valibot({ type: 'integer', default: 1, minimum: 1 }, 'Schema', false, { paramIn: 'query' }),
       ).toBe(
-        'v.pipe(v.optional(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\',minimum:1}),v.transform((input)=>Number(input)),v.number(),v.safeInteger(),v.minValue(1)),"1"),v.metadata({default:1}))',
+        'v.pipe(v.optional(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\',minimum:1}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger(),v.minValue(1)),"1"),v.metadata({default:1}))',
       )
     })
 
     it('query: number with default → default emitted as string-wire literal', () => {
       expect(valibot({ type: 'number', default: 2.5 }, 'Schema', false, { paramIn: 'query' })).toBe(
-        'v.pipe(v.optional(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/),v.metadata({type:\'number\'}),v.transform((input)=>Number(input)),v.number(),v.finite()),"2.5"),v.metadata({default:2.5}))',
+        'v.pipe(v.optional(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/),v.metadata({type:\'number\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.finite()),"2.5"),v.metadata({default:2.5}))',
       )
     })
 
@@ -1221,10 +1221,10 @@ describe('valibot not: $ref / type arrays / combinators / message', () => {
       "v.custom<unknown>((input) => (typeof input !== 'string') && (typeof input !== 'number'))",
     ],
     [{ not: { type: 'number' } }, "v.custom<unknown>((input) => typeof input !== 'number')"],
-    [{ not: { type: 'array' } }, 'v.custom<unknown>((input) => !Array.isArray(input))'],
+    [{ not: { type: 'array' } }, 'v.custom<unknown>((input) => !globalThis.Array.isArray(input))'],
     [
       { not: { type: 'object' } },
-      "v.custom<unknown>((input) => typeof input !== 'object' || input === null || Array.isArray(input))",
+      "v.custom<unknown>((input) => typeof input !== 'object' || input === null || globalThis.Array.isArray(input))",
     ],
     [{ not: { type: 'null' } }, 'v.custom<unknown>((input) => input !== null)'],
     [
@@ -1298,7 +1298,7 @@ describe('valibot contains / minContains / maxContains', () => {
       [
         { type: 'integer', format: 'bigint' },
         { paramIn: 'query' },
-        'v.pipe(v.string(),v.metadata({type:"integer",format:"bigint"}),v.pipe(v.string(),v.regex(/^-?\\d+$/),v.transform((input)=>BigInt(input)),v.bigint()))',
+        'v.pipe(v.string(),v.metadata({type:"integer",format:"bigint"}),v.pipe(v.string(),v.regex(/^-?\\d+$/),v.transform((input)=>globalThis.BigInt(input)),v.bigint()))',
       ],
       [{ type: 'string', format: 'binary' }, undefined, 'v.file()'],
       [
@@ -1321,12 +1321,12 @@ describe('valibot contains / minContains / maxContains', () => {
       [
         { type: 'array', items: { type: 'integer' } },
         { paramIn: 'query' },
-        'v.pipe(v.unknown(),v.metadata({type:"array",items:{type:"integer"}}),v.transform((input)=>(input===undefined||Array.isArray(input)?input:[input])),v.array(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>Number(input)),v.number(),v.safeInteger())))',
+        'v.pipe(v.unknown(),v.metadata({type:"array",items:{type:"integer"}}),v.transform((input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input])),v.array(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())))',
       ],
       [
         { type: 'integer', enum: [1, 2] },
         { paramIn: 'query' },
-        "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer',enum:[1,2]}),v.transform((input)=>Number(input)),v.union([v.literal(1),v.literal(2)]))",
+        "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer',enum:[1,2]}),v.transform((input)=>globalThis.Number(input)),v.union([v.literal(1),v.literal(2)]))",
       ],
       [
         { type: 'boolean', const: true },
@@ -1336,44 +1336,44 @@ describe('valibot contains / minContains / maxContains', () => {
       [
         { type: 'integer', nullable: true },
         { paramIn: 'query' },
-        'v.pipe(v.unknown(),v.metadata({type:["integer","null"]}),v.transform((input)=>(input===\'null\'?null:input)),v.nullable(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>Number(input)),v.number(),v.safeInteger())))',
+        'v.pipe(v.unknown(),v.metadata({type:["integer","null"]}),v.transform((input)=>(input===\'null\'?null:input)),v.nullable(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())))',
       ],
       [
         { oneOf: [{ type: 'integer' }, { type: 'null' }] },
         { paramIn: 'query' },
-        'v.pipe(v.unknown(),v.metadata({oneOf:[{type:"integer"},{type:"null"}]}),v.transform((input)=>(input===\'null\'?null:input)),v.nullable(v.union([v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>Number(input)),v.number(),v.safeInteger()),v.pipe(v.unknown(),v.metadata({type:"null"}),v.transform((input)=>(input===\'null\'?null:input)),v.null())])))',
+        'v.pipe(v.unknown(),v.metadata({oneOf:[{type:"integer"},{type:"null"}]}),v.transform((input)=>(input===\'null\'?null:input)),v.nullable(v.union([v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger()),v.pipe(v.unknown(),v.metadata({type:"null"}),v.transform((input)=>(input===\'null\'?null:input)),v.null())])))',
       ],
       [
         { minimum: 1 },
         { paramIn: 'query' },
-        "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/),v.metadata({type:'number',minimum:1}),v.transform((input)=>Number(input)),v.number(),v.finite(),v.minValue(1))",
+        "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/),v.metadata({type:'number',minimum:1}),v.transform((input)=>globalThis.Number(input)),v.number(),v.finite(),v.minValue(1))",
       ],
       [{ maxLength: 3 }, { paramIn: 'query' }, 'v.pipe(v.string(),v.maxCodePoints(3))'],
       [
         { type: 'integer', not: { const: 0 } },
         { paramIn: 'query' },
-        "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>Number(input)),v.number(),v.safeInteger(),v.check((input) => input !== 0))",
+        "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger(),v.check((input) => input !== 0))",
       ],
       [
         { type: ['integer', 'string'] },
         { paramIn: 'query' },
-        'v.pipe(v.unknown(),v.metadata({type:["integer","string"]}),v.union([v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>Number(input)),v.number(),v.safeInteger()),v.string()]))',
+        'v.pipe(v.unknown(),v.metadata({type:["integer","string"]}),v.union([v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger()),v.string()]))',
       ],
       [{ type: ['string', 'number'] }, undefined, 'v.union([v.string(),v.number()])'],
       [
         { type: 'integer', format: 'int64' },
         { paramIn: 'query' },
-        'v.pipe(v.string(),v.metadata({type:"integer",format:"int64"}),v.pipe(v.string(),v.regex(/^-?\\d+$/),v.transform((input)=>BigInt(input)),v.minValue(-9223372036854775808n),v.maxValue(9223372036854775807n)))',
+        'v.pipe(v.string(),v.metadata({type:"integer",format:"int64"}),v.pipe(v.string(),v.regex(/^-?\\d+$/),v.transform((input)=>globalThis.BigInt(input)),v.minValue(-9223372036854775808n),v.maxValue(9223372036854775807n)))',
       ],
       [
         { type: 'integer', format: 'uint64' },
         undefined,
-        'v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>BigInt(input)),v.minValue(0n),v.maxValue(18446744073709551615n))',
+        'v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>globalThis.BigInt(input)),v.minValue(0n),v.maxValue(18446744073709551615n))',
       ],
       [
         { type: 'integer', format: 'int64', enum: [1, 2] },
         undefined,
-        'v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>BigInt(input)),v.union([v.literal(1n),v.literal(2n)]))',
+        'v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>globalThis.BigInt(input)),v.union([v.literal(1n),v.literal(2n)]))',
       ],
       [{ type: 'string', format: 'nanoid' }, undefined, 'v.pipe(v.string(),v.nanoid())'],
       [{ type: 'string', format: 'cuid2' }, undefined, 'v.pipe(v.string(),v.cuid2())'],
@@ -1436,12 +1436,12 @@ describe('valibot contains / minContains / maxContains', () => {
         // A `constructor` key in an object literal is checked against Object's own member.
         { type: 'object', properties: Object.fromEntries([['constructor', { type: 'integer' }]]) },
         { paramIn: 'query' },
-        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{constructor:{type:"integer"}}}),v.transform((input)=>(typeof input==="object"&&input!==null&&!Array.isArray(input)?Object.assign(Object.create(null),input):input)),v.partial(v.object({constructor:v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>Number(input)),v.number(),v.safeInteger())})))',
+        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{constructor:{type:"integer"}}}),v.transform((input)=>(typeof input==="object"&&input!==null&&!globalThis.Array.isArray(input)?globalThis.Object.assign(globalThis.Object.create(null),input):input)),v.partial(v.object({constructor:v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())})))',
       ],
       [
         { type: 'object', properties: { int_def: { type: 'integer', default: 20 } } },
         { paramIn: 'query' },
-        'v.object({int_def:v.pipe(v.optional(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>Number(input)),v.number(),v.safeInteger()),"20"),v.metadata({default:20}))})',
+        'v.object({int_def:v.pipe(v.optional(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger()),"20"),v.metadata({default:20}))})',
       ],
       [
         {
@@ -1454,7 +1454,7 @@ describe('valibot contains / minContains / maxContains', () => {
       [
         { type: 'number' },
         { paramIn: 'query' },
-        "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/),v.metadata({type:'number'}),v.transform((input)=>Number(input)),v.number(),v.finite())",
+        "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/),v.metadata({type:'number'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.finite())",
       ],
       [
         { type: 'number', format: 'float32' },
@@ -1464,7 +1464,7 @@ describe('valibot contains / minContains / maxContains', () => {
       [
         { type: 'integer' },
         { paramIn: 'query' },
-        "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>Number(input)),v.number(),v.safeInteger())",
+        "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())",
       ],
       [
         { type: 'integer', format: 'int32' },
@@ -1474,7 +1474,7 @@ describe('valibot contains / minContains / maxContains', () => {
       [
         { type: 'integer', format: 'uint32' },
         { paramIn: 'query' },
-        'v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\',format:"uint32",minimum:0,maximum:4294967295}),v.transform((input)=>Number(input)),v.number(),v.safeInteger(),v.minValue(0),v.maxValue(4294967295))',
+        'v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\',format:"uint32",minimum:0,maximum:4294967295}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger(),v.minValue(0),v.maxValue(4294967295))',
       ],
       [
         { type: 'string', format: 'date' },
@@ -1504,17 +1504,17 @@ describe('valibot contains / minContains / maxContains', () => {
       [
         { type: 'array', items: { type: 'integer' } },
         { paramIn: 'query', explode: false },
-        'v.pipe(v.unknown(),v.metadata({type:"array",items:{type:"integer"}}),v.transform((input)=>{if(typeof input!==\'string\')return input;const text=input;return (text===\'\'?[]:text.split(","))}),v.unknown(),v.transform((input)=>(input===undefined||Array.isArray(input)?input:[input])),v.array(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>Number(input)),v.number(),v.safeInteger())))',
+        'v.pipe(v.unknown(),v.metadata({type:"array",items:{type:"integer"}}),v.transform((input)=>{if(typeof input!==\'string\')return input;const text=input;return (text===\'\'?[]:text.split(","))}),v.unknown(),v.transform((input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input])),v.array(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())))',
       ],
       [
         { type: 'object', properties: { age: { type: 'integer' } } },
         { paramIn: 'query', style: 'deepObject' },
-        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{age:{type:"integer"}}}),v.transform((input)=>{if(typeof input!==\'object\'||input===null||Array.isArray(input))return input;const out=Object.entries(input).reduce<{[k:string]:unknown}>((acc,[key,value])=>{const name=/^[^[\\]]+\\[([^\\]]+)\\]$/u.exec(key)?.[1];return name===undefined?acc:{...acc,[name]:value}},{});return Object.keys(out).length>0?out:input}),v.partial(v.object({age:v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>Number(input)),v.number(),v.safeInteger())})))',
+        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{age:{type:"integer"}}}),v.transform((input)=>{if(typeof input!==\'object\'||input===null||globalThis.Array.isArray(input))return input;const out=globalThis.Object.entries(input).reduce<{[k:string]:unknown}>((acc,[key,value])=>{const name=/^[^[\\]]+\\[([^\\]]+)\\]$/u.exec(key)?.[1];return name===undefined?acc:{...acc,[name]:value}},{});return globalThis.Object.keys(out).length>0?out:input}),v.partial(v.object({age:v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())})))',
       ],
       [
         { type: 'object', properties: { id: { type: 'integer' } } },
         { paramIn: 'query', contentType: 'application/json' },
-        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{id:{type:"integer"}}}),v.transform((input)=>{if(typeof input!==\'string\')return input;try{return JSON.parse(input)}catch{return input}}),v.partial(v.object({id:v.pipe(v.number(),v.integer())})))',
+        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{id:{type:"integer"}}}),v.transform((input)=>{if(typeof input!==\'string\')return input;try{return globalThis.JSON.parse(input)}catch{return input}}),v.partial(v.object({id:v.pipe(v.number(),v.integer())})))',
       ],
       [
         { type: 'string' },
@@ -1575,12 +1575,12 @@ describe('allOf keyword members', () => {
     [
       { allOf: [{ minimum: 5 }] },
       undefined,
-      "v.pipe(v.any(),v.check((input) => (typeof input !== 'number' || input >= 5)))",
+      "v.pipe(v.any(),v.check((input) => (typeof input !== 'number' && typeof input !== 'bigint' || input >= 5)))",
     ],
     [
       { allOf: [{ type: 'integer' }, { minimum: 5 }] },
       { paramIn: 'query' },
-      'v.pipe(v.string(),v.metadata({allOf:[{type:"integer"},{minimum:5}]}),v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\',minimum:5}),v.transform((input)=>Number(input)),v.number(),v.safeInteger(),v.minValue(5)))',
+      'v.pipe(v.string(),v.metadata({allOf:[{type:"integer"},{minimum:5}]}),v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\',minimum:5}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger(),v.minValue(5)))',
     ],
   ])('valibot(%o, %o) → %s', (schema, options, expected) => {
     expect(valibot(schema, 'Schema', false, options)).toBe(expected)
@@ -1599,7 +1599,7 @@ describe('a null member and a null enum value are emitted once (#16, #20)', () =
 describe('valibot const of an int64 beyond 1e21', () => {
   it('spells the literal in digits', () => {
     expect(valibot({ type: 'integer', format: 'int64', const: 1e21 })).toBe(
-      String.raw`v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\d+$/))]),v.transform((input)=>BigInt(input)),v.literal(1000000000000000000000n))`,
+      String.raw`v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\d+$/))]),v.transform((input)=>globalThis.BigInt(input)),v.literal(1000000000000000000000n))`,
     )
   })
 })
@@ -1617,6 +1617,18 @@ describe('an array default with 64-bit integer items (#265)', () => {
     expect(
       valibot({ type: 'array', items: { type: 'integer', format: 'int64' }, default: ['4', 5] }),
     ).toMatch(/,\[4n,5n\]\)$/u)
+  })
+})
+
+describe('#217: an enum of strings and numbers on the wire', () => {
+  it('reads each text as its member, the default given as text', () => {
+    expect(
+      valibot({ type: 'string', enum: ['none', 1, 2, 'latest'], default: 1 }, 'Schema', false, {
+        paramIn: 'query',
+      }),
+    ).toBe(
+      'v.pipe(v.optional(v.pipe(v.string(),v.metadata({type:"string",enum:["none",1,2,"latest"]}),v.pipe(v.string(),v.transform((input)=>input==="1"?1:input==="2"?2:input),v.union([v.literal(\'none\'),v.literal(1),v.literal(2),v.literal(\'latest\')]))),"1"),v.metadata({default:1}))',
+    )
   })
 })
 

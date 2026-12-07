@@ -16,7 +16,7 @@ export function isInt64(schema: JSONSchema) {
 export function int64Input(isWire: boolean, baseErrorArg = '') {
   if (isWire) return `z.coerce.bigint(${baseErrorArg})`
   const errorPart = baseErrorArg ? `,${baseErrorArg}` : ''
-  return String.raw`z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\d+$/)]${errorPart}).transform((val)=>BigInt(val))`
+  return String.raw`z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\d+$/)]${errorPart}).transform((val)=>globalThis.BigInt(val))`
 }
 
 /**

@@ -5,7 +5,7 @@ export const Ids = z.object({
     .array(
       z
         .union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)])
-        .transform((val) => BigInt(val))
+        .transform((val) => globalThis.BigInt(val))
         .pipe(z.int64()),
     )
     .default([4n, 5n])
@@ -15,7 +15,7 @@ export const Ids = z.object({
       z.array(
         z
           .union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)])
-          .transform((val) => BigInt(val))
+          .transform((val) => globalThis.BigInt(val))
           .pipe(z.int64()),
       ),
       z.null(),
@@ -27,7 +27,7 @@ export const Ids = z.object({
       z.object({
         id: z
           .union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)])
-          .transform((val) => BigInt(val))
+          .transform((val) => globalThis.BigInt(val))
           .pipe(z.int64())
           .exactOptional(),
       }),

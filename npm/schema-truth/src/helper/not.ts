@@ -31,11 +31,11 @@ function notTypeBody(type: string, param: string) {
     case 'boolean':
       return `typeof ${param} !== '${type}'`
     case 'integer':
-      return `typeof ${param} !== 'number' || !Number.isInteger(${param})`
+      return `typeof ${param} !== 'number' || !globalThis.Number.isInteger(${param})`
     case 'array':
-      return `!Array.isArray(${param})`
+      return `!globalThis.Array.isArray(${param})`
     case 'object':
-      return `typeof ${param} !== 'object' || ${param} === null || Array.isArray(${param})`
+      return `typeof ${param} !== 'object' || ${param} === null || globalThis.Array.isArray(${param})`
     case 'null':
       return `${param} !== null`
     default:

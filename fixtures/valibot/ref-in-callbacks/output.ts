@@ -68,10 +68,10 @@ export const Doc: v.GenericSchema<unknown, _Doc> = v.pipe(
     ),
   ),
   v.check((input) =>
-    (($re0: RegExp | undefined) =>
-      Object.entries(input).every(
+    (($re0: globalThis.RegExp | undefined) =>
+      globalThis.Object.entries(input).every(
         ([key, value]) =>
-          !($re0 ??= new RegExp('^p-')).test(key) ||
+          !($re0 ??= new globalThis.RegExp('^p-')).test(key) ||
           v.safeParse(
             v.lazy(() => Base),
             value,
@@ -79,11 +79,11 @@ export const Doc: v.GenericSchema<unknown, _Doc> = v.pipe(
       ))(undefined),
   ),
   v.check((input) =>
-    (($re0: RegExp | undefined) =>
-      Object.entries(input).every(
+    (($re0: globalThis.RegExp | undefined) =>
+      globalThis.Object.entries(input).every(
         ([key, value]) =>
           ['a', 'list', 'kind'].includes(key) ||
-          ($re0 ??= new RegExp('^p-')).test(key) ||
+          ($re0 ??= new globalThis.RegExp('^p-')).test(key) ||
           v.safeParse(
             v.lazy(() => Base),
             value,
@@ -92,7 +92,7 @@ export const Doc: v.GenericSchema<unknown, _Doc> = v.pipe(
   ),
   v.check(
     (input) =>
-      !Object.hasOwn(input, 'a') ||
+      !globalThis.Object.hasOwn(input, 'a') ||
       v.safeParse(
         v.lazy(() => NeedsKind),
         input,

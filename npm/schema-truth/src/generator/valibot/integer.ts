@@ -22,12 +22,12 @@ export function int64Input(isWire: boolean, baseErrorArg = '') {
     return [
       `v.string(${baseErrorArg})`,
       `v.regex(${digits})`,
-      'v.transform((input)=>BigInt(input))',
+      'v.transform((input)=>globalThis.BigInt(input))',
     ]
   }
   return [
     `v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(${digits}))]${baseErrorArg ? `,${baseErrorArg}` : ''})`,
-    'v.transform((input)=>BigInt(input))',
+    'v.transform((input)=>globalThis.BigInt(input))',
   ]
 }
 
@@ -53,7 +53,7 @@ export function integer(schema: JSONSchema, options?: { readonly wire?: boolean 
       ? [
           'v.string()',
           `v.regex(${regexSource(INTEGER_TEXT_PATTERN)})`,
-          'v.transform((input)=>BigInt(input))',
+          'v.transform((input)=>globalThis.BigInt(input))',
           base,
         ]
       : [base]
@@ -77,7 +77,7 @@ export function integer(schema: JSONSchema, options?: { readonly wire?: boolean 
         'v.string()',
         `v.regex(${integerWirePattern()}${regexError})`,
         wireNumberMetadata('integer', schema),
-        'v.transform((input)=>Number(input))',
+        'v.transform((input)=>globalThis.Number(input))',
       ]
     : []
   return `v.pipe(${[...input, `v.number(${baseErrorArg})`, ...actions].join(',')})`

@@ -1,0 +1,17 @@
+{
+  "title": "Shadowed",
+  "type": "object",
+  "properties": {
+    "merged": {
+      "allOf": [
+        { "type": "object", "properties": { "b": { "type": "string" } } },
+        { "type": "object", "properties": { "b": {} } }
+      ]
+    },
+    "beside": {
+      "type": "object",
+      "allOf": [{ "type": "object", "properties": { "b": {} } }],
+      "properties": { "b": { "type": "string" } }
+    }
+  }
+}

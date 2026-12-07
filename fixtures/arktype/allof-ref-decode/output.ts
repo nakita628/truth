@@ -21,7 +21,7 @@ const types = scope({
             'comment?': 'string',
             'id?': type('bigint | number.integer')
               .or(/^-?\d+$/)
-              .pipe((data) => BigInt(data))
+              .pipe((data) => globalThis.BigInt(data))
               .narrow(
                 (data, ctx) =>
                   (data >= -9223372036854775808n && data <= 9223372036854775807n) ||

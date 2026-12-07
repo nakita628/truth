@@ -6,10 +6,10 @@ export const Extended = (() => {
     .unknown()
     .check((ctx) => {
       const o = ctx.value
-      if (typeof o !== 'object' || o === null || Array.isArray(o)) return
-      let $re0: RegExp | undefined
-      for (const [k, v] of Object.entries(o)) {
-        if (($re0 ??= new RegExp('^x-')).test(k)) {
+      if (typeof o !== 'object' || o === null || globalThis.Array.isArray(o)) return
+      let $re0: globalThis.RegExp | undefined
+      for (const [k, v] of globalThis.Object.entries(o)) {
+        if (($re0 ??= new globalThis.RegExp('^x-')).test(k)) {
           const result = z.string().safeParse(v)
           if (!result.success) {
             for (const issue of result.error.issues) {
@@ -22,7 +22,7 @@ export const Extended = (() => {
             }
           }
         }
-        if (!(['a'].includes(k) || ($re0 ??= new RegExp('^x-')).test(k))) {
+        if (!(['a'].includes(k) || ($re0 ??= new globalThis.RegExp('^x-')).test(k))) {
           ctx.issues.push({
             code: 'custom',
             input: o,

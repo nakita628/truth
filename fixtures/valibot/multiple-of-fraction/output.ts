@@ -5,7 +5,9 @@ export const Steps = v.object({
     v.number(),
     v.check(
       (input) =>
-        ((q) => Math.abs(q - Math.round(q)) < 4 * Number.EPSILON * Math.max(Math.abs(q), 1))(
+        ((q) =>
+          globalThis.Math.abs(q - globalThis.Math.round(q)) <
+          4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(
           input / 0.01,
         ),
       'Invalid multiple: Expected a multiple of 0.01',
@@ -17,7 +19,9 @@ export const Steps = v.object({
     v.integer(),
     v.check(
       (input) =>
-        ((q) => Math.abs(q - Math.round(q)) < 4 * Number.EPSILON * Math.max(Math.abs(q), 1))(
+        ((q) =>
+          globalThis.Math.abs(q - globalThis.Math.round(q)) <
+          4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(
           input / 0.1,
         ),
       'Invalid multiple: Expected a multiple of 0.1',

@@ -4,6 +4,7 @@ import { bigintValueLiteral } from '../../helper/bigint.js'
 import { arktypeUnionLimit } from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { isInt64 } from './integer.js'
+import { nonEmptyMessage } from './number.js'
 
 function lit(v: unknown, isBigint: boolean) {
   if (v === null) return 'null'
@@ -30,7 +31,7 @@ export function isDslLiteralUnion(members: readonly string[]) {
 export function _enum(schema: JSONSchema) {
   // v3.0: x-enum-message overrides x-error-message for the enum wrapper.
   const enumMessage = schema['x-enum-message']
-  const errorMessage = enumMessage ?? schema['x-error-message']
+  const errorMessage = nonEmptyMessage(enumMessage) ?? nonEmptyMessage(schema['x-error-message'])
   const describe = errorMessage ? `.describe(${JSON.stringify(errorMessage)})` : ''
 
   if (!schema.enum || schema.enum.length === 0) return '"unknown"'

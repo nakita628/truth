@@ -63,7 +63,7 @@ describe('arktype string', () => {
           maxLength: 5,
           'x-error-message': 'Exact 5',
         },
-        'type("string").narrow((data, ctx) => [...data].length === 5 || ctx.mustBe("exactly 5 characters")).describe("Exact 5")',
+        'type("string").narrow((data, ctx) => [...data].length === 5 || ctx.mustBe("Exact 5")).describe("Exact 5")',
       ],
       [
         {
@@ -93,13 +93,13 @@ describe('arktype string', () => {
 
     it('emits .narrow with ctx.mustBe for x-startsWith', () => {
       expect(string({ type: 'string', 'x-startsWith': 'https://' })).toBe(
-        'type("string").narrow((data: string, ctx) => data.startsWith("https://") || ctx.mustBe("must start with \\"https://\\""))',
+        'type("string").narrow((data: string, ctx) => data.startsWith("https://") || ctx.mustBe("a string starting with \\"https://\\""))',
       )
     })
 
     it('chains pipe morph and narrow filter', () => {
       expect(string({ type: 'string', 'x-trim': true, 'x-startsWith': 'http' })).toBe(
-        'type("string.trim").narrow((data: string, ctx) => data.startsWith("http") || ctx.mustBe("must start with \\"http\\""))',
+        'type("string.trim").narrow((data: string, ctx) => data.startsWith("http") || ctx.mustBe("a string starting with \\"http\\""))',
       )
     })
   })

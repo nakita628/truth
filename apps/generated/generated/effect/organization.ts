@@ -37,7 +37,9 @@ const Member: Schema.Schema<_Member> = Schema.StructWithRest(
 )
   .check(
     Schema.makeFilter((input) =>
-      Object.keys(input).every((key) => ['userId', 'role', 'joinedAt', 'invitedBy'].includes(key)),
+      globalThis.Object.keys(input).every((key) =>
+        ['userId', 'role', 'joinedAt', 'invitedBy'].includes(key),
+      ),
     ),
   )
   .annotate({ description: 'A person who is a member of the organization.' })
@@ -67,7 +69,9 @@ export const Organization: Schema.Schema<_Organization> = Schema.StructWithRest(
 )
   .check(
     Schema.makeFilter((input) =>
-      Object.keys(input).every((key) => ['id', 'name', 'members', 'parent'].includes(key)),
+      globalThis.Object.keys(input).every((key) =>
+        ['id', 'name', 'members', 'parent'].includes(key),
+      ),
     ),
   )
   .annotate({ description: 'A recursive schema representing an organization and its members.' })

@@ -13,7 +13,7 @@ describe('effect string', () => {
     ],
     [
       { type: 'string', format: 'uri' },
-      'Schema.String.check(Schema.makeFilter((input)=>URL.canParse(input)))',
+      'Schema.String.check(Schema.makeFilter((input)=>globalThis.URL.canParse(input)))',
     ],
     [
       { type: 'string', format: 'date' },
@@ -129,7 +129,7 @@ describe('effect string', () => {
 
     it('should handle format without pattern message', () => {
       expect(string({ type: 'string', format: 'uri' })).toBe(
-        'Schema.String.check(Schema.makeFilter((input)=>URL.canParse(input)))',
+        'Schema.String.check(Schema.makeFilter((input)=>globalThis.URL.canParse(input)))',
       )
     })
 

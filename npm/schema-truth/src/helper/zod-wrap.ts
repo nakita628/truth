@@ -53,11 +53,11 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
     if (typeof value === 'number') {
       const format = bigintFormat()
       if (format === 'int64' || format === 'uint64') return bigintValueLiteral(value)
-      if (format === 'bigint') return `BigInt(${value})`
+      if (format === 'bigint') return `globalThis.BigInt(${value})`
       return `${value}`
     }
     if (schema.type === 'date' && typeof value === 'string') {
-      return `new Date(${JSON.stringify(value)})`
+      return `new globalThis.Date(${JSON.stringify(value)})`
     }
     return jsonLiteral(value)
   }

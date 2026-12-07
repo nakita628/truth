@@ -10,10 +10,18 @@ import { zod } from './zod/zod.js'
 // object; they compiled to "any value" before (#170).
 describe('an untyped node of object keywords is an object check (#170)', () => {
   it.each([
-    ['zod', zod, "typeof val!=='object'||val===null||Array.isArray(val)||"],
-    ['valibot', valibot, "typeof input!=='object'||input===null||Array.isArray(input)||"],
-    ['effect', effect, "typeof input!=='object'||input===null||Array.isArray(input)||"],
-    ['arktype', arktype, "typeof data !== 'object' || data === null || Array.isArray(data) ||"],
+    ['zod', zod, "typeof val!=='object'||val===null||globalThis.Array.isArray(val)||"],
+    [
+      'valibot',
+      valibot,
+      "typeof input!=='object'||input===null||globalThis.Array.isArray(input)||",
+    ],
+    ['effect', effect, "typeof input!=='object'||input===null||globalThis.Array.isArray(input)||"],
+    [
+      'arktype',
+      arktype,
+      "typeof data !== 'object' || data === null || globalThis.Array.isArray(data) ||",
+    ],
     [
       'typebox',
       typebox,

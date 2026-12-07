@@ -11,8 +11,8 @@ const $ = scope({
         'object',
         '=>',
         (data) =>
-          typeof data === 'object' && data !== null && !Array.isArray(data)
-            ? Object.assign(Object.create(null), data)
+          typeof data === 'object' && data !== null && !globalThis.Array.isArray(data)
+            ? globalThis.Object.assign(globalThis.Object.create(null), data)
             : data,
       ],
       '|>',
@@ -24,8 +24,10 @@ const $ = scope({
             return type('unknown').pipe((data, ctx): unknown => {
               branches ??= [
                 type('string').pipe((data, ctx) => {
-                  const value = /^-?(?:0|[1-9]\d*)$/.test(data) ? Number(data) : Number.NaN
-                  return Number.isSafeInteger(value) ? value : ctx.error('an integer')
+                  const value = /^-?(?:0|[1-9]\d*)$/.test(data)
+                    ? globalThis.Number(data)
+                    : globalThis.Number.NaN
+                  return globalThis.Number.isSafeInteger(value) ? value : ctx.error('an integer')
                 }),
                 type(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i).pipe((data) =>
                   /^(?:true|1|yes|on|y|enabled)$/i.test(data),
@@ -50,8 +52,10 @@ const $ = scope({
             if (data === null) return null
             for (const branch of [
               type('string').pipe((data, ctx) => {
-                const value = /^-?(?:0|[1-9]\d*)$/.test(data) ? Number(data) : Number.NaN
-                return Number.isSafeInteger(value) ? value : ctx.error('an integer')
+                const value = /^-?(?:0|[1-9]\d*)$/.test(data)
+                  ? globalThis.Number(data)
+                  : globalThis.Number.NaN
+                return globalThis.Number.isSafeInteger(value) ? value : ctx.error('an integer')
               }),
               type(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i).pipe((data) =>
                 /^(?:true|1|yes|on|y|enabled)$/i.test(data),
@@ -69,8 +73,10 @@ const $ = scope({
             if (data === null) return null
             for (const branch of [
               type('string').pipe((data, ctx) => {
-                const value = /^-?(?:0|[1-9]\d*)$/.test(data) ? Number(data) : Number.NaN
-                return Number.isSafeInteger(value) ? value : ctx.error('an integer')
+                const value = /^-?(?:0|[1-9]\d*)$/.test(data)
+                  ? globalThis.Number(data)
+                  : globalThis.Number.NaN
+                return globalThis.Number.isSafeInteger(value) ? value : ctx.error('an integer')
               }),
               type(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i).pipe((data) =>
                 /^(?:true|1|yes|on|y|enabled)$/i.test(data),
@@ -87,8 +93,10 @@ const $ = scope({
           type('unknown').pipe((data, ctx) => {
             for (const branch of [
               type('string').pipe((data, ctx) => {
-                const value = /^-?(?:0|[1-9]\d*)$/.test(data) ? Number(data) : Number.NaN
-                return Number.isSafeInteger(value) ? value : ctx.error('an integer')
+                const value = /^-?(?:0|[1-9]\d*)$/.test(data)
+                  ? globalThis.Number(data)
+                  : globalThis.Number.NaN
+                return globalThis.Number.isSafeInteger(value) ? value : ctx.error('an integer')
               }),
               type(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i).pipe((data) =>
                 /^(?:true|1|yes|on|y|enabled)$/i.test(data),
@@ -106,8 +114,10 @@ const $ = scope({
             branches ??= [
               $.type('Code'),
               type('string').pipe((data, ctx) => {
-                const value = /^-?(?:0|[1-9]\d*)$/.test(data) ? Number(data) : Number.NaN
-                return Number.isSafeInteger(value) ? value : ctx.error('an integer')
+                const value = /^-?(?:0|[1-9]\d*)$/.test(data)
+                  ? globalThis.Number(data)
+                  : globalThis.Number.NaN
+                return globalThis.Number.isSafeInteger(value) ? value : ctx.error('an integer')
               }),
             ]
             for (const branch of branches) {
@@ -127,7 +137,9 @@ const $ = scope({
                 'unknown',
                 '=>',
                 (data) =>
-                  data === undefined || data === null || Array.isArray(data) ? data : [data],
+                  data === undefined || data === null || globalThis.Array.isArray(data)
+                    ? data
+                    : [data],
               ],
               '|>',
               'Tag[] | null',
@@ -138,7 +150,7 @@ const $ = scope({
             [
               'unknown',
               '=>',
-              (data) => (data === undefined || Array.isArray(data) ? data : [data]),
+              (data) => (data === undefined || globalThis.Array.isArray(data) ? data : [data]),
             ],
             '|>',
             'Tag[]',

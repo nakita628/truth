@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { foldAllOfMembers, isKeywordOnlyMember } from './all-of.js'
+import { constraintChecks, foldAllOfMembers, isKeywordOnlyMember } from './all-of.js'
 
 describe('foldAllOfMembers', () => {
   it.concurrent.each<[readonly JSONSchema[], boolean, readonly JSONSchema[]]>([
@@ -204,5 +204,67 @@ describe('foldAllOfMembers keeps a member message (#100)', () => {
     ],
   ])('foldAllOfMembers(%j) → %j', (members, expected) => {
     expect(foldAllOfMembers(members, false)).toStrictEqual(expected)
+  })
+})
+
+describe('constraintChecks reads values as the typed nodes do (#186)', () => {
+  // Each check's predicate, run on a value.
+  const holds = (schema: JSONSchema, value: unknown) =>
+    constraintChecks(schema, 'v').every(({ predicate }) =>
+      // oxlint-disable-next-line eslint/no-new-func, typescript/no-implied-eval -- the emitted code is what is under test
+      Boolean(new Function('v', `return ${predicate}`)(value)),
+    )
+  it.each<[JSONSchema, unknown, boolean]>([
+    // A length counts code points.
+    [{ maxLength: 1 }, '😀', true],
+    [{ minLength: 2 }, '😀', false],
+    // A fractional multipleOf reads past float error.
+    [{ multipleOf: 0.1 }, 0.3, true],
+    [{ multipleOf: 0.1 }, 0.35, false],
+    [{ multipleOf: 0.01 }, 1.15, true],
+    [{ multipleOf: 3 }, 9, true],
+    [{ multipleOf: 3 }, 10, false],
+    // A bigint meets the numeric keywords.
+    [{ minimum: 5 }, 4n, false],
+    [{ minimum: 5 }, 5n, true],
+    [{ exclusiveMaximum: 9 }, 9n, false],
+    [{ multipleOf: 3 }, 9_007_199_254_740_993n, true],
+    [{ multipleOf: 3 }, 9_007_199_254_740_995n, false],
+    // A bigint against a fractional step is read exactly, past 2^53.
+    [{ multipleOf: 1.5 }, 2n ** 60n + 1n, false],
+    [{ multipleOf: 1.5 }, 3n * 2n ** 60n, true],
+    [{ multipleOf: 0.25 }, 7n, true],
+    // A step past 1e21 is written as a bigint literal that parses.
+    [{ multipleOf: 1e21 }, 2n * 10n ** 21n, true],
+    [{ multipleOf: 1e21 }, 10n ** 21n + 1n, false],
+    // A step of 16+ significant digits or in e-notation is read exactly for a bigint.
+    [{ multipleOf: 39.751504921100555 }, 39_751_504_921_100_555n, true],
+    [{ multipleOf: 3e-7 }, 2n ** 60n + 1n, false],
+    [{ multipleOf: 3e-7 }, 3n * 2n ** 60n, true],
+    // A large number keeps its fraction, as Zod reads it.
+    [{ multipleOf: 0.01 }, 1_000_000_000_000.005, false],
+    [{ multipleOf: 0.3 }, 30_000_000_000_000.1, false],
+    // A negative step has the multiples of its absolute value.
+    [{ multipleOf: -3 }, 4, false],
+    [{ multipleOf: -3 }, 6, true],
+    [{ multipleOf: -3 }, 9n, true],
+    // A pattern is built when the check runs.
+    [{ pattern: '^a\\nb$' }, 'a\nb', true],
+    [{ minimum: 5 }, 'x', true],
+  ])('%j on %o → %s', (schema, value, expected) => {
+    expect(holds(schema, value)).toBe(expected)
+  })
+
+  it('builds a pattern the engine rejects only when the check runs', () => {
+    const [check] = constraintChecks({ pattern: '(' }, 'v')
+    expect(check?.predicate).toBe(`(typeof v !== 'string' || new globalThis.RegExp("(").test(v))`)
+  })
+
+  it('reads Math, Number and RegExp through globalThis, which a schema named after one shadows', () => {
+    const [check] = constraintChecks({ multipleOf: 0.1, pattern: '^0' }, 'v')
+    // oxlint-disable-next-line eslint/no-new-func, typescript/no-implied-eval -- the emitted code is what is under test
+    const run = new Function('Math', 'Number', 'RegExp', 'v', `return ${check?.predicate}`)
+    expect(run(undefined, undefined, undefined, 0.3)).toBe(true)
+    expect(run(undefined, undefined, undefined, '0x')).toBe(true)
   })
 })

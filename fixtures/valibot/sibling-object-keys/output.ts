@@ -42,7 +42,7 @@ export const Siblings = v.partial(
     either: v.intersect([
       v.pipe(
         v.looseObject({}),
-        v.check((input) => ['kind'].every((key) => Object.hasOwn(input, key))),
+        v.check((input) => ['kind'].every((key) => globalThis.Object.hasOwn(input, key))),
       ),
       v.union([v.object({ a: v.string() }), v.object({ b: v.string() })]),
     ]),

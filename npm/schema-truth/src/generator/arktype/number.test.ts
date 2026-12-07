@@ -14,7 +14,7 @@ describe('arktype number', () => {
     [{ type: 'number', exclusiveMaximum: 100 }, '"number < 100"'],
     [
       { type: 'number', multipleOf: 0.5 },
-      'type("number").narrow((data, ctx) => ((q) => Math.abs(q - Math.round(q)) < 4 * Number.EPSILON * Math.max(Math.abs(q), 1))(data / 0.5) || ctx.mustBe("a multiple of 0.5"))',
+      'type("number").narrow((data, ctx) => ((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(data / 0.5) || ctx.mustBe("a multiple of 0.5"))',
     ],
   ])('number(%o) → %s', (input, expected) => {
     expect(number(input)).toBe(expected)
@@ -99,7 +99,7 @@ describe('arktype number per-keyword message', () => {
     ],
     [
       { type: 'number', minimum: 0, maximum: 9, 'x-minimum-message': 'only-min' },
-      'type("number").narrow((data, ctx) => data >= 0 || ctx.mustBe("only-min")).narrow((data, ctx) => data <= 9 || ctx.mustBe("must be <= 9"))',
+      'type("number").narrow((data, ctx) => data >= 0 || ctx.mustBe("only-min")).narrow((data, ctx) => data <= 9 || ctx.mustBe("at most 9"))',
     ],
     [
       { type: 'number', minimum: 0, 'x-minimum-message': 'min!', 'x-error-message': 'E' },
@@ -159,5 +159,38 @@ describe('arktype number with a fractional multipleOf (#294)', () => {
 
   it('keeps % for an integer step', () => {
     expect(number({ type: 'number', multipleOf: 2 })).toBe('"number % 2"')
+  })
+})
+
+describe('default narrow messages read once with ctx.mustBe (#326)', () => {
+  it('names only the requirement', () => {
+    const out = number({ type: 'number', minimum: 1, multipleOf: 2, 'x-minimum-message': 'min' })
+    expect(out).toContain('ctx.mustBe("a multiple of 2")')
+    expect(out).not.toContain('"must be ')
+  })
+})
+
+describe('numeric narrow fallbacks (#341)', () => {
+  it('treats an empty per-keyword message as none', () => {
+    const out = number({
+      type: 'number',
+      minimum: 0,
+      maximum: 9,
+      'x-minimum-message': '',
+      'x-maximum-message': 'max',
+    })
+    expect(out).toContain('ctx.mustBe("at least 0")')
+    expect(out).not.toContain('ctx.mustBe("")')
+  })
+
+  it('does not report the required message for a bound', () => {
+    const out = number({
+      type: 'number',
+      minimum: 0,
+      maximum: 9,
+      'x-minimum-message': 'm',
+      'x-required-message': 'age is required',
+    })
+    expect(out).toContain('ctx.mustBe("at most 9")')
   })
 })

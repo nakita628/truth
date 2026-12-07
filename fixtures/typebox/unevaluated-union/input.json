@@ -1,0 +1,26 @@
+{
+  "title": "Unevaluated",
+  "type": "object",
+  "properties": {
+    "either": {
+      "oneOf": [
+        { "type": "object", "properties": { "a": { "type": "string" } }, "required": ["a"] },
+        { "type": "object", "properties": { "d": { "type": "number" } }, "required": ["d"] }
+      ],
+      "unevaluatedProperties": false
+    },
+    "mixed": {
+      "anyOf": [{ "type": "string" }, { "type": "object", "properties": { "a": { "type": "string" } } }],
+      "unevaluatedProperties": false
+    },
+    "beside": {
+      "oneOf": [
+        { "type": "object", "properties": { "a": { "type": "string" } }, "required": ["a"] },
+        { "type": "object", "properties": { "c": { "type": "string" } }, "required": ["c"] }
+      ],
+      "properties": { "b": { "type": "string" } },
+      "required": ["b"],
+      "unevaluatedProperties": false
+    }
+  }
+}

@@ -22,10 +22,10 @@ const $ = scope({
           {},
           ':',
           (data): boolean =>
-            (($re0: RegExp | undefined) =>
-              Object.entries(data).every(
+            (($re0: globalThis.RegExp | undefined) =>
+              globalThis.Object.entries(data).every(
                 ([key, value]) =>
-                  !($re0 ??= new RegExp('^k')).test(key) ||
+                  !($re0 ??= new globalThis.RegExp('^k')).test(key) ||
                   (() => $.type('string').brand('Val'))().allows(value),
               ))(undefined),
         ],

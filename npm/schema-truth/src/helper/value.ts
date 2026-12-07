@@ -23,7 +23,7 @@ export function jsLiteral(value: unknown) {
 export function deepEqualExpression(value: unknown, subject: string): string {
   if (Array.isArray(value)) {
     return [
-      `Array.isArray(${subject})`,
+      `globalThis.Array.isArray(${subject})`,
       `${subject}.length===${value.length}`,
       ...value.map((item, i) => deepEqualExpression(item, `${subject}[${i}]`)),
     ].join('&&')
@@ -33,13 +33,13 @@ export function deepEqualExpression(value: unknown, subject: string): string {
     return [
       `typeof ${subject}==='object'`,
       `${subject}!==null`,
-      `!Array.isArray(${subject})`,
-      `Object.keys(${subject}).length===${entries.length}`,
+      `!globalThis.Array.isArray(${subject})`,
+      `globalThis.Object.keys(${subject}).length===${entries.length}`,
       ...entries.flatMap(([key, member]) => {
         const k = JSON.stringify(key)
         return [
-          `Object.hasOwn(${subject},${k})`,
-          deepEqualExpression(member, `Reflect.get(${subject},${k})`),
+          `globalThis.Object.hasOwn(${subject},${k})`,
+          deepEqualExpression(member, `globalThis.Reflect.get(${subject},${k})`),
         ]
       }),
     ].join('&&')

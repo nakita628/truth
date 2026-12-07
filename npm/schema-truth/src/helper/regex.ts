@@ -143,20 +143,20 @@ export function literalBody(source: string) {
 }
 
 /**
- * A `new RegExp(...)` expression for a JSON Schema `pattern`, for a check built inside a
+ * A `new globalThis.RegExp(...)` expression for a JSON Schema `pattern`, for a check built inside a
  * callback: the pattern is a JSON string, so a `/`, an escaped backslash or a line
  * terminator needs no rewriting, and a pattern the engine rejects throws when the check
  * runs instead of when the generated module loads. Its flags are {@link regexParts}'s.
  *
  * @example
  * ```ts
- * regexConstructor('^[a-z]+$')  // 'new RegExp("^[a-z]+$")'
- * regexConstructor('^\\p{L}+$')  // 'new RegExp("^\\\\p{L}+$","u")'
+ * regexConstructor('^[a-z]+$')  // 'new globalThis.RegExp("^[a-z]+$")'
+ * regexConstructor('^\\p{L}+$')  // 'new globalThis.RegExp("^\\\\p{L}+$","u")'
  * ```
  */
 export function regexConstructor(pattern: string) {
   const { source, flags } = regexParts(pattern)
-  return `new RegExp(${JSON.stringify(source)}${flags === '' ? '' : `,"${flags}"`})`
+  return `new globalThis.RegExp(${JSON.stringify(source)}${flags === '' ? '' : `,"${flags}"`})`
 }
 
 /** Whether `pattern` has a `\p{`, `\P{` or `\u{` whose backslash is not itself escaped. */
@@ -231,7 +231,7 @@ function rewriteBracedHex(pattern: string) {
  * ```ts
  * const scope = regexScope()
  * scope.wrap(`keys.every((key)=>${scope.name('^a')}.test(key))`)
- * // '(($re0:RegExp|undefined)=>keys.every((key)=>($re0??=new RegExp("^a")).test(key)))(undefined)'
+ * // '(($re0:globalThis.RegExp|undefined)=>keys.every((key)=>($re0??=new globalThis.RegExp("^a")).test(key)))(undefined)'
  * ```
  */
 export function regexScope() {
@@ -246,7 +246,7 @@ export function regexScope() {
     names.size === 0
       ? expression
       : `((${variables()
-          .map((variable) => `${variable}:RegExp|undefined`)
+          .map((variable) => `${variable}:globalThis.RegExp|undefined`)
           .join(',')})=>${expression})(${variables()
           .map(() => 'undefined')
           .join(',')})`
@@ -254,7 +254,7 @@ export function regexScope() {
     names.size === 0
       ? ''
       : `let ${variables()
-          .map((variable) => `${variable}:RegExp|undefined`)
+          .map((variable) => `${variable}:globalThis.RegExp|undefined`)
           .join(',')};`
   return { name, wrap, declare }
 }

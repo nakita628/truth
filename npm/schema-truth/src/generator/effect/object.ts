@@ -9,12 +9,14 @@ import {
 import {
   effectPreprocess,
   evaluatedObjectKeysCheck,
+  isOptionalByDefault,
   objectEvaluatedKeys,
   ownProperties,
   propertyEmitOptions,
   propertyNamesKeyCheck,
   withoutShadowedUnevaluated,
 } from '../../helper/index.js'
+import type { SchemaDefinitions } from '../../helper/index.js'
 import { withRegex } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
@@ -30,6 +32,18 @@ import { effect, wholeValueMessage } from './effect.js'
  * `maxProperties`, `propertyNames`, `patternProperties`, `dependentRequired`)
  * become `Schema.makeFilter(...)` filters passed to the schema's `.check(...)`.
  */
+/**
+ * Whether a property's own emitter fills its key with a default (#391): a kept `default` or
+ * a default-only `allOf` member, on the property or on an `allOf` member of it, which the
+ * member's emitter carries out. A default on a field inside it does not count.
+ */
+function hasOwnDefaultOf(schema: JSONSchema, definitions?: SchemaDefinitions): boolean {
+  return (
+    isOptionalByDefault(schema, definitions) ||
+    (schema.allOf ?? []).some((member) => hasOwnDefaultOf(member, definitions))
+  )
+}
+
 export function object(
   input: JSONSchema,
   rootName: string,
@@ -70,7 +84,7 @@ export function object(
     schema.patternProperties
       ? Object.entries(schema.patternProperties).map(([pattern, propSchema]) => {
           const s = effect(propSchema, rootName, isEffect, options)
-          return `Schema.makeFilter((input)=>${withRegex(pattern, (re) => `Object.entries(input).every(([key,value])=>!${re}.test(key)||Schema.is(Schema.toEncoded(${s}))(value))`)}${patternErrorArg})`
+          return `Schema.makeFilter((input)=>${withRegex(pattern, (re) => `globalThis.Object.entries(input).every(([key,value])=>!${re}.test(key)||Schema.is(Schema.toEncoded(${s}))(value))`)}${patternErrorArg})`
         })
       : []
 
@@ -141,8 +155,11 @@ export function object(
       const safeKey = makeOwnKey(key)
       const isRequired = required.has(key)
       // `Schema.withDecodingDefault` already makes the encoded key optional, so
-      // a defaulted property must not be wrapped again.
-      const hasDecodingDefault = parsed.includes('Schema.withDecodingDefault')
+      // a defaulted property must not be wrapped again. Only the property's own default
+      // (a kept one beside it, or a default-only `allOf` member) does; one an inner field
+      // carries does not, so the property's optionality follows `required` (#391).
+      const hasOwnDefault = hasOwnDefaultOf(propSchema, options?.definitions)
+      const hasDecodingDefault = hasOwnDefault && parsed.includes('Schema.withDecodingDefault')
       // An optional property may be left out, not set to `undefined`: JSON has no
       // `undefined`, so `Schema.optionalKey` (`a?: T`, as Zod's `.exactOptional()`) and not
       // `Schema.optional` (`a?: T | undefined`).
@@ -175,11 +192,11 @@ export function object(
 
   const minPropertiesFilter =
     typeof schema.minProperties === 'number'
-      ? `Schema.makeFilter((input)=>Object.keys(input).length>=${schema.minProperties}${minErrorArg})`
+      ? `Schema.makeFilter((input)=>globalThis.Object.keys(input).length>=${schema.minProperties}${minErrorArg})`
       : ''
   const maxPropertiesFilter =
     typeof schema.maxProperties === 'number'
-      ? `Schema.makeFilter((input)=>Object.keys(input).length<=${schema.maxProperties}${maxErrorArg})`
+      ? `Schema.makeFilter((input)=>globalThis.Object.keys(input).length<=${schema.maxProperties}${maxErrorArg})`
       : ''
   const dependentRequiredFilters: readonly string[] = schema.dependentRequired
     ? Object.entries(schema.dependentRequired)
@@ -187,9 +204,9 @@ export function object(
         .filter(([, deps]) => deps.length > 0)
         .map(([key, deps]) => {
           const depsCheck = deps
-            .map((dependency) => `Object.hasOwn(input,${JSON.stringify(dependency)})`)
+            .map((dependency) => `globalThis.Object.hasOwn(input,${JSON.stringify(dependency)})`)
             .join('&&')
-          return `Schema.makeFilter((input)=>!Object.hasOwn(input,${JSON.stringify(key)})||(${depsCheck})${depReqErrorArg})`
+          return `Schema.makeFilter((input)=>!globalThis.Object.hasOwn(input,${JSON.stringify(key)})||(${depsCheck})${depReqErrorArg})`
         })
     : []
   // v3.0: dependentSchemas — when key present, the whole object must
@@ -197,12 +214,12 @@ export function object(
   const dependentSchemasFilters: readonly string[] = schema.dependentSchemas
     ? Object.entries(schema.dependentSchemas).map(([key, subSchema]) => {
         const s = effect(subSchema, rootName, isEffect, options)
-        return `Schema.makeFilter((input)=>!Object.hasOwn(input,${JSON.stringify(key)})||Schema.is(${s})(input)${depSchErrorArg})`
+        return `Schema.makeFilter((input)=>!globalThis.Object.hasOwn(input,${JSON.stringify(key)})||Schema.is(${s})(input)${depSchErrorArg})`
       })
     : []
   const requiredPresentFilter =
     undeclaredRequired.length > 0
-      ? `Schema.makeFilter((input)=>${JSON.stringify(undeclaredRequired)}.every((key)=>Object.hasOwn(input,key))${errorArg})`
+      ? `Schema.makeFilter((input)=>${JSON.stringify(undeclaredRequired)}.every((key)=>globalThis.Object.hasOwn(input,key))${errorArg})`
       : ''
   // A key no property names and no pattern matches: refused when the object is closed,
   // held to `unevaluatedProperties` when that is a schema. v4 takes `onExcessProperty`
@@ -220,9 +237,9 @@ export function object(
       check,
     )
   const unevaluatedKeysFilter = closed
-    ? `Schema.makeFilter((input)=>${keysCheck((isEvaluated) => (isEvaluated === undefined ? 'Object.keys(input).length===0' : `Object.keys(input).every((key)=>${isEvaluated})`))}${effectErrorPart(strictExtrasMessage ?? errorMessage)})`
+    ? `Schema.makeFilter((input)=>${keysCheck((isEvaluated) => (isEvaluated === undefined ? 'globalThis.Object.keys(input).length===0' : `globalThis.Object.keys(input).every((key)=>${isEvaluated})`))}${effectErrorPart(strictExtrasMessage ?? errorMessage)})`
     : extraSchema !== undefined
-      ? `Schema.makeFilter((input)=>${keysCheck((isEvaluated) => `${isEvaluated === undefined ? 'Object.values(input).every((value)=>' : `Object.entries(input).every(([key,value])=>${isEvaluated}||`}Schema.is(Schema.toEncoded(${effect(extraSchema, rootName, isEffect, options)}))(value))`)}${effectErrorPart(extraMessage ?? errorMessage)})`
+      ? `Schema.makeFilter((input)=>${keysCheck((isEvaluated) => `${isEvaluated === undefined ? 'globalThis.Object.values(input).every((value)=>' : `globalThis.Object.entries(input).every(([key,value])=>${isEvaluated}||`}Schema.is(Schema.toEncoded(${effect(extraSchema, rootName, isEffect, options)}))(value))`)}${effectErrorPart(extraMessage ?? errorMessage)})`
       : ''
 
   // v3.2: if/then/else conditional schema. Routed through a filter: when `if`

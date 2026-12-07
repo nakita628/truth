@@ -17,7 +17,7 @@ describe('makeParametersCode', () => {
       },
     } as unknown as Components
     expect(makeParametersCode(components, zod, true)).toBe(
-      "import * as z from 'zod'\n\nexport const LimitParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?Number(val):val,z.number().int().min(1))\n\nexport type LimitParamsSchema=z.infer<typeof LimitParamsSchema>\n",
+      "import * as z from 'zod'\n\nexport const LimitParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int().min(1))\n\nexport type LimitParamsSchema=z.infer<typeof LimitParamsSchema>\n",
     )
   })
 
@@ -26,7 +26,7 @@ describe('makeParametersCode', () => {
       parameters: { Limit: { name: 'limit', in: 'query', schema: { type: 'integer' } } },
     } as unknown as Components
     expect(makeParametersCode(components, zod)).toBe(
-      "import * as z from 'zod'\n\nexport const LimitParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?Number(val):val,z.number().int())\n",
+      "import * as z from 'zod'\n\nexport const LimitParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int())\n",
     )
   })
 
@@ -37,7 +37,7 @@ describe('makeParametersCode', () => {
       },
     } as unknown as Components
     expect(makeParametersCode(components, valibot, true)).toBe(
-      "import * as v from 'valibot'\n\nexport const LimitParamsSchema=v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer',minimum:1}),v.transform((input)=>Number(input)),v.number(),v.safeInteger(),v.minValue(1))\n\nexport type LimitParamsSchema=v.InferOutput<typeof LimitParamsSchema>\n",
+      "import * as v from 'valibot'\n\nexport const LimitParamsSchema=v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer',minimum:1}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger(),v.minValue(1))\n\nexport type LimitParamsSchema=v.InferOutput<typeof LimitParamsSchema>\n",
     )
   })
 
@@ -48,7 +48,7 @@ describe('makeParametersCode', () => {
       },
     } as unknown as Components
     expect(makeParametersCode(components, arktype, true)).toBe(
-      'import { type } from \'arktype\'\n\nexport const LimitParamsSchema=type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? Number(data) : Number.NaN; return Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 1")\n\nexport type LimitParamsSchema=typeof LimitParamsSchema.infer\n',
+      'import { type } from \'arktype\'\n\nexport const LimitParamsSchema=type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 1")\n\nexport type LimitParamsSchema=typeof LimitParamsSchema.infer\n',
     )
   })
 
@@ -57,7 +57,7 @@ describe('makeParametersCode', () => {
       parameters: { Limit: { name: 'limit', in: 'query', schema: { type: 'integer' } } },
     } as unknown as Components
     expect(makeParametersCode(components, effect, true)).toBe(
-      "import { Schema, SchemaTransformation } from 'effect'\n\nexport const LimitParamsSchema=Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>Number(input),encode:(output)=>String(output)}))).check(Schema.isInt())\n\nexport type LimitParamsSchema=Schema.Schema.Type<typeof LimitParamsSchema>\n",
+      "import { Schema, SchemaTransformation } from 'effect'\n\nexport const LimitParamsSchema=Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt())\n\nexport type LimitParamsSchema=Schema.Schema.Type<typeof LimitParamsSchema>\n",
     )
   })
 
@@ -66,7 +66,7 @@ describe('makeParametersCode', () => {
       parameters: { Id: { name: 'id', in: 'path', schema: { type: 'integer' } } },
     } as unknown as Components
     expect(makeParametersCode(components, zod)).toBe(
-      "import * as z from 'zod'\n\nexport const IdParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?Number(val):val,z.number().int())\n",
+      "import * as z from 'zod'\n\nexport const IdParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int())\n",
     )
   })
 
@@ -75,7 +75,7 @@ describe('makeParametersCode', () => {
       parameters: { Trace: { name: 'trace', in: 'header', schema: { type: 'integer' } } },
     } as unknown as Components
     expect(makeParametersCode(components, zod)).toBe(
-      "import * as z from 'zod'\n\nexport const TraceParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?Number(val):val,z.number().int())\n",
+      "import * as z from 'zod'\n\nexport const TraceParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int())\n",
     )
   })
 
@@ -101,7 +101,7 @@ describe('makeParametersCode', () => {
       },
     } as unknown as Components
     expect(makeParametersCode(components, zod)).toBe(
-      "import * as z from 'zod'\n\nexport const IdsParamsSchema=z.preprocess((val)=>{if(typeof val!=='string')return val;const text=val;return (text===''?[]:text.split(\",\"))},z.preprocess((val)=>(val===undefined||Array.isArray(val)?val:[val]),z.array(z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?Number(val):val,z.number().int()))))\n",
+      "import * as z from 'zod'\n\nexport const IdsParamsSchema=z.preprocess((val)=>{if(typeof val!=='string')return val;const text=val;return (text===''?[]:text.split(\",\"))},z.preprocess((val)=>(val===undefined||globalThis.Array.isArray(val)?val:[val]),z.array(z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()))))\n",
     )
   })
 
@@ -118,7 +118,7 @@ describe('makeParametersCode', () => {
       },
     } as unknown as Components
     expect(makeParametersCode(components, valibot)).toBe(
-      'import * as v from \'valibot\'\n\nexport const FilterParamsSchema=v.pipe(v.unknown(),v.metadata({type:"object",properties:{q:{type:"string"}}}),v.transform((input)=>{if(typeof input!==\'object\'||input===null||Array.isArray(input))return input;const out=Object.entries(input).reduce<{[k:string]:unknown}>((acc,[key,value])=>{const name=/^[^[\\]]+\\[([^\\]]+)\\]$/u.exec(key)?.[1];return name===undefined?acc:{...acc,[name]:value}},{});return Object.keys(out).length>0?out:input}),v.partial(v.object({q:v.string()})))\n',
+      'import * as v from \'valibot\'\n\nexport const FilterParamsSchema=v.pipe(v.unknown(),v.metadata({type:"object",properties:{q:{type:"string"}}}),v.transform((input)=>{if(typeof input!==\'object\'||input===null||globalThis.Array.isArray(input))return input;const out=globalThis.Object.entries(input).reduce<{[k:string]:unknown}>((acc,[key,value])=>{const name=/^[^[\\]]+\\[([^\\]]+)\\]$/u.exec(key)?.[1];return name===undefined?acc:{...acc,[name]:value}},{});return globalThis.Object.keys(out).length>0?out:input}),v.partial(v.object({q:v.string()})))\n',
     )
   })
 
@@ -164,7 +164,7 @@ describe('makeParametersCode', () => {
       },
     } as unknown as Components
     expect(makeParametersCode(components, zod)).toBe(
-      "import * as z from 'zod'\n\nexport const LimitParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?Number(val):val,z.number().int());export const OffsetParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?Number(val):val,z.number().int())\n",
+      "import * as z from 'zod'\n\nexport const LimitParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int());export const OffsetParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int())\n",
     )
   })
 
@@ -194,7 +194,7 @@ describe('makeParametersDeclarations', () => {
         name: 'Limit',
         varName: 'LimitParamsSchema',
         fileName: 'limit',
-        code: "export const LimitParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?Number(val):val,z.number().int())",
+        code: "export const LimitParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int())",
       },
     ])
   })
@@ -223,7 +223,7 @@ describe('makeParametersDeclarations', () => {
       parameters: { Limit: { name: 'limit', in: 'query', schema: { type: 'integer' } } },
     } as unknown as Components
     expect(makeParametersDeclarations(components, hook)[0]?.code).toBe(
-      "export const LimitParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?Number(val):val,z.number().int())",
+      "export const LimitParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int())",
     )
   })
 })

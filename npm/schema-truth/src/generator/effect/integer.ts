@@ -18,7 +18,7 @@ export function isInt64(schema: JSONSchema) {
  */
 export function int64Input(isWire: boolean) {
   if (isWire) return 'Schema.BigIntFromString'
-  return `Schema.Union([Schema.BigInt,Schema.Number.check(Schema.isInt()),Schema.String.check(Schema.isPattern(${regexSource(INTEGER_TEXT_PATTERN)}))]).pipe(Schema.decodeTo(Schema.BigInt,SchemaTransformation.transform({decode:(input)=>BigInt(input),encode:(output)=>output})))`
+  return `Schema.Union([Schema.BigInt,Schema.Number.check(Schema.isInt()),Schema.String.check(Schema.isPattern(${regexSource(INTEGER_TEXT_PATTERN)}))]).pipe(Schema.decodeTo(Schema.BigInt,SchemaTransformation.transform({decode:(input)=>globalThis.BigInt(input),encode:(output)=>output})))`
 }
 
 /** The range check of `int64` / `uint64`, over bigints. */

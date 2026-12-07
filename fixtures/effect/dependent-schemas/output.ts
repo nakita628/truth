@@ -5,7 +5,7 @@ export const Card = Schema.StructWithRest(Schema.Struct({ name: Schema.String })
 ]).check(
   Schema.makeFilter(
     (input) =>
-      !Object.hasOwn(input, 'creditCard') ||
+      !globalThis.Object.hasOwn(input, 'creditCard') ||
       Schema.is(Schema.Struct({ billingAddress: Schema.String }))(input),
   ),
 )

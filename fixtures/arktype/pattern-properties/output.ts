@@ -2,16 +2,18 @@ import { type } from 'arktype'
 
 export const PatternBag = type({})
   .narrow((data) =>
-    (($re0: RegExp | undefined) =>
-      Object.entries(data).every(
-        ([key, value]) => !($re0 ??= new RegExp('^S:')).test(key) || type('string').allows(value),
+    (($re0: globalThis.RegExp | undefined) =>
+      globalThis.Object.entries(data).every(
+        ([key, value]) =>
+          !($re0 ??= new globalThis.RegExp('^S:')).test(key) || type('string').allows(value),
       ))(undefined),
   )
   .narrow((data) =>
-    (($re0: RegExp | undefined) =>
-      Object.entries(data).every(
+    (($re0: globalThis.RegExp | undefined) =>
+      globalThis.Object.entries(data).every(
         ([key, value]) =>
-          !($re0 ??= new RegExp('^I:')).test(key) || type('number.integer').allows(value),
+          !($re0 ??= new globalThis.RegExp('^I:')).test(key) ||
+          type('number.integer').allows(value),
       ))(undefined),
   )
   .and(

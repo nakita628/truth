@@ -1,7 +1,9 @@
 import { type } from 'arktype'
 
 export const DependentRequired = type({ 'kind?': 'string', 'feature?': 'string' })
-  .narrow((data) => !Object.hasOwn(data, 'kind') || Object.hasOwn(data, 'feature'))
+  .narrow(
+    (data) => !globalThis.Object.hasOwn(data, 'kind') || globalThis.Object.hasOwn(data, 'feature'),
+  )
   .and(
     type('object').narrow(
       (data, ctx) =>

@@ -20,7 +20,7 @@ describe('isFractionalStep (#294)', () => {
 describe('fractionalMultipleOfTest (#294)', () => {
   it('holds the quotient to a relative tolerance', () => {
     expect(fractionalMultipleOfTest('x', 0.1)).toBe(
-      '((q) => Math.abs(q - Math.round(q)) < 4 * Number.EPSILON * Math.max(Math.abs(q), 1))(x / 0.1)',
+      '((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(x / 0.1)',
     )
   })
 })

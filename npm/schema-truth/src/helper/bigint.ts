@@ -80,11 +80,11 @@ export function bigintValueLiteral(n: number) {
 }
 
 /**
- * A `BigInt(5)` call, the spelling `format: bigint` has always used. A divisor a number
+ * A `globalThis.BigInt(5)` call, the spelling `format: bigint` has always used. A divisor a number
  * cannot hold exactly is written as a literal, `12345678901234567n`, which keeps every digit.
  */
 export function bigintCall(n: number | bigint) {
-  return typeof n === 'bigint' ? `${n}n` : `BigInt(${n})`
+  return typeof n === 'bigint' ? `${n}n` : `globalThis.BigInt(${n})`
 }
 
 /**
@@ -325,7 +325,7 @@ export function bigintDefaultLiteral(
       const format = bigintFormatOf(node, definitions, isBigintSchema)
       if (format === undefined) return plain(item)
       return {
-        text: format === 'bigint' ? `BigInt(${item})` : bigintValueLiteral(item),
+        text: format === 'bigint' ? `globalThis.BigInt(${item})` : bigintValueLiteral(item),
         bigint: true,
         // A fraction has no bigint spelling, so the default is dropped.
         dropped: !Number.isInteger(item),

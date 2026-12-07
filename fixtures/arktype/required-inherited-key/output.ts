@@ -1,7 +1,10 @@
 import { type } from 'arktype'
 
 export const Inherited = type({ constructor: 'unknown', toString: 'unknown' })
-  .narrow((data) => Object.hasOwn(data, 'toString') && Object.hasOwn(data, 'constructor'))
+  .narrow(
+    (data) =>
+      globalThis.Object.hasOwn(data, 'toString') && globalThis.Object.hasOwn(data, 'constructor'),
+  )
   .and(
     type('object').narrow(
       (data, ctx) =>

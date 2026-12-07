@@ -120,7 +120,7 @@ describe('valibot wireNumberMetadata', () => {
   it.concurrent.each<[JSONSchema, string]>([
     [
       { type: 'number', minimum: 0 },
-      "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/),v.metadata({type:'number',minimum:0}),v.transform((input)=>Number(input)),v.number(),v.finite(),v.minValue(0))",
+      "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/),v.metadata({type:'number',minimum:0}),v.transform((input)=>globalThis.Number(input)),v.number(),v.finite(),v.minValue(0))",
     ],
   ])('number(%o, { wire: true }) → %s', (input, expected) => {
     expect(number(input, { wire: true })).toBe(expected)
