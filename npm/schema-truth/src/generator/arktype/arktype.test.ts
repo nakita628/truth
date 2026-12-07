@@ -1572,3 +1572,15 @@ describe('readonly before null, and empty unevaluatedProperties beside a combina
     expect(out).toContain('a:"string"')
   })
 })
+
+describe('readonly option beside x-readonly (#322 review)', () => {
+  it('appends readonly once', () => {
+    const out = arktype(
+      { type: 'object', properties: { a: { $ref: '#/$defs/A' } }, 'x-readonly': true },
+      'Schema',
+      true,
+      { readonly: true },
+    )
+    expect(out).not.toContain('.readonly().readonly()')
+  })
+})
