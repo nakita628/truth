@@ -927,7 +927,12 @@ describe('wire-query: an enum of strings and numbers reads each text as its memb
 
 describe('wire-enum-shadowed: a member a string member spells (#292)', () => {
   it('fills a missing parameter with the default member, not its text', () => {
-    expect(Schema.decodeUnknownSync(WireEnumShadowed)({})).toStrictEqual({ level: 1, flag: true })
+    expect(Schema.decodeUnknownSync(WireEnumShadowed)({})).toStrictEqual({
+      level: 1,
+      flag: true,
+      ref: 1,
+      union: 1,
+    })
   })
   it.each([
     ['1', '1'],

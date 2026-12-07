@@ -42,6 +42,7 @@ import {
   mixedWireTexts,
   mixedWireRead,
   isShadowedWireDefault,
+  shadowedWireMembers,
   withoutParameterSerialization,
   evaluatedProperties,
   isKeyCheckedUnion,
@@ -250,9 +251,9 @@ function node(
   const isStringWireParam = isStringWireLocation(options?.paramIn)
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
   // `v.optional` feeds its default through the schema. A default no wire text reads back as
-  // (an enum member a string member spells, #292) is given as the member, so the reader takes
-  // a value that is no text and lets it through to the members.
-  const isTypedDefault = isWireCoerced && isShadowedWireDefault(schema)
+  // (an enum member a string member spells, #292) is given as the member, which the enum's
+  // reader lets through.
+  const isTypedDefault = isWireCoerced && isShadowedWireDefault(schema, options.definitions)
   const codeExtOpts: ValibotWrapOptions =
     options?.unsafeCodeExtensions === true ? { unsafeCodeExtensions: true } : {}
   // On the wire every node's input is text, so its default is spelled as text, and the
@@ -311,8 +312,10 @@ function node(
     if (isWireCoerced && values.every((v) => typeof v === 'boolean')) return stringboolItems('')
     const texts = isWireCoerced ? mixedWireTexts(values) : undefined
     if (texts !== undefined && texts.length > 0) {
+      // A member no text reads as can only arrive as itself, as a default given beside the
+      // enum, beside a `$ref` to it or on a union holding it does, so the read takes it too.
       return [
-        isTypedDefault ? 'v.unknown()' : 'v.string()',
+        shadowedWireMembers(values).length > 0 ? 'v.unknown()' : 'v.string()',
         `v.transform((input)=>${mixedWireRead(texts, 'input')})`,
       ]
     }
@@ -333,7 +336,7 @@ function node(
     if (schema.type === 'array' && items?.$ref) {
       return `v.array(${valibotWrap(ref(items), items)})`
     }
-    return valibotWrap(ref(schema), schema)
+    return valibotWrap(ref(schema), schema, { typedDefault: isTypedDefault })
   }
 
   // On the wire a value is text whatever its schema, so a typeless constraint says which
@@ -370,7 +373,9 @@ function node(
       discriminator && isDiscriminable
         ? `v.variant('${discriminator}',[${schemas.join(',')}]${errorPart})`
         : `v.union([${schemas.join(',')}]${errorPart})`
-    return valibotWrap(objectKeysCheck(expr, schema, rootName, isValibot, options), schema)
+    return valibotWrap(objectKeysCheck(expr, schema, rootName, isValibot, options), schema, {
+      typedDefault: isTypedDefault,
+    })
   }
 
   if (schema.anyOf) {
@@ -388,6 +393,7 @@ function node(
         options,
       ),
       schema,
+      { typedDefault: isTypedDefault },
     )
   }
 

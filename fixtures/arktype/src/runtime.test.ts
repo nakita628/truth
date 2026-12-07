@@ -1669,7 +1669,11 @@ describe('wire-enum-shadowed: a member a string member spells (#292)', () => {
     ['1', '1'],
     ['2', 2],
   ])('reads %j as %j', (text, value) => {
-    expect(WireEnumShadowed({ level: text })).toStrictEqual({ level: value })
+    expect(WireEnumShadowed({ level: text, ref: text, union: text })).toStrictEqual({
+      level: value,
+      ref: value,
+      union: value,
+    })
   })
   it('reads the text "true" as the string member', () => {
     expect(WireEnumShadowed({ flag: 'true' })).toStrictEqual({ flag: 'true' })

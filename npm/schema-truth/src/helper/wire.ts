@@ -12,13 +12,15 @@ import {
   hasNumericKeyword,
   hasStringKeyword,
   isNullable,
+  isRecord,
   isStringWireLocation,
 } from '../guard/index.js'
 import type { EmitOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
+import { definitionOf } from '../utils/index.js'
 import { regexSource } from './format.js'
 import { withoutParameterSerialization } from './parameter.js'
-import { walkSchema } from './walk.js'
+import type { SchemaDefinitions } from './schema.js'
 
 /**
  * What the generators share about a value read off the string wire — a query, path,
@@ -161,7 +163,7 @@ export function mixedWireTexts(values: readonly unknown[]) {
  * The members of a mixed enum that no wire text reads as (#292): a string member spells
  * their text, so the text reads as that string.
  */
-function shadowedWireMembers(values: readonly unknown[]) {
+export function shadowedWireMembers(values: readonly unknown[]) {
   const texts = mixedWireTexts(values)
   if (texts === undefined) return []
   const read = new Set(texts.map(([, value]) => value))
@@ -171,14 +173,90 @@ function shadowedWireMembers(values: readonly unknown[]) {
 }
 
 /**
- * Whether a wire node's `default` is an enum member no wire text reads as (#292). Spelled as
- * its text, such a default would read as the string member, so it is given as the member.
+ * Whether `schema` checks `value` against an enum that no wire text reads it as: its own
+ * `enum`, its `$ref` target's, or an `anyOf` / `oneOf` member's. A reference already being
+ * followed ends the walk, so a cycle does too.
  */
-export function isShadowedWireDefault(schema: JSONSchema) {
+function hasShadowedMember(
+  schema: JSONSchema,
+  value: number | boolean,
+  definitions: SchemaDefinitions | undefined,
+  reading: ReadonlySet<string>,
+): boolean {
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
+  if (typeof schema !== 'object' || schema === null) return false
+  const ref = schema.$ref
+  if (ref !== undefined) {
+    const target = reading.has(ref) ? undefined : definitionOf(ref, definitions)
+    return (
+      target !== undefined &&
+      hasShadowedMember(target, value, definitions, new Set([...reading, ref]))
+    )
+  }
+  const values = schema.enum?.filter((member) => member !== null) ?? []
+  if (shadowedWireMembers(values).includes(value)) return true
+  return [...(schema.anyOf ?? []), ...(schema.oneOf ?? [])].some((member) =>
+    hasShadowedMember(member, value, definitions, reading),
+  )
+}
+
+/**
+ * Whether a wire node's `default` is an enum member no wire text reads as (#292): in the
+ * node's own `enum`, its `$ref` target's or an `anyOf` / `oneOf` member's. Spelled as its
+ * text, such a default would read as the string member, so it is given as the member.
+ */
+export function isShadowedWireDefault(schema: JSONSchema, definitions?: SchemaDefinitions) {
   const value = schema.default
   if (typeof value !== 'number' && typeof value !== 'boolean') return false
-  const values = schema.enum?.filter((member) => member !== null) ?? []
-  return shadowedWireMembers(values).includes(value)
+  return hasShadowedMember(schema, value, definitions, new Set())
+}
+
+/** Keywords whose value maps names to schemas, so a name there is never a keyword. */
+const SCHEMA_MAP_KEYWORDS = new Set([
+  'properties',
+  'patternProperties',
+  'dependentSchemas',
+  'dependencies',
+  '$defs',
+  'definitions',
+])
+
+/**
+ * Keywords no wire text is read through: data (`const`, `default`, `enum`, `example`,
+ * `examples`), `not`, whose members are refused rather than read, and `propertyNames`, which
+ * checks keys.
+ */
+const UNREAD_KEYWORDS = new Set([
+  'const',
+  'default',
+  'enum',
+  'example',
+  'examples',
+  'not',
+  'propertyNames',
+])
+
+/**
+ * The enums the values read off the wire are held to.
+ *
+ * @yields each `enum` list, in document order
+ */
+function* wireEnums(node: unknown): Generator<readonly unknown[]> {
+  if (Array.isArray(node)) {
+    for (const item of node) yield* wireEnums(item)
+    return
+  }
+  if (!isRecord(node)) return
+  const values: unknown = node.enum
+  if (Array.isArray(values) && node['x-coerce'] !== false) yield values
+  for (const [key, value] of Object.entries(node)) {
+    if (UNREAD_KEYWORDS.has(key) || key.startsWith('x-')) continue
+    if (SCHEMA_MAP_KEYWORDS.has(key) && isRecord(value) && !Array.isArray(value)) {
+      for (const schema of Object.values(value)) yield* wireEnums(schema)
+    } else {
+      yield* wireEnums(value)
+    }
+  }
 }
 
 /**
@@ -191,11 +269,8 @@ export function shadowedWireMemberComments(schema: JSONSchema, options: EmitOpti
   // The nodes of a parameter whose text is a JSON document read no wire text.
   if (!isStringWireLocation(withoutParameterSerialization(options).paramIn)) return []
   const comments = new Set<string>()
-  for (const node of walkSchema(schema)) {
-    const values: unknown = node.enum
-    if (node['x-coerce'] === false || !Array.isArray(values)) continue
-    const members = shadowedWireMembers(values.filter((member: unknown) => member !== null))
-    for (const member of members) {
+  for (const values of wireEnums(schema)) {
+    for (const member of shadowedWireMembers(values.filter((value) => value !== null))) {
       const text = String(member)
       comments.add(
         `// ⚠️ enum member ${text} is never read from the wire: its text ${JSON.stringify(text)} reads as the string member`,

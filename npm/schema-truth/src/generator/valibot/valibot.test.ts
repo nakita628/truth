@@ -1633,6 +1633,10 @@ describe('#217: an enum of strings and numbers on the wire', () => {
 })
 
 describe('#292: a default on an enum member no wire text reads as', () => {
+  const options: EmitOptions = {
+    paramIn: 'query',
+    definitions: { Level: { type: 'string', enum: ['1', 1, 2] } },
+  }
   it.each<[JSONSchema, string]>([
     // The text "1" reads as the string member, so the default is the member itself, and the
     // reader lets a value that is no text through.
@@ -1644,12 +1648,23 @@ describe('#292: a default on an enum member no wire text reads as', () => {
       { type: 'string', enum: ['true', true], default: true },
       "v.optional(v.union([v.literal('true'),v.literal(true)]),true)",
     ],
+    // Beside a `$ref` or on a union, the default reaches the same enum.
+    [{ $ref: '#/$defs/Level', default: 1 }, 'v.optional(LevelSchema,1)'],
+    [
+      { anyOf: [{ type: 'string', enum: ['1', 1, 2] }], default: 1 },
+      'v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{type:"string",enum:["1",1,2]}]}),v.union([v.pipe(v.unknown(),v.metadata({type:"string",enum:["1",1,2]}),v.transform((input)=>input==="2"?2:input),v.union([v.literal(\'1\'),v.literal(1),v.literal(2)]))])),1)',
+    ],
+    // The enum's reader takes the member wherever the default is, and with none.
+    [
+      { type: 'string', enum: ['1', 1, 2] },
+      'v.pipe(v.unknown(),v.metadata({type:"string",enum:["1",1,2]}),v.transform((input)=>input==="2"?2:input),v.union([v.literal(\'1\'),v.literal(1),v.literal(2)]))',
+    ],
     // A member a text reads as keeps the default given as text.
     [
       { type: 'string', enum: ['1', 1, 2], default: 2 },
-      'v.pipe(v.optional(v.pipe(v.string(),v.metadata({type:"string",enum:["1",1,2]}),v.pipe(v.string(),v.transform((input)=>input==="2"?2:input),v.union([v.literal(\'1\'),v.literal(1),v.literal(2)]))),"2"),v.metadata({default:2}))',
+      'v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({type:"string",enum:["1",1,2]}),v.transform((input)=>input==="2"?2:input),v.union([v.literal(\'1\'),v.literal(1),v.literal(2)])),"2"),v.metadata({default:2}))',
     ],
   ])('valibot(%o) -> %s', (schema, expected) => {
-    expect(valibot(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
+    expect(valibot(schema, 'Schema', false, options)).toBe(expected)
   })
 })
