@@ -1515,7 +1515,7 @@ describe('#217: an enum of strings and numbers on the wire', () => {
         paramIn: 'query',
       }),
     ).toBe(
-      'Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,Schema.Number,Schema.Boolean]),SchemaTransformation.transform<string | number | boolean, string>({decode:(input)=>input==="1"?1:input==="2"?2:input,encode:(output)=>String(output)}))).pipe(Schema.decodeTo(Schema.Literals(["none",1,2,"latest"]))).pipe(Schema.withDecodingDefaultType(Effect.succeed(1)))',
+      'Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,Schema.Number,Schema.Boolean]),SchemaTransformation.transform<string | number | boolean, string>({decode:(input)=>input==="1"?1:input==="2"?2:input,encode:(output)=>globalThis.String(output)}))).pipe(Schema.decodeTo(Schema.Literals(["none",1,2,"latest"]))).pipe(Schema.withDecodingDefaultType(Effect.succeed(1)))',
     )
   })
 })

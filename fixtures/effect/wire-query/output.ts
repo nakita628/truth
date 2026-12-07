@@ -71,7 +71,7 @@ export const Query = Schema.Unknown.pipe(
             Schema.Union([Schema.String, Schema.Number, Schema.Boolean]),
             SchemaTransformation.transform<string | number | boolean, string>({
               decode: (input) => (input === '1' ? 1 : input === '2' ? 2 : input),
-              encode: (output) => String(output),
+              encode: (output) => globalThis.String(output),
             }),
           ),
         ).pipe(Schema.decodeTo(Schema.Literals(['none', 1, 2, 'latest', '3']))),
