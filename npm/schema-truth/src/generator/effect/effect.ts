@@ -111,6 +111,22 @@ function closingParen(code: string, start: number) {
 }
 
 /**
+ * Whether `code` ends in its own `Schema.withDecodingDefault` (or `...Type`), annotations
+ * aside, which makes the encoded key optional: a default an inner field carries does not
+ * (#391).
+ */
+export function hasOwnDecodingDefault(code: string) {
+  const at = code.lastIndexOf('.pipe(Schema.withDecodingDefault')
+  if (at === -1) return false
+  // Only annotations (a description, a message) may follow the node's own default.
+  let end = closingParen(code, at + '.pipe'.length)
+  while (end !== -1 && code.startsWith('.annotate(', end + 1)) {
+    end = closingParen(code, end + '.annotate'.length + 1)
+  }
+  return end === code.length - 1
+}
+
+/**
  * The struct of an open object's `Schema.StructWithRest(struct, [record])`, or undefined. A
  * wrap after it (`.annotate(...)`, a brand) is left behind, as merging a plain struct's
  * `.fields` leaves its own.

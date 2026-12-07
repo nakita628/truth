@@ -37,6 +37,7 @@ import { Beside } from '../combinator-beside/output.ts'
 import { Shadowed } from '../allof-shadowed-key/output.ts'
 import { Unevaluated } from '../unevaluated-union/output.ts'
 import { UnionKeys } from '../unevaluated-union-keys/output.ts'
+import { InnerDefault } from '../allof-inner-default/output.ts'
 import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 describe('simple', () => {
@@ -1155,5 +1156,16 @@ describe('unevaluated-union-keys (#388)', () => {
     { patterned: { a: 'x', z: 'y' } },
   ])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
+  })
+})
+
+describe('allof-inner-default (#391)', () => {
+  const passes = (value: unknown) => Value.Check(InnerDefault, value)
+  it.each([{}, { p: {} }, { p: { b: 'x' } }])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it('rejects a mistyped key', () => {
+    expect(passes({ p: { b: 1 } })).toBe(false)
   })
 })
