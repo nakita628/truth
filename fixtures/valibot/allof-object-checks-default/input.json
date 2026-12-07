@@ -1,0 +1,7 @@
+{
+  "title": "Defaulted",
+  "allOf": [
+    { "type": "object", "properties": { "b": {} }, "maxProperties": 1 },
+    { "type": "object", "properties": { "c": { "type": "string", "default": "d" } } }
+  ]
+}

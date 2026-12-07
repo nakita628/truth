@@ -49,6 +49,7 @@ import { Beside } from '../combinator-beside/output.ts'
 import { Shadowed } from '../allof-shadowed-key/output.ts'
 import { Unevaluated } from '../unevaluated-union/output.ts'
 import { Checked } from '../allof-object-checks/output.ts'
+import { Defaulted } from '../allof-object-checks-default/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
@@ -1177,5 +1178,13 @@ describe('allof-object-checks (#384)', () => {
 
   it.each([{ sized: { b: 'x' } }, { dependent: { b: 'x' } }])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
+  })
+})
+
+describe('allof-object-checks-default (#384)', () => {
+  it('reads maxProperties on the input, before another member fills a default', () => {
+    const passes = (value: unknown) => Defaulted.safeParse(value).success
+    expect(passes({ b: 'x' })).toBe(true)
+    expect(passes({ b: 'x', z: 1 })).toBe(false)
   })
 })

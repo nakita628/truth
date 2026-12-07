@@ -5,7 +5,7 @@ export const Checked = z.object({
     .intersection(
       z
         .looseObject({ b: z.string().exactOptional() })
-        .refine((val) => globalThis.Object.keys(val).length >= 2),
+        .refine((val) => globalThis.Object.keys(val).length >= 2, { error: 'two keys' }),
       z.object({ c: z.any().exactOptional() }),
     )
     .exactOptional(),

@@ -49,6 +49,7 @@ import { Beside } from '../combinator-beside/output.ts'
 import { Shadowed } from '../allof-shadowed-key/output.ts'
 import { Unevaluated } from '../unevaluated-union/output.ts'
 import { Checked } from '../allof-object-checks/output.ts'
+import { Defaulted } from '../allof-object-checks-default/output.ts'
 import { Defaulted as SiblingObjectDefault } from '../sibling-object-default/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
@@ -1055,5 +1056,20 @@ describe('allof-object-checks (#384)', () => {
 
   it.each([{ sized: { b: 'x' } }, { dependent: { b: 'x' } }])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
+  })
+
+  it('reports the message the member check carries', () => {
+    const result = Schema.decodeUnknownResult(Checked)({ sized: { b: 'x' } })
+    expect(Result.isFailure(result) ? result.failure.message : undefined).toBe(
+      'two keys\n  at ["sized"]',
+    )
+  })
+})
+
+describe('allof-object-checks-default (#384)', () => {
+  it('reads maxProperties on the input, before another member fills a default', () => {
+    const passes = (value: unknown) => Result.isSuccess(Schema.decodeUnknownResult(Defaulted)(value))
+    expect(passes({ b: 'x' })).toBe(true)
+    expect(passes({ b: 'x', z: 1 })).toBe(false)
   })
 })

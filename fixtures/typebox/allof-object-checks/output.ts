@@ -3,7 +3,10 @@ import { Type, type Static } from 'typebox'
 export const Checked = Type.Object({
   sized: Type.Optional(
     Type.Intersect([
-      Type.Object({ b: Type.Optional(Type.String()) }, { minProperties: 2 }),
+      Type.Object(
+        { b: Type.Optional(Type.String()) },
+        { minProperties: 2, errorMessage: { minProperties: 'two keys' } },
+      ),
       Type.Object({ c: Type.Optional(Type.Any()) }),
     ]),
   ),

@@ -15,8 +15,24 @@ describe('effect: an allOf member checks beside its fields (#384)', () => {
         ],
       }),
     ).toBe(
-      'Schema.StructWithRest(Schema.Struct({...Schema.Struct({b:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({c:Schema.optionalKey(Schema.Unknown)}).fields}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>Schema.is(Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>globalThis.Object.keys(input).length>=2)))(input)))',
+      'Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.toEncoded(Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>globalThis.Object.keys(input).length>=2))))(input))).pipe(Schema.decodeTo(Schema.StructWithRest(Schema.Struct({...Schema.Struct({b:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({c:Schema.optionalKey(Schema.Unknown)}).fields}),[Schema.Record(Schema.String,Schema.Unknown)])))',
     )
+  })
+
+  it('falls back to the member x-error-message', () => {
+    expect(
+      effect({
+        allOf: [
+          {
+            type: 'object',
+            properties: { b: { type: 'string' } },
+            dependentRequired: { b: ['c'] },
+            'x-error-message': 'bad',
+          },
+          { type: 'object', properties: { c: {} } },
+        ],
+      }),
+    ).toContain('(input),{message:"bad"})')
   })
 
   it('carries the message the check reports', () => {
@@ -32,7 +48,7 @@ describe('effect: an allOf member checks beside its fields (#384)', () => {
           { type: 'object', properties: { c: {} } },
         ],
       }),
-    ).toContain('"two keys"')
+    ).toContain('(input),{message:"two keys"})')
   })
 
   it.each<[string, JSONSchema]>([

@@ -3,7 +3,7 @@ import { type } from 'arktype'
 export const Checked = type({
   'sized?': type(
     type({ 'b?': 'string' })
-      .narrow((data) => globalThis.Object.keys(data).length >= 2)
+      .narrow((data, ctx) => globalThis.Object.keys(data).length >= 2 || ctx.mustBe('two keys'))
       .and(
         type('object').narrow(
           (data, ctx) =>

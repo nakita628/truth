@@ -133,7 +133,11 @@ function openStructOf(code: string) {
  * becomes the base and each remaining member is enforced as a filter, which
  * validates correctly but types the result as the base member alone.
  */
-function intersect(schemas: readonly string[], shadowChecks: readonly string[] = []) {
+function intersect(
+  schemas: readonly string[],
+  shadowChecks: readonly string[] = [],
+  inputChecks: readonly string[] = [],
+) {
   const [first, ...rest] = schemas
   if (first === undefined) return 'Schema.Unknown'
   // Structs merge their fields; when one member is open, the merged struct stays open.
@@ -144,7 +148,12 @@ function intersect(schemas: readonly string[], shadowChecks: readonly string[] =
     // A merge keeps one field per key, the last member's, so a key a later member shadows is
     // still checked on the merged value against the earlier member's schema (#378).
     const checks = shadowChecks.map((s) => `Schema.makeFilter((input)=>Schema.is(${s})(input))`)
-    return checks.length === 0 ? open : `${open}.check(${checks.join(',')})`
+    const shadowed = checks.length === 0 ? open : `${open}.check(${checks.join(',')})`
+    // The checks a member carries beside its fields read the input, before another member's
+    // default or conversion changes the keys (#384).
+    return inputChecks.length === 0
+      ? shadowed
+      : `Schema.Unknown.check(${inputChecks.join(',')}).pipe(Schema.decodeTo(${shadowed}))`
   }
   // A `Schema.suspend` takes no check, and a check on a decoded struct no longer sees the
   // keys the struct strips: the input is decoded through every member and the decoded
@@ -229,21 +238,33 @@ const OBJECT_CHECK_KEYS: readonly string[] = [
   'not',
 ]
 
+/** The keywords of one check, read together: a conditional is one check. */
+const OBJECT_CHECK_GROUPS: readonly (readonly string[])[] = OBJECT_CHECK_KEYS.filter(
+  (key) => key !== 'then' && key !== 'else',
+).map((key) => (key === 'if' ? ['if', 'then', 'else'] : [key]))
+
 /**
- * For each `allOf` member, an open object schema of the checks it carries beside its fields
- * (`minProperties`, `propertyNames`, `if`, ...), with the messages they report, which a
- * struct merge drops with the member's struct (#384). `undefined` for a member with none.
+ * The checks the `allOf` members carry beside their fields (`minProperties`, `propertyNames`,
+ * `if`, ...), which a struct merge drops with the member's struct (#384): one open object
+ * schema per check, with the message it reports (its own, else the member's
+ * `x-error-message`).
  */
 function memberObjectChecks(members: readonly JSONSchema[]) {
-  return members.map((member): JSONSchema | undefined => {
-    const keys = OBJECT_CHECK_KEYS.filter((key) => Object.hasOwn(member, key))
-    if (keys.length === 0) return undefined
-    const carried = Object.entries(member).filter(([key]) => {
-      const keyword = /^x-(.+)-message$/u.exec(key)?.[1] ?? key
-      return keys.includes(keyword)
-    })
-    return { ...Object.fromEntries(carried), type: 'object', additionalProperties: true }
-  })
+  return members.flatMap((member) =>
+    OBJECT_CHECK_GROUPS.flatMap((group) => {
+      const [keyword] = group
+      if (keyword === undefined || !Object.hasOwn(member, keyword)) return []
+      const keywords = Object.fromEntries(
+        Object.entries(member).filter(([key]) => group.includes(key)),
+      )
+      const own = Object.entries(member).find(([key]) => key === `x-${keyword}-message`)?.[1]
+      const message = [own, member['x-error-message']].find(
+        (custom) => typeof custom === 'string' && custom !== '',
+      )
+      const schema: JSONSchema = { ...keywords, type: 'object', additionalProperties: true }
+      return [{ schema, message: typeof message === 'string' ? message : undefined }]
+    }),
+  )
 }
 
 /**
@@ -602,11 +623,14 @@ function node(
             // member's decoded type would refuse; its own checks are left as before there too.
             isWireCoerced
               ? []
-              : [
-                  ...shadowedKeys(members, options?.definitions),
-                  ...memberObjectChecks(members),
-                ].flatMap((keys) =>
+              : shadowedKeys(members, options?.definitions).flatMap((keys) =>
                   keys === undefined ? [] : [effect(keys, rootName, isEffect, options)],
+                ),
+            isWireCoerced
+              ? []
+              : memberObjectChecks(members).map(
+                  ({ schema: check, message }) =>
+                    `Schema.makeFilter((input)=>Schema.is(Schema.toEncoded(${effect(check, rootName, isEffect, options)}))(input)${effectErrorPart(message)})`,
                 ),
           )
     const allOfMessage = schema['x-allOf-message']

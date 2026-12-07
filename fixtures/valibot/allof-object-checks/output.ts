@@ -5,7 +5,7 @@ export const Checked = v.partial(
     sized: v.intersect([
       v.pipe(
         v.partial(v.looseObject({ b: v.string() })),
-        v.check((input) => globalThis.Object.keys(input).length >= 2),
+        v.check((input) => globalThis.Object.keys(input).length >= 2, 'two keys'),
       ),
       v.partial(v.object({ c: v.any() })),
     ]),
