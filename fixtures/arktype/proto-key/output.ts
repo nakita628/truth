@@ -1,7 +1,7 @@
 import { type } from 'arktype'
 
 export const Proto = type({
-  ['__proto__']: 'unknown',
+  ['__proto__']: type({ a: 'string' }),
   'opts?': type({}).and(
     type('object').narrow(
       (data, ctx) =>
@@ -9,16 +9,7 @@ export const Proto = type({
     ),
   ),
 })
-  .narrow((data, ctx) =>
-    Object.hasOwn(data, '__proto__')
-      ? type({ a: 'string' }).allows(data['__proto__']) ||
-        ctx.reject({
-          relativePath: ['__proto__'],
-          expected: type({ a: 'string' }).description,
-          actual: '',
-        })
-      : ctx.reject({ relativePath: ['__proto__'], expected: 'present', actual: '' }),
-  )
+  .narrow((data) => Object.hasOwn(data, '__proto__'))
   .and(
     type('object').narrow(
       (data, ctx) =>

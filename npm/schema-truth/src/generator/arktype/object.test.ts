@@ -506,7 +506,7 @@ describe('optional key named like an Object.prototype member (#182)', () => {
       JSON.parse(
         '{"type":"object","properties":{"valueOf":{"type":"number"}},"required":["valueOf"]}',
       ),
-      'type({valueOf:"unknown"}).narrow((data, ctx) => Object.hasOwn(data,"valueOf") ? type("number").allows(data["valueOf"]) || ctx.reject({relativePath:["valueOf"],expected:type("number").description,actual:""}) : ctx.reject({relativePath:["valueOf"],expected:"present",actual:""})).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+      'type({valueOf:"number"}).narrow((data) => Object.hasOwn(data,"valueOf")).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
     ],
     [
       JSON.parse(
