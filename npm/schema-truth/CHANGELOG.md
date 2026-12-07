@@ -1,5 +1,13 @@
 # schema-truth
 
+## 0.15.48
+
+### Patch Changes
+
+- [#434](https://github.com/nakita628/truth/pull/434) [`4cac34e`](https://github.com/nakita628/truth/commit/4cac34e4f9b06e7bca51b1ba504a4905687cc672) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, schema-truth now works out which member of a union each text reaches when the union holds other members beside its `const`s ([#423](https://github.com/nakita628/truth/issues/423)): a `type: 'boolean'` member reads the stringbool spellings, a `type: 'integer'` or `type: 'number'` member every text of its kind, a `type: 'string'` member every text, and a nested union what its members read, in their order. So `anyOf: [{ const: '1' }, { const: 1 }, { type: 'boolean' }]` or `anyOf: [{ type: 'boolean' }, { const: 1 }]` now gets the `// ⚠️ union member 1 is never read from the wire` comment in Zod, Valibot, ArkType and Effect. In Valibot, a number or boolean `const` member whose text an earlier member takes first, and a boolean, integer or number member whose text an earlier `const` takes first, now also take that value, and a `default` on it is given as the value, as in Zod and Effect: `anyOf: [{ const: '1' }, { type: 'integer' }], default: 1` reads a missing parameter as `1` instead of `'1'`.
+
+- [#426](https://github.com/nakita628/truth/pull/426) [`a947ed3`](https://github.com/nakita628/truth/commit/a947ed3aa51d9d09f2fc8e1c832e61ee5a59f982) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, Valibot now spells a `default` beside a `$ref`, an `allOf`, an `anyOf` / `oneOf` or an array as what the node holds reads: the definition, the members (in a union, the member the default is meant for) or the items. It is written as its text only when they read text and none takes the value. So `{ $ref: '#/$defs/Count', default: 1 }` with `Count: { type: 'integer', 'x-coerce': false }` now gets `1`, and `{ type: 'array', items: { type: 'integer' }, 'x-coerce': false, default: [1] }` gets `['1']`. Before, the `x-coerce` of the node itself decided, so the reader refused the default and a missing parameter failed. A `$ref` to a definition the generator is not given keeps the value, as a default in an `allOf` member of its own does ([#415](https://github.com/nakita628/truth/issues/415)).
+
 ## 0.15.47
 
 ### Patch Changes
