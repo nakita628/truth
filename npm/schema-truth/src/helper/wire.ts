@@ -233,78 +233,176 @@ function isReadAlone(schema: JSONSchema) {
   return schema.enum === undefined && !hasCombinator(schema) && !isNullable(schema)
 }
 
-/** How a union member that reads like a lone `const` reads the wire, and the value it reads. */
-type ConstReader = { readonly kind: ConstWireKind | undefined; readonly value: unknown }
+/** Keywords beside a union member's `type` or members that change no text it reads. */
+const READ_FREE_KEYWORDS = new Set([
+  '$comment',
+  'default',
+  'deprecated',
+  'description',
+  'example',
+  'examples',
+  'externalDocs',
+  'readOnly',
+  'title',
+  'writeOnly',
+  'x-coerce',
+])
+
+/** Whether a keyword changes no text a node reads: an annotation, a message or `x-coerce`. */
+function isReadFree(keyword: string) {
+  return (
+    READ_FREE_KEYWORDS.has(keyword) || (keyword.startsWith('x-') && keyword.endsWith('-message'))
+  )
+}
 
 /**
- * How a union member reads the string wire when it reads like a lone `const` (#409): the `null`
- * type (with no `const` or `const: null`) as "null", a `const` with nothing else that reads as
- * its value's text, and a one-value `enum` with no `null` as a `const` of that value (#421). A
- * `$ref` with nothing beside it that reads (no `type`, which an array of `$ref` items is read
- * by) is the definition it names (#421); a definition `definitions` lacks, or a reference
- * already being followed, ends the walk. `undefined` for any other member: a bare
- * `nullable: true` takes any text, so it is no lone const.
+ * How one reader of a union reads the string wire (#409, #423): a `const` as
+ * {@link constWireKind} says, a `type` that reads every text of its kind (a boolean the
+ * stringbool spellings, an integer every integer text, a number every number text, a string
+ * every text), or no text at all (`x-coerce: false`, a `const` that has none).
  */
-function constReaderOf(
+type WireReader =
+  | { readonly reads: 'const'; readonly kind: ConstWireKind; readonly value: unknown }
+  | { readonly reads: 'boolean' | 'integer' | 'number' | 'string' }
+  | { readonly reads: 'nothing' }
+
+/**
+ * The reader of a union member that reads like a lone `const` (#409): the `null` type (with no
+ * `const` or `const: null`) reads "null", a `const` with nothing else that reads its value's
+ * text, and a one-value `enum` with no `null` reads as a `const` of that value (#421).
+ * `undefined` for any other member: a bare `nullable: true` takes any text, so it is no lone
+ * const.
+ */
+function constReaderOf(member: JSONSchema): WireReader | undefined {
+  const types = normalizeTypes(member.type)
+  if (types.length === 1 && types[0] === 'null' && (member.const ?? null) === null) {
+    return member['x-coerce'] === false
+      ? { reads: 'nothing' }
+      : { reads: 'const', kind: 'null', value: null }
+  }
+  const { enum: values, ...rest } = member
+  const [only, ...others] = values ?? []
+  if (only !== undefined && only !== null && others.length === 0 && member.const === undefined) {
+    return constReaderOf({ ...rest, const: only })
+  }
+  if (member.const === undefined || !isReadAlone(member)) return undefined
+  const kind = constWireKind(member)
+  return kind === undefined ? { reads: 'nothing' } : { reads: 'const', kind, value: member.const }
+}
+
+/**
+ * The reader of a union member that is one primitive `type` and nothing else that reads (#423).
+ * `x-coerce: false` takes the value, so it reads no text, apart from a string's, which is text.
+ * `undefined` for a type that checks more than its kind (a `format`, a bound, a pattern), for
+ * several types, and for any other type.
+ */
+function typeReaderOf(member: JSONSchema): WireReader | undefined {
+  const [type, ...others] = normalizeTypes(member.type)
+  const isPlain = Object.keys(member).every((keyword) => keyword === 'type' || isReadFree(keyword))
+  if (!isPlain || others.length > 0) return undefined
+  if (type === 'string') return { reads: 'string' }
+  if (type !== 'boolean' && type !== 'integer' && type !== 'number') return undefined
+  return member['x-coerce'] === false ? { reads: 'nothing' } : { reads: type }
+}
+
+/**
+ * The members of a nested union, which reads what they read in their order (#423): an `anyOf`
+ * or a `oneOf` with nothing beside it that reads. `x-coerce: false` on it makes Zod read a
+ * `oneOf` as an exclusive `z.xor` and ArkType's union unordered, so member order decides
+ * nothing there, and a union of no members takes any value.
+ */
+function nestedUnionMembers(member: JSONSchema) {
+  const members = member.anyOf ?? member.oneOf
+  if (members === undefined || members.length === 0 || member['x-coerce'] === false) {
+    return undefined
+  }
+  const isPlain = Object.keys(member).every(
+    (keyword) =>
+      (keyword === 'anyOf' || keyword === 'oneOf' || isReadFree(keyword)) &&
+      (keyword !== 'oneOf' || member.anyOf === undefined),
+  )
+  return isPlain ? members : undefined
+}
+
+/**
+ * The readers a union member reads the string wire with, in the order its union tries them,
+ * `undefined` standing for one the walk can't work out (#409, #421, #423). A `$ref` with
+ * nothing beside it that reads (no `type`, which an array of `$ref` items is read by) is the
+ * definition it names; a definition `definitions` lacks, or a reference already being
+ * followed, ends the walk. A nested union reads what its members read.
+ */
+function memberReaders(
   member: JSONSchema,
   definitions: SchemaDefinitions | undefined,
   reading: ReadonlySet<string>,
-): ConstReader | undefined {
+): readonly (WireReader | undefined)[] {
   // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
-  if (typeof member !== 'object' || member === null) return undefined
+  if (typeof member !== 'object' || member === null) return [undefined]
   const ref = member.$ref
   if (ref !== undefined) {
     const isAlone = member.const === undefined && member.type === undefined && isReadAlone(member)
     const target = !isAlone || reading.has(ref) ? undefined : definitionOf(ref, definitions)
     return target === undefined
-      ? undefined
-      : constReaderOf(target, definitions, new Set([...reading, ref]))
+      ? [undefined]
+      : memberReaders(target, definitions, new Set([...reading, ref]))
   }
-  const types = normalizeTypes(member.type)
-  if (types.length === 1 && types[0] === 'null' && (member.const ?? null) === null) {
-    return { kind: member['x-coerce'] === false ? undefined : 'null', value: null }
+  const members = nestedUnionMembers(member)
+  if (members !== undefined) {
+    return members.flatMap((each) => memberReaders(each, definitions, reading))
   }
-  const { enum: values, ...rest } = member
-  const [only, ...others] = values ?? []
-  if (only !== undefined && only !== null && others.length === 0 && member.const === undefined) {
-    return constReaderOf({ ...rest, const: only }, definitions, reading)
-  }
-  if (member.const === undefined || !isReadAlone(member)) return undefined
-  return { kind: constWireKind(member), value: member.const }
+  return [constReaderOf(member) ?? typeReaderOf(member)]
 }
 
 /**
- * What each member of a union of lone `const`s reads off the string wire, in member order
- * (#409). A text is read by the first member that takes it, so an earlier member can take the
- * text a later one's value is spelled with: `by` is the member that text reaches when that is
- * an earlier one, and `isHidden` says every text the member reads reaches an earlier one, as a
- * repeated member's do. `undefined` unless every member reads like a lone `const`
- * ({@link constReaderOf}).
+ * Every reader of a union's members, in the order the union tries them, each with the index of
+ * the member it belongs to: a text is read by the first reader that takes it (#409).
  */
-function constUnionReads(
-  members: readonly JSONSchema[],
-  definitions: SchemaDefinitions | undefined,
-) {
-  const readers: ConstReader[] = []
-  for (const member of members) {
-    const reader = constReaderOf(member, definitions, new Set())
-    if (reader === undefined) return undefined
-    readers.push(reader)
+function unionReaders(members: readonly JSONSchema[], definitions: SchemaDefinitions | undefined) {
+  return members.flatMap((member, index) =>
+    memberReaders(member, definitions, new Set()).map((reader) => ({ index, reader })),
+  )
+}
+
+/** The value `reader` reads `text` as, or `undefined` when it does not take the text. */
+function readText(reader: WireReader, text: string) {
+  if (reader.reads === 'const') {
+    return isReadAsConst(reader.kind, reader.value, text) ? { value: reader.value } : undefined
   }
-  return readers.map(({ kind, value }, index) => {
-    const earlier = readers.slice(0, index)
-    const firstReader = (text: string) =>
-      earlier.find(
-        (other) => other.kind !== undefined && isReadAsConst(other.kind, other.value, text),
-      )
-    if (kind === undefined) return { kind, value, text: undefined, by: undefined, isHidden: false }
-    const { text, texts } = constWireTexts(kind, value)
-    const isHidden =
-      texts === undefined
-        ? earlier.some((other) => other.kind === kind && other.value === value)
-        : texts.every((each) => firstReader(each) !== undefined)
-    return { kind, value, text, by: firstReader(text), isHidden }
-  })
+  if (reader.reads === 'boolean') {
+    return STRINGBOOL_PATTERN.test(text)
+      ? { value: STRINGBOOL_TRUTHY_PATTERN.test(text) }
+      : undefined
+  }
+  if (reader.reads === 'integer' || reader.reads === 'number') {
+    const value = Number(text)
+    const isRead =
+      reader.reads === 'integer'
+        ? INTEGER_WIRE_PATTERN.test(text) && Number.isSafeInteger(value)
+        : NUMBER_WIRE_PATTERN.test(text) && Number.isFinite(value)
+    return isRead ? { value } : undefined
+  }
+  return reader.reads === 'string' ? { value: text } : undefined
+}
+
+/**
+ * The first of `earlier` that reads `text`, with the value it reads it as. `undefined` when
+ * none does, or when a reader the walk can't work out comes first and may take it.
+ */
+function firstReaderOf(earlier: readonly (WireReader | undefined)[], text: string) {
+  for (const reader of earlier) {
+    if (reader === undefined) return undefined
+    const read = readText(reader, text)
+    if (read !== undefined) return { reader, value: read.value }
+  }
+  return undefined
+}
+
+/** Whether every text a `const` of `kind` holding `value` reads is one `reader` reads. */
+function isEveryTextRead(reader: WireReader, kind: ConstWireKind, value: unknown) {
+  if (reader.reads === 'const') return reader.kind === kind && reader.value === value
+  if (reader.reads === 'string') return true
+  if (reader.reads === 'boolean') return kind === 'boolean'
+  return reader.reads === 'number' && (kind === 'number' || kind === 'integer')
 }
 
 /** A union member's value as a comment names it: a string quoted, apart from the number it spells. */
@@ -312,51 +410,117 @@ function spelledMember(value: unknown) {
   return typeof value === 'string' ? JSON.stringify(value) : String(value)
 }
 
+/** The earlier reader a text reaches, as a comment names it: a `const` by its value, a type by its kind. */
+function spelledReader(reader: WireReader, value: unknown) {
+  return reader.reads === 'const' ? `member ${spelledMember(value)}` : `${reader.reads} member`
+}
+
 /**
- * The comment lines for the members of a union of lone `const`s that no wire text reads as
- * (#409): every text such a member reads reaches an earlier member with another value first.
- * A `$ref` member reads as what `definitions` holds for it (#421).
+ * The comment lines for the `const` members of a union that no wire text reads as (#409):
+ * every text such a member reads reaches an earlier reader with another value first, whatever
+ * other members the union holds (#423). A `$ref` member reads as what `definitions` holds for
+ * it (#421).
  */
 function hiddenConstMemberComments(
   members: readonly JSONSchema[],
   definitions: SchemaDefinitions | undefined,
 ) {
-  return (constUnionReads(members, definitions) ?? []).flatMap(({ value, text, by, isHidden }) =>
-    isHidden && by !== undefined && by.value !== value
+  const readers = unionReaders(members, definitions)
+  return readers.flatMap(({ reader }, position) => {
+    if (reader?.reads !== 'const') return []
+    const earlier = readers.slice(0, position).map((each) => each.reader)
+    const { kind, value } = reader
+    const { text, texts } = constWireTexts(kind, value)
+    // The texts not listed are each taken by a reader that reads them all.
+    const isHidden =
+      texts === undefined
+        ? earlier.some((other) => other !== undefined && isEveryTextRead(other, kind, value))
+        : texts.every((each) => firstReaderOf(earlier, each) !== undefined)
+    const by = firstReaderOf(earlier, text)
+    return isHidden && by !== undefined && by.value !== value
       ? [
-          `// ⚠️ union member ${spelledMember(value)} is never read from the wire: its text ${JSON.stringify(text)} reads as the earlier member ${spelledMember(by.value)}`,
+          `// ⚠️ union member ${spelledMember(value)} is never read from the wire: its text ${JSON.stringify(text)} reads as the earlier ${spelledReader(by.reader, by.value)}`,
         ]
-      : [],
-  )
-}
-
-/**
- * The members of a union of lone `const`s whose text an earlier member with another value reads
- * (#409), each with that value: a number or boolean, which Valibot lets take its own value too,
- * so a `default` on it is given as the member. A string is the text it is read from, so it
- * cannot be told apart, and a 64-bit integer's default is not written as a bigint there. A
- * `$ref` member holds the value of what `definitions` holds for it (#421).
- */
-export function textShadowedConstMembers(
-  members: readonly JSONSchema[],
-  definitions: SchemaDefinitions | undefined,
-) {
-  const reads = constUnionReads(members, definitions) ?? []
-  return reads.flatMap(({ kind, value, by }, index) => {
-    const member = members[index]
-    const isShadowed =
-      (kind === 'integer' || kind === 'number' || kind === 'boolean') &&
-      by !== undefined &&
-      by.value !== value
-    return member !== undefined && isShadowed ? [{ member, value }] : []
+      : []
   })
 }
 
 /**
+ * The texts an earlier `const` reads, where an integer or number reader after it may find one
+ * taken as another value: each one it lists, and "1" and "0", which a boolean reads.
+ */
+function constNumberTexts(earlier: readonly (WireReader | undefined)[]) {
+  return earlier.flatMap((reader) => {
+    if (reader?.reads !== 'const') return []
+    const { text, texts } = constWireTexts(reader.kind, reader.value)
+    return [text, ...(texts ?? []), ...(reader.kind === 'boolean' ? ['1', '0'] : [])]
+  })
+}
+
+/**
+ * The values `reader` reads from a text an earlier reader takes first as another value
+ * (#409, #423), each spelled as that text. A number or boolean `const` has its own value,
+ * whatever reader takes its text. A boolean or number type has a value whose text an earlier
+ * `const` takes (a boolean `true` or `false`, an integer or number one spelled by a text
+ * {@link constNumberTexts} lists); a type ahead of it that takes the text is left out (#423). A
+ * string is the text it is read from, and a 64-bit integer's default is not written as a bigint
+ * (#424), so they have none.
+ */
+function shadowedValues(reader: WireReader, earlier: readonly (WireReader | undefined)[]) {
+  if (reader.reads === 'const') {
+    const isValue =
+      reader.kind === 'integer' || reader.kind === 'number' || reader.kind === 'boolean'
+    const by = isValue
+      ? firstReaderOf(earlier, constWireTexts(reader.kind, reader.value).text)
+      : undefined
+    return by !== undefined && by.value !== reader.value ? [reader.value] : []
+  }
+  const texts =
+    reader.reads === 'boolean'
+      ? ['true', 'false']
+      : reader.reads === 'integer' || reader.reads === 'number'
+        ? constNumberTexts(earlier)
+        : []
+  const values = texts.flatMap((text) => {
+    const read = readText(reader, text)
+    const by = firstReaderOf(earlier, text)
+    // A default is spelled as `String()` of its value.
+    const isSpelled = read !== undefined && String(read.value) === text
+    return isSpelled && by?.reader.reads === 'const' && by.value !== read.value ? [read.value] : []
+  })
+  return [...new Set(values)]
+}
+
+/**
+ * The members of a union that take a value as itself on top of their text (#409), each with
+ * that value: one a reader of theirs reads from a text an earlier reader takes first as another
+ * value ({@link shadowedValues}), whatever other members the union holds (#423). Valibot lets
+ * the member take it, so a `default` given as the value arrives. A `$ref` member reads as what
+ * `definitions` holds for it (#421).
+ */
+export function textShadowedMemberValues(
+  members: readonly JSONSchema[],
+  definitions: SchemaDefinitions | undefined,
+) {
+  const readers = unionReaders(members, definitions)
+  const shadowed = readers.flatMap(({ index, reader }, position) => {
+    const member = members[index]
+    if (member === undefined || reader === undefined) return []
+    const earlier = readers.slice(0, position).map((each) => each.reader)
+    return shadowedValues(reader, earlier).map((value) => ({ member, value }))
+  })
+  return shadowed.filter(
+    (each, position) =>
+      shadowed.findIndex((other) => other.member === each.member && other.value === each.value) ===
+      position,
+  )
+}
+
+/**
  * Whether `schema` checks `value` against an enum that no wire text reads it as, or against a
- * union of `const`s whose member's text an earlier member reads (#409): its own, its `$ref`
- * target's, or an `allOf` / `anyOf` / `oneOf` member's. A reference already being followed ends
- * the walk, so a cycle does too.
+ * union whose member reads it from a text an earlier member takes first (#409, #423): its own,
+ * its `$ref` target's, or an `allOf` / `anyOf` / `oneOf` member's. A reference already being
+ * followed ends the walk, so a cycle does too.
  */
 function hasShadowedMember(
   schema: JSONSchema,
@@ -376,20 +540,20 @@ function hasShadowedMember(
   }
   const values = schema.enum?.filter((member) => member !== null) ?? []
   if (shadowedWireMembers(values).includes(value)) return true
-  const isConstMember = (members: readonly JSONSchema[] | undefined) =>
+  const isUnionMember = (members: readonly JSONSchema[] | undefined) =>
     members !== undefined &&
-    textShadowedConstMembers(members, definitions).some((shadowed) => shadowed.value === value)
-  if (isConstMember(schema.anyOf) || isConstMember(schema.oneOf)) return true
+    textShadowedMemberValues(members, definitions).some((shadowed) => shadowed.value === value)
+  if (isUnionMember(schema.anyOf) || isUnionMember(schema.oneOf)) return true
   return [...(schema.allOf ?? []), ...(schema.anyOf ?? []), ...(schema.oneOf ?? [])].some(
     (member) => hasShadowedMember(member, value, definitions, reading),
   )
 }
 
 /**
- * Whether a wire node's `default` is an enum member no wire text reads as (#292), or a member
- * of a union of `const`s whose text an earlier member reads (#409): in the node's own `enum` or
- * union, its `$ref` target's or an `allOf` / `anyOf` / `oneOf` member's. Spelled as its text,
- * such a default would read as that other member, so it is given as the member.
+ * Whether a wire node's `default` is an enum member no wire text reads as (#292), or a value a
+ * union member reads from a text an earlier member takes first (#409, #423): in the node's own
+ * `enum` or union, its `$ref` target's or an `allOf` / `anyOf` / `oneOf` member's. Spelled as
+ * its text, such a default would read as that other member, so it is given as the member.
  */
 export function isShadowedWireDefault(schema: JSONSchema, definitions?: SchemaDefinitions) {
   const value = schema.default
@@ -511,11 +675,11 @@ function* wireNodes(node: unknown): Generator<{ readonly [k: string]: unknown }>
 
 /**
  * The comment lines a document read off the string wire opens with: one for each enum member
- * no wire text reads as, since a string member spells its text (#292), and one for each member
- * of a union of `const`s whose every text an earlier member reads first (#409), a `$ref` member
- * read as what `options.definitions` holds for it (#421). Zod, Valibot, ArkType and Effect
- * write them, the targets that read a mixed enum's text and try a union's members in order; an
- * enum with `x-coerce: false` reads none.
+ * no wire text reads as, since a string member spells its text (#292), and one for each `const`
+ * member of a union whose every text an earlier member reads first (#409), whatever other
+ * members the union holds (#423), a `$ref` member read as what `options.definitions` holds for
+ * it (#421). Zod, Valibot, ArkType and Effect write them, the targets that read a mixed enum's
+ * text and try a union's members in order; an enum with `x-coerce: false` reads none.
  */
 export function shadowedWireMemberComments(schema: JSONSchema, options: EmitOptions | undefined) {
   // The nodes of a parameter whose text is a JSON document read no wire text.

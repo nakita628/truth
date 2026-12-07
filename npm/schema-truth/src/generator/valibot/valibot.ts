@@ -43,7 +43,7 @@ import {
   mixedWireRead,
   isShadowedWireDefault,
   shadowedWireMembers,
-  textShadowedConstMembers,
+  textShadowedMemberValues,
   wireDefaultValue,
   wireInputOf,
   withoutParameterSerialization,
@@ -325,15 +325,18 @@ function node(
     }
     return undefined
   }
-  // A union tries its members in order, so a `const` member whose text an earlier member reads
-  // (`shadowed`) also takes its own value: that is how a default on it arrives (#409).
+  // A union tries its members in order, so a member that reads a value from a text an earlier
+  // member reads first (`shadowed`) also takes that value as itself: that is how a default given
+  // as it arrives (#409, #423).
   const unionMember = (
     s: JSONSchema,
     shadowed: readonly { readonly member: JSONSchema; readonly value: unknown }[],
   ) => {
     const member = valibot(s, rootName, isValibot, options)
-    const value = shadowed.find((each) => each.member === s)?.value
-    return value === undefined ? member : `v.union([${member},v.literal(${JSON.stringify(value)})])`
+    const literals = shadowed
+      .filter((each) => each.member === s)
+      .map(({ value }) => `v.literal(${JSON.stringify(value)})`)
+    return literals.length === 0 ? member : `v.union([${[member, ...literals].join(',')}])`
   }
 
   if (schema.$ref) {
@@ -372,7 +375,7 @@ function node(
       ? discriminatedMembers(schema, schema.oneOf, options?.definitions)
       : undefined
     const shadowed = isStringWireParam
-      ? textShadowedConstMembers(schema.oneOf, options.definitions)
+      ? textShadowedMemberValues(schema.oneOf, options.definitions)
       : []
     const schemas = schema.oneOf.map((s, i) => {
       const member = unionMember(s, shadowed)
@@ -398,7 +401,7 @@ function node(
   if (schema.anyOf) {
     if (schema.anyOf.length === 0) return valibotWrap('v.any()', schema)
     const shadowed = isStringWireParam
-      ? textShadowedConstMembers(schema.anyOf, options.definitions)
+      ? textShadowedMemberValues(schema.anyOf, options.definitions)
       : []
     const schemas = schema.anyOf.map((s) => unionMember(s, shadowed))
     const anyOfMessage =

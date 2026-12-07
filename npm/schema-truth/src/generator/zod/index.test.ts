@@ -1172,6 +1172,23 @@ describe('#409: a union member no wire text reads as', () => {
   })
 })
 
+describe('#423: a union member no wire text reads as, past a member of another kind', () => {
+  it('is named in a comment above the import', () => {
+    const result = schemaToZod(
+      {
+        title: 'Query',
+        type: 'object',
+        properties: { flag: { anyOf: [{ type: 'boolean' }, { const: 1 }] } },
+      },
+      { paramIn: 'query', exportType: false },
+    )
+    expect(result.split('\n\n').slice(0, 2)).toStrictEqual([
+      '// ⚠️ union member 1 is never read from the wire: its text "1" reads as the earlier boolean member',
+      "import * as z from 'zod'",
+    ])
+  })
+})
+
 describe('#421: a union member no wire text reads as, past a $ref member', () => {
   it('is named in a comment above the import', () => {
     const result = schemaToZod(

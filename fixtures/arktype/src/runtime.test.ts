@@ -43,6 +43,7 @@ import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { Query as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { Query as WireConstUnion } from '../wire-const-union/output.ts'
+import { Query as WireConstUnionMixed } from '../wire-const-union-mixed/output.ts'
 import { Query as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
 import { Tags as WireScopeArrayTags } from '../wire-scope-array/output.ts'
 import { Query as WireScopeUnionQuery } from '../wire-scope-union/output.ts'
@@ -1729,5 +1730,24 @@ describe('wire-const-union-ref-enum: a $ref or one-value enum member reads as it
   })
   it('refuses a text no member reads', () => {
     expect(WireConstUnionRefEnum({ level: '2' }) instanceof type.errors).toBe(true)
+  })
+})
+
+describe('wire-const-union-mixed: a union of consts and other members reads in member order (#423)', () => {
+  it('reads each text as the first member that takes it', () => {
+    expect(WireConstUnionMixed({ level: '1', rank: '1', count: '1', flag: '1' })).toStrictEqual({
+      level: '1',
+      rank: '1',
+      count: '1',
+      flag: true,
+    })
+    expect(
+      WireConstUnionMixed({ level: 'yes', rank: '2', count: '2', flag: 'no' }),
+    ).toStrictEqual({ level: true, rank: 2, count: 2, flag: false })
+    expect(WireConstUnionMixed({ count: 'none' })).toStrictEqual({ count: 'none' })
+  })
+  it('refuses a text no member reads', () => {
+    expect(WireConstUnionMixed({ level: '2' }) instanceof type.errors).toBe(true)
+    expect(WireConstUnionMixed({ flag: '2' }) instanceof type.errors).toBe(true)
   })
 })
