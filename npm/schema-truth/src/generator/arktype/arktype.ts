@@ -522,9 +522,13 @@ function node(
     return `${isQuoted(expr) ? `type(${expr})` : expr}.describe(${text})`
   }
   /** The union of `schemas`, wrapped for this node: a nullable wire union takes `null` itself. */
-  const unionOf = (schemas: string[], message: string | undefined) => {
+  // `guard` (a node typed `object` with untyped members, #320) joins the union before the
+  // node's own description and extensions wrap it.
+  const unionOf = (schemas: string[], message: string | undefined, guard?: string) => {
     if (!isWireCoerced || !schemas.some(isMorph)) {
-      return arktypeWrap(describeWithMessage(unionStr(schemas, isArktype), message), schema)
+      const union = unionStr(schemas, isArktype)
+      const guarded = guard === undefined ? union : intersectionStr([union, guard], isArktype)
+      return arktypeWrap(describeWithMessage(guarded, message), schema)
     }
     // The node's own `null` (a nullable type, a `null` literal) is taken ahead of the
     // members; a member's `null` is taken by that member, with its own extensions.
@@ -574,12 +578,6 @@ function node(
     return node({ ...schema, type: impliedType }, rootName, isArktype, options)
   }
 
-  // A node typed `object` refuses an array its untyped members would let in (#320).
-  const guardObject = (union: string, members: readonly JSONSchema[]) => {
-    const guard = objectGuardMember(schema, members, isArktype, options)
-    return guard === undefined ? union : intersectionStr([union, guard], isArktype)
-  }
-
   if (schema.oneOf) {
     if (schema.oneOf.length === 0) return arktypeWrap('"unknown"', schema)
     // A referenced member is held to the discriminator values that select it, so members
@@ -595,14 +593,22 @@ function node(
         isArktype,
       )
     })
-    return guardObject(unionOf(schemas, schema['x-oneOf-message']), schema.oneOf)
+    return unionOf(
+      schemas,
+      schema['x-oneOf-message'],
+      objectGuardMember(schema, schema.oneOf, isArktype, options, true),
+    )
   }
 
   if (schema.anyOf) {
     if (schema.anyOf.length === 0) return arktypeWrap('"unknown"', schema)
     const schemas = schema.anyOf.map((s) => arktype(s, rootName, isArktype, options))
     const anyOfMessage = schema['x-implication-message'] ?? schema['x-anyOf-message']
-    return guardObject(unionOf(schemas, anyOfMessage), schema.anyOf)
+    return unionOf(
+      schemas,
+      anyOfMessage,
+      objectGuardMember(schema, schema.anyOf, isArktype, options, true),
+    )
   }
 
   if (schema.allOf) {

@@ -107,15 +107,20 @@ function isTypedObjectMember(member: JSONSchema) {
 /**
  * The guard as an intersection member of its own, for a node typed `object` whose fields sit
  * in untyped combinator members, which the object node never sees (#320). `undefined` when
- * the node takes no guard, or a member is itself typed `object` and so carries one.
+ * the node takes no guard, or (in an intersection) a member is itself typed `object` and so
+ * carries one.
  */
 export function objectGuardMember(
   schema: JSONSchema,
   members: readonly JSONSchema[],
   isArktype: boolean,
   options: EmitOptions | undefined,
+  isUnion = false,
 ) {
-  if (!members.some(isUntypedMember) || members.some(isTypedObjectMember)) return undefined
+  // One member typed `object` guards an intersection; a union lets an array in through any
+  // untyped member, so it takes the guard whatever the other members are.
+  if (!members.some(isUntypedMember)) return undefined
+  if (!isUnion && members.some(isTypedObjectMember)) return undefined
   // Only a node of no other type: `['object', 'string']` takes a string, and `null` joins a
   // nullable node outside this member.
   if (schema.type !== 'object' || schema.nullable === true) return undefined
@@ -358,7 +363,7 @@ function objectBody(
       return narrowPredicate(
         keysCheck((isEvaluated) =>
           isEvaluated === undefined
-            ? `Object.values(data).every((value) => ${s}.allows(value))`
+            ? `globalThis.Object.values(data).every((value) => ${s}.allows(value))`
             : `globalThis.Object.entries(data).every(([key, value]) => ${isEvaluated} || ${s}.allows(value))`,
         ),
         message,

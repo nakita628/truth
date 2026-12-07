@@ -427,7 +427,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
     it.each<[JSONSchema, string]>([
       [
         { type: 'object', properties: {}, additionalProperties: { type: 'string' } },
-        'type({}).narrow((data) => Object.values(data).every((value) => type("string").allows(value))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+        'type({}).narrow((data) => globalThis.Object.values(data).every((value) => type("string").allows(value))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       ],
       [
         {

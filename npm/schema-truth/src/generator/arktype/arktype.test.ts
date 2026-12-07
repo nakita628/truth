@@ -1616,3 +1616,32 @@ describe('array guard beside untyped members, and shadowed globals (#320)', () =
     expect(out).not.toMatch(/(?<![.\w])Object\.keys\(data\)/u)
   })
 })
+
+describe('#338 review', () => {
+  it('guards a union when only some members are typed object', () => {
+    expect(
+      arktype({
+        type: 'object',
+        anyOf: [
+          { type: 'object', properties: { a: { type: 'string' } } },
+          { properties: { b: { type: 'number' } } },
+        ],
+      }),
+    ).toContain('.or(type({"b?":"number"}))).and(type("object").narrow(')
+  })
+
+  it('keeps the description outside the guarded union', () => {
+    const out = arktype({
+      type: 'object',
+      description: 'A thing',
+      anyOf: [{ properties: { a: { type: 'string' } } }],
+    })
+    expect(out.endsWith('.describe("A thing")')).toBe(true)
+  })
+
+  it('reads Object.values through globalThis', () => {
+    expect(
+      arktype({ type: 'object', minProperties: 1, additionalProperties: { type: 'string' } }),
+    ).not.toMatch(/(?<![.\w])Object\.values\(/u)
+  })
+})

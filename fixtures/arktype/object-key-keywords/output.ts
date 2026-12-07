@@ -36,7 +36,7 @@ export const KeyChecks = type({
   ),
   'strings?': type({})
     .narrow((data) => globalThis.Object.keys(data).length >= 1)
-    .narrow((data) => Object.values(data).every((value) => type('string').allows(value)))
+    .narrow((data) => globalThis.Object.values(data).every((value) => type('string').allows(value)))
     .and(
       type('object').narrow(
         (data, ctx) =>
