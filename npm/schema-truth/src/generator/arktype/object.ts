@@ -22,6 +22,7 @@ import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { makeOwnKey, normalizeTypes } from '../../utils/index.js'
 import { arktype, rejectKey } from './arktype.js'
+import { nonEmptyMessage } from './number.js'
 
 /**
  * An object definition with its narrows. Inside a scope they stay in definition syntax
@@ -90,7 +91,7 @@ function objectGuard(schema: JSONSchema, options: EmitOptions | undefined) {
   if ((schema.required ?? []).some((key) => !isArrayOrFunctionKey(key))) return undefined
   return narrowPredicate(
     '!globalThis.Array.isArray(data) && typeof data !== "function"',
-    schema['x-error-message'] ?? 'an object',
+    nonEmptyMessage(schema['x-error-message']) ?? 'an object',
   )
 }
 
@@ -151,14 +152,14 @@ function objectBody(
     const wrapped = isArktypeDefinition(expr) ? `type(${expr})` : expr
     return `${wrapped}.and(type("object").narrow(${guard}))`
   }
-  const errorMessage = schema['x-error-message']
+  const errorMessage = nonEmptyMessage(schema['x-error-message'])
   const minimumMessage = schema['x-minProperties-message']
   const maximumMessage = schema['x-maxProperties-message']
   // v3.0: dedicated x-patternProperties-message (split from x-pattern-message)
   const patternPropsMessage = schema['x-patternProperties-message']
   const propNamesMessage = schema['x-propertyNames-message']
-  const depReqMessage = schema['x-dependentRequired-message'] ?? errorMessage
-  const depSchMessage = schema['x-dependentSchemas-message'] ?? errorMessage
+  const depReqMessage = nonEmptyMessage(schema['x-dependentRequired-message']) ?? errorMessage
+  const depSchMessage = nonEmptyMessage(schema['x-dependentSchemas-message']) ?? errorMessage
   // x-additionalProperties-message / x-unevaluatedProperties-message: specific
   // keyword takes precedence. ArkType's `type({...})` rejects extras by default,
   // so the narrow fires for the standalone case.
@@ -387,9 +388,9 @@ function objectBody(
       ? callbackType(arktype(schema.else, rootName, isArktype, options), isArktype)
       : undefined
     if (!thenS && !elseS) return []
-    const ifMessage = schema['x-if-message']
-    const thenMessage = schema['x-then-message'] ?? ifMessage
-    const elseMessage = schema['x-else-message'] ?? ifMessage
+    const ifMessage = nonEmptyMessage(schema['x-if-message'])
+    const thenMessage = nonEmptyMessage(schema['x-then-message']) ?? ifMessage
+    const elseMessage = nonEmptyMessage(schema['x-else-message']) ?? ifMessage
     const parts: string[] = []
     if (thenS) {
       parts.push(narrowPredicate(`!${ifS}.allows(data) || ${thenS}.allows(data)`, thenMessage))

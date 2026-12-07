@@ -1713,3 +1713,33 @@ describe('#346 review', () => {
     ).not.toContain('ctx.mustBe("an int64")')
   })
 })
+
+describe('remaining empty messages and the array fallback (#347)', () => {
+  it('drops an empty x-error-message on an untyped object-key check', () => {
+    expect(arktype({ minProperties: 1, 'x-error-message': '' })).not.toContain('ctx.mustBe("")')
+  })
+
+  it('writes no empty describe for an empty x-items-message', () => {
+    expect(
+      arktype({ type: 'array', items: { type: 'string' }, 'x-items-message': '' }),
+    ).not.toContain('.describe("")')
+  })
+
+  it('falls back to x-error-message for an array bound', () => {
+    expect(
+      arktype({
+        type: 'array',
+        minItems: 2,
+        maxItems: 5,
+        'x-maxItems-message': 'too many',
+        'x-error-message': 'bad',
+      }),
+    ).toContain('data.length >= 2 || ctx.mustBe("bad")')
+  })
+
+  it('lets x-error-message through an empty const message', () => {
+    expect(arktype({ const: 'a', 'x-const-message': '', 'x-error-message': 'bad' })).toContain(
+      '"bad"',
+    )
+  })
+})

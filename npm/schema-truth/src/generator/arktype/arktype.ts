@@ -521,7 +521,8 @@ function node(
     return undefined
   }
   const describeWithMessage = (expr: string, msg: unknown) => {
-    if (typeof msg !== 'string') return expr
+    // An empty message is none (#347).
+    if (typeof msg !== 'string' || msg === '') return expr
     const text = JSON.stringify(msg)
     if (isArktype && isArktypeDefinition(expr)) return `[${expr},"@",${text}]`
     return `${isQuoted(expr) ? `type(${expr})` : expr}.describe(${text})`
@@ -608,7 +609,8 @@ function node(
   if (schema.anyOf) {
     if (schema.anyOf.length === 0) return arktypeWrap('"unknown"', schema)
     const schemas = schema.anyOf.map((s) => arktype(s, rootName, isArktype, options))
-    const anyOfMessage = schema['x-implication-message'] ?? schema['x-anyOf-message']
+    const anyOfMessage =
+      nonEmptyMessage(schema['x-implication-message']) ?? schema['x-anyOf-message']
     return unionOf(
       schemas,
       anyOfMessage,
@@ -694,7 +696,8 @@ function node(
 
   if (schema.const !== undefined) {
     // v3.0: x-const-message attaches a `.describe(msg)` to the literal type.
-    const constMessage = schema['x-const-message'] ?? schema['x-error-message']
+    const constMessage =
+      nonEmptyMessage(schema['x-const-message']) ?? nonEmptyMessage(schema['x-error-message'])
     // A quote or backslash in the value breaks both the arktype string DSL
     // literal and the surrounding JS string; such consts use the runtime unit form.
     if (typeof schema.const === 'string' && QUOTE_OR_BACKSLASH_PATTERN.test(schema.const)) {
@@ -853,6 +856,8 @@ function node(
     const minContainsMessage = nonEmptyMessage(schema['x-minContains-message'])
     const maxContainsMessage = nonEmptyMessage(schema['x-maxContains-message'])
     const fixedItemsMessage = minItemsMessage ?? maxItemsMessage
+    // A bound with no message of its own reads `x-error-message`, as other bounds do (#347).
+    const arrayError = nonEmptyMessage(schema['x-error-message'])
     // `.some(Boolean)`, not `??`: an empty message is no message, and the branch it
     // guards would emit `ctx.mustBe('')`.
     const hasArrayMessage = [
@@ -881,7 +886,7 @@ function node(
       ? isLengthNarrowed
         ? narrowWith(
             base,
-            `(data: unknown[], ctx) => data.length === ${minItems} || ctx.mustBe(${JSON.stringify(fixedItemsMessage ?? `an array of exactly ${itemCount(minItems ?? 0)}`)})`,
+            `(data: unknown[], ctx) => data.length === ${minItems} || ctx.mustBe(${JSON.stringify(fixedItemsMessage ?? arrayError ?? `an array of exactly ${itemCount(minItems ?? 0)}`)})`,
           )
         : andWith(base, `"unknown[] == ${minItems}"`)
       : typeof minItems === 'number' && typeof maxItems === 'number'
@@ -889,23 +894,23 @@ function node(
           ? narrowWith(
               narrowWith(
                 base,
-                `(data: unknown[], ctx) => data.length >= ${minItems} || ctx.mustBe(${JSON.stringify(minItemsMessage ?? `an array of at least ${itemCount(minItems)}`)})`,
+                `(data: unknown[], ctx) => data.length >= ${minItems} || ctx.mustBe(${JSON.stringify(minItemsMessage ?? arrayError ?? `an array of at least ${itemCount(minItems)}`)})`,
               ),
-              `(data: unknown[], ctx) => data.length <= ${maxItems} || ctx.mustBe(${JSON.stringify(maxItemsMessage ?? `an array of at most ${itemCount(maxItems)}`)})`,
+              `(data: unknown[], ctx) => data.length <= ${maxItems} || ctx.mustBe(${JSON.stringify(maxItemsMessage ?? arrayError ?? `an array of at most ${itemCount(maxItems)}`)})`,
             )
           : andWith(base, `"${minItems} <= unknown[] <= ${maxItems}"`)
         : typeof minItems === 'number'
           ? isLengthNarrowed
             ? narrowWith(
                 base,
-                `(data: unknown[], ctx) => data.length >= ${minItems} || ctx.mustBe(${JSON.stringify(minItemsMessage ?? `an array of at least ${itemCount(minItems)}`)})`,
+                `(data: unknown[], ctx) => data.length >= ${minItems} || ctx.mustBe(${JSON.stringify(minItemsMessage ?? arrayError ?? `an array of at least ${itemCount(minItems)}`)})`,
               )
             : andWith(base, `"unknown[] >= ${minItems}"`)
           : typeof maxItems === 'number'
             ? isLengthNarrowed
               ? narrowWith(
                   base,
-                  `(data: unknown[], ctx) => data.length <= ${maxItems} || ctx.mustBe(${JSON.stringify(maxItemsMessage ?? `an array of at most ${itemCount(maxItems)}`)})`,
+                  `(data: unknown[], ctx) => data.length <= ${maxItems} || ctx.mustBe(${JSON.stringify(maxItemsMessage ?? arrayError ?? `an array of at most ${itemCount(maxItems)}`)})`,
                 )
               : andWith(base, `"unknown[] <= ${maxItems}"`)
             : base
@@ -938,7 +943,7 @@ function node(
       const minC = schema.minContains
       const maxC = schema.maxContains
       if (minC === undefined && maxC === undefined) {
-        const msg = containsMessage ?? 'an array containing a matching item'
+        const msg = containsMessage ?? arrayError ?? 'an array containing a matching item'
         return [
           callbackReturn(
             '(data: unknown[], ctx)',
@@ -951,14 +956,14 @@ function node(
         effectiveMin > 0
           ? callbackReturn(
               '(data: unknown[], ctx)',
-              `data.filter((item) => ${containsRt}.allows(item)).length >= ${effectiveMin} || ctx.mustBe(${JSON.stringify(minContainsMessage ?? `an array containing at least ${itemCount(effectiveMin, 'matching ')}`)})`,
+              `data.filter((item) => ${containsRt}.allows(item)).length >= ${effectiveMin} || ctx.mustBe(${JSON.stringify(minContainsMessage ?? arrayError ?? `an array containing at least ${itemCount(effectiveMin, 'matching ')}`)})`,
             )
           : undefined
       const maxNarrow =
         maxC !== undefined
           ? callbackReturn(
               '(data: unknown[], ctx)',
-              `data.filter((item) => ${containsRt}.allows(item)).length <= ${maxC} || ctx.mustBe(${JSON.stringify(maxContainsMessage ?? `an array containing at most ${itemCount(maxC, 'matching ')}`)})`,
+              `data.filter((item) => ${containsRt}.allows(item)).length <= ${maxC} || ctx.mustBe(${JSON.stringify(maxContainsMessage ?? arrayError ?? `an array containing at most ${itemCount(maxC, 'matching ')}`)})`,
             )
           : undefined
       return [minNarrow, maxNarrow].filter((v): v is string => v !== undefined)
@@ -1015,7 +1020,7 @@ function node(
       arktype(untypedObjectSchema(schema), rootName, isArktype, options),
       isArktype,
     )
-    const message = schema['x-error-message']
+    const message = nonEmptyMessage(schema['x-error-message'])
     const check = `typeof data !== 'object' || data === null || globalThis.Array.isArray(data) || ${objectSchema}.allows(data)`
     return arktypeWrap(
       `type("unknown").narrow(${
