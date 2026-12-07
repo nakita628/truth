@@ -1994,3 +1994,37 @@ describe('extra-keys and object messages (#361)', () => {
     expect(out).not.toContain('"D"')
   })
 })
+
+describe('closed objects and untyped object messages (#369)', () => {
+  it('refuses an undeclared required key with or without a message', () => {
+    const closed: JSONSchema = {
+      type: 'object',
+      properties: { a: { type: 'string' } },
+      required: ['a', 'b'],
+      additionalProperties: false,
+    }
+    const bare = arktype(closed)
+    expect(bare).not.toContain('"+":"reject"')
+    expect(bare).toContain('globalThis.Object.keys(data).every((key) => ["a"].includes(key))')
+    expect(arktype({ ...closed, 'x-error-message': 'm' })).toContain(
+      '["a"].includes(key)) || ctx.mustBe("m")',
+    )
+  })
+
+  it('keeps "+":"reject" when every required key is declared', () => {
+    expect(
+      arktype({
+        type: 'object',
+        properties: { a: { type: 'string' } },
+        required: ['a'],
+        additionalProperties: false,
+      }),
+    ).toContain('"+":"reject"')
+  })
+
+  it('reports x-properties-message on an untyped key check, ahead of the description', () => {
+    const out = arktype({ minProperties: 1, description: 'D', 'x-properties-message': 'm' })
+    expect(out).toContain('.allows(data) || ctx.mustBe("m")')
+    expect(out).not.toContain('"D"')
+  })
+})

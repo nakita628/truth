@@ -258,10 +258,20 @@ function objectBody(
   // A message for the extra keys (its own, or `x-error-message`) needs the narrow to refuse
   // them: `"+": "reject"` fails the value first, with ArkType's own message (#361).
   const extraKeysMessage = addlPropsMessage ?? errorMessage
+  // A required key no property declares is in the literal (below), where `"+": "reject"`
+  // would take it as declared; the narrow refuses it as an extra key, as JSON Schema does,
+  // so the result does not depend on a message (#369).
+  const hasUndeclaredRequired = (schema.required ?? []).some(
+    (key) => !Object.hasOwn(schema.properties ?? {}, key),
+  )
+  const isNarrowClosed =
+    schema.additionalProperties === false &&
+    schema.patternProperties === undefined &&
+    (extraKeysMessage !== undefined || hasUndeclaredRequired)
   const additionalMode =
     schema.additionalProperties === false &&
     schema.patternProperties === undefined &&
-    extraKeysMessage === undefined
+    !isNarrowClosed
       ? 'reject'
       : undefined
   const required = new Set(schema.required)
@@ -379,12 +389,9 @@ function objectBody(
   // In place of `"+": "reject"` the check is an intersection member of its own, as the guard
   // is: a narrow on the object literal would make one holding a transform a morph root
   // (#367 review).
-  const extraKeysMember =
-    schema.additionalProperties === false &&
-    schema.patternProperties === undefined &&
-    extraKeysMessage !== undefined
-      ? narrowPredicate(onlyEvaluatedKeys, extraKeysMessage)
-      : undefined
+  const extraKeysMember = isNarrowClosed
+    ? narrowPredicate(onlyEvaluatedKeys, extraKeysMessage)
+    : undefined
   const unevaluatedPropertiesNarrow = (() => {
     // `additionalProperties` as a schema holds the keys no property or pattern covers, as
     // `unevaluatedProperties` does here.

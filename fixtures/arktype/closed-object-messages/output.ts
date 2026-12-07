@@ -24,6 +24,11 @@ export const Closed = type({
       ),
     )
     .describe('an object with a'),
+  'requiredExtra?': type({ a: 'string', b: 'unknown' }).and(
+    type('object').narrow((data) =>
+      globalThis.Object.keys(data).every((key) => ['a'].includes(key)),
+    ),
+  ),
 }).and(
   type('object').narrow(
     (data, ctx) =>

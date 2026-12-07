@@ -1053,7 +1053,10 @@ function node(
       arktype(untypedObjectSchema(schema), rootName, isArktype, options),
       isArktype,
     )
-    const message = nonEmptyMessage(schema['x-error-message'])
+    // The object is read through `.allows()`, so its `x-properties-message` is reported by
+    // the narrow, ahead of the node's `description` (#369).
+    const message =
+      nonEmptyMessage(schema['x-properties-message']) ?? nonEmptyMessage(schema['x-error-message'])
     const check = `typeof data !== 'object' || data === null || globalThis.Array.isArray(data) || ${objectSchema}.allows(data)`
     return arktypeWrap(
       `type("unknown").narrow(${
@@ -1061,7 +1064,7 @@ function node(
           ? callbackReturn('(data)', check)
           : callbackReturn('(data, ctx)', `${check} || ctx.mustBe(${JSON.stringify(message)})`)
       })`,
-      schema,
+      objectWrapSchema(schema),
     )
   }
 

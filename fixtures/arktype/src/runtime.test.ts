@@ -1545,6 +1545,10 @@ describe('closed-object-messages (#361)', () => {
     expect(summary({ own: { a: 'x' }, fallback: { a: 'x' } })).toBe('ok')
   })
 
+  it('refuses a required key no property declares, as JSON Schema does (#369)', () => {
+    expect(summary({ requiredExtra: { a: 'x', b: 1 } })).not.toBe('ok')
+  })
+
   it('reports x-properties-message over the description', () => {
     expect(summary({ described: 5 })).toContain('an object with a')
     expect(summary({ described: 5 })).not.toContain('Described')
