@@ -90,6 +90,19 @@ export function isEvaluatedKeyExpression(
 }
 
 /**
+ * The emitted test that `key` is evaluated, inline: a lookup in the names, or a `RegExp`
+ * built in place per pattern, for a check with no scope to declare the patterns in. `false`
+ * when no key is evaluated.
+ */
+export function isEvaluatedKeyInline(evaluated: EvaluatedProperties, key: string) {
+  const checks = [
+    ...(evaluated.names.length > 0 ? [`${JSON.stringify(evaluated.names)}.includes(${key})`] : []),
+    ...evaluated.patterns.map((pattern) => `${regexConstructor(pattern)}.test(${key})`),
+  ]
+  return checks.length === 0 ? 'false' : checks.join('||')
+}
+
+/**
  * The emitted loop body that runs `body` for a key `isEvaluated` does not cover: inside
  * an `if` when some key is evaluated, as it is when none is.
  */

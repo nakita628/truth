@@ -275,8 +275,8 @@ describe('keepsUnevaluated (#321)', () => {
   it.each<[JSONSchema, boolean]>([
     [{ allOf: [{ type: 'object' }], required: ['b'], unevaluatedProperties: false }, true],
     [{ allOf: [{ type: 'object' }], required: ['b'], unevaluatedProperties: true }, false],
-    // Beside a oneOf it is not read, so the split merges as without it.
-    [{ oneOf: [{ type: 'object' }], required: ['b'], unevaluatedProperties: false }, false],
+    // Read beside a oneOf too (#381).
+    [{ oneOf: [{ type: 'object' }], required: ['b'], unevaluatedProperties: false }, true],
   ])('%j -> %s', (schema, expected) => {
     const split = objectBesideCombinator(schema)
     expect(split && keepsUnevaluated(split)).toBe(expected)

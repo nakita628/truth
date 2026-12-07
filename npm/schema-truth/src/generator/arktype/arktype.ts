@@ -51,6 +51,7 @@ import {
   withoutParameterSerialization,
   evaluatedProperties,
   isEvaluatedKeyExpression,
+  combinatorTakesObjectsOnly,
   discriminatedMembers,
   callbackReturn,
   callbackType,
@@ -315,6 +316,33 @@ export function rejectKey(expected: string, keyExpression = 'key') {
  */
 function hasGroupReference(pattern: string) {
   return /(?<!\\)(?:\\\\)*\\[1-9]/u.test(pattern) || /\(\?<(?![=!])/u.test(pattern)
+}
+
+/** The value types other than an object, which a key check beside a union lets through. */
+const NON_OBJECT_TYPES = '"string | number | boolean | null | unknown[] | bigint"'
+
+/**
+ * What an `anyOf` / `oneOf` union is intersected with: the object guard of a node typed
+ * `object` (#320), and the key checks of `patternProperties` and `unevaluatedProperties`
+ * beside it (#381). The key checks read objects only, so beside members that take other values
+ * they are joined with those values.
+ */
+function unionGuard(
+  schema: JSONSchema,
+  members: readonly JSONSchema[],
+  rootName: string,
+  isArktype: boolean,
+  options: EmitOptions | undefined,
+) {
+  const objectGuard = objectGuardMember(schema, members, isArktype, options, true)
+  const keyMembers = objectKeysMembers(schema, rootName, isArktype, options)
+  const keys = keyMembers.length === 0 ? undefined : intersectionStr(keyMembers, isArktype)
+  const keyGuard =
+    keys === undefined || combinatorTakesObjectsOnly(schema, options?.definitions)
+      ? keys
+      : `${keys.startsWith('{') ? `type(${keys})` : asRuntime(keys)}.or(${NON_OBJECT_TYPES})`
+  const guards = [objectGuard, keyGuard].filter((guard) => guard !== undefined)
+  return guards.length === 0 ? undefined : intersectionStr(guards, isArktype)
 }
 
 /**
@@ -618,7 +646,7 @@ function node(
     return unionOf(
       schemas,
       nonEmptyMessage(schema['x-oneOf-message']) ?? nonEmptyMessage(schema['x-error-message']),
-      objectGuardMember(schema, schema.oneOf, isArktype, options, true),
+      unionGuard(schema, schema.oneOf, rootName, isArktype, options),
     )
   }
 
@@ -632,7 +660,7 @@ function node(
     return unionOf(
       schemas,
       anyOfMessage,
-      objectGuardMember(schema, schema.anyOf, isArktype, options, true),
+      unionGuard(schema, schema.anyOf, rootName, isArktype, options),
     )
   }
 

@@ -33,6 +33,8 @@ import {
   untypedObjectSchema,
   objectBesideCombinator,
   combinatorTakesObjectsOnly,
+  evaluatedProperties,
+  isEvaluatedKeyInline,
   hasRestrictiveUnevaluated,
 } from '../../helper/index.js'
 import type { SchemaDefinitions } from '../../helper/index.js'
@@ -173,6 +175,28 @@ function bigintWire(schema: JSONSchema, ref?: string) {
     wireString(schema, ref, JSON.stringify(INTEGER_TEXT_PATTERN.source)),
     bigintChecks(schema),
   )
+}
+
+/**
+ * A union with `unevaluatedProperties: false` beside it, refined to refuse an object key no
+ * member evaluates (#381): TypeBox reads that keyword on objects and intersections, not on a
+ * union. A key any branch names counts as evaluated, so a valid value is never refused. An
+ * `unevaluatedProperties` that holds a schema is not read here, as the refinement has no
+ * checker to hold a value to it. `union` as given otherwise.
+ */
+function unevaluatedRefine(
+  union: string,
+  schema: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+) {
+  if (schema.unevaluatedProperties !== false) return union
+  const evaluated = evaluatedProperties(schema, definitions)
+  if (evaluated === undefined) return union
+  const isEvaluated = isEvaluatedKeyInline(evaluated, 'key')
+  const message = [schema['x-unevaluatedProperties-message'], schema['x-error-message']].find(
+    (custom) => typeof custom === 'string' && custom !== '',
+  )
+  return `Type.Refine(${union},(value)=>typeof value!=='object'||value===null||globalThis.Array.isArray(value)||globalThis.Object.keys(value).every((key)=>${isEvaluated}),()=>${JSON.stringify(message ?? 'must not have unevaluated properties')})`
 }
 
 /** Wraps the wire in a `Type.Refine` per check, each with its `x-*-message` or its own. */
@@ -475,12 +499,16 @@ export function typebox(
       return `Type.Intersect([${member},Type.Object({${makeOwnKey(discriminated.propertyName)}:${literal}})])`
     })
     return typeboxWrap(
-      tbComp(
-        'Type.Union',
-        `[${schemas.join(',')}]`,
+      unevaluatedRefine(
+        tbComp(
+          'Type.Union',
+          `[${schemas.join(',')}]`,
+          schema,
+          messageOpt(schema['x-oneOf-message'] ?? schema['x-error-message']),
+          hostRef,
+          definitions,
+        ),
         schema,
-        messageOpt(schema['x-oneOf-message'] ?? schema['x-error-message']),
-        hostRef,
         definitions,
       ),
       schema,
@@ -496,12 +524,16 @@ export function typebox(
     const anyOfMessage =
       schema['x-implication-message'] ?? schema['x-anyOf-message'] ?? schema['x-error-message']
     return typeboxWrap(
-      tbComp(
-        'Type.Union',
-        `[${schemas.join(',')}]`,
+      unevaluatedRefine(
+        tbComp(
+          'Type.Union',
+          `[${schemas.join(',')}]`,
+          schema,
+          messageOpt(anyOfMessage),
+          hostRef,
+          definitions,
+        ),
         schema,
-        messageOpt(anyOfMessage),
-        hostRef,
         definitions,
       ),
       schema,

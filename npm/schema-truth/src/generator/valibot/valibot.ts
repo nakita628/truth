@@ -137,7 +137,8 @@ function forwardKeyIssues(message: string | undefined) {
 }
 
 /**
- * An `allOf` with `patternProperties` or `unevaluatedProperties` beside it: the members'
+ * An `allOf`, `anyOf` or `oneOf` with `patternProperties` or `unevaluatedProperties` beside
+ * it (#381): the members'
  * objects strip what they do not declare, so the keys are checked on the input before it
  * is parsed — a key a pattern matches against that pattern's schema, a key no member
  * evaluates against `unevaluatedProperties`. `inner` as given when there is nothing to check.
@@ -347,7 +348,7 @@ function node(
       discriminator && !hasRefOrAllOf
         ? `v.variant('${discriminator}',[${schemas.join(',')}]${errorPart})`
         : `v.union([${schemas.join(',')}]${errorPart})`
-    return valibotWrap(expr, schema)
+    return valibotWrap(objectKeysCheck(expr, schema, rootName, isValibot, options), schema)
   }
 
   if (schema.anyOf) {
@@ -356,7 +357,16 @@ function node(
     const anyOfMessage =
       schema['x-implication-message'] ?? schema['x-anyOf-message'] ?? schema['x-error-message']
     const errorPart = valibotErrorPart(anyOfMessage)
-    return valibotWrap(`v.union([${schemas.join(',')}]${errorPart})`, schema)
+    return valibotWrap(
+      objectKeysCheck(
+        `v.union([${schemas.join(',')}]${errorPart})`,
+        schema,
+        rootName,
+        isValibot,
+        options,
+      ),
+      schema,
+    )
   }
 
   if (schema.allOf) {

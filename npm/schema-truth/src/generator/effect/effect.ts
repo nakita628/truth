@@ -258,7 +258,8 @@ export function wholeValueMessage(inner: string, message: string) {
 }
 
 /**
- * An `allOf` with `patternProperties` or `unevaluatedProperties` beside it: the members'
+ * An `allOf`, `anyOf` or `oneOf` with `patternProperties` or `unevaluatedProperties` beside
+ * it (#381): the members'
  * structs strip what they do not declare, so the keys are checked on the input before it is
  * decoded — a key a pattern matches against that pattern's schema, a key no member
  * evaluates against `unevaluatedProperties`. `inner` as given when there is nothing to check.
@@ -491,7 +492,13 @@ function node(
     const oneOfMessage = schema['x-oneOf-message'] ?? schema['x-error-message']
     const expr = `Schema.Union([${schemas.join(',')}])`
     return effectWrap(
-      oneOfMessage ? `${expr}.annotate(${effectError(oneOfMessage)})` : expr,
+      objectKeysCheck(
+        oneOfMessage ? `${expr}.annotate(${effectError(oneOfMessage)})` : expr,
+        schema,
+        rootName,
+        isEffect,
+        options,
+      ),
       schema,
     )
   }
@@ -503,7 +510,13 @@ function node(
       schema['x-implication-message'] ?? schema['x-anyOf-message'] ?? schema['x-error-message']
     const expr = `Schema.Union([${schemas.join(',')}])`
     return effectWrap(
-      anyOfMessage ? `${expr}.annotate(${effectError(anyOfMessage)})` : expr,
+      objectKeysCheck(
+        anyOfMessage ? `${expr}.annotate(${effectError(anyOfMessage)})` : expr,
+        schema,
+        rootName,
+        isEffect,
+        options,
+      ),
       schema,
     )
   }
