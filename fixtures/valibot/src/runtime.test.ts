@@ -1804,18 +1804,21 @@ describe('wire-query: an enum of strings and numbers reads each text as its memb
 
 describe('wire-enum-shadowed: a member a string member spells (#292)', () => {
   it('fills a missing parameter with the default member, not its text', () => {
-    expect(v.parse(WireEnumShadowed, {})).toStrictEqual({ level: 1, flag: true, ref: 1, union: 1 })
+    expect(v.parse(WireEnumShadowed, {})).toStrictEqual({
+      level: 1,
+      flag: true,
+      ref: 1,
+      wrapped: 1,
+      union: 1,
+    })
   })
   it.each([
     ['1', '1'],
     ['2', 2],
   ])('reads %j as %j', (text, value) => {
-    expect(v.parse(WireEnumShadowed, { level: text, ref: text, union: text })).toStrictEqual({
-      level: value,
-      flag: true,
-      ref: value,
-      union: value,
-    })
+    expect(
+      v.parse(WireEnumShadowed, { level: text, ref: text, wrapped: text, union: text }),
+    ).toStrictEqual({ level: value, flag: true, ref: value, wrapped: value, union: value })
   })
   it('reads the text "true" as the string member', () => {
     expect(v.parse(WireEnumShadowed, { flag: 'true' }).flag).toBe('true')

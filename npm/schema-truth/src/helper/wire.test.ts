@@ -146,9 +146,10 @@ describe('isShadowedWireDefault (#292)', () => {
     [{ enum: ['1', 1, 2], default: 1 }, true],
     [{ enum: ['true', true], default: true }, true],
     [{ enum: ['1', 1, null], default: 1 }, true],
-    // Through a reference, a chain of them, or a union's member.
+    // Through a reference, a chain of them, or an `allOf` or union member.
     [{ $ref: '#/$defs/Level', default: 1 }, true],
     [{ $ref: '#/$defs/Alias', default: 1 }, true],
+    [{ allOf: [{ $ref: '#/$defs/Level' }], default: 1 }, true],
     [{ anyOf: [{ type: 'integer' }, { enum: ['1', 1, 2] }], default: 1 }, true],
     [{ oneOf: [{ $ref: '#/$defs/Level' }], default: 1 }, true],
     // A member a text reads as, or the string member, reads back from its text.

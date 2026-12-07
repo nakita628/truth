@@ -13,6 +13,7 @@ const $ = scope({
       .to("'1' | 1 | 2"),
     'flag?': "'true' | true",
     'ref?': 'Level',
+    'wrapped?': 'Level',
     'union?': (() => {
       let branches: readonly ((data: unknown) => unknown)[] | undefined
       return type('unknown').pipe((data, ctx): unknown => {

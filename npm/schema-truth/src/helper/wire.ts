@@ -174,8 +174,8 @@ export function shadowedWireMembers(values: readonly unknown[]) {
 
 /**
  * Whether `schema` checks `value` against an enum that no wire text reads it as: its own
- * `enum`, its `$ref` target's, or an `anyOf` / `oneOf` member's. A reference already being
- * followed ends the walk, so a cycle does too.
+ * `enum`, its `$ref` target's, or an `allOf` / `anyOf` / `oneOf` member's. A reference
+ * already being followed ends the walk, so a cycle does too.
  */
 function hasShadowedMember(
   schema: JSONSchema,
@@ -195,15 +195,15 @@ function hasShadowedMember(
   }
   const values = schema.enum?.filter((member) => member !== null) ?? []
   if (shadowedWireMembers(values).includes(value)) return true
-  return [...(schema.anyOf ?? []), ...(schema.oneOf ?? [])].some((member) =>
-    hasShadowedMember(member, value, definitions, reading),
+  return [...(schema.allOf ?? []), ...(schema.anyOf ?? []), ...(schema.oneOf ?? [])].some(
+    (member) => hasShadowedMember(member, value, definitions, reading),
   )
 }
 
 /**
  * Whether a wire node's `default` is an enum member no wire text reads as (#292): in the
- * node's own `enum`, its `$ref` target's or an `anyOf` / `oneOf` member's. Spelled as its
- * text, such a default would read as the string member, so it is given as the member.
+ * node's own `enum`, its `$ref` target's or an `allOf` / `anyOf` / `oneOf` member's. Spelled
+ * as its text, such a default would read as the string member, so it is given as the member.
  */
 export function isShadowedWireDefault(schema: JSONSchema, definitions?: SchemaDefinitions) {
   const value = schema.default

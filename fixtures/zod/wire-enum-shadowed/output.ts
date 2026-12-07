@@ -3,7 +3,13 @@
 
 import * as z from 'zod'
 
-type _Query = { level?: '1' | 1 | 2; flag?: 'true' | true; ref?: _Level; union?: _Level | boolean }
+type _Query = {
+  level?: '1' | 1 | 2
+  flag?: 'true' | true
+  ref?: _Level
+  wrapped?: _Level
+  union?: _Level | boolean
+}
 
 type _Level = '1' | 1 | 2
 
@@ -25,6 +31,10 @@ export const Query: z.ZodType<_Query> = z.object({
     .default(true)
     .exactOptional(),
   ref: z
+    .lazy(() => Level)
+    .default(1)
+    .exactOptional(),
+  wrapped: z
     .lazy(() => Level)
     .default(1)
     .exactOptional(),

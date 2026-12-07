@@ -3,7 +3,13 @@
 
 import * as v from 'valibot'
 
-type _Query = { level?: '1' | 1 | 2; flag?: 'true' | true; ref?: _Level; union?: _Level | boolean }
+type _Query = {
+  level?: '1' | 1 | 2
+  flag?: 'true' | true
+  ref?: _Level
+  wrapped?: _Level
+  union?: _Level | boolean
+}
 
 type _Level = '1' | 1 | 2
 
@@ -26,6 +32,10 @@ export const Query: v.GenericSchema<unknown, _Query> = v.object({
   ),
   flag: v.optional(v.union([v.literal('true'), v.literal(true)]), true),
   ref: v.optional(
+    v.lazy(() => Level),
+    1,
+  ),
+  wrapped: v.optional(
     v.lazy(() => Level),
     1,
   ),

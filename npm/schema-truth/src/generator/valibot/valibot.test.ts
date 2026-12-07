@@ -1648,8 +1648,9 @@ describe('#292: a default on an enum member no wire text reads as', () => {
       { type: 'string', enum: ['true', true], default: true },
       "v.optional(v.union([v.literal('true'),v.literal(true)]),true)",
     ],
-    // Beside a `$ref` or on a union, the default reaches the same enum.
+    // Beside a `$ref`, on an `allOf` or on a union, the default reaches the same enum.
     [{ $ref: '#/$defs/Level', default: 1 }, 'v.optional(LevelSchema,1)'],
+    [{ allOf: [{ $ref: '#/$defs/Level' }], default: 1 }, 'v.optional(LevelSchema,1)'],
     [
       { anyOf: [{ type: 'string', enum: ['1', 1, 2] }], default: 1 },
       'v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{type:"string",enum:["1",1,2]}]}),v.union([v.pipe(v.unknown(),v.metadata({type:"string",enum:["1",1,2]}),v.transform((input)=>input==="2"?2:input),v.union([v.literal(\'1\'),v.literal(1),v.literal(2)]))])),1)',

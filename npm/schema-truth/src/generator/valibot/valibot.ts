@@ -313,7 +313,8 @@ function node(
     const texts = isWireCoerced ? mixedWireTexts(values) : undefined
     if (texts !== undefined && texts.length > 0) {
       // A member no text reads as can only arrive as itself, as a default given beside the
-      // enum, beside a `$ref` to it or on a union holding it does, so the read takes it too.
+      // enum, beside a `$ref` to it or on an `allOf` or union holding it does, so the read
+      // takes it too.
       return [
         shadowedWireMembers(values).length > 0 ? 'v.unknown()' : 'v.string()',
         `v.transform((input)=>${mixedWireRead(texts, 'input')})`,
@@ -424,7 +425,7 @@ function node(
       const withNullable = nullable ? `v.nullable(${checked})` : checked
       return `v.optional(${withNullable},${jsLiteral(defaultValue)})`
     }
-    return valibotWrap(checked, { ...schema, nullable })
+    return valibotWrap(checked, { ...schema, nullable }, { typedDefault: isTypedDefault })
   }
 
   if (schema.not) {

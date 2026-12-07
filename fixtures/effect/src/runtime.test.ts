@@ -931,6 +931,7 @@ describe('wire-enum-shadowed: a member a string member spells (#292)', () => {
       level: 1,
       flag: true,
       ref: 1,
+      wrapped: 1,
       union: 1,
     })
   })

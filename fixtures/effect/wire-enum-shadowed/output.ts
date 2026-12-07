@@ -7,6 +7,7 @@ type _Query = {
   readonly level?: '1' | 1 | 2
   readonly flag?: 'true' | true
   readonly ref?: _Level
+  readonly wrapped?: _Level
   readonly union?: _Level | boolean
 }
 
@@ -36,6 +37,7 @@ export const Query: Schema.Schema<_Query> = Schema.Struct({
     .pipe(Schema.withDecodingDefaultType(Effect.succeed(1))),
   flag: Schema.Literals(['true', true]).pipe(Schema.withDecodingDefaultType(Effect.succeed(true))),
   ref: Schema.suspend(() => Level).pipe(Schema.withDecodingDefaultType(Effect.succeed(1))),
+  wrapped: Schema.suspend(() => Level).pipe(Schema.withDecodingDefaultType(Effect.succeed(1))),
   union: Schema.Union([
     Schema.suspend(() => Level),
     Schema.String.check(
