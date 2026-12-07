@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.27
+
+### Patch Changes
+
+- [#343](https://github.com/nakita628/truth/pull/343) [`475d119`](https://github.com/nakita628/truth/commit/475d119769574479892da31a3342ed14dca16342) Thanks [@nakita628](https://github.com/nakita628)! - - **ArkType, default narrow messages:** the `x-startsWith` / `x-endsWith` / `x-includes`, item-count and `contains` defaults name only the requirement (`must be a string starting with "https://"`, `must be an array of at least 2 items`), not `must be must ...`. A numeric bound with an empty per-keyword message falls back to its default, and a numeric bound's message no longer falls back to `x-required-message`.
+
 ## 0.15.26
 
 ### Patch Changes
