@@ -172,8 +172,8 @@ type DeclaredProperties = {
 
 /**
  * The properties a struct built from `schema` declares: its own and those of its `allOf`
- * members, a `$ref` read as the definition it names, once per walk. A name declared twice
- * keeps the first schema.
+ * members, a `$ref` read as the definition it names, once per walk. A name declared more than
+ * once holds every schema it is declared with.
  */
 function declaredProperties(
   schema: JSONSchema,
@@ -190,9 +190,18 @@ function declaredProperties(
     ...(schema.allOf ?? []).map((member) => declaredProperties(member, definitions, next)),
     ...(target === undefined ? [] : [declaredProperties(target, definitions, next)]),
   ]
+  // Every schema a name is declared with holds, so they are read as one `allOf`.
+  const schemas = new Map<string, JSONSchema[]>()
+  for (const [name, value] of parts.flatMap((part) => Object.entries(part.properties))) {
+    schemas.set(name, [...(schemas.get(name) ?? []), value])
+  }
   return {
     properties: Object.fromEntries(
-      parts.toReversed().flatMap((part) => Object.entries(part.properties)),
+      [...schemas].map(([name, all]): [string, JSONSchema] => {
+        const held = all.filter((value) => !isEmptySchema(value))
+        const [only] = held
+        return [name, held.length > 1 ? { allOf: held } : (only ?? {})]
+      }),
     ),
     required: parts.flatMap((part) => part.required),
   }
@@ -516,9 +525,13 @@ function node(
         ? schemas[0]
         : intersect(
             schemas,
-            shadowedKeys(members, options?.definitions).flatMap((keys) =>
-              keys === undefined ? [] : [effect(keys, rootName, isEffect, options)],
-            ),
+            // On the wire the merged field is the later member's text, which the shadowed
+            // member's decoded type would refuse.
+            isWireCoerced
+              ? []
+              : shadowedKeys(members, options?.definitions).flatMap((keys) =>
+                  keys === undefined ? [] : [effect(keys, rootName, isEffect, options)],
+                ),
           )
     const allOfMessage = schema['x-allOf-message']
     const messaged = allOfMessage ? wholeValueMessage(intersected, allOfMessage) : intersected

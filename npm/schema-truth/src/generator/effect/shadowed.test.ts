@@ -43,6 +43,20 @@ describe('effect: an allOf member a later one shadows (#378)', () => {
       },
       '.check(Schema.makeFilter((input)=>Schema.is(Schema.StructWithRest(Schema.Struct({b:Schema.Unknown}),[Schema.Record(Schema.String,Schema.Unknown)]))(input)))',
     ],
+    [
+      'a constraint the member declares in its own allOf',
+      {
+        allOf: [
+          {
+            type: 'object',
+            properties: { b: {} },
+            allOf: [{ type: 'object', properties: { b: { type: 'string' } } }],
+          },
+          { type: 'object', properties: { b: {} } },
+        ],
+      },
+      '.check(Schema.makeFilter((input)=>Schema.is(Schema.StructWithRest(Schema.Struct({b:Schema.optionalKey(Schema.String)}),[Schema.Record(Schema.String,Schema.Unknown)]))(input)))',
+    ],
   ])('checks %s', (_, schema, expected) => {
     expect(effect(schema).endsWith(expected)).toBe(true)
   })
@@ -85,6 +99,23 @@ describe('effect: an allOf member a later one shadows (#378)', () => {
       },
     ],
   ])('adds no check for %s', (_, schema) => {
-    expect(effect(schema)).not.toContain('Schema.makeFilter((input)=>Schema.is(Schema.Struct(')
+    expect(effect(schema)).not.toContain(
+      'Schema.makeFilter((input)=>Schema.is(Schema.StructWithRest(',
+    )
+  })
+  it('adds no check on the wire, where the merged field is the later member text', () => {
+    expect(
+      effect(
+        {
+          allOf: [
+            { type: 'object', properties: { b: { type: 'integer' } } },
+            { type: 'object', properties: { b: {} } },
+          ],
+        },
+        'Schema',
+        false,
+        { paramIn: 'query' },
+      ),
+    ).not.toContain('Schema.makeFilter((input)=>Schema.is(Schema.StructWithRest(')
   })
 })
