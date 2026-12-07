@@ -1403,8 +1403,9 @@ describe('ArkType keys beside an allOf (#175)', () => {
     const out = arktype({
       allOf: [{ type: 'object' }],
       patternProperties: { '^a\\/b$': { type: 'string' } },
-      // Read beside the `allOf`, as an index signature (#179 splits it off otherwise).
-      unevaluatedProperties: true,
+      // Read beside the `allOf`, as an index signature (#179 splits it off otherwise; `true`
+      // or `{}` no longer keeps it beside, #285).
+      unevaluatedProperties: { type: 'string' },
     })
     expect(out).toContain('"[/^a\\\\/b$/]"')
   })
@@ -1519,5 +1520,67 @@ describe('wire unions and objects in a scope (#242)', () => {
     const out = arktype(schema, 'Schema', true, { paramIn: 'query' })
     expect(out).toContain('() => $.type([')
     expect(out).not.toMatch(/(?<![$.])type\(\[\["unknown"/u)
+  })
+})
+
+describe('readonly in a scope and beside null (#285)', () => {
+  it('reaches a readonly scoped object through the scope', () => {
+    const out = arktype({ type: 'object', properties: { a: { $ref: '#/$defs/A' } } }, 'R', true, {
+      readonly: true,
+    })
+    expect(out.startsWith('() => $.type(')).toBe(true)
+    expect(out.endsWith('.readonly()')).toBe(true)
+  })
+
+  it('makes a nullable x-readonly array readonly before null joins it', () => {
+    expect(
+      arktype({ type: ['array', 'null'], items: { type: 'string' }, 'x-readonly': true }),
+    ).toBe('type("string[]").readonly().or("null")')
+  })
+})
+
+describe('readonly before null, and empty unevaluatedProperties beside a combinator (#322 review)', () => {
+  it('makes a nullable object readonly before null joins it under the readonly option', () => {
+    const out = arktype(
+      { type: ['object', 'null'], properties: { a: { type: 'string' } } },
+      'Schema',
+      false,
+      { readonly: true },
+    )
+    expect(out).toContain('.readonly()).or("null")')
+    expect(out.endsWith('.readonly()')).toBe(false)
+  })
+
+  it('appends readonly to a scope thunk as it is', () => {
+    const out = arktype(
+      { type: 'object', properties: { a: { $ref: '#/$defs/A' } }, 'x-brand': 'B' },
+      'Schema',
+      true,
+      { readonly: true },
+    )
+    expect(out).not.toContain('$.type(() =>')
+    expect(out).toContain('.readonly().brand("B")')
+  })
+
+  it('applies the keywords beside a combinator with unevaluatedProperties: {}', () => {
+    const out = arktype({
+      allOf: [{ type: 'object' }],
+      properties: { a: { type: 'string' } },
+      required: ['a'],
+      unevaluatedProperties: {},
+    })
+    expect(out).toContain('a:"string"')
+  })
+})
+
+describe('readonly option beside x-readonly (#322 review)', () => {
+  it('appends readonly once', () => {
+    const out = arktype(
+      { type: 'object', properties: { a: { $ref: '#/$defs/A' } }, 'x-readonly': true },
+      'Schema',
+      true,
+      { readonly: true },
+    )
+    expect(out).not.toContain('.readonly().readonly()')
   })
 })

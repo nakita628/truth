@@ -2424,3 +2424,15 @@ describe('an array default with 64-bit integer items (#265)', () => {
     ).toMatch(/\.default\(\[4n,5n\]\)$/u)
   })
 })
+
+describe('object keywords beside a combinator with unevaluatedProperties: true (#285)', () => {
+  it('still applies the properties beside it', () => {
+    expect(
+      zod({
+        allOf: [{ type: 'object' }],
+        properties: { a: { type: 'string' } },
+        unevaluatedProperties: true,
+      }),
+    ).toContain('a:z.string().exactOptional()')
+  })
+})

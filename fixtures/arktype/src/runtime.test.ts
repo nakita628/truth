@@ -61,6 +61,7 @@ import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
 import { Inherited } from '../required-inherited-key/output.ts'
 import { Proto } from '../proto-key/output.ts'
+import { Box as ReadonlyScope } from '../readonly-scope/output.ts'
 import { Optional as OptionalInherited } from '../optional-inherited-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Keys as AllofUnicodeKeys } from '../allof-unicode-keys/output.ts'
@@ -1478,6 +1479,14 @@ describe('items-list (#242)', () => {
 
   it.each([[[1]], [['a', 'b']], [['a', 1, 'c']]])('invalid: %j', (value) => {
     expect(ItemsListPair(value)).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('readonly-scope (#285)', () => {
+  it('loads and reads a readonly scoped object with a nullable readonly array', () => {
+    expect(ReadonlyScope({ label: 'a', tags: ['x'] })).toStrictEqual({ label: 'a', tags: ['x'] })
+    expect(ReadonlyScope({ tags: null })).toStrictEqual({ tags: null })
+    expect(ReadonlyScope({ tags: [1] })).toBeInstanceOf(type.errors)
   })
 })
 
