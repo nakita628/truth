@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.45
+
+### Patch Changes
+
+- [#417](https://github.com/nakita628/truth/pull/417) [`6afb766`](https://github.com/nakita628/truth/commit/6afb766cdd9ca6e2d50c2ea2c57f102679c8e425) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, an enum that mixes strings with 64-bit integers (`format: int64` or `uint64`) now reads each number member's text as the bigint its literal holds (`"2"` as `2n`) in Zod, Valibot, ArkType and Effect. Before, the text read as the number `2`, which the enum's `2n` literal refused, so the enum refused its own members, and in Valibot a missing parameter failed on the text default of such a member ([#407](https://github.com/nakita628/truth/issues/407)).
+
 ## 0.15.44
 
 ### Patch Changes
