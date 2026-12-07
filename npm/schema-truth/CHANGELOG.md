@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.36
+
+### Patch Changes
+
+- [#379](https://github.com/nakita628/truth/pull/379) [`3a663ea`](https://github.com/nakita628/truth/commit/3a663ea74f66135b2901d65f019ef171924c0306) Thanks [@nakita628](https://github.com/nakita628)! - Apply the object keywords beside a combinator that has `unevaluatedProperties`, report `x-error-message` when a value fails an `anyOf` or `oneOf`, and keep TypeBox's static type to objects when the combinator only takes objects.
+
 ## 0.15.35
 
 ### Patch Changes
