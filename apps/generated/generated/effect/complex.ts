@@ -59,13 +59,15 @@ const B: Schema.Schema<_B> = Schema.Struct({
                   typeof value === 'object' && value !== null && !globalThis.Array.isArray(value),
               )
                 ? values.reduce((out, value) => {
-                    for (const [k, v] of globalThis.Object.entries(value))
-                      globalThis.Object.defineProperty(out, k, {
-                        value: v,
-                        enumerable: true,
-                        writable: true,
-                        configurable: true,
-                      })
+                    const source = value as { readonly [key: PropertyKey]: unknown }
+                    for (const k of globalThis.Reflect.ownKeys(source))
+                      if (globalThis.Object.prototype.propertyIsEnumerable.call(source, k))
+                        globalThis.Object.defineProperty(out, k, {
+                          value: source[k],
+                          enumerable: true,
+                          writable: true,
+                          configurable: true,
+                        })
                     return out
                   }, {})
                 : values[0]

@@ -141,8 +141,9 @@ function intersect(schemas: readonly string[]) {
     const type = schemas.map((_, i) => `typeof M${i}.Type`).join('&')
     const test = schemas.map((_, i) => `Schema.is(M${i})(input)`).join('&&')
     const decoded = schemas.map((_, i) => `Schema.decodeUnknownEffect(M${i})(input)`).join(',')
-    // Each member's own keys are defined, not assigned, so an own `__proto__` key is kept (#353).
-    const merge = `(values)=>{const merged=values.every((value)=>typeof value==='object'&&value!==null&&!globalThis.Array.isArray(value))?values.reduce((out,value)=>{for(const [k,v] of globalThis.Object.entries(value))globalThis.Object.defineProperty(out,k,{value:v,enumerable:true,writable:true,configurable:true});return out},{}):values[0];return isAll(merged)?Effect.succeed(merged):Effect.fail(new SchemaIssue.InvalidValue(undefined,merged))}`
+    // Each member's own enumerable keys (symbols too, as `Object.assign` copies) are defined, not
+    // assigned, so an own `__proto__` key is kept (#353).
+    const merge = `(values)=>{const merged=values.every((value)=>typeof value==='object'&&value!==null&&!globalThis.Array.isArray(value))?values.reduce((out,value)=>{const source=value as{readonly [key:PropertyKey]:unknown};for(const k of globalThis.Reflect.ownKeys(source))if(globalThis.Object.prototype.propertyIsEnumerable.call(source,k))globalThis.Object.defineProperty(out,k,{value:source[k],enumerable:true,writable:true,configurable:true});return out},{}):values[0];return isAll(merged)?Effect.succeed(merged):Effect.fail(new SchemaIssue.InvalidValue(undefined,merged))}`
     const decode = `SchemaGetter.transformEffect((input)=>Effect.all([${decoded}]).pipe(Effect.mapError((error)=>error.issue),Effect.flatMap(${merge})))`
     return `(()=>{${members};const isAll=(input:unknown):input is ${type}=>${test};return Schema.Unknown.pipe(Schema.decodeTo(Schema.declare(isAll),{decode:${decode},encode:SchemaGetter.passthrough({strict:false})}))})()`
   }

@@ -1571,7 +1571,7 @@ describe('allOf merge keeps own keys (#353)', () => {
       },
       $defs: { D: { type: 'object', properties: { text: { type: 'string', default: 'x' } } } },
     })
-    expect(out).toContain('globalThis.Object.defineProperty(out,k,')
+    expect(out).toContain('globalThis.Reflect.ownKeys(source)')
     expect(out).not.toContain('Object.assign({},...values)')
   })
 })
