@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { Names as InheritedNameKeys } from '../inherited-name-keys/output.ts'
 import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import * as z from 'zod'
 import { User as DefsUser } from '../$defs/output.ts'
@@ -1080,5 +1081,21 @@ describe('sibling-object-keys: an untyped node merges and keeps its keys (#261)'
 describe('int64-array-default (#265)', () => {
   it('fills the default as bigints', () => {
     expect(Int64ArrayDefault.parse({})).toStrictEqual({ ids: [4n, 5n], nullable: [7n], rows: [{ id: 1n }] })
+  })
+})
+
+describe('inherited-name-keys (#281)', () => {
+  const passes = (value: unknown) => InheritedNameKeys.safeParse(value).success
+  it.each([
+    [{ named: {} }],
+    [{ named: { constructor: 'a', toString: 'b' } }],
+    [{ closed: { a: 'x' } }],
+    [{ closed: JSON.parse('{"__proto__":"x","a":"y"}') }],
+  ])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([[{ named: { constructor: 1 } }], [{ closed: { b: 1 } }]])('refuses %j', (value) => {
+    expect(passes(value)).toBe(false)
   })
 })

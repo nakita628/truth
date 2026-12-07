@@ -42,7 +42,9 @@ describe('a __proto__ key is written as a computed key (#161)', () => {
 
   it('valibot: leaves a property named __proto__ out, since v.object would set the prototype', () => {
     const code = schemaToValibot(property)
-    expect(code).not.toContain('__proto__')
+    // It is left out of the entries, and of the copy a closed object reads (#281).
+    expect(code).not.toMatch(/__proto__["']?:/u)
+    expect(code).toContain('filter(([key])=>key!=="__proto__")')
   })
 
   it.each([

@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { Names as InheritedNameKeys } from '../inherited-name-keys/output.ts'
 import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { describe, expect, it } from 'vite-plus/test'
 import { Config as AdditionalConfig } from '../additional-properties/output.ts'
@@ -1651,5 +1652,21 @@ describe('sibling-object-transform: a transforming combinator is parsed alone (#
 describe('int64-array-default (#265)', () => {
   it('fills the default as bigints', () => {
     expect(v.parse(Int64ArrayDefault, {})).toStrictEqual({ ids: [4n, 5n], nullable: [7n], rows: [{ id: 1n }] })
+  })
+})
+
+describe('inherited-name-keys (#281)', () => {
+  const passes = (value: unknown) => v.safeParse(InheritedNameKeys, value).success
+  it.each([
+    [{ named: {} }],
+    [{ named: { constructor: 'a', toString: 'b' } }],
+    [{ closed: { a: 'x' } }],
+    [{ closed: JSON.parse('{"__proto__":"x","a":"y"}') }],
+  ])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([[{ named: { constructor: 1 } }], [{ closed: { b: 1 } }]])('refuses %j', (value) => {
+    expect(passes(value)).toBe(false)
   })
 })

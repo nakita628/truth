@@ -2,7 +2,6 @@ import {
   hasCombinator,
   hasConditional,
   isObjectPrototypeProperty,
-  isStringWireLocation,
   readsObjectKeys,
   readsRecordKeys,
 } from '../../guard/index.js'
@@ -296,8 +295,15 @@ export function object(
 
   const objectExpr =
     actions.length > 0 ? `v.pipe(${partialBase},${actions.join(',')})` : partialBase
+  // An object answers a property named like an `Object.prototype` member that it was not
+  // sent with the inherited member (`constructor` is a function), which the property's schema
+  // refuses. Copied onto a null-prototype object, it holds only its own keys. A declared
+  // `__proto__` is left out of the shape (#248), so it is left out of the copy too, and a
+  // closed object does not refuse it as an extra key (#281).
   const hasInheritedName = Object.keys(properties).some(isObjectPrototypeProperty)
-  return isStringWireLocation(options?.paramIn) && hasInheritedName
-    ? `v.pipe(v.unknown(),v.transform(${ownProperties('input')}),${objectExpr})`
-    : objectExpr
+  if (!hasInheritedName) return objectExpr
+  const copy = Object.hasOwn(properties, '__proto__')
+    ? `(input)=>(typeof input==="object"&&input!==null&&!Array.isArray(input)?Object.assign(Object.create(null),Object.fromEntries(Object.entries(input).filter(([key])=>key!=="__proto__"))):input)`
+    : ownProperties('input')
+  return `v.pipe(v.unknown(),v.transform(${copy}),${objectExpr})`
 }

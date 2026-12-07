@@ -2,7 +2,6 @@ import {
   hasCombinator,
   hasConditional,
   isObjectPrototypeProperty,
-  isStringWireLocation,
   readsObjectKeys,
   readsRecordKeys,
 } from '../../guard/index.js'
@@ -253,8 +252,9 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
       ? `.refine((val)=>${keysCheck((isEvaluated) => `${isEvaluated === undefined ? 'Object.values(val).every((value)=>' : `Object.entries(val).every(([key,value])=>${isEvaluated}||`}${zod(extraSchema, rootName, isZod, options)}.safeParse(value).success)`)}${zodErrorPart(extraMessage ?? errorMessage)})`
       : ''
   const objectExpr = `${partialBase}${minProperties}${maxProperties}${propertyNamesRefine}${patternProperties}${requiredPresent}${unevaluatedKeys}${dependentRequired}${dependentSchemas}${ifThenElse}`
+  // An object answers a property named like an `Object.prototype` member that it was not
+  // sent with the inherited member (`constructor` is a function), which the property's schema
+  // refuses. Copied onto a null-prototype object, it holds only its own keys (#281).
   const hasInheritedName = Object.keys(properties).some(isObjectPrototypeProperty)
-  return isStringWireLocation(options?.paramIn) && hasInheritedName
-    ? `z.preprocess(${OWN_PROPERTIES_PREPROCESS},${objectExpr})`
-    : objectExpr
+  return hasInheritedName ? `z.preprocess(${OWN_PROPERTIES_PREPROCESS},${objectExpr})` : objectExpr
 }

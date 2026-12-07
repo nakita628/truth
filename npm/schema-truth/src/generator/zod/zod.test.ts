@@ -2049,7 +2049,9 @@ describe('zod string wire', () => {
     [{ minimum: 1 }, 'z.any()'],
     [
       { type: 'object', properties: Object.fromEntries([['constructor', { type: 'integer' }]]) },
-      'z.object({constructor:z.int().exactOptional()})',
+      // Copied onto a null-prototype object, so an absent `constructor` is not the inherited
+      // function (#281).
+      'z.preprocess((val)=>(typeof val==="object"&&val!==null&&!Array.isArray(val)?Object.assign(Object.create(null),val):val),z.object({constructor:z.int().exactOptional()}))',
     ],
     [{ oneOf: [{ type: 'integer' }, { type: 'boolean' }] }, 'z.xor([z.int(),z.boolean()])'],
     [{ type: ['string', 'number'] }, 'z.union([z.string(),z.number()])'],

@@ -1,0 +1,15 @@
+{
+  "title": "Names",
+  "type": "object",
+  "properties": {
+    "named": {
+      "type": "object",
+      "properties": { "constructor": { "type": "string" }, "toString": { "type": "string" } }
+    },
+    "closed": {
+      "type": "object",
+      "properties": { "__proto__": { "type": "string" }, "a": { "type": "string" } },
+      "additionalProperties": false
+    }
+  }
+}
