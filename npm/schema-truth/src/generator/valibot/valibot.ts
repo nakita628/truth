@@ -48,6 +48,7 @@ import {
   wireDocument,
   leadingStringSchema,
   untypedObjectSchema,
+  itemsListAsPrefix,
 } from '../../helper/index.js'
 import type { ValibotWrapOptions } from '../../helper/index.js'
 import { regexScope } from '../../helper/regex.js'
@@ -233,6 +234,9 @@ function node(
   isValibot: boolean,
   options: EmitOptions | undefined,
 ) {
+  // A draft 2019-09 `items` list is the prefix, as `prefixItems` is in 2020-12 (#297).
+  const asPrefix = itemsListAsPrefix(schema)
+  if (asPrefix !== undefined) return node(asPrefix, rootName, isValibot, options)
   // `additionalProperties` beside a combinator holds the keys the node itself leaves.
   const split = additionalBesideCombinator(schema, options?.definitions)
   if (split !== undefined) return node(split, rootName, isValibot, options)

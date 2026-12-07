@@ -1604,11 +1604,14 @@ describe('valibot const of an int64 beyond 1e21', () => {
   })
 })
 
-describe('array default under a draft-04 items list (#253)', () => {
-  it('reads the default by the first schema, as the array is emitted', () => {
+describe('array default under a draft 2019-09 items list (#253, #297)', () => {
+  it('reads the list as a prefix tuple, and the default by its positions', () => {
     expect(
       valibot({ type: 'array', items: [{ type: 'integer' }], default: ['4'] }, 'Schema', false),
-    ).toBe('v.optional(v.array(v.pipe(v.number(),v.integer())),[4])')
+    ).toBe('v.optional(v.tuple([v.pipe(v.number(),v.integer())]),[4])')
+    expect(
+      valibot({ type: 'array', items: [{ type: 'string' }], additionalItems: { type: 'boolean' } }),
+    ).toBe('v.tupleWithRest([v.string()],v.boolean())')
   })
 })
 

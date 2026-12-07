@@ -339,13 +339,20 @@ export function bigintDefaultLiteral(
 
 /** The schema an array's element at `index` is held to, as {@link coerceDefault} reads it. */
 function elementSchema(schema: DefaultSchema, index: number): DefaultSchema | undefined {
-  const prefix = schema.prefixItems ?? []
+  // A draft 2019-09 `items` list is the prefix, and `additionalItems` its rest (#297).
+  const itemsList =
+    schema.prefixItems === undefined && isDefaultSchemaList(schema.items) ? schema.items : undefined
+  const prefix = itemsList ?? schema.prefixItems ?? []
   if (prefix.length === 0) {
     const { items } = schema
     if (isDefaultSchemaList(items)) return firstSchemaOf(items)
     return isDefaultSchemaObject(items) ? items : undefined
   }
-  const position = index < prefix.length ? prefix[index] : schema.unevaluatedItems
+  const rest =
+    itemsList !== undefined && schema.additionalItems !== undefined
+      ? schema.additionalItems
+      : schema.unevaluatedItems
+  const position = index < prefix.length ? prefix[index] : rest
   return typeof position === 'object' ? position : undefined
 }
 

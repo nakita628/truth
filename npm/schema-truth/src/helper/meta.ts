@@ -10,6 +10,7 @@ import {
 } from '../utils/index.js'
 import type { DefaultSchema } from '../utils/index.js'
 import { bigintFormatOf, bigintWireText, isBigintSchema, isBigintWire } from './bigint.js'
+import { itemsListAsPrefix } from './items-list.js'
 import { examplesOf, itemsSchemaOf } from './schema.js'
 import type { SchemaDefinitions } from './schema.js'
 
@@ -179,12 +180,13 @@ function typeboxEmitted(
     return { ...keyed, type: types.includes('null') ? ['object', 'null'] : 'object', properties }
   }
   const first = TYPEBOX_TYPE_ORDER.find((type) => types.includes(type))
-  const node: JSONSchema =
+  const typed: JSONSchema =
     first === undefined || types.filter((type) => type !== 'null').length < 2
       ? keyed
       : { ...keyed, type: types.includes('null') ? [first, 'null'] : first }
-  // So are an array default's items: a `prefixItems` tuple's positions, and a draft-04
-  // `items` list, which `typebox()` emits as an array of its first schema.
+  // So are an array default's items: a `prefixItems` tuple's positions, a draft 2019-09
+  // `items` list among them, which `typebox()` emits as that tuple (#297).
+  const node = itemsListAsPrefix(typed) ?? typed
   const items = itemsSchemaOf(node.items)
   return {
     ...node,

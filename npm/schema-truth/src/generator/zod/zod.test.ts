@@ -2409,11 +2409,17 @@ describe('a record keeps the key keywords beside it (#131)', () => {
   })
 })
 
-describe('array default under a draft-04 items list (#253)', () => {
-  it('reads the default by the first schema, as the array is emitted', () => {
+describe('array default under a draft 2019-09 items list (#253, #297)', () => {
+  it('reads the list as a prefix tuple, and the default by its positions', () => {
     expect(
       zod({ type: 'array', items: [{ type: 'integer' }], default: ['4'] }, 'Schema', false),
-    ).toBe('z.array(z.int()).default([4])')
+    ).toBe('z.tuple([z.int()]).default([4])')
+    expect(
+      zod({ type: 'array', items: [{ type: 'string' }, { type: 'integer' }], default: ['a', 1] }),
+    ).toBe('z.tuple([z.string(),z.int()]).default(["a",1])')
+    expect(
+      zod({ type: 'array', items: [{ type: 'string' }], additionalItems: { type: 'boolean' } }),
+    ).toBe('z.tuple([z.string()],z.boolean())')
   })
 })
 

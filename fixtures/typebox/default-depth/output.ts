@@ -14,7 +14,7 @@ export const Defaults = Type.Object({
     ),
   ),
   tuple: Type.Optional(Type.Tuple([Type.Integer(), Type.String()], { default: [3, '4'] })),
-  list: Type.Optional(Type.Array(Type.Integer(), { default: [4] })),
+  list: Type.Optional(Type.Tuple([Type.Integer()], { default: [4] })),
   ref: Type.Optional(Type.Object({ count: Type.Optional(Count) }, { default: { count: 5 } })),
   big: Type.Optional(Type.Object({ b: Type.Optional(Type.BigInt()) })),
 })

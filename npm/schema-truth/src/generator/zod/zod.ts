@@ -39,6 +39,7 @@ import {
   zodWrap as _zodWrap,
   regexScope,
   untypedObjectSchema,
+  itemsListAsPrefix,
 } from '../../helper/index.js'
 import type { CodeExtensionOptions } from '../../helper/index.js'
 import type { EmitOptions } from '../../options/index.js'
@@ -207,6 +208,9 @@ function node(
   isZod: boolean,
   options: EmitOptions | undefined,
 ) {
+  // A draft 2019-09 `items` list is the prefix, as `prefixItems` is in 2020-12 (#297).
+  const asPrefix = itemsListAsPrefix(schema)
+  if (asPrefix !== undefined) return node(asPrefix, rootName, isZod, options)
   // `additionalProperties` beside a combinator holds the keys the node itself leaves.
   const split = additionalBesideCombinator(schema, options?.definitions)
   if (split !== undefined) return node(split, rootName, isZod, options)

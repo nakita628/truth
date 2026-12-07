@@ -46,6 +46,7 @@ import { Proto } from '../proto-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
+import { Pair as ItemsListPair } from '../items-list/output.ts'
 
 // valibot 1.3.x internals exposed in issue objects.
 const NAME_REGEX = /^[a-zA-Z]+$/
@@ -1651,5 +1652,15 @@ describe('sibling-object-transform: a transforming combinator is parsed alone (#
 describe('int64-array-default (#265)', () => {
   it('fills the default as bigints', () => {
     expect(v.parse(Int64ArrayDefault, {})).toStrictEqual({ ids: [4n, 5n], nullable: [7n], rows: [{ id: 1n }] })
+  })
+})
+
+describe('items-list (#297)', () => {
+  it.each([[['a', 1]], [['a', 1, true, false]]])('valid: %j', (value) => {
+    expect(v.parse(ItemsListPair, value)).toStrictEqual(value)
+  })
+
+  it.each([[['a', 'b']], [[1, 'a']], [['a', 1, 'c']]])('invalid: %j', (value) => {
+    expect(v.safeParse(ItemsListPair, value).success).toBe(false)
   })
 })

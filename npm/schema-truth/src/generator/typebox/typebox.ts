@@ -31,6 +31,7 @@ import {
   discriminatedMembers,
   untypedObjectSchema,
   objectBesideCombinator,
+  itemsListAsPrefix,
 } from '../../helper/index.js'
 import type { SchemaDefinitions } from '../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../helper/meta.js'
@@ -385,6 +386,9 @@ export function typebox(
   isTypebox = false,
   options?: TypeboxOptions,
 ): string {
+  // A draft 2019-09 `items` list is the prefix, as `prefixItems` is in 2020-12 (#297).
+  const asPrefix = itemsListAsPrefix(schema)
+  if (asPrefix !== undefined) return typebox(asPrefix, rootName, isTypebox, options)
   // Object keywords beside a combinator hold the keys the node names.
   const split = objectBesideCombinator(schema, options?.definitions)
   if (split !== undefined) return typebox(split, rootName, isTypebox, options)

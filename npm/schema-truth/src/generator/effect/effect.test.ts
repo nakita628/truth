@@ -1497,12 +1497,12 @@ describe('effect const of an int64 beyond 1e21', () => {
   })
 })
 
-describe('array default under a draft-04 items list (#253)', () => {
-  it('reads the default by the first schema, as the array is emitted', () => {
+describe('array default under a draft 2019-09 items list (#253, #297)', () => {
+  it('reads the list as a prefix tuple, and the default by its positions', () => {
     expect(
       effect({ type: 'array', items: [{ type: 'integer' }], default: ['4'] }, 'Schema', false),
     ).toBe(
-      'Schema.Array(Schema.Number.check(Schema.isInt())).pipe(Schema.withDecodingDefault(Effect.succeed([4])))',
+      'Schema.Tuple([Schema.Number.check(Schema.isInt())]).pipe(Schema.withDecodingDefault(Effect.succeed([4])))',
     )
   })
 })

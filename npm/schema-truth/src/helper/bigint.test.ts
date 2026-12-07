@@ -116,8 +116,9 @@ describe('bigintDefaultLiteral (#265)', () => {
   it.each<[JSONSchema, unknown, string | null | undefined]>([
     [{ type: 'array', items: int64 }, [4, 5], '[4n,5n]'],
     [{ type: 'array', items: { type: 'integer', format: 'bigint' } }, [4], '[BigInt(4)]'],
-    // A draft-04 list reads every item by its first schema, as the generators emit it.
-    [{ type: 'array', items: [int64] }, [4, 5], '[4n,5n]'],
+    // A draft 2019-09 list is the prefix, and `additionalItems` its rest (#297).
+    [{ type: 'array', items: [int64] }, [4], '[4n]'],
+    [{ type: 'array', items: [{ type: 'string' }], additionalItems: int64 }, ['a', 4], '["a",4n]'],
     // A tuple's rest is `unevaluatedItems`; `items` beside a prefix holds nothing.
     [
       { type: 'array', prefixItems: [{ type: 'string' }], unevaluatedItems: int64 },

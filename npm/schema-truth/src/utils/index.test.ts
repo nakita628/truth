@@ -166,7 +166,7 @@ describe('helper', () => {
   })
 
   describe('coerceDefault', () => {
-    it('reads an array default by the first schema of a draft-04 items list (#253)', () => {
+    it('reads an array default by the positions of a draft 2019-09 items list (#253, #297)', () => {
       expect(coerceDefault({ type: 'array', items: [{ type: 'integer' }] }, ['4'])).toStrictEqual({
         keep: true,
         value: [4],
@@ -176,7 +176,18 @@ describe('helper', () => {
           1,
           'x',
         ]),
-      ).toStrictEqual({ keep: false, value: [1, 'x'] })
+      ).toStrictEqual({ keep: true, value: [1, 'x'] })
+      // The tuple holds more items only through `additionalItems`.
+      expect(coerceDefault({ type: 'array', items: [{ type: 'integer' }] }, [1, 2])).toStrictEqual({
+        keep: false,
+        value: [1, 2],
+      })
+      expect(
+        coerceDefault(
+          { type: 'array', items: [{ type: 'integer' }], additionalItems: { type: 'string' } },
+          [1, 2],
+        ),
+      ).toStrictEqual({ keep: true, value: [1, '2'] })
       expect(
         coerceDefault(
           // Parsed, as a boolean list entry is outside the declared type, but not parsed JSON.

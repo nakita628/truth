@@ -101,6 +101,7 @@ export type DefaultSchema = {
   readonly items?: DefaultSchema | readonly DefaultSchema[] | boolean
   readonly prefixItems?: readonly (DefaultSchema | boolean)[]
   readonly unevaluatedItems?: DefaultSchema | boolean
+  readonly additionalItems?: DefaultSchema | boolean
   readonly properties?: { readonly [key: string]: DefaultSchema }
   readonly required?: readonly string[]
   readonly additionalProperties?: boolean | DefaultSchema
@@ -125,8 +126,8 @@ type DefaultResult = { readonly keep: boolean; readonly value: unknown }
  *   string is written as text. Any other scalar of the wrong type is dropped
  *   (`'null'` for an integer, `'strict'` with the quotes for an enum).
  * - an array keeps its items when every one is a value of its position: a
- *   `prefixItems` schema, then `items` (`items: false` takes no more). A draft-04
- *   `items` list reads every item by its first schema, as the generators emit it.
+ *   `prefixItems` schema, then `items` (`items: false` takes no more). A draft 2019-09
+ *   `items` list is the prefix, with `additionalItems` as its rest (#297).
  * - an object default needs every `required` key, and reads each declared key by
  *   its property. An undeclared key is read by the `patternProperties` it matches,
  *   else by an `additionalProperties` schema, and kept as written when the emitted
@@ -248,19 +249,33 @@ function conformDefault(
     }
     if (type === 'array') {
       if (!Array.isArray(value)) return undefined
-      const prefix = schema.prefixItems ?? []
+      // A draft 2019-09 `items` list is the prefix, as every generator emits it, and
+      // `additionalItems` its `unevaluatedItems` rest (#297).
+      const itemsList =
+        schema.prefixItems === undefined && isDefaultSchemaList(schema.items)
+          ? schema.items
+          : undefined
+      // A boolean list entry is outside the declared type, and the generators read it as
+      // checking nothing.
+      const prefix =
+        itemsList?.map((entry) => (isDefaultSchemaObject(entry) ? entry : true)) ??
+        schema.prefixItems ??
+        []
+      const unevaluated =
+        itemsList !== undefined && schema.additionalItems !== undefined
+          ? schema.additionalItems
+          : schema.unevaluatedItems
       // A tuple is emitted with every prefix position, and with more only through an
       // `unevaluatedItems` schema (Zod's, Effect's, Valibot's and TypeBox's tuples ignore
       // `items` beside the prefix): a shorter or longer default is dropped. Without a
-      // prefix, `items` reads every item: a draft-04 list as its first schema, as every
-      // generator emits it (#253).
+      // prefix, `items` reads every item (an empty list checks nothing).
       const rest =
         prefix.length === 0
           ? isDefaultSchemaList(schema.items)
             ? firstSchemaOf(schema.items)
             : schema.items
-          : isDefaultSchemaObject(schema.unevaluatedItems)
-            ? schema.unevaluatedItems
+          : isDefaultSchemaObject(unevaluated)
+            ? unevaluated
             : false
       if (value.length < prefix.length) return undefined
       if (rest === false && value.length > prefix.length) return undefined

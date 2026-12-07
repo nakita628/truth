@@ -46,6 +46,7 @@ import { Proto } from '../proto-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
+import { Pair as ItemsListPair } from '../items-list/output.ts'
 
 describe('zod fixtures: error-messages runtime', () => {
   it('valid input passes', () => {
@@ -1080,5 +1081,15 @@ describe('sibling-object-keys: an untyped node merges and keeps its keys (#261)'
 describe('int64-array-default (#265)', () => {
   it('fills the default as bigints', () => {
     expect(Int64ArrayDefault.parse({})).toStrictEqual({ ids: [4n, 5n], nullable: [7n], rows: [{ id: 1n }] })
+  })
+})
+
+describe('items-list (#297)', () => {
+  it.each([[['a', 1]], [['a', 1, true, false]]])('valid: %j', (value) => {
+    expect(ItemsListPair.parse(value)).toStrictEqual(value)
+  })
+
+  it.each([[['a', 'b']], [[1, 'a']], [['a', 1, 'c']]])('invalid: %j', (value) => {
+    expect(ItemsListPair.safeParse(value).success).toBe(false)
   })
 })

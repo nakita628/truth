@@ -46,6 +46,7 @@ import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Defaulted as SiblingObjectDefault } from '../sibling-object-default/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
+import { Pair as ItemsListPair } from '../items-list/output.ts'
 
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownResult(schema)(value)
@@ -926,5 +927,15 @@ describe('additional-beside-allof: additionalProperties beside a combinator (#17
   it('reports x-additionalProperties-message', () => {
     const result = decode(Closed, { messaged: { c: 1 } })
     expect(Result.isFailure(result) && result.failure.message.includes('no extra keys')).toBe(true)
+  })
+})
+
+describe('items-list (#297)', () => {
+  it.each([[['a', 1]], [['a', 1, true, false]]])('valid: %j', (value) => {
+    expect(Schema.decodeUnknownSync(ItemsListPair)(value)).toStrictEqual(value)
+  })
+
+  it.each([[['a', 'b']], [[1, 'a']], [['a', 1, 'c']]])('invalid: %j', (value) => {
+    expect(Result.isSuccess(decode(ItemsListPair, value))).toBe(false)
   })
 })

@@ -42,6 +42,7 @@ import {
   additionalBesideCombinator,
   objectBesideCombinator,
   checkOnlySplit,
+  itemsListAsPrefix,
 } from '../../helper/index.js'
 import type { EffectWrapOptions } from '../../helper/index.js'
 import { regexScope, withRegex } from '../../helper/regex.js'
@@ -253,6 +254,9 @@ function node(
   isEffect: boolean,
   options: EmitOptions | undefined,
 ): string {
+  // A draft 2019-09 `items` list is the prefix, as `prefixItems` is in 2020-12 (#297).
+  const asPrefix = itemsListAsPrefix(schema)
+  if (asPrefix !== undefined) return node(asPrefix, rootName, isEffect, options)
   const isStringWireParam = isStringWireLocation(options?.paramIn)
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
   const codeExtOpts: EffectWrapOptions =
