@@ -127,3 +127,37 @@ describe('effect: keys beside a union with unevaluatedProperties and a default (
     expect(isKeyCheckedUnion({ oneOf: members, unevaluatedProperties: false })).toBe(true)
   })
 })
+
+describe('key keywords beside a union (#388)', () => {
+  it('arktype: holds the key guard on a wire union', () => {
+    expect(
+      arktype(
+        { anyOf: [{ type: 'integer' }, ...members], unevaluatedProperties: false },
+        'X',
+        false,
+        { paramIn: 'query' },
+      ),
+    ).toContain(').and(type({"[/^(?!(?:a|d)$)/]":"never"}).or(')
+  })
+
+  it('typebox: holds pattern values beside the union', () => {
+    expect(
+      typebox({
+        oneOf: members,
+        patternProperties: { '^x': { type: 'string' } },
+        unevaluatedProperties: false,
+      }),
+    ).toContain(',Type.Object({},{patternProperties:{"^x":Type.String()}})])')
+  })
+
+  it('typebox: checks the keywords beside a union whose members take other values', () => {
+    expect(
+      typebox({
+        anyOf: [{ type: 'string' }, ...members],
+        properties: { b: { type: 'number' } },
+        required: ['b'],
+        unevaluatedProperties: false,
+      }),
+    ).toContain('Type.Object({b:Type.Number()})')
+  })
+})

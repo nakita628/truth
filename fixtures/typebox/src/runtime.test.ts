@@ -36,6 +36,7 @@ import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { Beside } from '../combinator-beside/output.ts'
 import { Shadowed } from '../allof-shadowed-key/output.ts'
 import { Unevaluated } from '../unevaluated-union/output.ts'
+import { UnionKeys } from '../unevaluated-union-keys/output.ts'
 import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 describe('simple', () => {
@@ -1131,6 +1132,27 @@ describe('unevaluated-union (#381)', () => {
     { mixed: 3 },
     { beside: { a: 'x', b: 'y', z: 1 } },
     { beside: { a: 'x' } },
+  ])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+})
+
+describe('unevaluated-union-keys (#388)', () => {
+  const passes = (value: unknown) => Value.Check(UnionKeys, value)
+  it.each([
+    { mixed: 's' },
+    { mixed: { a: 'x', b: 1 } },
+    { patterned: { a: 'x', x1: 'y' } },
+  ])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([
+    { mixed: { a: 'x' } },
+    { mixed: { a: 'x', b: 'nope' } },
+    { mixed: { a: 'x', b: 1, z: 1 } },
+    { patterned: { a: 'x', x1: 5 } },
+    { patterned: { a: 'x', z: 'y' } },
   ])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
   })

@@ -582,8 +582,11 @@ function node(
     }
     // The node's own `null` (a nullable type, a `null` literal) is taken ahead of the
     // members; a member's `null` is taken by that member, with its own extensions.
+    // The guard reads objects, which the wire's text never is, but holds a JSON object
+    // parameter all the same (#388).
+    const union = wireUnion(schemas, message, isArktype, isNullMatchedFirst(schema))
     return arktypeWrap(
-      wireUnion(schemas, message, isArktype, isNullMatchedFirst(schema)),
+      guard === undefined ? union : intersectionStr([union, guard], isArktype),
       withoutNullability(schema),
     )
   }

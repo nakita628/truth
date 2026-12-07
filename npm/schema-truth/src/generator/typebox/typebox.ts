@@ -188,15 +188,33 @@ function unevaluatedRefine(
   union: string,
   schema: JSONSchema,
   definitions: SchemaDefinitions | undefined,
+  emit: (value: JSONSchema) => string,
 ) {
   if (schema.unevaluatedProperties !== false) return union
+  // A key a pattern names counts as evaluated, so its value is held to the pattern's schema
+  // here (#388): an open object with the patterns, beside members that take other values
+  // joined with those values.
+  const patterns = Object.entries(schema.patternProperties ?? {})
+  const members = schema.anyOf ?? schema.oneOf ?? []
+  const patterned =
+    patterns.length === 0
+      ? union
+      : (() => {
+          const patternObject = `Type.Object({},{patternProperties:{${patterns
+            .map(([pattern, value]) => `${quotedOwnKey(pattern)}:${emit(value)}`)
+            .join(',')}}})`
+          const guard = combinatorTakesObjectsOnly({ anyOf: members }, definitions)
+            ? patternObject
+            : `Type.Union([${patternObject},Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Unknown()),Type.BigInt()])`
+          return `Type.Intersect([${union},${guard}])`
+        })()
   const evaluated = evaluatedProperties(schema, definitions)
   if (evaluated === undefined) return union
   const isEvaluated = isEvaluatedKeyInline(evaluated, 'key')
   const message = [schema['x-unevaluatedProperties-message'], schema['x-error-message']].find(
     (custom) => typeof custom === 'string' && custom !== '',
   )
-  return `Type.Refine(${union},(value)=>typeof value!=='object'||value===null||globalThis.Array.isArray(value)||globalThis.Object.keys(value).every((key)=>${isEvaluated}),()=>${JSON.stringify(message ?? 'must not have unevaluated properties')})`
+  return `Type.Refine(${patterned},(value)=>typeof value!=='object'||value===null||globalThis.Array.isArray(value)||globalThis.Object.keys(value).every((key)=>${isEvaluated}),()=>${JSON.stringify(message ?? 'must not have unevaluated properties')})`
 }
 
 /** Wraps the wire in a `Type.Refine` per check, each with its `x-*-message` or its own. */
@@ -510,6 +528,7 @@ export function typebox(
         ),
         schema,
         definitions,
+        (value) => typebox(value, rootName, isTypebox, childOptions),
       ),
       schema,
       definitions,
@@ -535,6 +554,7 @@ export function typebox(
         ),
         schema,
         definitions,
+        (value) => typebox(value, rootName, isTypebox, childOptions),
       ),
       schema,
       definitions,
