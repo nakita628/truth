@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.37
+
+### Patch Changes
+
+- [#383](https://github.com/nakita628/truth/pull/383) [`e99e195`](https://github.com/nakita628/truth/commit/e99e1955b8739ef65e11b6050b9b37fe87945f39) Thanks [@nakita628](https://github.com/nakita628)! - Effect: check an `allOf` member whose property a later member also declares, which the struct merge used to replace with the later member's field (`{ "b": 1 }` passed a `b: string` member).
+
 ## 0.15.36
 
 ### Patch Changes
