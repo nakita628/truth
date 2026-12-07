@@ -1792,7 +1792,8 @@ describe('#409: a default on a union member whose text an earlier member reads',
       { anyOf: [{ const: '1' }, { const: 1 }] },
       `v.pipe(v.unknown(),v.metadata({anyOf:[{const:"1"},{const:1}]}),v.union([v.literal("1"),v.union([${integerMember},v.literal(1)])]))`,
     ],
-    // A string member is the text it is read from: its default stays that text.
+    // A string member is the text it is read from, so its default stays that text, which the
+    // earlier member 1 reads: Valibot cannot tell the value '1' from the wire text "1".
     [
       { anyOf: [{ const: 1 }, { const: '1' }], default: '1' },
       `v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{const:1},{const:"1"}]}),v.union([${integerMember},v.literal("1")])),"1")`,

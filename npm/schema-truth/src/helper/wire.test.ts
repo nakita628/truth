@@ -252,6 +252,10 @@ describe('shadowedWireMemberComments for a union of consts (#409)', () => {
     [{ anyOf: [{ const: true }, { const: 1 }] }, [comment('1', '"1"', 'true')]],
     [{ anyOf: [{ const: 'null' }, { const: null }] }, [comment('null', '"null"', '"null"')]],
     [
+      { anyOf: [{ const: 'null' }, { const: null, type: 'null' }] },
+      [comment('null', '"null"', '"null"')],
+    ],
+    [
       { anyOf: [{ const: 'none' }, { type: 'null' }, { const: 'null' }] },
       [comment('"null"', '"null"', 'null')],
     ],
@@ -267,6 +271,10 @@ describe('shadowedWireMemberComments for a union of consts (#409)', () => {
     [{ anyOf: [{ const: '1' }, { type: 'integer' }, { const: 1 }] }, []],
     [{ anyOf: [{ const: '1' }, { const: 1, enum: [1] }] }, []],
     [{ anyOf: [{ nullable: true }, { const: 'null' }] }, []],
+    // With `x-coerce: false` on the union, Zod's `oneOf` is an exclusive `z.xor` and ArkType's
+    // union is unordered, so no member order decides.
+    [{ oneOf: [{ const: '1' }, { const: 1 }], 'x-coerce': false }, []],
+    [{ anyOf: [{ const: '1' }, { const: 1 }], 'x-coerce': false }, []],
   ])('%j → %j', (schema, expected) => {
     expect(shadowedWireMemberComments(schema, { paramIn: 'query' })).toStrictEqual(expected)
   })
@@ -281,6 +289,7 @@ describe('isShadowedWireDefault for a union of consts (#409)', () => {
     [{ anyOf: [{ const: '1' }, { const: 1 }], default: 1 }, true],
     [{ oneOf: [{ const: 'true' }, { const: true }], default: true }, true],
     [{ $ref: '#/$defs/Union', default: 1 }, true],
+    [{ anyOf: [{ const: '1' }, { const: null, type: 'null' }, { const: 1 }], default: 1 }, true],
     // A string is the text it is read from, and a text that reads back as the default needs
     // nothing; a 64-bit member is left to its text.
     [{ anyOf: [{ const: 1 }, { const: '1' }], default: '1' }, false],
