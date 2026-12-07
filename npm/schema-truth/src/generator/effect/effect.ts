@@ -42,6 +42,8 @@ import {
   additionalBesideCombinator,
   objectBesideCombinator,
   checkOnlySplit,
+  combinatorWithObjectKeys,
+  keepsUnevaluated,
 } from '../../helper/index.js'
 import type { EffectWrapOptions } from '../../helper/index.js'
 import { regexScope, withRegex } from '../../helper/regex.js'
@@ -321,7 +323,7 @@ function node(
   if (
     split !== undefined &&
     checkOnlySplit(split, options?.definitions) === undefined &&
-    split.allOf?.[1]?.unevaluatedProperties === undefined
+    !keepsUnevaluated(split)
   ) {
     return node(split, rootName, isEffect, options)
   }
@@ -330,7 +332,11 @@ function node(
     const [objectMember, combinator] = members
     if (objectMember !== undefined && combinator !== undefined) {
       const check = node(objectMember, rootName, isEffect, options)
-      const decoded = node(combinator, rootName, isEffect, options)
+      // Only the combinator is decoded, so the keys the node names join it where they can.
+      const joined = keepsUnevaluated(split)
+        ? combinatorWithObjectKeys(split, options?.definitions)
+        : undefined
+      const decoded = node(joined ?? combinator, rootName, isEffect, options)
       return effectWrap(
         `Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.toEncoded(${check}))(input))).pipe(Schema.decodeTo(${decoded}))`,
         outer,
@@ -424,7 +430,7 @@ function node(
     if (schemas.length === 0) return effectWrap('Schema.Unknown', { ...schema, nullable })
     const intersected =
       schemas.length === 1 && schemas[0] !== undefined ? schemas[0] : intersect(schemas)
-    const allOfMessage = schema['x-allOf-message'] ?? schema['x-error-message']
+    const allOfMessage = schema['x-allOf-message']
     const messaged = allOfMessage ? wholeValueMessage(intersected, allOfMessage) : intersected
     const baseResult = objectKeysCheck(messaged, schema, rootName, isEffect, options)
     if (defaultValue !== undefined) {

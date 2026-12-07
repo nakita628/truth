@@ -7,7 +7,7 @@ export const Beside = Type.Object({
       Type.Intersect(
         [
           Type.Object({ a: Type.Optional(Type.String()) }),
-          Type.Object({ b: Type.Optional(Type.Any()) }),
+          Type.Object({ b: Type.Optional(Type.Unknown()) }),
         ],
         { unevaluatedProperties: false },
       ),
@@ -19,7 +19,6 @@ export const Beside = Type.Object({
   any: Type.Optional(
     Type.Union([Type.String(), Type.Boolean()], { errorMessage: 'a string or a boolean' }),
   ),
-  both: Type.Optional(Type.String({ minLength: 2 })),
 })
 
 export type Beside = Static<typeof Beside>

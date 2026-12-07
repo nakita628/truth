@@ -29,19 +29,6 @@ export const Beside = v.partial(
     ]),
     either: v.union([v.string(), v.number()], 'a string or a number'),
     any: v.union([v.string(), v.boolean()], 'a string or a boolean'),
-    both: v.pipe(
-      v.unknown(),
-      v.rawCheck(({ dataset, addIssue }) => {
-        if (!dataset.typed) return
-        const result = v.safeParse(v.pipe(v.string(), v.minCodePoints(2)), dataset.value)
-        if (!result.success) {
-          for (const issue of result.issues) {
-            addIssue({ message: 'two characters or more', path: issue.path })
-          }
-        }
-      }),
-      v.pipe(v.string(), v.minCodePoints(2)),
-    ),
   }),
 )
 

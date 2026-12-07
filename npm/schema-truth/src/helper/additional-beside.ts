@@ -177,21 +177,17 @@ export function objectBesideCombinator(
   }
   // `unevaluatedProperties: true` (or `{}`) holds nothing, so the keywords beside it still
   // apply (#285).
-  const holdsUnevaluated =
-    schema.unevaluatedProperties !== undefined && !isUnrestrictive(schema.unevaluatedProperties)
+  const restricts = hasRestrictiveUnevaluated(schema)
   const entries = Object.entries(schema)
   if (!entries.some(([key]) => SIBLING_OBJECT_KEYS.has(key))) return undefined
   // A key a `dependentSchemas` member evaluates cannot be named on the combinator, which
   // reads the member's own keys only when it applies.
-  if (holdsUnevaluated && schema.dependentSchemas !== undefined) return undefined
+  if (restricts && schema.dependentSchemas !== undefined) return undefined
   // Beside `unevaluatedProperties` the generators read `patternProperties` with it, as one.
   const movesOut = (key: string) =>
-    isSiblingObjectKey(key) && !(holdsUnevaluated && isPatternPropertiesKey(key))
+    isSiblingObjectKey(key) && !(restricts && isPatternPropertiesKey(key))
   // With only the names left to check, the split would give back the same node.
-  if (
-    holdsUnevaluated &&
-    entries.every(([key, value]) => !movesOut(key) || isNamingOnly(key, value))
-  ) {
+  if (restricts && entries.every(([key, value]) => !movesOut(key) || isNamingOnly(key, value))) {
     return undefined
   }
   const objectKeys = Object.fromEntries(entries.filter(([key]) => movesOut(key)))
@@ -207,7 +203,7 @@ export function objectBesideCombinator(
       return [[key, value]]
     }),
   )
-  const named = holdsUnevaluated
+  const named = restricts
     ? {
         ...combinator,
         ...(schema.properties !== undefined && {
@@ -244,6 +240,37 @@ export function objectBesideCombinator(
   }
 }
 
+/**
+ * Whether the combinator of an {@link objectBesideCombinator} split keeps an
+ * `unevaluatedProperties` that refuses something (#321).
+ */
+export function keepsUnevaluated(split: JSONSchema) {
+  return hasRestrictiveUnevaluated(split.allOf?.[1] ?? {})
+}
+
+/** Whether `schema` has an `unevaluatedProperties` that refuses something. */
+export function hasRestrictiveUnevaluated(schema: JSONSchema) {
+  return (
+    schema.unevaluatedProperties !== undefined && !isUnrestrictive(schema.unevaluatedProperties)
+  )
+}
+
+/**
+ * The combinator of a split that {@link keepsUnevaluated}, with the object member's keywords
+ * joined to its `allOf`, for a target that outputs only what the combinator decodes (Effect):
+ * the keys the node names then stay in the output and its type, last so their schemas come
+ * after a member's. `undefined` when the combinator has no `allOf` or also takes values that
+ * are not objects, which the joined member would refuse.
+ */
+export function combinatorWithObjectKeys(split: JSONSchema, definitions?: SchemaDefinitions) {
+  const [objectMember, combinator] = split.allOf ?? []
+  if (objectMember === undefined || combinator?.allOf === undefined) return undefined
+  if (!combinatorTakesObjectsOnly(combinator, definitions)) return undefined
+  // Open as a member, it would evaluate every key and leave `unevaluatedProperties` nothing.
+  const { additionalProperties: _open, ...keys } = objectMember.anyOf?.at(-1) ?? objectMember
+  return { ...combinator, allOf: [...combinator.allOf, keys] }
+}
+
 /** Whether `member` holds only objects: `type: 'object'`, not nullable, or a `$ref` to one. */
 function isObjectOnly(member: JSONSchema, definitions: SchemaDefinitions | undefined) {
   const target = member.$ref === undefined ? member : (definitionOf(member.$ref, definitions) ?? {})
@@ -255,7 +282,7 @@ function isObjectOnly(member: JSONSchema, definitions: SchemaDefinitions | undef
  * Whether the combinators of `schema` refuse every value that is not an object: an `allOf`
  * member does, or every `anyOf` / `oneOf` member does.
  */
-function combinatorTakesObjectsOnly(
+export function combinatorTakesObjectsOnly(
   schema: JSONSchema,
   definitions: SchemaDefinitions | undefined,
 ) {

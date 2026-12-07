@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
 import { arktype } from './arktype/arktype.js'
-import { schemaToArktype } from './arktype/index.js'
 import { effect } from './effect/effect.js'
 import { typebox } from './typebox/typebox.js'
 import { valibot } from './valibot/valibot.js'
@@ -16,12 +15,9 @@ const anyOf: JSONSchema = {
   anyOf: [{ type: 'string' }, { type: 'number' }],
   'x-error-message': 'boom',
 }
-const allOf: JSONSchema = {
-  allOf: [{ type: 'string' }, { type: 'number' }],
-  'x-error-message': 'boom',
-}
 
-// `x-error-message` is the fallback of every slot, a combinator's included (#321).
+// `x-error-message` is the fallback of a union's slot, as of every other (#321). An `allOf`
+// message replaces its members' own messages, so it does not fall back (#380).
 describe('x-error-message beside a combinator (#321)', () => {
   it.each<[string, (schema: JSONSchema) => string, string]>([
     ['zod', zod, 'z.xor([z.string(),z.number()],{error:"boom"})'],
@@ -50,26 +46,6 @@ describe('x-error-message beside a combinator (#321)', () => {
   ])('%s: x-anyOf-message comes first', (_, generate, expected) => {
     expect(generate({ ...anyOf, 'x-anyOf-message': 'own' })).toBe(expected)
   })
-
-  it.each<[string, (schema: JSONSchema) => string, string]>([
-    ['zod', zod, 'ctx.issues.push({...issue,input:issue.input,message:"boom"})'],
-    ['valibot', valibot, 'addIssue({message:"boom",path:issue.path})'],
-    ['effect', effect, '(input),{message:"boom"}))'],
-  ])('%s: allOf', (_, generate, expected) => {
-    expect(generate(allOf)).toContain(expected)
-  })
-
-  it('typebox: allOf', () => {
-    expect(typebox(allOf)).toBe(
-      'Type.Intersect([Type.String(),Type.Number()],{errorMessage:"boom"})',
-    )
-  })
-
-  it('arktype: allOf at the root', () => {
-    expect(schemaToArktype({ ...allOf, title: 'A' })).toContain(
-      'ctx.reject({ message: "boom", path: issue.path })',
-    )
-  })
 })
 
 // TypeBox reads `unevaluatedProperties` against the intersection's members only (#321).
@@ -82,7 +58,32 @@ describe('typebox: the node properties beside an allOf with unevaluatedPropertie
         unevaluatedProperties: false,
       }),
     ).toBe(
-      'Type.Intersect([Type.Object({a:Type.Optional(Type.String())}),Type.Object({b:Type.Optional(Type.Any())})],{unevaluatedProperties:false})',
+      'Type.Intersect([Type.Object({a:Type.Optional(Type.String())}),Type.Object({b:Type.Optional(Type.Unknown())})],{unevaluatedProperties:false})',
+    )
+  })
+
+  it('leaves them out beside members that take other values too', () => {
+    expect(
+      typebox({ allOf: [{ minLength: 1 }], properties: { b: {} }, unevaluatedProperties: false }),
+    ).not.toContain('Type.Object({b:')
+  })
+})
+
+// Effect decodes only the combinator of a split that keeps `unevaluatedProperties` (#321).
+describe('effect: object keywords beside an allOf with unevaluatedProperties (#321)', () => {
+  const schema: JSONSchema = {
+    type: 'object',
+    allOf: [{ type: 'object', properties: { a: { type: 'string' } } }],
+    properties: { b: { type: 'string' } },
+  }
+
+  it('merges them when unevaluatedProperties holds nothing', () => {
+    expect(effect({ ...schema, unevaluatedProperties: true })).not.toContain('Schema.decodeTo(')
+  })
+
+  it('joins them to the decoded combinator when it refuses keys', () => {
+    expect(effect({ ...schema, unevaluatedProperties: false })).toContain(
+      '...Schema.Struct({a:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({b:Schema.optionalKey(Schema.String)}).fields',
     )
   })
 })

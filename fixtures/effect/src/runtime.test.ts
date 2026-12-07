@@ -964,7 +964,6 @@ describe('combinator-beside (#321)', () => {
     { either: 'x' },
     { either: 1 },
     { any: true },
-    { both: 'xy' },
   ])('accepts %j', (value) => {
     expect(passes(value)).toBe(true)
   })
@@ -975,7 +974,6 @@ describe('combinator-beside (#321)', () => {
     { closed: { b: 'y', c: 1 } },
     { either: true },
     { any: 1 },
-    { both: 'x' },
   ])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
   })
@@ -984,10 +982,15 @@ describe('combinator-beside (#321)', () => {
     const result = Schema.decodeUnknownResult(Beside)(value)
     return Result.isFailure(result) ? result.failure.message : undefined
   }
+  it('keeps the keys the node names in the decoded value', () => {
+    expect(Schema.decodeUnknownSync(Beside)({ closed: { a: 'x', b: 'y' } })).toStrictEqual({
+      closed: { a: 'x', b: 'y' },
+    })
+  })
+
   it.each([
     [{ either: true }, 'a string or a number\n  at ["either"]'],
     [{ any: 1 }, 'a string or a boolean\n  at ["any"]'],
-    [{ both: 'x' }, 'two characters or more\n  at ["both"]'],
   ])('%j reports x-error-message beside the combinator', (value, expected) => {
     expect(message(value)).toStrictEqual(expected)
   })

@@ -374,7 +374,7 @@ function node(
       schemas.length === 1 && schemas[0] !== undefined
         ? schemas[0]
         : `v.intersect([${schemas.join(',')}])`
-    const allOfMessage = schema['x-allOf-message'] ?? schema['x-error-message']
+    const allOfMessage = schema['x-allOf-message']
     const baseResult = allOfMessage
       ? (() => {
           const msgExpr = issueMessageExpression(allOfMessage)

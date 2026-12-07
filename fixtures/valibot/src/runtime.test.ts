@@ -1694,7 +1694,6 @@ describe('combinator-beside (#321)', () => {
     { either: 'x' },
     { either: 1 },
     { any: true },
-    { both: 'xy' },
   ])('accepts %j', (value) => {
     expect(passes(value)).toBe(true)
   })
@@ -1705,7 +1704,6 @@ describe('combinator-beside (#321)', () => {
     { closed: { b: 'y', c: 1 } },
     { either: true },
     { any: 1 },
-    { both: 'x' },
   ])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
   })
@@ -1714,7 +1712,6 @@ describe('combinator-beside (#321)', () => {
   it.each([
     [{ either: true }, ['a string or a number']],
     [{ any: 1 }, ['a string or a boolean']],
-    [{ both: 'x' }, ['two characters or more']],
   ])('%j reports x-error-message beside the combinator', (value, expected) => {
     expect(messages(value)).toStrictEqual(expected)
   })

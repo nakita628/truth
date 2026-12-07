@@ -15,10 +15,6 @@
     "any": {
       "anyOf": [{ "type": "string" }, { "type": "boolean" }],
       "x-error-message": "a string or a boolean"
-    },
-    "both": {
-      "allOf": [{ "type": "string" }, { "minLength": 2 }],
-      "x-error-message": "two characters or more"
     }
   }
 }

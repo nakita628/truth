@@ -20,9 +20,6 @@ export const Beside = type({
   ),
   'either?': type('string | number').describe('a string or a number'),
   'any?': type('string | boolean').describe('a string or a boolean'),
-  'both?': type('string').narrow(
-    (data, ctx) => [...data].length >= 2 || ctx.mustBe('at least 2 characters'),
-  ),
 }).and(
   type('object').narrow(
     (data, ctx) =>

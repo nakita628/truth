@@ -330,7 +330,7 @@ function node(
       schemas.length === 1 && schemas[0] !== undefined
         ? schemas[0]
         : schemas.reduce((acc, s) => `z.intersection(${acc},${s})`)
-    const allOfMessage = schema['x-allOf-message'] ?? schema['x-error-message']
+    const allOfMessage = schema['x-allOf-message']
     const baseResult = allOfMessage
       ? (() => {
           const msgExpr = issueMessageExpression(allOfMessage)

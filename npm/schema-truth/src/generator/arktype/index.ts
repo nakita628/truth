@@ -81,7 +81,7 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
   // x-allOf-message at the root: emit a sibling `${rootName}Inner` const so
   // the strict schema retains type inference, then wrap with `.narrow()` to
   // override sub-issue messages while preserving paths.
-  const allOfMessage = schema.allOf && (schema['x-allOf-message'] ?? schema['x-error-message'])
+  const allOfMessage = schema.allOf && schema['x-allOf-message']
   if (allOfMessage) {
     const innerName = `${rootName}Inner`
     const msgExpr = issueMessageExpression(allOfMessage)

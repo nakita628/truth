@@ -1062,7 +1062,6 @@ describe('union-operand', () => {
     { tags: ['a', 'b'] },
     { names: ['x', null] },
     { tuple: ['s', 'a', 'b'] },
-    { both: 'x' },
     { both: 1 },
     { longNullable: ['a', 'p'] },
     { longNullable: null },
@@ -1564,7 +1563,6 @@ describe('combinator-beside (#321)', () => {
     { either: 'x' },
     { either: 1 },
     { any: true },
-    { both: 'xy' },
   ])('accepts %j', (value) => {
     expect(passes(value)).toBe(true)
   })
@@ -1575,7 +1573,6 @@ describe('combinator-beside (#321)', () => {
     { closed: { b: 'y', c: 1 } },
     { either: true },
     { any: 1 },
-    { both: 'x' },
   ])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
   })

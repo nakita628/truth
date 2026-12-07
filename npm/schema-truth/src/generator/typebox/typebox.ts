@@ -15,6 +15,7 @@ import {
   isNullTypeMember,
   isRootRef,
   isShapelessMember,
+  isRecord,
   isStringWireLocation,
   isUntypedObjectCheck,
 } from '../../guard/index.js'
@@ -31,6 +32,8 @@ import {
   discriminatedMembers,
   untypedObjectSchema,
   objectBesideCombinator,
+  combinatorTakesObjectsOnly,
+  hasRestrictiveUnevaluated,
 } from '../../helper/index.js'
 import type { SchemaDefinitions } from '../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../helper/meta.js'
@@ -515,19 +518,35 @@ export function typebox(
     const unevaluated = schema.unevaluatedProperties
     // TypeBox evaluates `unevaluatedProperties` against the intersection's members only, so
     // the keys the node's own `properties` name join it as a member of their own (#321).
-    const ownProperties: readonly JSONSchema[] =
-      schema.properties !== undefined && unevaluated !== undefined && unevaluated !== true
-        ? [{ type: 'object', properties: schema.properties }]
+    // Only beside a member that takes objects alone, as the member refuses any other value;
+    // a key with no schema of its own is `Type.Unknown()`, which leaves its static type as
+    // the other members give it.
+    const { properties } = schema
+    const ownProperties =
+      properties !== undefined &&
+      hasRestrictiveUnevaluated(schema) &&
+      combinatorTakesObjectsOnly({ allOf: schema.allOf }, definitions)
+        ? [
+            `Type.Object({${Object.entries(properties)
+              .map(([key, value]) => {
+                const isEmpty = isRecord(value) && Object.keys(value).length === 0
+                const inner = isEmpty
+                  ? 'Type.Unknown()'
+                  : typebox(value, rootName, isTypebox, childOptions)
+                return `${makeOwnKey(key)}:Type.Optional(${inner})`
+              })
+              .join(',')}})`,
+          ]
         : []
     const schemas = [
       ...foldAllOfMembers(
         schema.allOf.filter((s) => !isShapelessMember(s)),
         isStringWireParam,
+      ).map((s) =>
+        isKeywordOnlyMember(s) ? keywordSchema(s) : typebox(s, rootName, isTypebox, childOptions),
       ),
       ...ownProperties,
-    ].map((s) =>
-      isKeywordOnlyMember(s) ? keywordSchema(s) : typebox(s, rootName, isTypebox, childOptions),
-    )
+    ]
     if (schemas.length === 0) {
       return typeboxWrap(tbPrim('Type.Any', schema, [], hostRef), { ...schema, nullable })
     }
@@ -575,11 +594,7 @@ export function typebox(
             'Type.Intersect',
             `[${schemas.join(',')}]`,
             withoutDefault,
-            [
-              ...messageOpt(schema['x-allOf-message'] ?? schema['x-error-message']),
-              ...unevaluatedOpt,
-              ...defaultOpt,
-            ],
+            [...messageOpt(schema['x-allOf-message']), ...unevaluatedOpt, ...defaultOpt],
             hostRef,
           )
     return typeboxWrap(baseResult, withMergedDefault, definitions)
