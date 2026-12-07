@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { effect } from './effect.js'
+import { schemaToEffect } from './index.js'
 
 describe('effect', () => {
   describe('ref', () => {
@@ -1553,5 +1554,24 @@ describe('additionalProperties beside a combinator: messages (#309)', () => {
   it('falls back to x-error-message for a refused key', () => {
     const out = effect({ ...base, 'x-error-message': 'bad' })
     expect(out).toContain('(input),{message:"bad"}))')
+  })
+})
+
+describe('allOf merge keeps own keys (#353)', () => {
+  it('defines each member key instead of assigning it', () => {
+    const out = schemaToEffect({
+      type: 'object',
+      properties: {
+        detail: {
+          allOf: [
+            { $ref: '#/$defs/D' },
+            { type: 'object', properties: { id: { type: 'integer', format: 'int64' } } },
+          ],
+        },
+      },
+      $defs: { D: { type: 'object', properties: { text: { type: 'string', default: 'x' } } } },
+    })
+    expect(out).toContain('globalThis.Object.defineProperty(out,k,')
+    expect(out).not.toContain('Object.assign({},...values)')
   })
 })

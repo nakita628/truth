@@ -287,7 +287,7 @@ function numericRange(kind: 'integer' | 'number'): NumericBound {
 }
 
 /**
- * The range of a fixed-width `format` on `Number(value)`: `int32` / `uint32` on an integer
+ * The range of a fixed-width `format` on `globalThis.Number(value)`: `int32` / `uint32` on an integer
  * wire, `float` / `float32` on a number wire, with the bounds the other generators' wires
  * check (`float32` is bounded by the double nearest `FLT_MAX`, as `z.float32()` is). A
  * side the schema already bounds as tightly is left to that keyword's check and message.
@@ -305,7 +305,7 @@ function formatRange(schema: JSONSchema, kind: 'integer' | 'number'): readonly N
   ]
 }
 
-/** The checks of the numeric keywords on `Number(value)`, with TypeBox's own messages. */
+/** The checks of the numeric keywords on `globalThis.Number(value)`, with TypeBox's own messages. */
 function numericBounds(schema: JSONSchema) {
   const bounds: NumericBound[] = []
   const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf } = schema

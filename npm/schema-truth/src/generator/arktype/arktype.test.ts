@@ -1757,3 +1757,10 @@ describe('#349 review', () => {
     )
   })
 })
+
+describe('Date in a scope and in Effect allOf merges (#353)', () => {
+  it('checks a date instance through the global constructor in a scope', () => {
+    expect(arktype({ type: 'date' }, 'Schema', true)).toBe('["instanceof",globalThis.Date]')
+    expect(arktype({ type: 'date' })).toBe('"Date"')
+  })
+})

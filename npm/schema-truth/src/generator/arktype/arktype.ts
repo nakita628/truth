@@ -1005,7 +1005,9 @@ function node(
   }
   if (types.includes('date')) {
     if (isWireCoerced) return arktypeWrap('"string.date.parse"', schema)
-    return arktypeWrap('"Date"', schema)
+    // In a scope, an alias named `Date` takes over the keyword, so the instance check reads
+    // the global constructor instead (#353).
+    return arktypeWrap(isArktype ? '["instanceof",globalThis.Date]' : '"Date"', schema)
   }
   if (types.length === 1 && types[0] === 'null') {
     return arktypeWrap('"null"', schema, { nullSchema: true })

@@ -33,7 +33,16 @@ const KafkaConnection: Schema.Schema<_KafkaConnection> = (() => {
               (value) =>
                 typeof value === 'object' && value !== null && !globalThis.Array.isArray(value),
             )
-              ? globalThis.Object.assign({}, ...values)
+              ? values.reduce((out, value) => {
+                  for (const [k, v] of globalThis.Object.entries(value))
+                    globalThis.Object.defineProperty(out, k, {
+                      value: v,
+                      enumerable: true,
+                      writable: true,
+                      configurable: true,
+                    })
+                  return out
+                }, {})
               : values[0]
             return isAll(merged)
               ? Effect.succeed(merged)
@@ -78,7 +87,16 @@ const Connection: Schema.Schema<_Connection> = Schema.StructWithRest(
                         value !== null &&
                         !globalThis.Array.isArray(value),
                     )
-                      ? globalThis.Object.assign({}, ...values)
+                      ? values.reduce((out, value) => {
+                          for (const [k, v] of globalThis.Object.entries(value))
+                            globalThis.Object.defineProperty(out, k, {
+                              value: v,
+                              enumerable: true,
+                              writable: true,
+                              configurable: true,
+                            })
+                          return out
+                        }, {})
                       : values[0]
                     return isAll(merged)
                       ? Effect.succeed(merged)
@@ -110,7 +128,16 @@ const Connection: Schema.Schema<_Connection> = Schema.StructWithRest(
                         value !== null &&
                         !globalThis.Array.isArray(value),
                     )
-                      ? globalThis.Object.assign({}, ...values)
+                      ? values.reduce((out, value) => {
+                          for (const [k, v] of globalThis.Object.entries(value))
+                            globalThis.Object.defineProperty(out, k, {
+                              value: v,
+                              enumerable: true,
+                              writable: true,
+                              configurable: true,
+                            })
+                          return out
+                        }, {})
                       : values[0]
                     return isAll(merged)
                       ? Effect.succeed(merged)

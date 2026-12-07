@@ -722,7 +722,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         ts: { $ref: '#/definitions/Timestamp' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {ts?: _Timestamp}\n\ntype _Timestamp = Date\n\nconst Timestamp: v.GenericSchema<unknown, _Timestamp> = v.date()\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.partial(v.object({ts:v.lazy(() => Timestamp)}))\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\ntype _Root = {ts?: _Timestamp}\n\ntype _Timestamp = globalThis.Date\n\nconst Timestamp: v.GenericSchema<unknown, _Timestamp> = v.date()\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.partial(v.object({ts:v.lazy(() => Timestamp)}))\n\nexport type RootOutput = v.InferOutput<typeof Root>`
     expect(result).toBe(expected)
   })
 

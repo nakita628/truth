@@ -128,7 +128,8 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
     return items ? `${readonly}${type(items)}[]` : `${readonly}unknown[]`
   }
   if (types.includes('object')) return object()
-  if (types.includes('date')) return 'Date'
+  // `globalThis.Date`: a schema named `Date` declares a type that would shadow it (#353).
+  if (types.includes('date')) return 'globalThis.Date'
   if (types.length === 1 && types[0] === 'null') return 'null'
 
   return 'unknown'

@@ -136,7 +136,7 @@ describe('valibot type', () => {
     })
 
     it('should handle date', () => {
-      expect(type({ type: 'date' })).toBe('Date')
+      expect(type({ type: 'date' })).toBe('globalThis.Date')
     })
 
     it('should handle null', () => {

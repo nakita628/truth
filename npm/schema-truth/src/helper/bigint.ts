@@ -34,7 +34,7 @@ export function bigintValueLiteral(n: number) {
 }
 
 /**
- * A `BigInt(5)` call, the spelling `format: bigint` has always used. A divisor a number
+ * A `globalThis.BigInt(5)` call, the spelling `format: bigint` has always used. A divisor a number
  * cannot hold exactly is written as a literal, `12345678901234567n`, which keeps every digit.
  */
 export function bigintCall(n: number | bigint) {
