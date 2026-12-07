@@ -241,3 +241,99 @@ describe('headers and parameters given by content in a path item (#300 review)',
     expect(body).not.toContain('JSON.parse')
   })
 })
+
+describe('headers and parameters given by content in a path item (#300 second review)', () => {
+  const media = { schema: { type: 'object', properties: { a: { type: 'integer' } } } }
+
+  it('reads a media entry shared with a response body as JSON text only in the header', () => {
+    const components = {
+      pathItems: {
+        Item: {
+          get: {
+            responses: {
+              '200': {
+                description: 'OK',
+                headers: { 'X-Meta': { content: { 'application/json': media } } },
+                content: { 'application/json': media },
+              },
+            },
+          },
+        },
+      },
+    } as unknown as Components
+    const code = makePathItemsCode(components, zod, false)
+    expect(code.match(/JSON\.parse/gu)).toHaveLength(1)
+  })
+
+  it('replaces the schemas under the media entry, an encoding header among them', () => {
+    const components = {
+      pathItems: {
+        Item: {
+          get: {
+            responses: {
+              '200': {
+                description: 'OK',
+                headers: {
+                  'X-Parts': {
+                    content: {
+                      'application/json': {
+                        schema: { type: 'object' },
+                        encoding: { a: { headers: { H: { schema: { type: 'integer' } } } } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    } as unknown as Components
+    const code = makePathItemsCode(components, zod, false)
+    expect(code).toContain('H:{schema:z.int()}')
+  })
+
+  it("keeps a $ref content entry's own keys over the media type it names", () => {
+    const components = {
+      mediaTypes: { Meta: { schema: { type: 'object' }, description: 'target' } },
+      pathItems: {
+        Item: {
+          parameters: [
+            {
+              name: 'm',
+              in: 'query',
+              content: {
+                'application/json': { $ref: '#/components/mediaTypes/Meta', description: 'own' },
+              },
+            },
+          ],
+        },
+      },
+    } as unknown as Components
+    const code = makePathItemsCode(components, zod, false)
+    expect(code).toContain('description:"own"')
+    expect(code).not.toContain('target')
+  })
+
+  it("leaves a Link Object's parameters and an example's value as data", () => {
+    const value = { name: 'x', content: { 'application/json': { schema: { type: 'object' } } } }
+    const components = {
+      pathItems: {
+        Item: {
+          get: {
+            responses: {
+              '200': {
+                description: 'OK',
+                links: { L: { operationId: 'op', parameters: { p: value } } },
+                content: {
+                  'application/json': { examples: { E: { value: { headers: { h: value } } } } },
+                },
+              },
+            },
+          },
+        },
+      },
+    } as unknown as Components
+    expect(makePathItemsCode(components, zod, false)).not.toContain('JSON.parse')
+  })
+})

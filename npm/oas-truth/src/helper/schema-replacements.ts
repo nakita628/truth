@@ -57,6 +57,12 @@ function contentSlot(
   if (adapter.readsContentType !== true || !isRecord(v) || isRecord(v.schema)) return undefined
   const owner = path.at(-2)
   if (owner !== 'headers' && owner !== 'parameters') return undefined
+  // A Parameter Object names its location; an example's value or a Link Object's
+  // `parameters` is data, not a Header or Parameter Object.
+  if (owner === 'parameters' && !isParamIn(v.in)) return undefined
+  if (path.some((key) => key === 'examples' || key === 'example' || key === 'links')) {
+    return undefined
+  }
   const content = contentSchema(v.content, options?.mediaTypes)
   if (content === undefined || !isRecord(content.entry)) return undefined
   const isParameter = owner === 'parameters'
@@ -128,40 +134,10 @@ function makeEntries(
     }
   }
   const content = contentSlot(v, path, adapter, options)
-  const contentEntries: readonly (readonly [unknown, string])[] =
-    content === undefined
-      ? []
-      : (() => {
-          const contentPath = [...path, 'content', content.mediaType, 'schema']
-          assertAcyclicSchema(
-            content.schema,
-            [...(options?.label === undefined ? [] : [options.label]), ...contentPath].join('.'),
-          )
-          const raw = adapter.toExpression(
-            prepareInlineSchema(content.schema, options?.schemas, options?.identifiers),
-            content.paramIn,
-            {
-              contentType: content.mediaType,
-              ...(content.allowEmptyValue && { allowEmptyValue: true }),
-            },
-          )
-          const expr = adapter.wrapSchema
-            ? adapter.wrapSchema(raw, slotAt(contentPath, options?.slot))
-            : raw
-          // The expression depends on this slot, not on the schema alone, so it replaces the
-          // slot's own media entry (a `$ref` replaced by the media type it names), never the
-          // schema object, which another slot may share.
-          const schemaSlot = {}
-          const code = valueToCode(
-            { ...content.media, schema: schemaSlot },
-            new Map([[schemaSlot, expr]]),
-            options?.identifiers,
-          )
-          return [[content.entry, code]]
-        })()
+  if (content !== undefined && isRecord(v)) {
+    return [[v, contentSlotCode(v, content, adapter, seen, path, options)]]
+  }
   seen.add(v)
-  // The content's media entry has its replacement already: the walk below leaves it.
-  if (content !== undefined) seen.add(content.entry)
   const entries = Array.isArray(v)
     ? v.flatMap((item, index) =>
         makeEntries(item, adapter, seen, [...path, String(index)], options),
@@ -172,6 +148,57 @@ function makeEntries(
         )
       : []
   seen.delete(v)
-  if (content !== undefined) seen.delete(content.entry)
-  return [...contentEntries, ...entries]
+  return entries
+}
+
+/**
+ * The header or parameter `v` given by `content`, as code: its media entry (a `$ref` replaced
+ * by the media type it names, the reference's own keys over it) with the schema read as the
+ * slot reads its text. The expression depends on the slot, not on the schema or media entry
+ * alone, which another slot may share, so the replacement is the slot's own object. Every
+ * other schema under it (an `encoding` header) is replaced as anywhere else.
+ */
+function contentSlotCode(
+  v: { readonly [k: string]: unknown },
+  content: NonNullable<ReturnType<typeof contentSlot>>,
+  adapter: ComponentAdapter,
+  seen: Set<object>,
+  path: readonly string[],
+  options: SchemaReplacementsOptions | undefined,
+) {
+  const mediaPath = [...path, 'content', content.mediaType]
+  const contentPath = [...mediaPath, 'schema']
+  assertAcyclicSchema(
+    content.schema,
+    [...(options?.label === undefined ? [] : [options.label]), ...contentPath].join('.'),
+  )
+  const raw = adapter.toExpression(
+    prepareInlineSchema(content.schema, options?.schemas, options?.identifiers),
+    content.paramIn,
+    {
+      contentType: content.mediaType,
+      ...(content.allowEmptyValue && { allowEmptyValue: true }),
+    },
+  )
+  const expr = adapter.wrapSchema
+    ? adapter.wrapSchema(raw, slotAt(contentPath, options?.slot))
+    : raw
+  const { $ref: _ref, ...referenceKeys } = content.entry
+  const { schema: _schema, ...media } = {
+    ...content.media,
+    ...(content.entry === content.media ? {} : referenceKeys),
+  }
+  const { content: _content, ...rest } = v
+  seen.add(v)
+  const nested = [
+    ...makeEntries(rest, adapter, seen, path, options),
+    ...makeEntries(media, adapter, seen, mediaPath, options),
+  ]
+  seen.delete(v)
+  const schemaSlot = {}
+  return valueToCode(
+    { ...rest, content: { [content.mediaType]: { ...media, schema: schemaSlot } } },
+    new Map([...nested, [schemaSlot, expr]]),
+    options?.identifiers,
+  )
 }
