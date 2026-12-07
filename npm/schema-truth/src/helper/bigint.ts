@@ -1,3 +1,4 @@
+import { isSchemaList, isSchemaObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { definitionOf, normalizeTypes } from '../utils/index.js'
 import type { DefaultSchema } from '../utils/index.js'
@@ -194,4 +195,46 @@ export function isBigintWire(schema: JSONSchema) {
 export function bigintWireText(value: unknown) {
   if (typeof value === 'number' && Number.isInteger(value)) return String(BigInt(value))
   return String(value)
+}
+
+/** The schema an array's element at `index` is held to: its prefix position, else the rest. */
+function elementSchema(schema: JSONSchema, index: number): JSONSchema | undefined {
+  const list = isSchemaList(schema.items) ? schema.items : undefined
+  const positions = list ?? schema.prefixItems ?? []
+  if (index < positions.length) return positions[index]
+  const rest = list === undefined ? schema.items : schema.additionalItems
+  return isSchemaObject(rest) ? rest : undefined
+}
+
+/**
+ * An array default whose elements a 64-bit integer item holds, written with bigint literals
+ * (`[4n]`): `literal` spells every other element, and a nested array is read the same way.
+ * `undefined` when no element is a bigint (the caller writes the value as it is), and `null`
+ * when one is a fraction, which no bigint spells, so the default is dropped (#265).
+ */
+export function bigintArrayLiteral(
+  schema: JSONSchema,
+  value: unknown,
+  definitions: { readonly [name: string]: DefaultSchema } | undefined,
+  literal: (element: unknown) => string,
+): string | null | undefined {
+  if (!Array.isArray(value)) return undefined
+  const state = { bigint: false, dropped: false }
+  const read = (node: JSONSchema | undefined, element: unknown): string => {
+    if (node === undefined) return literal(element)
+    if (typeof element === 'number') {
+      const format = bigintFormatOf(node, definitions, isBigintSchema)
+      if (format === undefined) return literal(element)
+      state.bigint = true
+      if (!Number.isInteger(element)) state.dropped = true
+      return format === 'bigint' ? `BigInt(${element})` : bigintValueLiteral(element)
+    }
+    if (Array.isArray(element)) {
+      return `[${element.map((item, index) => read(elementSchema(node, index), item)).join(',')}]`
+    }
+    return literal(element)
+  }
+  const written = `[${value.map((element, index) => read(elementSchema(schema, index), element)).join(',')}]`
+  if (!state.bigint) return undefined
+  return state.dropped ? null : written
 }

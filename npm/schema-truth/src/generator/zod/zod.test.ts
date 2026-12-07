@@ -2416,3 +2416,11 @@ describe('array default under a draft-04 items list (#253)', () => {
     ).toBe('z.array(z.int()).default([4])')
   })
 })
+
+describe('an array default with 64-bit integer items (#265)', () => {
+  it('writes the items as bigint literals', () => {
+    expect(
+      zod({ type: 'array', items: { type: 'integer', format: 'int64' }, default: ['4', 5] }),
+    ).toMatch(/\.default\(\[4n,5n\]\)$/u)
+  })
+})

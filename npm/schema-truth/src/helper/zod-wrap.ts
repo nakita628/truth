@@ -2,6 +2,7 @@ import { isNullable } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { coerceDefault, jsonLiteral } from '../utils/index.js'
 import {
+  bigintArrayLiteral,
   bigintFormatOf,
   bigintValueLiteral,
   isBigintSchema,
@@ -60,11 +61,17 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
   // the nullable type; for non-null defaults the order is behaviourally identical.
   const withNullable =
     isNullable(schema) && options?.nullSchema !== true ? `${zodStr}.nullable()` : zodStr
+  // An array default whose items are 64-bit integers is written with bigint literals.
+  const arrayLiteral =
+    defaultResult?.keep === true
+      ? bigintArrayLiteral(schema, defaultResult.value, options?.definitions, formatLiteral)
+      : undefined
   const withDefault =
     defaultResult?.keep === true &&
+    arrayLiteral !== null &&
     (typeof defaultResult.value !== 'number' ||
       isWritableBigintDefault(defaultResult.value, bigintFormat()))
-      ? `${withNullable}.default(${formatLiteral(defaultResult.value)})`
+      ? `${withNullable}.default(${arrayLiteral ?? formatLiteral(defaultResult.value)})`
       : withNullable
   const withReadonly = schema['x-readonly'] === true ? `${withDefault}.readonly()` : withDefault
   const withPrefault =

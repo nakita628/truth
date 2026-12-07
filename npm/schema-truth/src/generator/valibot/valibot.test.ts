@@ -1611,3 +1611,11 @@ describe('array default under a draft-04 items list (#253)', () => {
     ).toBe('v.optional(v.array(v.pipe(v.number(),v.integer())),[4])')
   })
 })
+
+describe('an array default with 64-bit integer items (#265)', () => {
+  it('writes the items as bigint literals', () => {
+    expect(
+      valibot({ type: 'array', items: { type: 'integer', format: 'int64' }, default: ['4', 5] }),
+    ).toMatch(/,\[4n,5n\]\)$/u)
+  })
+})

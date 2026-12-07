@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import * as z from 'zod'
 import { User as DefsUser } from '../$defs/output.ts'
 import { Config as AdditionalPropertiesConfig } from '../additional-properties/output.ts'
@@ -1073,5 +1074,11 @@ describe('sibling-object-transform: a transforming combinator is parsed alone (#
 describe('sibling-object-keys: an untyped node merges and keeps its keys (#261)', () => {
   it('keeps the sibling key in the output', () => {
     expect(SiblingObjectKeys.parse({ bare: { a: 'x' } })).toStrictEqual({ bare: { a: 'x' } })
+  })
+})
+
+describe('int64-array-default (#265)', () => {
+  it('fills the default as bigints', () => {
+    expect(Int64ArrayDefault.parse({})).toStrictEqual({ ids: [4n, 5n] })
   })
 })

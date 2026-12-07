@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { describe, expect, it } from 'vite-plus/test'
 import { Config as AdditionalConfig } from '../additional-properties/output.ts'
 import { Bounded } from '../allof-keyword/output.ts'
@@ -1644,5 +1645,11 @@ describe('sibling-object-transform: a transforming combinator is parsed alone (#
   it('checks the sibling key and decodes the int64', () => {
     expect(v.parse(SiblingTransformed, { a: 'x', id: 5 })).toStrictEqual({ id: 5n })
     expect(v.safeParse(SiblingTransformed, { id: 5 }).success).toBe(false)
+  })
+})
+
+describe('int64-array-default (#265)', () => {
+  it('fills the default as bigints', () => {
+    expect(v.parse(Int64ArrayDefault, {})).toStrictEqual({ ids: [4n, 5n] })
   })
 })

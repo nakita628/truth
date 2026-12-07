@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
 import {
+  bigintArrayLiteral,
   bigintBounds,
   bigintDivisor,
   bigintFormatOf,
@@ -106,5 +107,21 @@ describe('bigintFormatOf', () => {
     [{ $ref: '#/$defs/Missing' }, undefined],
   ])('bigintFormatOf(%o) -> %s', (schema, expected) => {
     expect(bigintFormatOf(schema, definitions, isBigintSchema)).toBe(expected)
+  })
+})
+
+describe('bigintArrayLiteral (#265)', () => {
+  const int64 = { type: 'integer', format: 'int64' } as const
+  it.each<[JSONSchema, unknown, string | null | undefined]>([
+    [{ type: 'array', items: int64 }, [4, 5], '[4n,5n]'],
+    [{ type: 'array', items: { type: 'integer', format: 'bigint' } }, [4], '[BigInt(4)]'],
+    [{ type: 'array', items: [int64, { type: 'string' }] }, [4, 'a'], '[4n,"a"]'],
+    [{ type: 'array', prefixItems: [{ type: 'string' }], items: int64 }, ['a', 4], '["a",4n]'],
+    [{ type: 'array', items: { type: 'array', items: int64 } }, [[1], [2, 3]], '[[1n],[2n,3n]]'],
+    [{ type: 'array', items: int64 }, [1.5], null],
+    [{ type: 'array', items: { type: 'integer' } }, [4], undefined],
+    [{ type: 'array', items: int64 }, 'x', undefined],
+  ])('%o with %j → %s', (schema, value, expected) => {
+    expect(bigintArrayLiteral(schema, value, undefined, (v) => JSON.stringify(v))).toBe(expected)
   })
 })
