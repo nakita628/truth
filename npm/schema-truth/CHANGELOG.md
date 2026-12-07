@@ -1,5 +1,14 @@
 # schema-truth
 
+## 0.15.35
+
+### Patch Changes
+
+- [#372](https://github.com/nakita628/truth/pull/372) [`6b8624c`](https://github.com/nakita628/truth/commit/6b8624c6f0024e78101101177ca53cc267bcafd7) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: closed objects and untyped object messages ([#369](https://github.com/nakita628/truth/issues/369)).
+
+  - A closed object (`additionalProperties: false`) whose `required` names a key `properties` does not declare refuses that key as an extra key, as JSON Schema does, with or without a message. `"+": "reject"` used to take it as declared and accept it.
+  - An untyped node whose keywords read an object's keys reports its `x-properties-message`, ahead of its OpenAPI `description`.
+
 ## 0.15.34
 
 ### Patch Changes
