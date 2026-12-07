@@ -1,8 +1,9 @@
 import { isNullable } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { coerceDefault } from '../utils/index.js'
+import { coerceDefault, isBigintDigits } from '../utils/index.js'
 import {
   bigintFormatOf,
+  bigintDigitsLiteral,
   bigintValueLiteral,
   isBigintSchema,
   isWritableBigintDefault,
@@ -49,6 +50,8 @@ export function effectPreprocess(readers: readonly string[], inner: string) {
 
 /** A default as the Effect literal of the schema's decoded type: a bigint for a 64-bit integer. */
 function defaultLiteral(format: string | undefined, value: unknown) {
+  const digits = bigintDigitsLiteral(format, value)
+  if (digits !== undefined) return digits
   if (typeof value === 'number') {
     if (format === 'int64' || format === 'uint64') return bigintValueLiteral(value)
     if (format === 'bigint') return `BigInt(${value})`
@@ -104,7 +107,7 @@ export function effectWrap(effectStr: string, schema: JSONSchema, options?: Effe
     options?.stringWire === true ? 'Schema.withDecodingDefaultType' : 'Schema.withDecodingDefault'
   // A `default` beside a `$ref` is the bigint its target holds; a fraction there is dropped.
   const defaultFormat =
-    typeof defaultResult?.value === 'number'
+    typeof defaultResult?.value === 'number' || isBigintDigits(defaultResult?.value)
       ? bigintFormatOf(schema, options?.definitions, isBigintSchema)
       : undefined
   const withDefault =

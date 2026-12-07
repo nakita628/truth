@@ -2436,3 +2436,27 @@ describe('object keywords beside a combinator with unevaluatedProperties: true (
     ).toContain('a:z.string().exactOptional()')
   })
 })
+
+describe('a 64-bit digit-string default (#312)', () => {
+  it('writes the bigint literal from the digits', () => {
+    expect(zod({ type: 'integer', format: 'int64', default: '9223372036854775807' })).toMatch(
+      /\.default\(9223372036854775807n\)$/u,
+    )
+    expect(
+      zod({
+        type: 'array',
+        items: { type: 'integer', format: 'int64' },
+        default: ['9223372036854775807'],
+      }),
+    ).toMatch(/\.default\(\[9223372036854775807n\]\)$/u)
+    expect(zod({ type: 'integer', format: 'bigint', default: '123456789012345678901' })).toMatch(
+      /\.default\(BigInt\("123456789012345678901"\)\)$/u,
+    )
+  })
+
+  it('drops a default outside the int64 range', () => {
+    expect(zod({ type: 'integer', format: 'int64', default: '9223372036854775808' })).not.toContain(
+      '.default(',
+    )
+  })
+})

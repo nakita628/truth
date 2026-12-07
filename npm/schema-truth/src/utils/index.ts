@@ -229,6 +229,10 @@ function conformDefault(
       return undefined
     }
     if (type === 'number' || type === 'integer') {
+      // A 64-bit integer past 2^53 written as digits keeps its digits, which `Number` would
+      // round (#312). Digits outside the format's range are dropped.
+      const digits = type === 'integer' ? bigintDigits(schema.format, value) : undefined
+      if (digits !== undefined) return digits === null ? undefined : { keep: true, value: digits }
       const number =
         typeof value === 'number'
           ? value
@@ -618,4 +622,33 @@ export function jsonLiteral(value: unknown): string {
     isUnwritable(item) ? [] : [`${quotedOwnKey(key)}:${jsonLiteral(item)}`],
   )
   return `{${members.join(',')}}`
+}
+
+/** The ranges of the 64-bit integer formats; `bigint` has none. */
+const BIGINT_FORMAT_RANGES: { readonly [format: string]: readonly [bigint, bigint] | undefined } = {
+  int64: [-(2n ** 63n), 2n ** 63n - 1n],
+  uint64: [0n, 2n ** 64n - 1n],
+}
+
+/**
+ * A digit-string default of a bigint-format integer that a number cannot hold exactly, as
+ * its canonical digits (#312): `null` when it is outside the format's range, `undefined`
+ * when the value is not such a string (a safe integer reads as a number, as before).
+ */
+export function bigintDigits(
+  format: string | undefined,
+  value: unknown,
+): string | null | undefined {
+  if (format !== 'int64' && format !== 'uint64' && format !== 'bigint') return undefined
+  if (typeof value !== 'string' || !/^-?\d+$/u.test(value)) return undefined
+  if (Number.isSafeInteger(Number(value))) return undefined
+  const n = BigInt(value)
+  const range = BIGINT_FORMAT_RANGES[format]
+  if (range !== undefined && (n < range[0] || n > range[1])) return null
+  return n.toString()
+}
+
+/** Whether `value` is the canonical digits {@link bigintDigits} keeps. */
+export function isBigintDigits(value: unknown): value is string {
+  return typeof value === 'string' && /^-?\d+$/u.test(value)
 }

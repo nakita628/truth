@@ -3,6 +3,7 @@ import type { JSONSchema } from '../parser/index.js'
 import { coerceDefault, jsonLiteral } from '../utils/index.js'
 import {
   bigintDefaultLiteral,
+  bigintDigitsLiteral,
   bigintFormatOf,
   bigintValueLiteral,
   isBigintSchema,
@@ -42,6 +43,8 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
   const bigintFormat = () => bigintFormatOf(schema, options?.definitions, isBigintSchema)
   const formatLiteral = (value: unknown) => {
     if (typeof value === 'boolean') return `${value}`
+    const digits = bigintDigitsLiteral(bigintFormat(), value)
+    if (digits !== undefined) return digits
     if (typeof value === 'number') {
       const format = bigintFormat()
       if (format === 'int64' || format === 'uint64') return bigintValueLiteral(value)

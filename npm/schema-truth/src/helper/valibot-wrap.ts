@@ -1,9 +1,10 @@
 import { isNullable } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { coerceDefault } from '../utils/index.js'
+import { coerceDefault, isBigintDigits } from '../utils/index.js'
 import {
   bigintDefaultLiteral,
   bigintFormatOf,
+  bigintDigitsLiteral,
   bigintValueLiteral,
   isBigintSchema,
   isWritableBigintDefault,
@@ -204,6 +205,8 @@ export function wireDocument(
 /** A default as the Valibot literal of the schema's input: a bigint for a 64-bit integer. */
 function defaultLiteral(format: string | undefined, value: unknown, stringWire: boolean) {
   if (stringWire) return jsLiteral(wireDefaultValue(value))
+  const digits = bigintDigitsLiteral(format, value)
+  if (digits !== undefined) return digits
   if (typeof value === 'number') {
     if (format === 'int64' || format === 'uint64') return bigintValueLiteral(value)
     if (format === 'bigint') return `BigInt(${value})`
@@ -254,7 +257,7 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
       : undefined
   // A `default` beside a `$ref` is the bigint its target holds; a fraction there is dropped.
   const defaultFormat =
-    typeof defaultResult?.value === 'number'
+    typeof defaultResult?.value === 'number' || isBigintDigits(defaultResult?.value)
       ? bigintFormatOf(schema, options?.definitions, isBigintSchema)
       : undefined
   // A default holding 64-bit integers (an array's items, an object's fields) is written with

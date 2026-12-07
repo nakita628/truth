@@ -3,6 +3,7 @@ import {
   coerceDefault,
   definitionOf,
   firstSchemaOf,
+  isBigintDigits,
   isDefaultSchemaList,
   isDefaultSchemaObject,
   isPatternMatch,
@@ -16,6 +17,18 @@ import type { DefaultSchema } from '../utils/index.js'
  */
 export type BigintSchema = Omit<JSONSchema, 'multipleOf'> & {
   readonly multipleOf?: number | bigint
+}
+
+/**
+ * The digits `coerceDefault` keeps for a bigint past 2^53 (#312) as the literal of a node of
+ * `format`: `9223372036854775807n`, or `BigInt("...")` for `format: bigint`. `undefined` for
+ * any other value or format.
+ */
+export function bigintDigitsLiteral(format: string | undefined, value: unknown) {
+  if (!isBigintDigits(value) || Number.isSafeInteger(Number(value))) return undefined
+  if (format === 'int64' || format === 'uint64') return `${value}n`
+  if (format === 'bigint') return `BigInt(${JSON.stringify(value)})`
+  return undefined
 }
 
 /** A bigint literal, `5n`, spelled in digits however the number prints. */
@@ -269,6 +282,17 @@ export function bigintDefaultLiteral(
         kept.find((candidate) => coerceDefault(candidate, item, definitions).value === item) ??
         kept[0]
       return write(member, item, reading)
+    }
+    // Digits `coerceDefault` kept for a bigint past 2^53 are written from the string (#312).
+    if (isBigintDigits(item) && !Number.isSafeInteger(Number(item))) {
+      const format = bigintFormatOf(node, definitions, isBigintSchema)
+      if (format !== undefined) {
+        return {
+          text: bigintDigitsLiteral(format, item) ?? `${item}n`,
+          bigint: true,
+          dropped: false,
+        }
+      }
     }
     if (typeof item === 'number') {
       const format = bigintFormatOf(node, definitions, isBigintSchema)

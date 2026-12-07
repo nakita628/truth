@@ -496,3 +496,33 @@ describe('coerceDefault at every depth (#166)', () => {
     expect(coerceDefault(schema, value).keep).toBe(false)
   })
 })
+
+describe('a 64-bit digit-string default (#312)', () => {
+  it('keeps the digits of an int64, uint64 or bigint past 2^53', () => {
+    expect(
+      coerceDefault({ type: 'integer', format: 'int64' }, '9223372036854775807'),
+    ).toStrictEqual({ keep: true, value: '9223372036854775807' })
+    expect(
+      coerceDefault({ type: 'integer', format: 'uint64' }, '18446744073709551615'),
+    ).toStrictEqual({ keep: true, value: '18446744073709551615' })
+    expect(
+      coerceDefault({ type: 'integer', format: 'bigint' }, '123456789012345678901'),
+    ).toStrictEqual({ keep: true, value: '123456789012345678901' })
+  })
+
+  it('drops digits outside the format range', () => {
+    expect(coerceDefault({ type: 'integer', format: 'int64' }, '9223372036854775808').keep).toBe(
+      false,
+    )
+    expect(coerceDefault({ type: 'integer', format: 'uint64' }, '-9007199254740993').keep).toBe(
+      false,
+    )
+  })
+
+  it('reads a safe integer as a number, as before', () => {
+    expect(coerceDefault({ type: 'integer', format: 'int64' }, '7')).toStrictEqual({
+      keep: true,
+      value: 7,
+    })
+  })
+})

@@ -1148,3 +1148,14 @@ describe('required keys beside unevaluatedProperties (#261)', () => {
     ).not.toContain('a:Type.Any()')
   })
 })
+
+describe('a 64-bit digit-string default (#312)', () => {
+  it('stays a number for Type.Integer, and is left out of a Type.BigInt', () => {
+    expect(typebox({ type: 'integer', format: 'int64', default: '9223372036854775807' })).toContain(
+      'default:9223372036854776000',
+    )
+    expect(
+      typebox({ type: 'integer', format: 'bigint', default: '123456789012345678901' }),
+    ).not.toContain('default:')
+  })
+})

@@ -1619,3 +1619,11 @@ describe('an array default with 64-bit integer items (#265)', () => {
     ).toMatch(/,\[4n,5n\]\)$/u)
   })
 })
+
+describe('a 64-bit digit-string default (#312)', () => {
+  it('writes the bigint literal from the digits', () => {
+    expect(valibot({ type: 'integer', format: 'int64', default: '9223372036854775807' })).toMatch(
+      /,9223372036854775807n\)$/u,
+    )
+  })
+})
