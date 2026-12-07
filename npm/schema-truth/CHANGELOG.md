@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.18
+
+### Patch Changes
+
+- [#305](https://github.com/nakita628/truth/pull/305) [`d69285e`](https://github.com/nakita628/truth/commit/d69285e58e2c9f7c655dcf8b64059cb2d5006c15) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect Schema and ArkType compile each `patternProperties` and evaluated-key pattern at most once per check, on first use, instead of once per key. A pattern that does not compile still throws only when a key is tested against it.
+
 ## 0.15.17
 
 ### Patch Changes
