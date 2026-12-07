@@ -18,13 +18,14 @@ export type GenerateOptions = {
    * object (`form` with `explode: false` reads `1,2,3`, `deepObject` gathers `deep[key]`).
    * Defaults to `form` for `query` / `cookie` / `formData` and `simple` for `path` / `header`.
    * Applies to the root schema. A property's own serialization is `x-style` / `x-explode` /
-   * `x-allowEmptyValue`, or {@link GenerateOptions.properties}. Honoured by Zod, Valibot,
-   * Effect Schema and ArkType; a no-op for TypeBox, Ajv and Yup.
+   * `x-allowEmptyValue`, or {@link GenerateOptions.properties}. Ignored with a
+   * `contentType`, as OpenAPI ignores it for a parameter given by `content`. Honoured by Zod,
+   * Valibot, Effect Schema and ArkType; a no-op for TypeBox, Ajv and Yup.
    */
   readonly style?: ParamStyle
   /**
    * The parameter's `explode`. Defaults to `true` for `style: form`, else `false`. Honoured
-   * where `style` is.
+   * where `style` is, and ignored with a `contentType` as `style` is.
    */
   readonly explode?: boolean
   /**
@@ -34,8 +35,8 @@ export type GenerateOptions = {
   readonly allowEmptyValue?: boolean
   /**
    * The media type of the parameter's `content`. A JSON one (`application/json`, `*+json`)
-   * reads the text as a JSON document and validates it without coercion. Honoured where
-   * `style` is.
+   * reads the text as a JSON document and validates it without coercion; any other reads
+   * the text as it is, split by no `style`. Honoured where `style` is.
    */
   readonly contentType?: string
   /**

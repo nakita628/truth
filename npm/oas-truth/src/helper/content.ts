@@ -4,6 +4,15 @@ import { isRecord } from '../utils/index.js'
 /** The prefix of a reference to a Media Type Object under `components.mediaTypes`. */
 const MEDIA_TYPE_REF_PREFIX = '#/components/mediaTypes/'
 
+/** `value` percent-decoded, or as it is when it holds a malformed sequence (`%ZZ`). */
+function percentDecoded(value: string) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 /**
  * The Media Type Object `entry` stands for: itself, or what its `$ref` names under
  * `components.mediaTypes`, followed through further references. A reference to anything
@@ -18,8 +27,10 @@ function resolveMedia(
   const ref = entry.$ref
   if (typeof ref !== 'string') return entry
   if (!ref.startsWith(MEDIA_TYPE_REF_PREFIX) || seen.has(ref)) return undefined
-  // RFC 6901: `~1` is `/` and `~0` is `~` in a reference token.
-  const name = ref.slice(MEDIA_TYPE_REF_PREFIX.length).replaceAll('~1', '/').replaceAll('~0', '~')
+  // A URI fragment is percent-decoded first, then RFC 6901 reads `~1` as `/` and `~0` as `~`.
+  const name = percentDecoded(ref.slice(MEDIA_TYPE_REF_PREFIX.length))
+    .replaceAll('~1', '/')
+    .replaceAll('~0', '~')
   return resolveMedia(mediaTypes?.[name], mediaTypes, new Set([...seen, ref]))
 }
 
@@ -33,5 +44,6 @@ export function contentSchema(content: unknown, mediaTypes?: Components['mediaTy
   const media = resolveMedia(entry, mediaTypes)
   if (mediaType === undefined || media === undefined || !isRecord(media.schema)) return undefined
   const schema: Schema = media.schema
-  return { mediaType, schema }
+  // `entry` is the object the document holds (a `$ref` maybe), `media` the one it stands for.
+  return { mediaType, schema, entry, media }
 }

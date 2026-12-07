@@ -339,3 +339,15 @@ describe('a header given by content named from components.mediaTypes (#246)', ()
     expect(makeHeadersDeclarations(components, zod)).toStrictEqual([])
   })
 })
+
+describe('a content $ref with percent-encoding (#300 review)', () => {
+  it('reads the media type the decoded name names', () => {
+    const components = {
+      mediaTypes: { 'My Meta': { schema: { type: 'object' } } },
+      headers: {
+        Meta: { content: { 'application/json': { $ref: '#/components/mediaTypes/My%20Meta' } } },
+      },
+    } as unknown as Components
+    expect(makeHeadersDeclarations(components, zod)[0]?.code).toContain('JSON.parse')
+  })
+})

@@ -167,3 +167,77 @@ describe('headers and parameters given by content in a path item (#246)', () => 
     expect(makePathItemsCode(components, makeAdapter('typebox'), false)).not.toContain('JSON.parse')
   })
 })
+
+describe('headers and parameters given by content in a path item (#300 review)', () => {
+  it('reads a content entry that names components.mediaTypes, its other keys kept', () => {
+    const components = {
+      mediaTypes: {
+        Meta: {
+          schema: { type: 'object', properties: { a: { type: 'integer' } } },
+          example: { a: 1 },
+        },
+      },
+      pathItems: {
+        Item: {
+          get: {
+            responses: {
+              '200': {
+                description: 'OK',
+                headers: {
+                  'X-Meta': {
+                    content: { 'application/json': { $ref: '#/components/mediaTypes/Meta' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    } as unknown as Components
+    const code = makePathItemsCode(components, zod, false)
+    expect(code).toContain('JSON.parse')
+    expect(code).toContain('example:{a:1}')
+    expect(code).not.toContain('$ref')
+  })
+
+  it('reads an empty value of a content parameter with allowEmptyValue as absent', () => {
+    const components = {
+      pathItems: {
+        Item: {
+          parameters: [
+            {
+              name: 'filter',
+              in: 'query',
+              allowEmptyValue: true,
+              content: { 'application/json': { schema: { type: 'object' } } },
+            },
+          ],
+        },
+      },
+    } as unknown as Components
+    expect(makePathItemsCode(components, zod, false)).toContain("val===''?undefined:val")
+  })
+
+  it('reads a schema shared with a body as JSON text only in the content slot', () => {
+    const shared = { type: 'object', properties: { a: { type: 'integer' } } }
+    const components = {
+      pathItems: {
+        Item: {
+          post: {
+            requestBody: { content: { 'application/json': { schema: shared } } },
+            responses: {
+              '200': {
+                description: 'OK',
+                headers: { 'X-Meta': { content: { 'application/json': { schema: shared } } } },
+              },
+            },
+          },
+        },
+      },
+    } as unknown as Components
+    const code = makePathItemsCode(components, zod, false)
+    expect(code.match(/JSON\.parse/gu)).toHaveLength(1)
+    const body = code.slice(code.indexOf('requestBody'), code.indexOf('responses'))
+    expect(body).not.toContain('JSON.parse')
+  })
+})

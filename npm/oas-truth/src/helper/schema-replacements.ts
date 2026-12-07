@@ -4,6 +4,7 @@ import { isRecord, makeSchemaVarName } from '../utils/index.js'
 import { contentSchema } from './content.js'
 import { assertAcyclicSchema } from './cycle.js'
 import { prepareInlineSchema, schemaIdentifiersOf } from './discriminator.js'
+import { valueToCode } from './ref-resolver.js'
 
 function isInlineSchema(value: unknown): value is Schema {
   if (!isRecord(value)) return false
@@ -43,9 +44,9 @@ function isParamIn(value: unknown): value is ParamIn {
 }
 
 /**
- * The schema of a header or parameter at `path` given by inline `content`, with the options
- * its text is read by: the media type (JSON parsed before the check) and, for a parameter,
- * its location. As `components.headers` and `components.parameters` read it.
+ * The schema of a header or parameter at `path` given by `content`, with the options its
+ * text is read by: the media type (JSON parsed before the check) and, for a parameter, its
+ * location and `allowEmptyValue`. As `components.headers` and `components.parameters` read it.
  */
 function contentSlot(
   v: unknown,
@@ -57,14 +58,14 @@ function contentSlot(
   const owner = path.at(-2)
   if (owner !== 'headers' && owner !== 'parameters') return undefined
   const content = contentSchema(v.content, options?.mediaTypes)
-  // A media type given by a `$ref` is emitted as a reference to its declaration.
-  if (content === undefined || !isRecord(v.content) || !isRecord(v.content[content.mediaType])) {
-    return undefined
+  if (content === undefined || !isRecord(content.entry)) return undefined
+  const isParameter = owner === 'parameters'
+  return {
+    ...content,
+    entry: content.entry,
+    paramIn: isParameter && isParamIn(v.in) ? v.in : undefined,
+    allowEmptyValue: isParameter && v.allowEmptyValue === true,
   }
-  const media = v.content[content.mediaType]
-  if (!isRecord(media) || media.schema !== content.schema) return undefined
-  const paramIn = owner === 'parameters' && isParamIn(v.in) ? v.in : undefined
-  return { ...content, paramIn }
 }
 
 function slotAt(path: readonly string[], fallback?: SchemaSlot) {
@@ -139,20 +140,28 @@ function makeEntries(
           const raw = adapter.toExpression(
             prepareInlineSchema(content.schema, options?.schemas, options?.identifiers),
             content.paramIn,
-            { contentType: content.mediaType },
+            {
+              contentType: content.mediaType,
+              ...(content.allowEmptyValue && { allowEmptyValue: true }),
+            },
           )
-          return [
-            [
-              content.schema,
-              adapter.wrapSchema
-                ? adapter.wrapSchema(raw, slotAt(contentPath, options?.slot))
-                : raw,
-            ],
-          ]
+          const expr = adapter.wrapSchema
+            ? adapter.wrapSchema(raw, slotAt(contentPath, options?.slot))
+            : raw
+          // The expression depends on this slot, not on the schema alone, so it replaces the
+          // slot's own media entry (a `$ref` replaced by the media type it names), never the
+          // schema object, which another slot may share.
+          const schemaSlot = {}
+          const code = valueToCode(
+            { ...content.media, schema: schemaSlot },
+            new Map([[schemaSlot, expr]]),
+            options?.identifiers,
+          )
+          return [[content.entry, code]]
         })()
   seen.add(v)
-  // The content's schema has its entry already: the walk below leaves it.
-  if (content !== undefined) seen.add(content.schema)
+  // The content's media entry has its replacement already: the walk below leaves it.
+  if (content !== undefined) seen.add(content.entry)
   const entries = Array.isArray(v)
     ? v.flatMap((item, index) =>
         makeEntries(item, adapter, seen, [...path, String(index)], options),
@@ -163,6 +172,6 @@ function makeEntries(
         )
       : []
   seen.delete(v)
-  if (content !== undefined) seen.delete(content.schema)
+  if (content !== undefined) seen.delete(content.entry)
   return [...contentEntries, ...entries]
 }
