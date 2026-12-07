@@ -934,7 +934,7 @@ function node(
       const restRt = isSchemaObject(restSchema)
         ? ` || ${callbackType(arktype(restSchema, rootName, isArktype, options), isArktype)}.allows(item)`
         : ''
-      const msg = unevalItemsMessage ?? 'an array with no unevaluated items'
+      const msg = unevalItemsMessage ?? arrayError ?? 'an array with no unevaluated items'
       return [
         callbackReturn(
           '(data: unknown[], ctx)',
@@ -985,13 +985,19 @@ function node(
     )
     const isWireNullable = isStringWireParam && isNullable(schema)
     const wrapped = arktypeWrap(
-      wireArray(describeWithMessage(arrayExpr, schema['x-items-message']), isWireNullable),
+      // `x-error-message` covers a value that is not an array too (#350); the narrows and
+      // the elements keep their own messages under a description.
+      wireArray(
+        describeWithMessage(arrayExpr, nonEmptyMessage(schema['x-items-message']) ?? arrayError),
+        isWireNullable,
+      ),
       schema,
       // The pipe target has taken `null` already.
       { nullSchema: isWireNullable },
     )
     // A tuple closed by `unevaluatedItems: false` reports its own message. An empty message
-    // is no message.
+    // is no message. Without one, the array's description above (`x-items-message` or the
+    // `x-error-message` fallback) covers its length (#350).
     return isClosedTuple && isUnevaluatedRest && unevalItemsMessage
       ? describeWithMessage(wrapped, unevalItemsMessage)
       : wrapped

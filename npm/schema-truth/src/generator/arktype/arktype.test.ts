@@ -1764,3 +1764,121 @@ describe('Date in a scope and in Effect allOf merges (#353)', () => {
     expect(arktype({ type: 'date' })).toBe('"Date"')
   })
 })
+
+describe('object bounds and empty messages (#350)', () => {
+  it.each([
+    ['minProperties', '>='],
+    ['maxProperties', '<='],
+  ] as const)('falls back to x-error-message for %s on a typed object', (keyword, op) => {
+    expect(
+      arktype({
+        type: 'object',
+        properties: { a: { type: 'string' } },
+        [keyword]: 1,
+        'x-error-message': 'bad',
+      }),
+    ).toContain(`globalThis.Object.keys(data).length ${op} 1 || ctx.mustBe("bad")`)
+  })
+
+  it('falls back to x-error-message for patternProperties and propertyNames', () => {
+    const out = arktype({
+      type: 'object',
+      properties: { a: { type: 'string' } },
+      patternProperties: { '^x-': { type: 'string' } },
+      propertyNames: { maxLength: 5 },
+      'x-error-message': 'bad',
+    })
+    expect(out.match(/ctx\.mustBe\("bad"\)/g)?.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('prefers the keyword message, and reads an empty one as none', () => {
+    expect(
+      arktype({
+        type: 'object',
+        properties: { a: { type: 'string' } },
+        minProperties: 1,
+        'x-minProperties-message': 'few',
+        'x-error-message': 'bad',
+      }),
+    ).toContain('ctx.mustBe("few")')
+    expect(
+      arktype({
+        type: 'object',
+        properties: { a: { type: 'string' } },
+        minProperties: 1,
+        'x-minProperties-message': '',
+        'x-error-message': 'bad',
+      }),
+    ).toContain('ctx.mustBe("bad")')
+  })
+
+  it('writes no empty describe for an empty x-properties-message', () => {
+    expect(
+      arktype({
+        type: 'object',
+        properties: { a: { type: 'string' } },
+        'x-properties-message': '',
+      }),
+    ).not.toContain('"@",""')
+    expect(
+      arktype({
+        type: 'object',
+        properties: { a: { type: 'string' } },
+        'x-properties-message': '',
+      }),
+    ).not.toContain('.describe("")')
+  })
+
+  it('adds no extra-keys narrow for an empty x-additionalProperties-message', () => {
+    expect(
+      arktype({
+        type: 'object',
+        properties: { a: { type: 'string' } },
+        additionalProperties: false,
+        'x-additionalProperties-message': '',
+      }),
+    ).toBe(
+      arktype({
+        type: 'object',
+        properties: { a: { type: 'string' } },
+        additionalProperties: false,
+      }),
+    )
+  })
+
+  it('describes a non-array with x-error-message', () => {
+    expect(
+      arktype({ type: 'array', items: { type: 'string' }, 'x-error-message': 'bad' }),
+    ).toContain('.describe("bad")')
+  })
+
+  it('keeps x-items-message ahead of x-error-message', () => {
+    const out = arktype({
+      type: 'array',
+      items: { type: 'string' },
+      'x-items-message': 'items',
+      'x-error-message': 'bad',
+    })
+    expect(out).toContain('.describe("items")')
+    expect(out).not.toContain('.describe("bad")')
+  })
+
+  it('falls back to x-error-message for the unevaluated-items narrow', () => {
+    expect(
+      arktype(
+        {
+          type: 'array',
+          prefixItems: [{ type: 'string' }],
+          contains: { type: 'number', 'x-pipe': '.pipe((n) => n)' },
+          unevaluatedItems: false,
+          'x-error-message': 'bad',
+        },
+        'Schema',
+        false,
+        { unsafeCodeExtensions: true },
+      ),
+    ).toContain(
+      'data.slice(1).every((item) => type("number").pipe((n) => n).allows(item)) || ctx.mustBe("bad")',
+    )
+  })
+})
