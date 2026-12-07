@@ -18,12 +18,16 @@ export const Query: v.GenericSchema<unknown, _Query> = v.object({
     v.optional(
       v.pipe(
         v.string(),
-        v.regex(/^-?(?:0|[1-9]\d*)$/),
-        v.metadata({ type: 'integer', minimum: 1 }),
-        v.transform((input) => globalThis.Number(input)),
-        v.number(),
-        v.safeInteger(),
-        v.minValue(1),
+        v.metadata({ allOf: [{ type: 'integer', minimum: 1 }] }),
+        v.pipe(
+          v.string(),
+          v.regex(/^-?(?:0|[1-9]\d*)$/),
+          v.metadata({ type: 'integer', minimum: 1 }),
+          v.transform((input) => globalThis.Number(input)),
+          v.number(),
+          v.safeInteger(),
+          v.minValue(1),
+        ),
       ),
       '1',
     ),

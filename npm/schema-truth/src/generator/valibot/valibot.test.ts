@@ -1709,19 +1709,20 @@ describe('#406: a default in an allOf member of its own on the wire', () => {
     "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())"
   it.each<[JSONSchema, string]>([
     // `v.optional` feeds the default through the members, which read text, so it is written as
-    // its text and documented as the value, as a default beside the `allOf` is.
+    // its text and documented as the value, as a default beside the `allOf` is: with the input
+    // side's document and the `null` text read beside it too (#412).
     [
       { allOf: [{ type: 'integer' }, { default: 1 }] },
-      `v.pipe(v.optional(${integerReader},"1"),v.metadata({default:1}))`,
+      `v.pipe(v.optional(v.pipe(v.string(),v.metadata({allOf:[{type:"integer"}]}),${integerReader}),"1"),v.metadata({default:1}))`,
     ],
     [
       { allOf: [{ type: 'boolean' }, { type: 'null' }, { default: true }] },
-      'v.pipe(v.optional(v.nullable(v.pipe(v.string(),v.metadata({type:"boolean"}),v.pipe(v.string(),v.regex(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i),v.transform((input)=>/^(?:true|1|yes|on|y|enabled)$/i.test(input))))),"true"),v.metadata({default:true}))',
+      'v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{allOf:[{type:"boolean"},{type:"null"}]},{type:"null"}]}),v.transform((input)=>(input===\'null\'?null:input)),v.nullable(v.pipe(v.string(),v.metadata({type:"boolean"}),v.pipe(v.string(),v.regex(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i),v.transform((input)=>/^(?:true|1|yes|on|y|enabled)$/i.test(input)))))),"true"),v.metadata({default:true}))',
     ],
     // A 64-bit integer has no JSON value to document.
     [
       { allOf: [{ type: 'integer', format: 'int64' }, { default: 1 }] },
-      'v.optional(v.pipe(v.string(),v.metadata({type:"integer",format:"int64"}),v.pipe(v.string(),v.regex(/^-?\\d+$/),v.transform((input)=>globalThis.BigInt(input)),v.minValue(-9223372036854775808n),v.maxValue(9223372036854775807n))),"1")',
+      'v.optional(v.pipe(v.string(),v.metadata({allOf:[{type:"integer",format:"int64"}]}),v.pipe(v.string(),v.metadata({type:"integer",format:"int64"}),v.pipe(v.string(),v.regex(/^-?\\d+$/),v.transform((input)=>globalThis.BigInt(input)),v.minValue(-9223372036854775808n),v.maxValue(9223372036854775807n)))),"1")',
     ],
     // The members read the text whatever `x-coerce` the `allOf` itself carries; a member that
     // reads the value (`x-coerce: false`), itself or through a `$ref`, takes the value.
@@ -1746,14 +1747,14 @@ describe('#406: a default in an allOf member of its own on the wire', () => {
       {
         allOf: [{ type: 'array', items: { type: 'integer' }, 'x-coerce': false }, { default: [1] }],
       },
-      `v.pipe(v.optional(v.pipe(v.unknown(),v.transform((input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input])),v.array(${integerReader})),["1"]),v.metadata({default:[1]}))`,
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({allOf:[{type:"array",items:{type:"integer"}}]}),v.transform((input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input])),v.array(${integerReader})),["1"]),v.metadata({default:[1]}))`,
     ],
     // A keyword member reads text where it is given the type its keywords imply, and takes any
     // value where it stays a check (`x-coerce: false` on the `allOf`). With no member reading
     // text, nothing reads it back, so the default is the value, as in Zod and Effect.
     [
       { allOf: [{ minimum: 1 }, { default: 1 }] },
-      'v.pipe(v.optional(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/),v.metadata({type:\'number\',minimum:1}),v.transform((input)=>globalThis.Number(input)),v.number(),v.finite(),v.minValue(1)),"1"),v.metadata({default:1}))',
+      'v.pipe(v.optional(v.pipe(v.string(),v.metadata({allOf:[{minimum:1}]}),v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/),v.metadata({type:\'number\',minimum:1}),v.transform((input)=>globalThis.Number(input)),v.number(),v.finite(),v.minValue(1))),"1"),v.metadata({default:1}))',
     ],
     [
       { allOf: [{ minimum: 1 }, { default: 1 }], 'x-coerce': false },
@@ -1776,6 +1777,75 @@ describe('#406: a default in an allOf member of its own on the wire', () => {
     expect(valibot({ allOf: [{ type: 'integer' }, { default: 1 }] })).toBe(
       'v.optional(v.pipe(v.number(),v.integer()),1)',
     )
+  })
+})
+
+describe('#412: a default in an allOf member of its own is wrapped as the node default', () => {
+  const integer = 'v.pipe(v.number(),v.integer())'
+  const int64Reader =
+    'v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>globalThis.BigInt(input)),v.minValue(-9223372036854775808n),v.maxValue(9223372036854775807n))'
+  it.each<[JSONSchema, string]>([
+    // The keywords beside the `allOf` are kept, as with the default beside it.
+    [
+      { allOf: [{ type: 'integer' }, { default: 1 }], description: 'x', 'x-brand': 'B' },
+      `v.pipe(v.optional(${integer},1),v.description("x"),v.brand("B"))`,
+    ],
+    [
+      { allOf: [{ type: 'integer' }, { default: 1 }], 'x-fallback': 0 },
+      `v.fallback(v.optional(${integer},1),0)`,
+    ],
+    // The default is read against the node: text of a number is that number, and one the node
+    // can't take is dropped.
+    [{ allOf: [{ type: 'integer' }, { default: '7' }] }, `v.optional(${integer},7)`],
+    [{ allOf: [{ type: 'integer' }, { default: 'abc' }] }, integer],
+    [
+      { allOf: [{ type: 'integer' }, { type: 'null' }, { default: null }] },
+      `v.optional(v.nullable(${integer}),null)`,
+    ],
+    // A 64-bit integer's default is its bigint.
+    [
+      { allOf: [{ type: 'integer', format: 'int64' }, { default: 1 }] },
+      `v.optional(${int64Reader},1n)`,
+    ],
+    // The member's default wins over one beside the `allOf`, as in Zod.
+    [{ allOf: [{ type: 'integer' }, { default: 2 }], default: 3 }, `v.optional(${integer},2)`],
+    // A property whose member default is dropped stays optional, as one whose default beside
+    // the `allOf` is dropped does.
+    [
+      { type: 'object', properties: { a: { allOf: [{ type: 'integer' }, { default: 'abc' }] } } },
+      `v.partial(v.object({a:${integer}}))`,
+    ],
+    [
+      {
+        type: 'object',
+        properties: { a: { allOf: [{ type: 'integer' }, { type: 'null' }, { default: null }] } },
+      },
+      `v.object({a:v.optional(v.nullable(${integer}),null)})`,
+    ],
+  ])('valibot(%o) -> %s', (schema, expected) => {
+    expect(valibot(schema)).toBe(expected)
+  })
+
+  const integerReader =
+    "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())"
+  it.each<[JSONSchema, string]>([
+    // On the wire the text `null` is read ahead of a nullable `allOf`, as with the default
+    // beside it.
+    [
+      { allOf: [{ type: 'integer' }, { type: 'null' }, { default: 1 }] },
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{allOf:[{type:"integer"},{type:"null"}]},{type:"null"}]}),v.transform((input)=>(input==='null'?null:input)),v.nullable(${integerReader})),"1"),v.metadata({default:1}))`,
+    ],
+    [
+      { allOf: [{ type: 'integer' }, { type: 'null' }], default: 1 },
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{allOf:[{type:"integer"},{type:"null"}]},{type:"null"}]}),v.transform((input)=>(input==='null'?null:input)),v.nullable(${integerReader})),"1"),v.metadata({default:1}))`,
+    ],
+    // A fraction is no 64-bit integer, so it is dropped.
+    [
+      { allOf: [{ type: 'integer', format: 'int64' }, { default: 1.5 }] },
+      'v.pipe(v.string(),v.metadata({allOf:[{type:"integer",format:"int64"}]}),v.pipe(v.string(),v.metadata({type:"integer",format:"int64"}),v.pipe(v.string(),v.regex(/^-?\\d+$/),v.transform((input)=>globalThis.BigInt(input)),v.minValue(-9223372036854775808n),v.maxValue(9223372036854775807n))))',
+    ],
+  ])('valibot(%o) on the wire -> %s', (schema, expected) => {
+    expect(valibot(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
   })
 })
 

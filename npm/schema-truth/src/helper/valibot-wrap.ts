@@ -1,4 +1,4 @@
-import { isNullable } from '../guard/index.js'
+import { isDefaultOnlyMember, isNullable, isSchemaNode } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { coerceDefault } from '../utils/index.js'
 import {
@@ -120,9 +120,9 @@ function entriesOf(value: unknown): [string, unknown][] {
 /**
  * The spec's own schema of a wire node as a JSON Schema document: `x-` extensions and the
  * OpenAPI-only keywords left out, OpenAPI 3.0's `nullable` written as a `null` type and
- * `example` as `examples`. The root's `default` is left to `v.optional` unless
- * `keepRootDefault` (the parameter readers come ahead of that `v.optional`), and a property
- * with a default is not `required`. `undefined` when a `$ref`
+ * `example` as `examples`. The root's `default`, beside it or in an `allOf` member of its own,
+ * is left to `v.optional` unless `keepRootDefault` (the parameter readers come ahead of that
+ * `v.optional`), and a property with a default is not `required`. `undefined` when a `$ref`
  * sits anywhere inside, since the document would point at a definition it does not hold.
  */
 export function wireDocument(
@@ -140,16 +140,24 @@ export function wireDocument(
     const record = new Map(entries)
     if (record.has('$ref')) state.hasRef = true
     const out = new Map<string, unknown>()
+    const isRootDefaultLeft = isRoot && options?.keepRootDefault !== true
     for (const [key, item] of entries) {
       if (key.startsWith('x-') || key === 'nullable' || NON_JSON_SCHEMA_KEYS.has(key)) continue
       // The root's `default` is documented by `v.optional`; below it the converter never
       // reaches the inner pipes, so the document carries it.
-      if (key === 'default' && isRoot && options?.keepRootDefault !== true) continue
+      if (key === 'default' && isRootDefaultLeft) continue
+      // So is a default in a root `allOf` member of its own, which is the root's (#412).
+      const members =
+        key === 'allOf' && isRootDefaultLeft && Array.isArray(item)
+          ? item.filter((member: unknown) => !(isSchemaNode(member) && isDefaultOnlyMember(member)))
+          : undefined
+      if (members?.length === 0) continue
+      const documented = members ?? item
       out.set(
         key,
         SCHEMA_MAP_KEYS.has(key)
-          ? Object.fromEntries(entriesOf(item).map(([name, sub]) => [name, visit(sub, true)]))
-          : visit(item, SCHEMA_VALUED_KEYS.has(key)),
+          ? Object.fromEntries(entriesOf(documented).map(([name, sub]) => [name, visit(sub, true)]))
+          : visit(documented, SCHEMA_VALUED_KEYS.has(key)),
       )
     }
     if (!record.has('examples') && record.has('example')) {

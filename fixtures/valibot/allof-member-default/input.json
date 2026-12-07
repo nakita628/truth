@@ -1,0 +1,14 @@
+{
+  "title": "Settings",
+  "type": "object",
+  "properties": {
+    "retries": {
+      "allOf": [{ "type": "integer", "minimum": 0 }, { "default": "3" }],
+      "description": "How many times a request is retried"
+    },
+    "mode": {
+      "allOf": [{ "type": "string", "enum": ["strict", "lenient"] }, { "default": "fast" }]
+    },
+    "label": { "allOf": [{ "type": "string" }, { "default": "none" }], "x-brand": "Label" }
+  }
+}

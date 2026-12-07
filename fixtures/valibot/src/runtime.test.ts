@@ -56,6 +56,7 @@ import { Shadowed } from '../allof-shadowed-key/output.ts'
 import { Unevaluated } from '../unevaluated-union/output.ts'
 import { UnionKeys } from '../unevaluated-union-keys/output.ts'
 import { InnerDefault } from '../allof-inner-default/output.ts'
+import { Settings as AllOfMemberDefault } from '../allof-member-default/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Steps as MultipleOfFraction } from '../multiple-of-fraction/output.ts'
 import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
@@ -1924,5 +1925,19 @@ describe('wire-const-union-ref-enum: a $ref or one-value enum member reads as it
   })
   it('refuses a text no member reads', () => {
     expect(v.safeParse(WireConstUnionRefEnum, { level: '2' }).success).toBe(false)
+  })
+})
+
+describe('allof-member-default: a default in an allOf member of its own (#412)', () => {
+  it('fills a missing property with the default read against the node', () => {
+    expect(v.parse(AllOfMemberDefault, {})).toStrictEqual({ retries: 3, label: 'none' })
+  })
+  it('leaves a property whose default the node refuses optional', () => {
+    expect(v.parse(AllOfMemberDefault, { mode: 'strict' })).toStrictEqual({
+      retries: 3,
+      mode: 'strict',
+      label: 'none',
+    })
+    expect(v.safeParse(AllOfMemberDefault, { mode: 'fast' }).success).toBe(false)
   })
 })

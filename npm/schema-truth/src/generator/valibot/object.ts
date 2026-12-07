@@ -8,7 +8,7 @@ import {
 } from '../../guard/index.js'
 import {
   hasBranchKeys,
-  isOptionalByDefault,
+  isOptionalByKeptDefault,
   evaluatedObjectKeysCheck,
   objectEvaluatedKeys,
   ownProperties,
@@ -165,7 +165,7 @@ export function object(
   // A property with a default is already `v.optional(..., default)` from its own emitter;
   // wrapped in a second `v.optional()` the default would never be reached.
   const hasOwnDefault = Object.values(properties).some((propSchema) =>
-    isOptionalByDefault(propSchema, options?.definitions),
+    isOptionalByKeptDefault(propSchema, options?.definitions),
   )
   // `v.object` copies each entry with a plain assignment, so a `__proto__` entry would let
   // the input set the output's prototype. It is left out, unchecked, as before (#248).
@@ -180,7 +180,7 @@ export function object(
       )
       if (!parsed) return null
       const safeKey = makeOwnKey(key)
-      return required.has(key) || isOptionalByDefault(propSchema, options?.definitions)
+      return required.has(key) || isOptionalByKeptDefault(propSchema, options?.definitions)
         ? `${safeKey}:${parsed}`
         : `${safeKey}:v.optional(${parsed})`
     })

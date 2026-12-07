@@ -1,4 +1,10 @@
-import { isDefaultOnlyMember, isSchemaList, isNullable, isSchemaObject } from '../guard/index.js'
+import {
+  isDefaultOnlyMember,
+  isNullTypeMember,
+  isSchemaList,
+  isNullable,
+  isSchemaObject,
+} from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { coerceDefault } from '../utils/index.js'
 
@@ -57,4 +63,21 @@ function hasKeptDefault(schema: JSONSchema, definitions?: SchemaDefinitions) {
  */
 export function isOptionalByDefault(schema: JSONSchema, definitions?: SchemaDefinitions) {
   return hasKeptDefault(schema, definitions) || schema.allOf?.some(isDefaultOnlyMember) === true
+}
+
+/**
+ * {@link isOptionalByDefault} for an emitter that wraps an `allOf` member's default as the
+ * node's own (Valibot, #412): a member that only carries a `default` stands for the node's
+ * `default`, which it wins over, and counts only when it is kept, read against the node,
+ * which a `{ type: 'null' }` member makes nullable. A dropped one leaves the node to its
+ * object's optional wrapper, as a dropped default beside the `allOf` does.
+ */
+export function isOptionalByKeptDefault(schema: JSONSchema, definitions?: SchemaDefinitions) {
+  const memberDefault = schema.allOf?.find(isDefaultOnlyMember)?.default
+  if (memberDefault === undefined) return hasKeptDefault(schema, definitions)
+  const isNullableByMember = schema.allOf?.some(isNullTypeMember) === true
+  return hasKeptDefault(
+    { ...schema, ...(isNullableByMember && { nullable: true }), default: memberDefault },
+    definitions,
+  )
 }
