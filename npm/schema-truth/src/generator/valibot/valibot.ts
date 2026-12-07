@@ -62,6 +62,7 @@ import { regexScope } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import {
+  coerceDefault,
   issueMessageExpression,
   normalizeTypes,
   valibotError,
@@ -267,10 +268,13 @@ function node(
   // none takes the value, whatever `x-coerce` the node itself carries (#415).
   const wireOptions = (s: JSONSchema, readers: readonly JSONSchema[] | undefined) => {
     if (!isStringWireParam) return {}
+    // The default as `valibotWrap` writes it: a union reads it through the member it is for.
+    const value =
+      s.default === undefined ? undefined : coerceDefault(s, s.default, options.definitions).value
     const isTextDefault =
       readers === undefined
         ? s['x-coerce'] !== false
-        : wireInputOf(readers, options.definitions) === 'text'
+        : wireInputOf(readers, options.definitions, value) === 'text'
     const isNullText = s['x-coerce'] !== false && isNullTextRead(s)
     return { ...(isTextDefault && { stringWire: true }), ...(isNullText && { nullText: true }) }
   }
@@ -398,7 +402,7 @@ function node(
         : `v.union([${schemas.join(',')}]${errorPart})`
     return valibotWrap(objectKeysCheck(expr, schema, rootName, isValibot, options), schema, {
       typedDefault: isTypedDefault,
-      readers: schema.oneOf,
+      readers: [{ oneOf: schema.oneOf }],
     })
   }
 
@@ -418,7 +422,7 @@ function node(
         options,
       ),
       schema,
-      { typedDefault: isTypedDefault, readers: schema.anyOf },
+      { typedDefault: isTypedDefault, readers: [{ anyOf: schema.anyOf }] },
     )
   }
 
@@ -457,7 +461,7 @@ function node(
       // no text reads back as it (#292).
       const isTextDefault =
         isStringWireParam &&
-        wireInputOf(readers, options.definitions) === 'text' &&
+        wireInputOf(readers, options.definitions, defaultValue) === 'text' &&
         !isShadowedWireDefault({ ...schema, default: defaultValue }, options.definitions)
       if (!isTextDefault) return `v.optional(${withNullable},${jsLiteral(defaultValue)})`
       const optional = `v.optional(${withNullable},${jsLiteral(wireDefaultValue(defaultValue))})`

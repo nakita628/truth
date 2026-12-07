@@ -226,6 +226,28 @@ describe('wireInputOf (#406)', () => {
     [[{ type: 'array', items: { type: 'integer', 'x-coerce': false } }], 'value'],
     [[{ type: 'array', prefixItems: [{ type: 'integer' }] }], 'text'],
     [[{ type: 'array' }], 'any'],
+    // A tuple's elements are read by its positions and an `unevaluatedItems` schema; the
+    // generators read no `items` beside `prefixItems` (#415).
+    [
+      [
+        {
+          type: 'array',
+          prefixItems: [{ type: 'integer' }],
+          items: { type: 'integer', 'x-coerce': false },
+        },
+      ],
+      'text',
+    ],
+    [
+      [
+        {
+          type: 'array',
+          prefixItems: [{ type: 'integer' }],
+          unevaluatedItems: { type: 'integer', 'x-coerce': false },
+        },
+      ],
+      'value',
+    ],
     // Nodes given the same input: the value when one takes it, else the text when one reads it.
     [[{ type: 'integer' }, { type: 'integer', 'x-coerce': false }], 'value'],
     [[{ type: 'integer' }, { description: 'x' }], 'text'],
@@ -238,6 +260,47 @@ describe('wireInputOf (#406)', () => {
     [[], 'any'],
   ])('%j → %s', (nodes, expected) => {
     expect(wireInputOf(nodes, definitions)).toBe(expected)
+  })
+})
+
+describe('wireInputOf with the default known (#415)', () => {
+  const definitions = {
+    Count: { type: 'integer', 'x-coerce': false },
+  } satisfies { readonly [name: string]: JSONSchema }
+  const valueOrBoolean: JSONSchema = {
+    anyOf: [{ type: 'integer', 'x-coerce': false }, { type: 'boolean' }],
+  }
+  it.each<[JSONSchema[], unknown, string]>([
+    // A union reads the default through the first member that takes it as it is written.
+    [[valueOrBoolean], true, 'text'],
+    [[valueOrBoolean], 1, 'value'],
+    [[{ anyOf: [{ $ref: '#/$defs/Count' }, { type: 'boolean' }] }], true, 'text'],
+    [[{ anyOf: [{ $ref: '#/$defs/Count' }, { type: 'boolean' }] }], 1, 'value'],
+    [[{ anyOf: [{ type: 'integer', 'x-coerce': false }, { type: 'null' }] }], 1, 'value'],
+    // `'5'` is not 5 as written, so the integer member is the one it is for.
+    [[{ oneOf: [{ type: 'string', 'x-coerce': false }, { type: 'integer' }] }], 5, 'text'],
+    // One no member takes as it is reaches them all.
+    [[valueOrBoolean], 'x', 'value'],
+    // Every `allOf` member reads it, a union inside one through the member it is for.
+    [[{ allOf: [valueOrBoolean] }], true, 'text'],
+    [[{ allOf: [valueOrBoolean, { type: 'integer', 'x-coerce': false }] }], true, 'value'],
+    // An array's elements are each read by the position they land on.
+    [[{ type: 'array', items: valueOrBoolean }], [true], 'text'],
+    [[{ type: 'array', items: valueOrBoolean }], [1, true], 'value'],
+    [[{ type: 'array', prefixItems: [{ type: 'integer' }] }], [1, 2], 'text'],
+    [
+      [
+        {
+          type: 'array',
+          prefixItems: [{ type: 'string' }],
+          unevaluatedItems: { type: 'integer', 'x-coerce': false },
+        },
+      ],
+      ['a'],
+      'text',
+    ],
+  ])('%j with %j → %s', (nodes, value, expected) => {
+    expect(wireInputOf(nodes, definitions, value)).toBe(expected)
   })
 })
 

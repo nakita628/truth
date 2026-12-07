@@ -1827,6 +1827,11 @@ describe('#415: a default beside a $ref, a combinator or an array on the wire', 
     'v.pipe(v.unknown(),v.metadata({type:"null"}),v.transform((input)=>(input===\'null\'?null:input)),v.null())'
   const arrayOnce =
     'v.transform((input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input]))'
+  const valueOrBoolean: JSONSchema = {
+    anyOf: [{ type: 'integer', 'x-coerce': false }, { type: 'boolean' }],
+  }
+  const valueOrBooleanReader =
+    'v.pipe(v.unknown(),v.metadata({anyOf:[{type:"integer"},{type:"boolean"}]}),v.union([v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.metadata({type:"boolean"}),v.pipe(v.string(),v.regex(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i),v.transform((input)=>/^(?:true|1|yes|on|y|enabled)$/i.test(input))))]))'
   it.each<[JSONSchema, string]>([
     // A `$ref` reads as its definition, whatever `x-coerce` sits beside it.
     [{ $ref: '#/$defs/Count', default: 1 }, 'v.optional(CountSchema,1)'],
@@ -1876,6 +1881,20 @@ describe('#415: a default beside a $ref, a combinator or an array on the wire', 
       },
       'v.optional(v.union([v.pipe(v.number(),v.integer()),v.string()]),1)',
     ],
+    // Only one member has to read the default: the first that takes it as it is written.
+    [
+      { ...valueOrBoolean, default: true },
+      `v.pipe(v.optional(${valueOrBooleanReader},"true"),v.metadata({default:true}))`,
+    ],
+    [{ ...valueOrBoolean, default: 1 }, `v.optional(${valueOrBooleanReader},1)`],
+    [
+      { allOf: [valueOrBoolean, { default: true }] },
+      `v.pipe(v.optional(${valueOrBooleanReader},"true"),v.metadata({default:true}))`,
+    ],
+    [
+      { type: 'array', items: valueOrBoolean, default: [true] },
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({type:"array",items:{anyOf:[{type:"integer"},{type:"boolean"}]}}),${arrayOnce},v.array(${valueOrBooleanReader})),["true"]),v.metadata({default:[true]}))`,
+    ],
     // An array's elements are read by its items, whatever `x-coerce` the array itself carries.
     [
       { type: 'array', items: { type: 'integer' }, 'x-coerce': false, default: [1] },
@@ -1884,6 +1903,25 @@ describe('#415: a default beside a $ref, a combinator or an array on the wire', 
     [
       { type: 'array', prefixItems: [{ type: 'integer' }], 'x-coerce': false, default: [1] },
       `v.pipe(v.optional(v.pipe(v.unknown(),${arrayOnce},v.tuple([${integerReader}])),["1"]),v.metadata({default:[1]}))`,
+    ],
+    // A tuple reads its elements by its positions and an `unevaluatedItems` schema, not `items`.
+    [
+      {
+        type: 'array',
+        prefixItems: [{ type: 'integer' }],
+        items: { type: 'integer', 'x-coerce': false },
+        default: [1],
+      },
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({type:"array",prefixItems:[{type:"integer"}],items:{type:"integer"}}),${arrayOnce},v.tuple([${integerReader}])),["1"]),v.metadata({default:[1]}))`,
+    ],
+    [
+      {
+        type: 'array',
+        prefixItems: [{ type: 'string' }],
+        unevaluatedItems: { type: 'integer', 'x-coerce': false },
+        default: ['a', 2],
+      },
+      `v.optional(v.pipe(v.unknown(),v.metadata({type:"array",prefixItems:[{type:"string"}],unevaluatedItems:{type:"integer"}}),${arrayOnce},v.tupleWithRest([v.string()],v.pipe(v.number(),v.integer()))),["a",2])`,
     ],
     [
       { type: 'array', items: { type: 'integer', 'x-coerce': false }, default: [1] },

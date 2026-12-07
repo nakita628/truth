@@ -15,11 +15,12 @@ import {
   isNullable,
   isRecord,
   isSchemaNode,
+  isSchemaObject,
   isStringWireLocation,
 } from '../guard/index.js'
 import type { EmitOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { definitionOf, normalizeTypes } from '../utils/index.js'
+import { coerceDefault, definitionOf, normalizeTypes } from '../utils/index.js'
 import { bigintValueLiteral, bigintWireText } from './bigint.js'
 import { regexSource } from './format.js'
 import { withoutParameterSerialization } from './parameter.js'
@@ -373,36 +374,74 @@ function combinedWireInput(inputs: readonly WireInput[]) {
   return inputs.includes('text') ? 'text' : 'any'
 }
 
-/** {@link wireInputOf} for one node, with the references already being followed. */
+/** Whether a node takes `value` as it is written, as a value of its own (`coerceDefault`). */
+function isTakenAsIs(schema: JSONSchema, value: unknown, definitions?: SchemaDefinitions) {
+  const result = coerceDefault(schema, value, definitions)
+  return result.keep && result.value === value
+}
+
+/**
+ * {@link wireInputOf} for one node, with the references already being followed. `value` is the
+ * default the node is handed, `undefined` when it is not known.
+ */
 function nodeWireInput(
   schema: JSONSchema,
   definitions: SchemaDefinitions | undefined,
   reading: ReadonlySet<string>,
+  value: unknown,
 ): WireInput {
   // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
   if (typeof schema !== 'object' || schema === null) return 'any'
+  const read = (node: JSONSchema, input: unknown) =>
+    nodeWireInput(node, definitions, reading, input)
   const ref = schema.$ref
   if (ref !== undefined) {
     const target = reading.has(ref) ? undefined : definitionOf(ref, definitions)
     return target === undefined
       ? 'any'
-      : nodeWireInput(target, definitions, new Set([...reading, ref]))
+      : nodeWireInput(target, definitions, new Set([...reading, ref]), value)
   }
-  const members = [...(schema.allOf ?? []), ...(schema.anyOf ?? []), ...(schema.oneOf ?? [])]
-  if (members.length > 0) {
-    return combinedWireInput(members.map((member) => nodeWireInput(member, definitions, reading)))
+  // Every `allOf` member reads the input. A union reads a known default through the first
+  // member that takes it as it is written, the one it is meant for; any member may read
+  // another one.
+  const unionInputs = (members: readonly JSONSchema[]) => {
+    const taker =
+      value === undefined
+        ? undefined
+        : members.find((member) => isTakenAsIs(member, value, definitions))
+    return taker === undefined ? members.map((member) => read(member, value)) : [read(taker, value)]
   }
-  // An array's elements are read by its items, whatever `x-coerce` the array carries.
+  const memberInputs = [
+    ...(schema.allOf ?? []).map((member) => read(member, value)),
+    ...unionInputs(schema.anyOf ?? []),
+    ...unionInputs(schema.oneOf ?? []),
+  ]
+  if (memberInputs.length > 0) return combinedWireInput(memberInputs)
+  // An array's elements are read by its items, whatever `x-coerce` the array carries: as the
+  // generators emit it, a tuple's by its `prefixItems` and then an `unevaluatedItems` schema
+  // (its `items` is not read), and other arrays' by `items` (a draft-04 list by its first).
   const types = normalizeTypes(schema.type)
   if (
     types.includes('array') &&
     !WIRE_PRIMITIVE_ORDER.some((primitiveType) => types.includes(primitiveType))
   ) {
-    const items = itemsSchemaOf(schema.items)
-    const elements = [...(schema.prefixItems ?? []), ...(items === undefined ? [] : [items])]
-    return combinedWireInput(
-      elements.map((element) => nodeWireInput(element, definitions, reading)),
-    )
+    const prefix = schema.prefixItems ?? []
+    const rest =
+      prefix.length === 0
+        ? itemsSchemaOf(schema.items)
+        : isSchemaObject(schema.unevaluatedItems)
+          ? schema.unevaluatedItems
+          : undefined
+    // A known default's elements are each read by the position they land on.
+    const elementInputs = Array.isArray(value)
+      ? value.map((element: unknown, index) => {
+          const position = index < prefix.length ? prefix[index] : rest
+          return position === undefined ? 'any' : read(position, element)
+        })
+      : [...prefix, ...(rest === undefined ? [] : [rest])].map((position) =>
+          read(position, undefined),
+        )
+    return combinedWireInput(elementInputs)
   }
   if (schema['x-coerce'] === false) return 'value'
   const hasReader =
@@ -418,12 +457,18 @@ function nodeWireInput(
  * What a default handed to each of `nodes` has to be on the string wire (#406): `text` when one
  * of them reads text and none takes the value, `value` when one takes it (`x-coerce: false`),
  * and `any` when none reads anything, so no text would be read back. A `$ref` reads as the
- * definition it names, and a combinator as its members, so an `x-coerce` beside either is not
- * looked at. A definition `definitions` lacks, or a reference already being followed, reads
- * nothing known.
+ * definition it names, a combinator as its members and an array as its items, so an
+ * `x-coerce` beside any of them is not looked at (#415). With the default `value` known, a
+ * union reads it through the first member that takes it as it is written, and an array each
+ * element through the position it lands on. A definition `definitions` lacks, or a reference
+ * already being followed, reads nothing known.
  */
-export function wireInputOf(nodes: readonly JSONSchema[], definitions?: SchemaDefinitions) {
-  return combinedWireInput(nodes.map((node) => nodeWireInput(node, definitions, new Set())))
+export function wireInputOf(
+  nodes: readonly JSONSchema[],
+  definitions?: SchemaDefinitions,
+  value?: unknown,
+) {
+  return combinedWireInput(nodes.map((node) => nodeWireInput(node, definitions, new Set(), value)))
 }
 
 /** Keywords whose value maps names to schemas, so a name there is never a keyword. */
