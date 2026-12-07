@@ -1,0 +1,8 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "level": { "type": "string", "enum": ["1", 1, 2], "default": 1 },
+    "flag": { "type": "string", "enum": ["true", true], "default": true }
+  }
+}

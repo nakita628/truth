@@ -29,6 +29,12 @@ export type ValibotWrapOptions = CodeExtensionOptions & {
    */
   readonly stringWire?: boolean
   /**
+   * On the string wire, the schema also takes its `default` as the value the text is read
+   * into, so the default is written as that value, not as its text: an enum member a string
+   * member spells, whose text would read as that string (#292).
+   */
+  readonly typedDefault?: boolean
+  /**
    * The text `null` is read as `null` ahead of the schema, which takes `null` but no
    * string. A combinator's members would coerce the text to `0` or `false` first, so
    * such a schema is also made nullable unless a `null` literal of its own matches first.
@@ -252,6 +258,8 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
     schema.default !== undefined
       ? coerceDefault(schema, schema.default, options?.definitions)
       : undefined
+  // On the string wire a default is spelled as its text, unless the schema takes the value.
+  const isTextDefault = options?.stringWire === true && options.typedDefault !== true
   // A `default` beside a `$ref` is the bigint its target holds; a fraction there is dropped.
   const defaultFormat =
     typeof defaultResult?.value === 'number'
@@ -261,7 +269,7 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
   // bigint literals; on
   // the string wire a default is the text, as it is.
   const bigintLiteralDefault =
-    defaultResult?.keep === true && options?.stringWire !== true
+    defaultResult?.keep === true && !isTextDefault
       ? bigintDefaultLiteral(schema, defaultResult.value, options?.definitions, jsLiteral)
       : undefined
   const hasDefault =
@@ -269,7 +277,7 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
     bigintLiteralDefault !== null &&
     isWritableBigintDefault(defaultResult.value, defaultFormat)
   const withDefault = hasDefault
-    ? `v.optional(${withNullText},${bigintLiteralDefault ?? defaultLiteral(defaultFormat, defaultResult.value, options?.stringWire === true)})`
+    ? `v.optional(${withNullText},${bigintLiteralDefault ?? defaultLiteral(defaultFormat, defaultResult.value, isTextDefault)})`
     : withNullText
 
   const examples = examplesOf(schema)
@@ -287,7 +295,7 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
   // them...), so its default is documented as that value too, over the text `v.optional` holds.
   if (
     hasDefault &&
-    options?.stringWire === true &&
+    isTextDefault &&
     typeof defaultResult.value !== 'string' &&
     defaultFormat === undefined
   ) {

@@ -9,6 +9,7 @@ import {
   rootNameOf,
   sanitizeSchema,
   schemaNamer,
+  shadowedWireMemberComments,
   withPolymorphicBases,
 } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
@@ -29,7 +30,10 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
   const baseOptions = emitOptionsOf(options)
   const codeExtensionsPresent =
     baseOptions.unsafeCodeExtensions && findCodeExtensionKeysInSchema(schema).length > 0
-  const prefix = codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []
+  const prefix = [
+    ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
+    shadowedWireMemberComments(schema, baseOptions).join('\n'),
+  ]
   const toName = schemaNamer(baseOptions.openapi)
   const plan = planDocument(schema, rootNameOf(schema, toName))
   const definitions = definitionsOf(baseOptions, plan.definitions)

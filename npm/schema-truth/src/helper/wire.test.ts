@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import { STRINGBOOL_PATTERN } from '../constants/index.js'
-import { mixedWireRead, mixedWireTexts, stringboolPatternText } from './wire.js'
+import type { JSONSchema } from '../parser/index.js'
+import {
+  isShadowedWireDefault,
+  mixedWireRead,
+  mixedWireTexts,
+  shadowedWireMemberComments,
+  stringboolPatternText,
+} from './wire.js'
 
 describe('stringboolPatternText', () => {
   it('folds a source made only of literal words, digits and plain groups', () => {
@@ -77,5 +84,63 @@ describe('mixedWireRead (#217)', () => {
         'v',
       ),
     ).toBe('v==="1"?1:v==="true"?true:v')
+  })
+})
+
+describe('shadowedWireMemberComments (#292)', () => {
+  const one =
+    '// ⚠️ enum member 1 is never read from the wire: its text "1" reads as the string member'
+  const yes =
+    '// ⚠️ enum member true is never read from the wire: its text "true" reads as the string member'
+  it.each<[JSONSchema, readonly string[]]>([
+    [{ type: 'string', enum: ['1', 1, 2] }, [one]],
+    [{ enum: ['1', 1] }, [one]],
+    [{ enum: ['true', true, 'a'] }, [yes]],
+    // `null` is matched apart from the other members.
+    [{ type: ['string', 'null'], enum: ['1', 1, null] }, [one]],
+    [{ enum: ['none', 1, 2, 'latest'] }, []],
+    [{ enum: [1, 2] }, []],
+    [{ enum: ['1', '2'] }, []],
+    [{ enum: ['1', 1], 'x-coerce': false }, []],
+    // Every node is read off the wire, each member named once.
+    [
+      {
+        type: 'object',
+        properties: {
+          a: { enum: ['1', 1] },
+          b: { type: 'array', items: { enum: ['1', 1, 'true', true] } },
+        },
+      },
+      [one, yes],
+    ],
+    [{ $ref: '#/$defs/Level', $defs: { Level: { enum: ['1', 1] } } }, [one]],
+  ])('%j → %j', (schema, expected) => {
+    expect(shadowedWireMemberComments(schema, { paramIn: 'query' })).toStrictEqual(expected)
+  })
+
+  it('writes none when the text is no wire text', () => {
+    expect(shadowedWireMemberComments({ enum: ['1', 1] }, undefined)).toStrictEqual([])
+    expect(
+      shadowedWireMemberComments(
+        { enum: ['1', 1] },
+        { paramIn: 'query', contentType: 'application/json' },
+      ),
+    ).toStrictEqual([])
+  })
+})
+
+describe('isShadowedWireDefault (#292)', () => {
+  it.each<[JSONSchema, boolean]>([
+    [{ enum: ['1', 1, 2], default: 1 }, true],
+    [{ enum: ['true', true], default: true }, true],
+    [{ enum: ['1', 1, null], default: 1 }, true],
+    // A member a text reads as, or the string member, reads back from its text.
+    [{ enum: ['1', 1, 2], default: 2 }, false],
+    [{ enum: ['1', 1, 2], default: '1' }, false],
+    [{ enum: [1, 2], default: 1 }, false],
+    [{ enum: ['1', 1] }, false],
+    [{ default: 1 }, false],
+  ])('%j → %j', (schema, expected) => {
+    expect(isShadowedWireDefault(schema)).toBe(expected)
   })
 })

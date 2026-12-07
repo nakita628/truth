@@ -12,9 +12,13 @@ import {
   hasNumericKeyword,
   hasStringKeyword,
   isNullable,
+  isStringWireLocation,
 } from '../guard/index.js'
+import type { EmitOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { regexSource } from './format.js'
+import { withoutParameterSerialization } from './parameter.js'
+import { walkSchema } from './walk.js'
 
 /**
  * What the generators share about a value read off the string wire — a query, path,
@@ -151,6 +155,54 @@ export function mixedWireTexts(values: readonly unknown[]) {
     (v): v is number | boolean => typeof v === 'number' || typeof v === 'boolean',
   )
   return others.map((v) => [String(v), v] as const).filter(([text]) => !strings.has(text))
+}
+
+/**
+ * The members of a mixed enum that no wire text reads as (#292): a string member spells
+ * their text, so the text reads as that string.
+ */
+function shadowedWireMembers(values: readonly unknown[]) {
+  const texts = mixedWireTexts(values)
+  if (texts === undefined) return []
+  const read = new Set(texts.map(([, value]) => value))
+  return values.filter(
+    (v): v is number | boolean => (typeof v === 'number' || typeof v === 'boolean') && !read.has(v),
+  )
+}
+
+/**
+ * Whether a wire node's `default` is an enum member no wire text reads as (#292). Spelled as
+ * its text, such a default would read as the string member, so it is given as the member.
+ */
+export function isShadowedWireDefault(schema: JSONSchema) {
+  const value = schema.default
+  if (typeof value !== 'number' && typeof value !== 'boolean') return false
+  const values = schema.enum?.filter((member) => member !== null) ?? []
+  return shadowedWireMembers(values).includes(value)
+}
+
+/**
+ * The comment lines a document read off the string wire opens with: one for each enum member
+ * no wire text reads as, since a string member spells its text (#292). Zod, Valibot, ArkType
+ * and Effect write them, the targets that read a mixed enum's text; a node with
+ * `x-coerce: false` reads none.
+ */
+export function shadowedWireMemberComments(schema: JSONSchema, options: EmitOptions | undefined) {
+  // The nodes of a parameter whose text is a JSON document read no wire text.
+  if (!isStringWireLocation(withoutParameterSerialization(options).paramIn)) return []
+  const comments = new Set<string>()
+  for (const node of walkSchema(schema)) {
+    const values: unknown = node.enum
+    if (node['x-coerce'] === false || !Array.isArray(values)) continue
+    const members = shadowedWireMembers(values.filter((member: unknown) => member !== null))
+    for (const member of members) {
+      const text = String(member)
+      comments.add(
+        `// ⚠️ enum member ${text} is never read from the wire: its text ${JSON.stringify(text)} reads as the string member`,
+      )
+    }
+  }
+  return [...comments]
 }
 
 /** An expression that reads `param` as the member its wire text spells, else as itself. */

@@ -39,6 +39,7 @@ import { Config as ReadonlyConfig } from '../readonly/output.ts'
 import { Organization as ScopeMetadataOrganization } from '../scope-metadata/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
+import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { Tags as WireScopeArrayTags } from '../wire-scope-array/output.ts'
 import { Query as WireScopeUnionQuery } from '../wire-scope-union/output.ts'
 import { Query as WireScopeNullableQuery } from '../wire-scope-nullable/output.ts'
@@ -1660,5 +1661,17 @@ describe('wire-query: an enum of strings and numbers reads each text as its memb
   })
   it('refuses a text no member spells', () => {
     expect(WireQuery({ page: '1', level: '4' }) instanceof type.errors).toBe(true)
+  })
+})
+
+describe('wire-enum-shadowed: a member a string member spells (#292)', () => {
+  it.each([
+    ['1', '1'],
+    ['2', 2],
+  ])('reads %j as %j', (text, value) => {
+    expect(WireEnumShadowed({ level: text })).toStrictEqual({ level: value })
+  })
+  it('reads the text "true" as the string member', () => {
+    expect(WireEnumShadowed({ flag: 'true' })).toStrictEqual({ flag: 'true' })
   })
 })

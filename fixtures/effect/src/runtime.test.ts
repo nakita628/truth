@@ -32,6 +32,7 @@ import { Order as SplitNestedOrder } from '../split-nested/output.ts'
 import { User as SplitRefsUser } from '../split-refs/output.ts'
 import { User as TitleUser } from '../title/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
+import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { Schema_ as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
 import { Schema_ as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
 import { Query as WireNumberQuery } from '../wire-number/output.ts'
@@ -921,6 +922,21 @@ describe('wire-query: an enum of strings and numbers reads each text as its memb
   })
   it('refuses a text no member spells', () => {
     expect(() => Schema.decodeUnknownSync(WireQuery)({ level: '4' })).toThrow()
+  })
+})
+
+describe('wire-enum-shadowed: a member a string member spells (#292)', () => {
+  it('fills a missing parameter with the default member, not its text', () => {
+    expect(Schema.decodeUnknownSync(WireEnumShadowed)({})).toStrictEqual({ level: 1, flag: true })
+  })
+  it.each([
+    ['1', '1'],
+    ['2', 2],
+  ])('reads %j as %j', (text, value) => {
+    expect(Schema.decodeUnknownSync(WireEnumShadowed)({ level: text }).level).toBe(value)
+  })
+  it('reads the text "true" as the string member', () => {
+    expect(Schema.decodeUnknownSync(WireEnumShadowed)({ flag: 'true' }).flag).toBe('true')
   })
 })
 

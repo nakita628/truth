@@ -10,6 +10,7 @@ import {
   rootNameOf,
   sanitizeSchema,
   schemaNamer,
+  shadowedWireMemberComments,
   withPolymorphicBases,
 } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
@@ -88,6 +89,7 @@ export function schemaToEffect(input: JSONSchema, options?: GenerateOptions) {
 
   return [
     ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
+    shadowedWireMemberComments(schema, baseOptions).join('\n'),
     importLine,
     typeDefsCode,
     schemaDefsCode,

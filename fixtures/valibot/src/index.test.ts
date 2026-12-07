@@ -13,6 +13,7 @@ const READONLY_FIXTURES = ['readonly']
 const PARAM_FIXTURES: { readonly [name: string]: GenerateOptions } = {
   'wire-query': { paramIn: 'query' },
   'wire-number': { paramIn: 'query' },
+  'wire-enum-shadowed': { paramIn: 'query' },
   'param-form-no-explode': { paramIn: 'query', explode: false },
   'param-deep-object': { paramIn: 'query', style: 'deepObject' },
   'param-json-content': { paramIn: 'query', contentType: 'application/json' },

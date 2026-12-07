@@ -10,6 +10,7 @@ import {
   rootNameOf,
   sanitizeSchema,
   schemaNamer,
+  shadowedWireMemberComments,
   withPolymorphicBases,
 } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
@@ -69,6 +70,7 @@ export function schemaToValibot(input: JSONSchema, options?: GenerateOptions) {
 
   return [
     ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
+    shadowedWireMemberComments(schema, baseOptions).join('\n'),
     `import * as v from 'valibot'`,
     typeDefsCode,
     schemaDefsCode,

@@ -16,6 +16,7 @@ import { Ids as ParamFormNoExplodeIds } from '../param-form-no-explode/output.ts
 import { Payload as ParamJsonContentPayload } from '../param-json-content/output.ts'
 import { Formats as StringFormats } from '../string-formats/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
+import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { Filter as DiscriminatorOwnValuesFilter } from '../discriminator-own-values/output.ts'
 import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
 import { Schema as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
@@ -1205,5 +1206,20 @@ describe('wire-query: an enum of strings and numbers reads each text as its memb
   })
   it('refuses a text no member spells', () => {
     expect(WireQuery.safeParse({ level: '4' }).success).toBe(false)
+  })
+})
+
+describe('wire-enum-shadowed: a member a string member spells (#292)', () => {
+  it('fills a missing parameter with the default member, not its text', () => {
+    expect(WireEnumShadowed.parse({})).toStrictEqual({ level: 1, flag: true })
+  })
+  it.each([
+    ['1', '1'],
+    ['2', 2],
+  ])('reads %j as %j', (text, value) => {
+    expect(WireEnumShadowed.parse({ level: text }).level).toBe(value)
+  })
+  it('reads the text "true" as the string member', () => {
+    expect(WireEnumShadowed.parse({ flag: 'true' }).flag).toBe('true')
   })
 })
