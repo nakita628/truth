@@ -1441,6 +1441,11 @@ describe('wire-scope-nullable (#242)', () => {
     expect(WireScopeNullableQuery({ [key]: 'x' })).toBeInstanceOf(type.errors)
   })
 
+  it('holds a oneOf to its own members, not to the null of a sibling anyOf', () => {
+    expect(WireScopeNullableQuery({ sibling: '1' })).toStrictEqual({ sibling: 1 })
+    expect(WireScopeNullableQuery({ sibling: 'null' })).toBeInstanceOf(type.errors)
+  })
+
   it('reads a member that names a scope alias', () => {
     expect(WireScopeNullableQuery({ coded: 'a' })).toStrictEqual({ coded: 'a' })
     expect(WireScopeNullableQuery({ coded: '2' })).toStrictEqual({ coded: 2 })

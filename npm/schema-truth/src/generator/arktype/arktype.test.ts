@@ -1475,6 +1475,7 @@ describe('wire unions and objects in a scope (#242)', () => {
       { paramIn: 'query' },
     )
     expect(out).not.toContain('if (data === null) return null')
+    expect(out).not.toContain('.or("null")')
   })
 
   it('reaches a quoted alias in a scoped wire union through the scope', () => {

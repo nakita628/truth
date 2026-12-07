@@ -4,7 +4,6 @@ import {
   QUOTE_OR_BACKSLASH_PATTERN,
 } from '../../constants/index.js'
 import {
-  canBeNull,
   hasCombinator,
   hasFixedItemCount,
   isArktypeDefinition,
@@ -402,26 +401,25 @@ export function arktype(
   const expression = node(schema, rootName, isArktype, options)
   const isWireCoerced = isStringWireLocation(options?.paramIn) && schema['x-coerce'] !== false
   if (!isWireCoerced || !isNullTextRead(schema)) return expression
-  // A wire union that takes `null` ahead of its members needs no `null` beside it.
+  // A node's own `null` is taken in it already, and an emitted union's members take theirs.
   const nullFirst =
-    isNullMatchedFirst(schema) || isMemberNullUnion(schema, options)
+    isNullMatchedFirst(schema) || isEmittedUnion(schema, options)
       ? expression
       : _arktypeWrap(expression, { nullable: true }, { ...(isArktype && { scopeMode: true }) })
   return arktypePreprocess([wireNullText('data')], nullFirst, 'unknown', isArktype)
 }
 
 /**
- * Whether {@link node} emits `schema` as a union with a member that takes `null`: its
- * `oneOf` (else its `anyOf`), when no `$ref` or split keyword takes the node first. On the
- * wire such a member reads its input, so the union is a {@link wireUnion}, and the member
- * takes `null` there.
+ * Whether {@link node} emits `schema` as the union of its `oneOf` (else its `anyOf`), when
+ * no `$ref` or split keyword takes the node first. Its members then decide whether `null`
+ * is taken: a member that takes it does so in its own branch, and a sibling combinator's
+ * `null` does not hold.
  */
-function isMemberNullUnion(schema: JSONSchema, options: EmitOptions | undefined) {
+function isEmittedUnion(schema: JSONSchema, options: EmitOptions | undefined) {
   if (schema.$ref !== undefined) return false
   if (additionalBesideCombinator(schema, options?.definitions) !== undefined) return false
   if (objectBesideCombinator(schema, options?.definitions) !== undefined) return false
-  const members = schema.oneOf ?? schema.anyOf ?? []
-  return members.some(canBeNull)
+  return (schema.oneOf ?? schema.anyOf ?? []).length > 0
 }
 
 function node(
