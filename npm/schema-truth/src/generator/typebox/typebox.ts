@@ -755,7 +755,7 @@ export function typebox(
     // over an ISO string, which is also what the query/path wire form uses.
     const wire = wireString(schema, hostRef)
     return typeboxWrap(
-      `Codec(${wire}).Decode((value)=>new Date(value)).Encode((value)=>value.toISOString())`,
+      `Codec(${wire}).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString())`,
       schema,
     )
   }

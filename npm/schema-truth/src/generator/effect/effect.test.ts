@@ -428,7 +428,7 @@ describe('effect', () => {
       [{ type: 'string', format: 'ulid' }, 'Schema.String.check(Schema.isULID())'],
       [
         { type: 'string', format: 'uri' },
-        'Schema.String.check(Schema.makeFilter((input)=>URL.canParse(input)))',
+        'Schema.String.check(Schema.makeFilter((input)=>globalThis.URL.canParse(input)))',
       ],
       [
         { type: 'string', format: 'ipv4' },
@@ -1278,12 +1278,12 @@ describe('effect contains / minContains / maxContains', () => {
       [
         { type: 'string', format: 'url' },
         undefined,
-        'Schema.String.check(Schema.makeFilter((input)=>URL.canParse(input)))',
+        'Schema.String.check(Schema.makeFilter((input)=>globalThis.URL.canParse(input)))',
       ],
       [
         { type: 'string', format: 'httpUrl' },
         undefined,
-        'Schema.String.check(Schema.makeFilter((input)=>URL.canParse(input)&&/^https?:\\/\\//.test(input)))',
+        'Schema.String.check(Schema.makeFilter((input)=>globalThis.URL.canParse(input)&&/^https?:\\/\\//.test(input)))',
       ],
       [
         { type: 'string', format: 'hostname' },
@@ -1382,7 +1382,7 @@ describe('effect contains / minContains / maxContains', () => {
       [
         { type: 'string', format: 'uri' },
         undefined,
-        'Schema.String.check(Schema.makeFilter((input)=>URL.canParse(input)))',
+        'Schema.String.check(Schema.makeFilter((input)=>globalThis.URL.canParse(input)))',
       ],
       [
         { type: 'array', items: { type: 'integer' } },
@@ -1397,7 +1397,7 @@ describe('effect contains / minContains / maxContains', () => {
       [
         { type: 'object', properties: { id: { type: 'integer' } } },
         { paramIn: 'query', contentType: 'application/json' },
-        "Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return input;try{return JSON.parse(input)}catch{return input}},encode:(output)=>output})),Schema.decodeTo(Schema.Struct({id:Schema.optionalKey(Schema.Number.check(Schema.isInt()))})))",
+        "Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{return input}},encode:(output)=>output})),Schema.decodeTo(Schema.Struct({id:Schema.optionalKey(Schema.Number.check(Schema.isInt()))})))",
       ],
     ])('effect(%o, %o) → %s', (schema, options, expected) => {
       expect(effect(schema, 'Schema', false, options)).toBe(expected)

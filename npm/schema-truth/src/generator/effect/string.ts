@@ -18,9 +18,9 @@ const FORMAT_CHECK: { readonly [k: string]: string } = {
   base64: 'Schema.isBase64()',
   base64url: 'Schema.isBase64Url()',
   // A URL is whatever `URL` parses, as `z.url()` and `v.url()` read it.
-  uri: 'Schema.makeFilter((input)=>URL.canParse(input))',
-  url: 'Schema.makeFilter((input)=>URL.canParse(input))',
-  httpurl: String.raw`Schema.makeFilter((input)=>URL.canParse(input)&&/^https?:\/\//.test(input))`,
+  uri: 'Schema.makeFilter((input)=>globalThis.URL.canParse(input))',
+  url: 'Schema.makeFilter((input)=>globalThis.URL.canParse(input))',
+  httpurl: String.raw`Schema.makeFilter((input)=>globalThis.URL.canParse(input)&&/^https?:\/\//.test(input))`,
 }
 
 /** The formats checked with a pattern of this generator's own. */

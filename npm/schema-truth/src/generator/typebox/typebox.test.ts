@@ -418,15 +418,15 @@ describe('typebox', () => {
     it.concurrent.each<[JSONSchema, string]>([
       [
         { type: 'date' },
-        'Codec(Type.String()).Decode((value)=>new Date(value)).Encode((value)=>value.toISOString())',
+        'Codec(Type.String()).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString())',
       ],
       [
         { type: 'date', nullable: true },
-        'Type.Union([Codec(Type.String()).Decode((value)=>new Date(value)).Encode((value)=>value.toISOString()),Type.Null()])',
+        'Type.Union([Codec(Type.String()).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString()),Type.Null()])',
       ],
       [
         { type: ['date', 'null'] },
-        'Type.Union([Codec(Type.String()).Decode((value)=>new Date(value)).Encode((value)=>value.toISOString()),Type.Null()])',
+        'Type.Union([Codec(Type.String()).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString()),Type.Null()])',
       ],
     ])('typebox(%o) → %s', (input, expected) => {
       expect(typebox(input)).toBe(expected)
@@ -846,7 +846,7 @@ describe('typebox', () => {
 
     it('query: date → Type.Transform decode new Date', () => {
       expect(typebox({ type: 'date' }, 'Schema', false, { paramIn: 'query' })).toBe(
-        'Codec(Type.String()).Decode((value)=>new Date(value)).Encode((value)=>value.toISOString())',
+        'Codec(Type.String()).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString())',
       )
     })
 

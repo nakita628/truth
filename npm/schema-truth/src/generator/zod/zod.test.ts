@@ -938,7 +938,10 @@ describe('zod', () => {
           [{ type: 'date' }, 'z.date()'],
           [{ type: 'date', nullable: true }, 'z.date().nullable()'],
           [{ type: ['date', 'null'] }, 'z.date().nullable()'],
-          [{ type: 'date', default: '2023-01-01' }, 'z.date().default(new Date("2023-01-01"))'],
+          [
+            { type: 'date', default: '2023-01-01' },
+            'z.date().default(new globalThis.Date("2023-01-01"))',
+          ],
         ])('zod(%o) → %s', (input, expected) => {
           expect(zod(input)).toBe(expected)
         })
@@ -1313,7 +1316,7 @@ describe('zod', () => {
 
     it('should handle date default', () => {
       expect(zod({ type: 'date', default: '2024-01-01' })).toBe(
-        'z.date().default(new Date("2024-01-01"))',
+        'z.date().default(new globalThis.Date("2024-01-01"))',
       )
     })
 
@@ -2189,12 +2192,12 @@ describe('zod parameter serialization', () => {
     [
       { type: 'object', properties: { a: { type: 'integer' } } },
       { paramIn: 'query', contentType: 'application/json' },
-      `z.preprocess((val)=>{if(typeof val!=='string')return val;try{return JSON.parse(val)}catch{return val}},z.object({a:z.int().exactOptional()}))`,
+      `z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({a:z.int().exactOptional()}))`,
     ],
     [
       { type: 'integer' },
       { paramIn: 'query', contentType: 'application/problem+json; charset=utf-8' },
-      `z.preprocess((val)=>{if(typeof val!=='string')return val;try{return JSON.parse(val)}catch{return val}},z.int())`,
+      `z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.int())`,
     ],
     [
       { type: 'integer' },

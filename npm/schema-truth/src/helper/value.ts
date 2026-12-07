@@ -39,7 +39,7 @@ export function deepEqualExpression(value: unknown, subject: string): string {
         const k = JSON.stringify(key)
         return [
           `globalThis.Object.hasOwn(${subject},${k})`,
-          deepEqualExpression(member, `Reflect.get(${subject},${k})`),
+          deepEqualExpression(member, `globalThis.Reflect.get(${subject},${k})`),
         ]
       }),
     ].join('&&')

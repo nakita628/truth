@@ -112,7 +112,7 @@ function emptyValueReader(param: string) {
 
 /** The text of a `content: application/json` parameter, read as the JSON document it holds. */
 function jsonReader(param: string) {
-  return `(${param})=>{if(typeof ${param}!=='string')return ${param};try{return JSON.parse(${param})}catch{return ${param}}}`
+  return `(${param})=>{if(typeof ${param}!=='string')return ${param};try{return globalThis.JSON.parse(${param})}catch{return ${param}}}`
 }
 
 /** `deep[age]=5&deep[name]=bob`, gathered into the one object `{ age, name }`. */

@@ -49,7 +49,7 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
       return `${value}`
     }
     if (schema.type === 'date' && typeof value === 'string') {
-      return `new Date(${JSON.stringify(value)})`
+      return `new globalThis.Date(${JSON.stringify(value)})`
     }
     return jsonLiteral(value)
   }

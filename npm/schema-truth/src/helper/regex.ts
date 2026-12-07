@@ -143,15 +143,15 @@ export function literalBody(source: string) {
 }
 
 /**
- * A `new RegExp(...)` expression for a JSON Schema `pattern`, for a check built inside a
+ * A `new globalThis.RegExp(...)` expression for a JSON Schema `pattern`, for a check built inside a
  * callback: the pattern is a JSON string, so a `/`, an escaped backslash or a line
  * terminator needs no rewriting, and a pattern the engine rejects throws when the check
  * runs instead of when the generated module loads. Its flags are {@link regexParts}'s.
  *
  * @example
  * ```ts
- * regexConstructor('^[a-z]+$')  // 'new RegExp("^[a-z]+$")'
- * regexConstructor('^\\p{L}+$')  // 'new RegExp("^\\\\p{L}+$","u")'
+ * regexConstructor('^[a-z]+$')  // 'new globalThis.RegExp("^[a-z]+$")'
+ * regexConstructor('^\\p{L}+$')  // 'new globalThis.RegExp("^\\\\p{L}+$","u")'
  * ```
  */
 export function regexConstructor(pattern: string) {
@@ -231,7 +231,7 @@ function rewriteBracedHex(pattern: string) {
  * ```ts
  * const scope = regexScope()
  * scope.wrap(`keys.every((key)=>${scope.name('^a')}.test(key))`)
- * // '(($re0:RegExp|undefined)=>keys.every((key)=>($re0??=new RegExp("^a")).test(key)))(undefined)'
+ * // '(($re0:globalThis.RegExp|undefined)=>keys.every((key)=>($re0??=new globalThis.RegExp("^a")).test(key)))(undefined)'
  * ```
  */
 export function regexScope() {

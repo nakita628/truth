@@ -1514,7 +1514,7 @@ describe('valibot contains / minContains / maxContains', () => {
       [
         { type: 'object', properties: { id: { type: 'integer' } } },
         { paramIn: 'query', contentType: 'application/json' },
-        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{id:{type:"integer"}}}),v.transform((input)=>{if(typeof input!==\'string\')return input;try{return JSON.parse(input)}catch{return input}}),v.partial(v.object({id:v.pipe(v.number(),v.integer())})))',
+        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{id:{type:"integer"}}}),v.transform((input)=>{if(typeof input!==\'string\')return input;try{return globalThis.JSON.parse(input)}catch{return input}}),v.partial(v.object({id:v.pipe(v.number(),v.integer())})))',
       ],
       [
         { type: 'string' },

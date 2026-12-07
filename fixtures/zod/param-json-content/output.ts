@@ -4,7 +4,7 @@ export const Payload = z.preprocess(
   (val) => {
     if (typeof val !== 'string') return val
     try {
-      return JSON.parse(val)
+      return globalThis.JSON.parse(val)
     } catch {
       return val
     }

@@ -572,7 +572,7 @@ function node(
   if (types.includes('date')) {
     if (isWireCoerced) {
       return valibotWrap(
-        `v.pipe(v.string(),v.transform((input)=>new Date(input)),v.date())`,
+        `v.pipe(v.string(),v.transform((input)=>new globalThis.Date(input)),v.date())`,
         schema,
       )
     }
