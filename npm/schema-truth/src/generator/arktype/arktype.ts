@@ -469,7 +469,14 @@ function node(
       checkOnly.outer,
     )
   }
-  const readonly = (v: string) => (options?.readonly ? `${v}.readonly()` : v)
+  // Inside a scope a definition goes through the scope in a thunk, which has `.readonly()`;
+  // a definition (a tuple, an object literal) has none (#285).
+  const readonly = (v: string) =>
+    !options?.readonly
+      ? v
+      : isArktype && isArktypeDefinition(v)
+        ? `() => $.type(${v}).readonly()`
+        : `${isArktypeDefinition(v) ? `type(${v})` : v}.readonly()`
   const isStringWireParam = isStringWireLocation(options?.paramIn)
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
   // A nullable wire array takes `null` as it is (the text `null` is read into it first), so

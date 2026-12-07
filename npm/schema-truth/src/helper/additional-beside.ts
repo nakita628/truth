@@ -157,8 +157,8 @@ function isSiblingObjectKey(key: string) {
  * members only, so the keys the node names went unchecked (#179). The member applies when the
  * value is an object; the node's `type` and `nullable` stay on the node, and its default,
  * fallbacks, brand, code extensions and metadata wrap the whole `allOf`, its default read
- * against the node as written. A node with `unevaluatedProperties` is left as it is: that
- * keyword reads the keys the node's own `properties` evaluate. `undefined` when the node has
+ * against the node as written. A node with an `unevaluatedProperties` other than `true` is
+ * left as it is: that keyword reads the keys the node's own `properties` evaluate. `undefined` when the node has
  * no such pair.
  */
 export function objectBesideCombinator(
@@ -168,7 +168,10 @@ export function objectBesideCombinator(
   if (schema.allOf === undefined && schema.anyOf === undefined && schema.oneOf === undefined) {
     return undefined
   }
-  if (schema.unevaluatedProperties !== undefined) return undefined
+  // `unevaluatedProperties: true` holds nothing, so the keywords beside it still apply (#285).
+  if (schema.unevaluatedProperties !== undefined && schema.unevaluatedProperties !== true) {
+    return undefined
+  }
   const entries = Object.entries(schema)
   if (!entries.some(([key]) => SIBLING_OBJECT_KEYS.has(key))) return undefined
   const objectKeys = Object.fromEntries(entries.filter(([key]) => isSiblingObjectKey(key)))
