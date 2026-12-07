@@ -500,6 +500,14 @@ function node(
     const { 'x-readonly': _readonly, ...rest } = target
     return rest
   }
+  // An object's `x-properties-message` describes it; an outer `description` would replace
+  // it, so the message goes without it (#361).
+  const objectWrapSchema = (target: JSONSchema): JSONSchema => {
+    const rest = withoutReadonly(target)
+    return nonEmptyMessage(target['x-properties-message']) === undefined
+      ? rest
+      : withoutDescription(rest)
+  }
   const isStringWireParam = isStringWireLocation(options?.paramIn)
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
   // A nullable wire array takes `null` as it is (the text `null` is read into it first), so
@@ -734,7 +742,7 @@ function node(
   if (schema.properties) {
     return arktypeWrap(
       readonly(object(schema, rootName, isArktype, options)),
-      withoutReadonly(schema),
+      objectWrapSchema(schema),
     )
   }
 
@@ -1019,7 +1027,7 @@ function node(
   if (types.includes('object')) {
     return arktypeWrap(
       readonly(object(schema, rootName, isArktype, options)),
-      withoutReadonly(schema),
+      objectWrapSchema(schema),
     )
   }
   if (types.includes('date')) {
@@ -1036,7 +1044,7 @@ function node(
   if (typeof schema.additionalProperties === 'object') {
     return arktypeWrap(
       readonly(object(schema, rootName, isArktype, options)),
-      withoutReadonly(schema),
+      objectWrapSchema(schema),
     )
   }
   // Keywords that read an object's keys, with no `type`, hold only when the value is one.

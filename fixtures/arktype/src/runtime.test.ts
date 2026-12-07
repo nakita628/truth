@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { User as DefsUser } from '../$defs/output.ts'
 import { Config as AdditionalConfig } from '../additional-properties/output.ts'
 import { Upload as BinaryFileUpload } from '../binary-file-def/output.ts'
+import { Closed as ClosedObjectMessages } from '../closed-object-messages/output.ts'
 import { B as ScopeWrappers } from '../scope-wrappers/output.ts'
 import { Both } from '../allof-morph-objects/output.ts'
 import { Bounded } from '../allof-keyword/output.ts'
@@ -1529,5 +1530,23 @@ describe('binary-file-def (#356)', () => {
     const file = new globalThis.File(['x'], 'x.txt')
     expect(BinaryFileUpload({ blob: file, meta: { name: 'x' } })).not.toBeInstanceOf(type.errors)
     expect(BinaryFileUpload({ blob: { name: 'x' } })).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('closed-object-messages (#361)', () => {
+  const summary = (value: unknown) => {
+    const out = ClosedObjectMessages(value)
+    return out instanceof type.errors ? out.summary : 'ok'
+  }
+
+  it('reports the extra-keys message, or x-error-message, for an undeclared key', () => {
+    expect(summary({ own: { a: 'x', b: 1 } })).toContain('no extra keys')
+    expect(summary({ fallback: { a: 'x', b: 1 } })).toContain('a bad object')
+    expect(summary({ own: { a: 'x' }, fallback: { a: 'x' } })).toBe('ok')
+  })
+
+  it('reports x-properties-message over the description', () => {
+    expect(summary({ described: 5 })).toContain('an object with a')
+    expect(summary({ described: 5 })).not.toContain('Described')
   })
 })

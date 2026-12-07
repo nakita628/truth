@@ -296,7 +296,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         additionalProperties: false,
         'x-additionalProperties-message': 'no extras',
       },
-      'type({"a?":"string","+":"reject"}).narrow((data, ctx) => globalThis.Object.keys(data).every((key) => ["a"].includes(key)) || ctx.mustBe("no extras")).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+      'type({"a?":"string"}).narrow((data, ctx) => globalThis.Object.keys(data).every((key) => ["a"].includes(key)) || ctx.mustBe("no extras")).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
     ],
     [
       { type: 'object', properties: { a: { type: 'string' } }, additionalProperties: false },
@@ -436,7 +436,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
           additionalProperties: false,
           'x-additionalProperties-message': 'm',
         },
-        'type({"+":"reject"}).narrow((data, ctx) => globalThis.Object.keys(data).length === 0 || ctx.mustBe("m")).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+        'type({}).narrow((data, ctx) => globalThis.Object.keys(data).length === 0 || ctx.mustBe("m")).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       ],
       [
         { type: 'object', properties: {}, unevaluatedProperties: false },

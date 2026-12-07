@@ -238,8 +238,13 @@ function objectBody(
   // patterns, the narrow below refuses the keys neither covers instead. An open object
   // (`additionalProperties: true`) keeps its undeclared keys, ArkType's default, as the
   // other targets keep them.
+  // A message for the extra keys (its own, or `x-error-message`) needs the narrow to refuse
+  // them: `"+": "reject"` fails the value first, with ArkType's own message (#361).
+  const extraKeysMessage = addlPropsMessage ?? errorMessage
   const additionalMode =
-    schema.additionalProperties === false && schema.patternProperties === undefined
+    schema.additionalProperties === false &&
+    schema.patternProperties === undefined &&
+    extraKeysMessage === undefined
       ? 'reject'
       : undefined
   const required = new Set(schema.required)
@@ -351,8 +356,8 @@ function objectBody(
   // when additionalProperties: false.
   const additionalPropertiesNarrow =
     schema.additionalProperties === false &&
-    (addlPropsMessage !== undefined || schema.patternProperties !== undefined)
-      ? narrowPredicate(onlyEvaluatedKeys, addlPropsMessage ?? errorMessage)
+    (extraKeysMessage !== undefined || schema.patternProperties !== undefined)
+      ? narrowPredicate(onlyEvaluatedKeys, extraKeysMessage)
       : ''
   const unevaluatedPropertiesNarrow = (() => {
     // `additionalProperties` as a schema holds the keys no property or pattern covers, as

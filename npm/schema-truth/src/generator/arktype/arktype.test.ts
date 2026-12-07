@@ -1955,3 +1955,32 @@ describe('File in a scope (#356)', () => {
     ).toBe('type(["instanceof",globalThis.File]).describe("a file")')
   })
 })
+
+describe('extra-keys and object messages (#361)', () => {
+  const closed: JSONSchema = {
+    type: 'object',
+    properties: { a: { type: 'string' } },
+    required: ['a'],
+    additionalProperties: false,
+  }
+
+  it.each([
+    ['x-additionalProperties-message', 'extra'],
+    ['x-error-message', 'bad'],
+  ] as const)('refuses extra keys in a narrow carrying %s', (keyword, text) => {
+    const out = arktype({ ...closed, [keyword]: text })
+    expect(out).not.toContain('"+":"reject"')
+    expect(out).toContain(`["a"].includes(key)) || ctx.mustBe("${text}")`)
+  })
+
+  it('keeps ArkType rejecting extra keys without a message', () => {
+    expect(arktype(closed)).toContain('"+":"reject"')
+  })
+
+  it('keeps x-properties-message ahead of an OpenAPI description', () => {
+    const out = arktype({ ...closed, description: 'Desc', 'x-properties-message': 'props' })
+    expect(out).toContain('.describe("props")')
+    expect(out).not.toContain('"Desc"')
+    expect(arktype({ ...closed, description: 'Desc' })).toContain('.describe("Desc")')
+  })
+})
