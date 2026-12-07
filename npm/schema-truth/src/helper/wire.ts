@@ -17,9 +17,10 @@ import {
 } from '../guard/index.js'
 import type { EmitOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { definitionOf } from '../utils/index.js'
+import { definitionOf, normalizeTypes } from '../utils/index.js'
 import { regexSource } from './format.js'
 import { withoutParameterSerialization } from './parameter.js'
+import { itemsSchemaOf } from './schema.js'
 import type { SchemaDefinitions } from './schema.js'
 
 /**
@@ -211,33 +212,69 @@ export function isShadowedWireDefault(schema: JSONSchema, definitions?: SchemaDe
   return hasShadowedMember(schema, value, definitions, new Set())
 }
 
-/** {@link isWireValueReader}, with the references already being followed. */
-function hasValueReader(
+/**
+ * What a node takes on the string wire: its `text`, which a reader of its own reads into the
+ * value, the `value` itself (`x-coerce: false`), or `any` input (it reads none).
+ */
+type WireInput = 'text' | 'value' | 'any'
+
+/** What nodes given the same input take: the value if one does, else text if one reads it. */
+function combinedWireInput(inputs: readonly WireInput[]) {
+  if (inputs.includes('value')) return 'value'
+  return inputs.includes('text') ? 'text' : 'any'
+}
+
+/** {@link wireInputOf} for one node, with the references already being followed. */
+function nodeWireInput(
   schema: JSONSchema,
   definitions: SchemaDefinitions | undefined,
   reading: ReadonlySet<string>,
-): boolean {
+): WireInput {
   // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
-  if (typeof schema !== 'object' || schema === null) return false
+  if (typeof schema !== 'object' || schema === null) return 'any'
   const ref = schema.$ref
   if (ref !== undefined) {
     const target = reading.has(ref) ? undefined : definitionOf(ref, definitions)
-    return target !== undefined && hasValueReader(target, definitions, new Set([...reading, ref]))
+    return target === undefined
+      ? 'any'
+      : nodeWireInput(target, definitions, new Set([...reading, ref]))
   }
-  if (schema.allOf !== undefined) {
-    return schema.allOf.some((member) => hasValueReader(member, definitions, reading))
+  const members = [...(schema.allOf ?? []), ...(schema.anyOf ?? []), ...(schema.oneOf ?? [])]
+  if (members.length > 0) {
+    return combinedWireInput(members.map((member) => nodeWireInput(member, definitions, reading)))
   }
-  return schema['x-coerce'] === false
+  // An array's elements are read by its items, whatever `x-coerce` the array carries.
+  const types = normalizeTypes(schema.type)
+  if (
+    types.includes('array') &&
+    !WIRE_PRIMITIVE_ORDER.some((primitiveType) => types.includes(primitiveType))
+  ) {
+    const items = itemsSchemaOf(schema.items)
+    const elements = [...(schema.prefixItems ?? []), ...(items === undefined ? [] : [items])]
+    return combinedWireInput(
+      elements.map((element) => nodeWireInput(element, definitions, reading)),
+    )
+  }
+  if (schema['x-coerce'] === false) return 'value'
+  const hasReader =
+    schema.type !== undefined ||
+    schema.enum !== undefined ||
+    schema.const !== undefined ||
+    schema.properties !== undefined ||
+    impliedWireType(schema) !== undefined
+  return hasReader ? 'text' : 'any'
 }
 
 /**
- * Whether a node on the string wire reads a value rather than its text: it opts out with
- * `x-coerce: false`, or the definition its `$ref` names does, or an `allOf` member does. A
- * `$ref` and an `allOf` read through what they hold, so an `x-coerce` beside them is not
- * looked at. A reference already being followed ends the walk, so a cycle does too.
+ * What a default handed to each of `nodes` has to be on the string wire (#406): `text` when one
+ * of them reads text and none takes the value, `value` when one takes it (`x-coerce: false`),
+ * and `any` when none reads anything, so no text would be read back. A `$ref` reads as the
+ * definition it names, and a combinator as its members, so an `x-coerce` beside either is not
+ * looked at. A definition `definitions` lacks, or a reference already being followed, reads
+ * nothing known.
  */
-export function isWireValueReader(schema: JSONSchema, definitions?: SchemaDefinitions) {
-  return hasValueReader(schema, definitions, new Set())
+export function wireInputOf(nodes: readonly JSONSchema[], definitions?: SchemaDefinitions) {
+  return combinedWireInput(nodes.map((node) => nodeWireInput(node, definitions, new Set())))
 }
 
 /** Keywords whose value maps names to schemas, so a name there is never a keyword. */

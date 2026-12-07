@@ -42,9 +42,9 @@ import {
   mixedWireTexts,
   mixedWireRead,
   isShadowedWireDefault,
-  isWireValueReader,
   shadowedWireMembers,
   wireDefaultValue,
+  wireInputOf,
   withoutParameterSerialization,
   evaluatedProperties,
   isKeyCheckedUnion,
@@ -404,10 +404,11 @@ function node(
     if (schema.allOf.length === 0) return valibotWrap('v.any()', schema)
     const nullable = isNullable(schema) || schema.allOf.some(isNullTypeMember)
     const defaultValue = schema.allOf.find(isDefaultOnlyMember)?.default
-    const schemas = foldAllOfMembers(
+    const members = foldAllOfMembers(
       schema.allOf.filter((s) => !isShapelessMember(s)),
       isWireCoerced,
-    ).map((s) =>
+    )
+    const schemas = members.map((s) =>
       isKeywordOnlyMember(s) ? keywordConstraint(s) : valibot(s, rootName, isValibot, options),
     )
     if (schemas.length === 0) return valibotWrap('v.any()', { ...schema, nullable })
@@ -425,13 +426,15 @@ function node(
     const checked = objectKeysCheck(baseResult, schema, rootName, isValibot, options)
     if (defaultValue !== undefined) {
       const withNullable = nullable ? `v.nullable(${checked})` : checked
-      // `v.optional` feeds the default through the members. On the wire they read text unless
-      // one reads the value (`x-coerce: false`), so the default is spelled as its text and
-      // documented as the value it is read into, as `valibotWrap` writes one beside the
-      // `allOf`. A member no text reads back as is given as itself (#292).
+      // `v.optional` feeds the default through the members. On the wire, when they read text, it
+      // is spelled as its text and documented as the value it is read into, as `valibotWrap`
+      // writes one beside the `allOf`. It stays the value when a member takes the value
+      // (`x-coerce: false`), when none reads text (a keyword check takes any value), and when
+      // no text reads back as it (#292).
+      const readers = members.filter((member) => !isKeywordOnlyMember(member))
       const isTextDefault =
         isStringWireParam &&
-        !isWireValueReader(schema, options.definitions) &&
+        wireInputOf(readers, options.definitions) === 'text' &&
         !isShadowedWireDefault({ ...schema, default: defaultValue }, options.definitions)
       if (!isTextDefault) return `v.optional(${withNullable},${jsLiteral(defaultValue)})`
       const optional = `v.optional(${withNullable},${jsLiteral(wireDefaultValue(defaultValue))})`

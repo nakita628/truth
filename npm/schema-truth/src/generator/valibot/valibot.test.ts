@@ -1676,6 +1676,8 @@ describe('#406: a default in an allOf member of its own on the wire', () => {
     definitions: {
       Level: { type: 'string', enum: ['1', 1, 2] },
       Count: { type: 'integer', 'x-coerce': false },
+      Nullable: { anyOf: [{ type: 'integer', 'x-coerce': false }, { type: 'null' }] },
+      Anything: {},
     },
   }
   const integerReader =
@@ -1707,6 +1709,34 @@ describe('#406: a default in an allOf member of its own on the wire', () => {
       'v.optional(v.pipe(v.number(),v.integer()),1)',
     ],
     [{ allOf: [{ $ref: '#/$defs/Count' }, { default: 1 }] }, 'v.optional(CountSchema,1)'],
+    [{ allOf: [{ $ref: '#/$defs/Nullable' }, { default: 1 }] }, 'v.optional(NullableSchema,1)'],
+    // An array's items read its elements, whatever `x-coerce` the array itself carries.
+    [
+      {
+        allOf: [{ type: 'array', items: { type: 'integer', 'x-coerce': false } }, { default: [1] }],
+      },
+      'v.optional(v.pipe(v.unknown(),v.metadata({type:"array",items:{type:"integer"}}),v.transform((input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input])),v.array(v.pipe(v.number(),v.integer()))),[1])',
+    ],
+    [
+      {
+        allOf: [{ type: 'array', items: { type: 'integer' }, 'x-coerce': false }, { default: [1] }],
+      },
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.transform((input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input])),v.array(${integerReader})),["1"]),v.metadata({default:[1]}))`,
+    ],
+    // A keyword member reads text where it is given the type its keywords imply, and takes any
+    // value where it stays a check (`x-coerce: false` on the `allOf`). With no member reading
+    // text, nothing reads it back, so the default is the value, as in Zod and Effect.
+    [
+      { allOf: [{ minimum: 1 }, { default: 1 }] },
+      'v.pipe(v.optional(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/),v.metadata({type:\'number\',minimum:1}),v.transform((input)=>globalThis.Number(input)),v.number(),v.finite(),v.minValue(1)),"1"),v.metadata({default:1}))',
+    ],
+    [
+      { allOf: [{ minimum: 1 }, { default: 1 }], 'x-coerce': false },
+      "v.optional(v.pipe(v.any(),v.check((input) => (typeof input !== 'number' && typeof input !== 'bigint' || input >= 1))),1)",
+    ],
+    [{ allOf: [{ $ref: '#/$defs/Anything' }, { default: 1 }] }, 'v.optional(AnythingSchema,1)'],
+    // A definition the options don't hold (oas-truth passes none) is not known to read text.
+    [{ allOf: [{ $ref: '#/$defs/Missing' }, { default: 1 }] }, 'v.optional(MissingSchema,1)'],
     // A member no wire text reads as is given as itself (#292); one a text reads as, as its text.
     [{ allOf: [{ $ref: '#/$defs/Level' }, { default: 1 }] }, 'v.optional(LevelSchema,1)'],
     [
