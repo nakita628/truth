@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.40
+
+### Patch Changes
+
+- [#396](https://github.com/nakita628/truth/pull/396) [`f7e282d`](https://github.com/nakita628/truth/commit/f7e282d653240edc5c8f9b416f90bc183141bd9b) Thanks [@nakita628](https://github.com/nakita628)! - Effect: keep an optional property optional when only a field inside it has a `default` (an `allOf` member's field, for example), instead of making the property required.
+
 ## 0.15.39
 
 ### Patch Changes
