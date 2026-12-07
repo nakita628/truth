@@ -1802,3 +1802,36 @@ describe('#409: a default on a union member whose text an earlier member reads',
     expect(valibot(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
   })
 })
+
+describe('#421: a default on a union member written as a $ref or a one-value enum', () => {
+  const options: EmitOptions = {
+    paramIn: 'query',
+    definitions: { One: { const: '1' }, Num: { const: 1 } },
+  }
+  const integerMember =
+    "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer',enum:[1]}),v.transform((input)=>globalThis.Number(input)),v.literal(1))"
+  it.each<[JSONSchema, string]>([
+    // A `$ref` reads as the definition it names, so the text "1" reads as `One`, and the
+    // member 1 after it takes its value, which the default is given as.
+    [
+      { anyOf: [{ $ref: '#/$defs/One' }, { const: 1 }], default: 1 },
+      `v.optional(v.union([OneSchema,v.union([${integerMember},v.literal(1)])]),1)`,
+    ],
+    // A member that is a `$ref` takes the value of the definition it names.
+    [
+      { anyOf: [{ const: '1' }, { $ref: '#/$defs/Num' }], default: 1 },
+      'v.optional(v.union([v.literal("1"),v.union([NumSchema,v.literal(1)])]),1)',
+    ],
+    // A one-value `enum` reads as a `const` of that value, earlier or later.
+    [
+      { anyOf: [{ enum: ['1'] }, { const: 1 }], default: 1 },
+      `v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{enum:["1"]},{const:1}]}),v.union([v.literal('1'),v.union([${integerMember},v.literal(1)])])),1)`,
+    ],
+    [
+      { anyOf: [{ const: '1' }, { enum: [1] }], default: 1 },
+      `v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{const:"1"},{enum:[1]}]}),v.union([v.literal("1"),v.union([${integerMember},v.literal(1)])])),1)`,
+    ],
+  ])('valibot(%o) -> %s', (schema, expected) => {
+    expect(valibot(schema, 'Schema', false, options)).toBe(expected)
+  })
+})

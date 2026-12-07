@@ -1,0 +1,17 @@
+{
+  "title": "Query",
+  "type": "object",
+  "$defs": {
+    "One": { "const": "1" },
+    "Num": { "const": 1 }
+  },
+  "properties": {
+    "level": { "anyOf": [{ "$ref": "#/$defs/One" }, { "const": 1 }], "default": 1 },
+    "rank": {
+      "anyOf": [{ "const": "1" }, { "$ref": "#/$defs/Num" }, { "const": 2 }],
+      "default": 1
+    },
+    "mode": { "anyOf": [{ "enum": ["1"] }, { "const": 1 }], "default": 1 },
+    "flag": { "oneOf": [{ "const": "true" }, { "enum": [true] }], "default": true }
+  }
+}

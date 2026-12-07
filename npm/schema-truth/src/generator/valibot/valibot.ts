@@ -327,11 +327,13 @@ function node(
   }
   // A union tries its members in order, so a `const` member whose text an earlier member reads
   // (`shadowed`) also takes its own value: that is how a default on it arrives (#409).
-  const unionMember = (s: JSONSchema, shadowed: readonly JSONSchema[]) => {
+  const unionMember = (
+    s: JSONSchema,
+    shadowed: readonly { readonly member: JSONSchema; readonly value: unknown }[],
+  ) => {
     const member = valibot(s, rootName, isValibot, options)
-    return shadowed.includes(s)
-      ? `v.union([${member},v.literal(${JSON.stringify(s.const)})])`
-      : member
+    const value = shadowed.find((each) => each.member === s)?.value
+    return value === undefined ? member : `v.union([${member},v.literal(${JSON.stringify(value)})])`
   }
 
   if (schema.$ref) {
@@ -369,7 +371,9 @@ function node(
     const discriminated = hasRefOrAllOf
       ? discriminatedMembers(schema, schema.oneOf, options?.definitions)
       : undefined
-    const shadowed = isStringWireParam ? textShadowedConstMembers(schema.oneOf) : []
+    const shadowed = isStringWireParam
+      ? textShadowedConstMembers(schema.oneOf, options.definitions)
+      : []
     const schemas = schema.oneOf.map((s, i) => {
       const member = unionMember(s, shadowed)
       const values = discriminated?.members[i]?.values
@@ -393,7 +397,9 @@ function node(
 
   if (schema.anyOf) {
     if (schema.anyOf.length === 0) return valibotWrap('v.any()', schema)
-    const shadowed = isStringWireParam ? textShadowedConstMembers(schema.anyOf) : []
+    const shadowed = isStringWireParam
+      ? textShadowedConstMembers(schema.anyOf, options.definitions)
+      : []
     const schemas = schema.anyOf.map((s) => unionMember(s, shadowed))
     const anyOfMessage =
       schema['x-implication-message'] ?? schema['x-anyOf-message'] ?? schema['x-error-message']

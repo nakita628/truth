@@ -30,14 +30,14 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
   const baseOptions = emitOptionsOf(options)
   const codeExtensionsPresent =
     baseOptions.unsafeCodeExtensions && findCodeExtensionKeysInSchema(schema).length > 0
-  const prefix = [
-    ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
-    shadowedWireMemberComments(schema, baseOptions).join('\n'),
-  ]
   const toName = schemaNamer(baseOptions.openapi)
   const plan = planDocument(schema, rootNameOf(schema, toName))
   const definitions = definitionsOf(baseOptions, plan.definitions)
   const emitOptions = definitions === undefined ? baseOptions : { ...baseOptions, definitions }
+  const prefix = [
+    ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
+    shadowedWireMemberComments(schema, emitOptions).join('\n'),
+  ]
   const { rootName } = plan
 
   if (plan.hasDefinitions) {

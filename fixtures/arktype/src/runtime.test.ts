@@ -43,6 +43,7 @@ import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { Query as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { Query as WireConstUnion } from '../wire-const-union/output.ts'
+import { Query as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
 import { Tags as WireScopeArrayTags } from '../wire-scope-array/output.ts'
 import { Query as WireScopeUnionQuery } from '../wire-scope-union/output.ts'
 import { Query as WireScopeNullableQuery } from '../wire-scope-nullable/output.ts'
@@ -1713,5 +1714,20 @@ describe('wire-const-union: a union of consts reads each text as its first membe
   })
   it('refuses a text no member reads', () => {
     expect(WireConstUnion({ level: '3' }) instanceof type.errors).toBe(true)
+  })
+})
+
+describe('wire-const-union-ref-enum: a $ref or one-value enum member reads as its const (#421)', () => {
+  it('reads each text as the first member that takes it', () => {
+    expect(
+      WireConstUnionRefEnum({ level: '1', rank: '1', mode: '1', flag: 'true' }),
+    ).toStrictEqual({ level: '1', rank: '1', mode: '1', flag: 'true' })
+    expect(WireConstUnionRefEnum({ rank: '2', flag: 'yes' })).toStrictEqual({
+      rank: 2,
+      flag: true,
+    })
+  })
+  it('refuses a text no member reads', () => {
+    expect(WireConstUnionRefEnum({ level: '2' }) instanceof type.errors).toBe(true)
   })
 })
