@@ -17,7 +17,7 @@ import {
   propertyNamesKeyCheck,
   withoutShadowedUnevaluated,
 } from '../../helper/index.js'
-import { regexConstructor } from '../../helper/regex.js'
+import { withRegex } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { makeOwnKey } from '../../utils/index.js'
@@ -135,7 +135,11 @@ function objectBody(
       ? Object.entries(schema.patternProperties).map(([pattern, propSchema]) => {
           const s = callbackType(arktype(propSchema, rootName, isArktype, options), isArktype)
           return narrowPredicate(
-            `Object.entries(data).every(([key, value]) => !${regexConstructor(pattern)}.test(key) || ${s}.allows(value))`,
+            withRegex(
+              pattern,
+              (re) =>
+                `Object.entries(data).every(([key, value]) => !${re}.test(key) || ${s}.allows(value))`,
+            ),
             patternPropsMessage,
           )
         })

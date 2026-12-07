@@ -28,14 +28,13 @@ export const KeyChecks = Schema.Struct({
   letters: Schema.optionalKey(
     Schema.StructWithRest(Schema.Struct({}), [Schema.Record(Schema.String, Schema.Unknown)]).check(
       Schema.makeFilter((input) =>
-        Object.entries(input).every(
-          ([key, value]) =>
-            !new RegExp('^\\p{L}+$', 'u').test(key) ||
-            Schema.is(Schema.toEncoded(Schema.String))(value),
-        ),
+        ((re0) =>
+          Object.entries(input).every(
+            ([key, value]) => !re0.test(key) || Schema.is(Schema.toEncoded(Schema.String))(value),
+          ))(new RegExp('^\\p{L}+$', 'u')),
       ),
       Schema.makeFilter((input) =>
-        Object.keys(input).every((key) => new RegExp('^\\p{L}+$', 'u').test(key)),
+        ((re0) => Object.keys(input).every((key) => re0.test(key)))(new RegExp('^\\p{L}+$', 'u')),
       ),
     ),
   ),

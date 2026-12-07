@@ -58,19 +58,20 @@ export const Doc: Schema.Schema<_Doc> = Schema.Unknown.check(
   )
   .check(
     Schema.makeFilter((input) =>
-      Object.entries(input).every(
-        ([key, value]) =>
-          !new RegExp('^p-').test(key) ||
-          Schema.is(Schema.toEncoded(Schema.suspend(() => Base)))(value),
-      ),
+      ((re0) =>
+        Object.entries(input).every(
+          ([key, value]) =>
+            !re0.test(key) || Schema.is(Schema.toEncoded(Schema.suspend(() => Base)))(value),
+        ))(new RegExp('^p-')),
     ),
     Schema.makeFilter((input) =>
-      Object.entries(input).every(
-        ([key, value]) =>
-          ['a', 'list', 'kind'].includes(key) ||
-          new RegExp('^p-').test(key) ||
-          Schema.is(Schema.toEncoded(Schema.suspend(() => Base)))(value),
-      ),
+      ((re0) =>
+        Object.entries(input).every(
+          ([key, value]) =>
+            ['a', 'list', 'kind'].includes(key) ||
+            re0.test(key) ||
+            Schema.is(Schema.toEncoded(Schema.suspend(() => Base)))(value),
+        ))(new RegExp('^p-')),
     ),
     Schema.makeFilter(
       (input) => !Object.hasOwn(input, 'a') || Schema.is(Schema.suspend(() => NeedsKind))(input),

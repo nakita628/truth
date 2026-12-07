@@ -198,7 +198,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({a:z.string()}).refine((val)=>Object.entries(val).every(([key,value])=>!new RegExp("^x-").test(key)||z.string().safeParse(value).success))',
+        'z.looseObject({a:z.string()}).refine((val)=>((re0)=>Object.entries(val).every(([key,value])=>!re0.test(key)||z.string().safeParse(value).success))(new RegExp("^x-")))',
       )
     })
 
@@ -214,7 +214,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'z.looseObject({}).refine((val)=>Object.entries(val).every(([key,value])=>!new RegExp("^id_").test(key)||z.number().safeParse(value).success)).refine((val)=>Object.entries(val).every(([key,value])=>new RegExp("^id_").test(key)||z.string().safeParse(value).success))',
+        'z.looseObject({}).refine((val)=>((re0)=>Object.entries(val).every(([key,value])=>!re0.test(key)||z.number().safeParse(value).success))(new RegExp("^id_"))).refine((val)=>((re0)=>Object.entries(val).every(([key,value])=>re0.test(key)||z.string().safeParse(value).success))(new RegExp("^id_")))',
       )
     })
   })

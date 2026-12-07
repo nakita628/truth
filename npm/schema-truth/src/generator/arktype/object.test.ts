@@ -162,7 +162,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'type({a:"string"}).narrow((data) => Object.entries(data).every(([key, value]) => !new RegExp("^x-").test(key) || type("string").allows(value)))',
+        'type({a:"string"}).narrow((data) => ((re0)=>Object.entries(data).every(([key, value]) => !re0.test(key) || type("string").allows(value)))(new RegExp("^x-")))',
       )
     })
 
@@ -178,7 +178,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'type({}).narrow((data) => Object.entries(data).every(([key, value]) => !new RegExp("^id_").test(key) || type("number").allows(value))).narrow((data) => Object.entries(data).every(([key, value]) => new RegExp("^id_").test(key) || type("string").allows(value))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+        'type({}).narrow((data) => ((re0)=>Object.entries(data).every(([key, value]) => !re0.test(key) || type("number").allows(value)))(new RegExp("^id_"))).narrow((data) => ((re0)=>Object.entries(data).every(([key, value]) => re0.test(key) || type("string").allows(value)))(new RegExp("^id_"))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
       )
     })
   })
@@ -379,7 +379,7 @@ describe('object dependent / unevaluated / conditional keywords', () => {
         properties: { a: { type: 'string' } },
         patternProperties: { '^x-': { type: 'number' } },
       },
-      'type({"a?":"string"}).narrow((data) => Object.entries(data).every(([key, value]) => !new RegExp("^x-").test(key) || type("number").allows(value))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+      'type({"a?":"string"}).narrow((data) => ((re0)=>Object.entries(data).every(([key, value]) => !re0.test(key) || type("number").allows(value)))(new RegExp("^x-"))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
     ],
     [
       {

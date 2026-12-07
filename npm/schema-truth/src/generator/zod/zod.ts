@@ -37,7 +37,7 @@ import {
   wireNullText,
   wireNumericKind,
   zodWrap as _zodWrap,
-  regexConstructor,
+  regexScope,
   untypedObjectSchema,
 } from '../../helper/index.js'
 import type { CodeExtensionOptions } from '../../helper/index.js'
@@ -180,10 +180,12 @@ function objectKeysCheck(
       : undefined
   if (patterns.length === 0 && evaluated === undefined) return inner
   const patternMessage = schema['x-patternProperties-message']
+  // Each pattern is compiled once per check, ahead of the key loop.
+  const regexes = regexScope()
   const patternChecks = patterns
     .map(
       ([pattern, propSchema]) =>
-        `if(${regexConstructor(pattern)}.test(k)){const result=${zod(propSchema, rootName, isZod, options)}.safeParse(v);if(!result.success){${forwardKeyIssues(patternMessage)}}}`,
+        `if(${regexes.name(pattern)}.test(k)){const result=${zod(propSchema, rootName, isZod, options)}.safeParse(v);if(!result.success){${forwardKeyIssues(patternMessage)}}}`,
     )
     .join('')
   const message = schema['x-unevaluatedProperties-message']
@@ -191,12 +193,12 @@ function objectKeysCheck(
     evaluated === undefined
       ? ''
       : unlessEvaluated(
-          isEvaluatedKeyExpression(evaluated, 'k'),
+          isEvaluatedKeyExpression(evaluated, 'k', regexes),
           unevaluatedSchema === undefined
             ? `ctx.issues.push({code:'custom',input:o,path:[k],message:${message === undefined ? '`Unrecognized key: "${k}"`' : JSON.stringify(message)}})`
             : `const result=${zod(unevaluatedSchema, rootName, isZod, options)}.safeParse(v);if(!result.success){${forwardKeyIssues(message)}}`,
         )
-  return `(()=>{const Schema=${inner};return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!=='object'||o===null||Array.isArray(o))return;for(const [k,v] of Object.entries(o)){${patternChecks}${unevaluatedCheck}}}).pipe(Schema)})()`
+  return `(()=>{const Schema=${inner};return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!=='object'||o===null||Array.isArray(o))return;${regexes.declare()}for(const [k,v] of Object.entries(o)){${patternChecks}${unevaluatedCheck}}}).pipe(Schema)})()`
 }
 
 function node(

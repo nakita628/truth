@@ -217,3 +217,45 @@ function rewriteBracedHex(pattern: string) {
   }
   return { pattern: out, unicode }
 }
+
+/**
+ * The patterns one emitted check tests keys against, each compiled once for the check rather
+ * than once per key. `name` gives a pattern's variable (`re0`, `re1`, ... in the order first
+ * asked for), `wrap` binds them around an expression in an immediately called arrow, and
+ * `declare` writes them as one `const` statement ahead of a loop. A pattern the engine
+ * rejects still throws when the check runs, not when the module loads.
+ *
+ * @example
+ * ```ts
+ * const scope = regexScope()
+ * scope.wrap(`keys.every((key)=>${scope.name('^a')}.test(key))`)
+ * // '((re0)=>keys.every((key)=>re0.test(key)))(new RegExp("^a"))'
+ * ```
+ */
+export function regexScope() {
+  const names = new Map<string, string>()
+  const name = (pattern: string) => {
+    const known = names.get(pattern)
+    if (known !== undefined) return known
+    const fresh = `re${names.size}`
+    names.set(pattern, fresh)
+    return fresh
+  }
+  const wrap = (expression: string) =>
+    names.size === 0
+      ? expression
+      : `((${[...names.values()].join(',')})=>${expression})(${[...names.keys()].map(regexConstructor).join(',')})`
+  const declare = () =>
+    names.size === 0
+      ? ''
+      : `const ${[...names].map(([pattern, variable]) => `${variable}=${regexConstructor(pattern)}`).join(',')};`
+  return { name, wrap, declare }
+}
+
+export type RegexScope = ReturnType<typeof regexScope>
+
+/** `body` over one pattern's variable, the pattern compiled once around it. */
+export function withRegex(pattern: string, body: (regex: string) => string) {
+  const scope = regexScope()
+  return scope.wrap(body(scope.name(pattern)))
+}

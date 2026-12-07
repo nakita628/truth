@@ -50,7 +50,7 @@ import {
   untypedObjectSchema,
 } from '../../helper/index.js'
 import type { ValibotWrapOptions } from '../../helper/index.js'
-import { regexConstructor } from '../../helper/regex.js'
+import { regexScope } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import {
@@ -158,10 +158,12 @@ function objectKeysCheck(
       : undefined
   if (patterns.length === 0 && evaluated === undefined) return inner
   const patternMessage = schema['x-patternProperties-message']
+  // Each pattern is compiled once per check, ahead of the key loop.
+  const regexes = regexScope()
   const patternChecks = patterns
     .map(
       ([pattern, propSchema]) =>
-        `if(${regexConstructor(pattern)}.test(k)){const result=v.safeParse(${valibot(propSchema, rootName, isValibot, options)},val);if(!result.success){${forwardKeyIssues(patternMessage)}}}`,
+        `if(${regexes.name(pattern)}.test(k)){const result=v.safeParse(${valibot(propSchema, rootName, isValibot, options)},val);if(!result.success){${forwardKeyIssues(patternMessage)}}}`,
     )
     .join('')
   const message = schema['x-unevaluatedProperties-message']
@@ -169,12 +171,12 @@ function objectKeysCheck(
     evaluated === undefined
       ? ''
       : unlessEvaluated(
-          isEvaluatedKeyExpression(evaluated, 'k'),
+          isEvaluatedKeyExpression(evaluated, 'k', regexes),
           unevaluatedSchema === undefined
             ? `addIssue({message:${message === undefined ? `'Unevaluated property: '+k` : JSON.stringify(message)}})`
             : `const result=v.safeParse(${valibot(unevaluatedSchema, rootName, isValibot, options)},val);if(!result.success){${forwardKeyIssues(message)}}`,
         )
-  return `v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||Array.isArray(o))return;for(const [k,val] of Object.entries(o)){${patternChecks}${unevaluatedCheck}}}),${inner})`
+  return `v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||Array.isArray(o))return;${regexes.declare()}for(const [k,val] of Object.entries(o)){${patternChecks}${unevaluatedCheck}}}),${inner})`
 }
 
 /**

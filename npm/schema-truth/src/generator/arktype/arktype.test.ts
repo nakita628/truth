@@ -1395,7 +1395,8 @@ describe('ArkType keys beside an allOf (#175)', () => {
       allOf: [{ type: 'object' }],
       patternProperties: { '^\\p{L}+$': { type: 'number' } },
     })
-    expect(out).toContain('new RegExp("^\\\\p{L}+$","u").test(key)')
+    expect(out).toContain('re0.test(key)')
+    expect(out).toContain('(new RegExp("^\\\\p{L}+$","u"))')
     expect(out).not.toContain('[/^\\\\p{L}+$/]')
   })
 

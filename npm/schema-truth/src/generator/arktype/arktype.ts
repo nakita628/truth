@@ -60,7 +60,7 @@ import {
   untypedObjectSchema,
 } from '../../helper/index.js'
 import type { ArktypeWrapOptions } from '../../helper/index.js'
-import { literalBody, regexConstructor, regexParts } from '../../helper/regex.js'
+import { literalBody, regexParts, regexScope, withRegex } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { normalizeTypes, resolveOpenAPIRef } from '../../utils/index.js'
@@ -329,7 +329,11 @@ function objectKeysMembers(
       return isDslPattern(pattern)
         ? `{${indexKey(pattern)}:${value}}`
         : objectNarrow(
-            `Object.entries(data).every(([key, value]) => !${regexConstructor(pattern)}.test(key) || ${callbackType(value, isArktype)}.allows(value) || ${rejectKey(`${callbackType(value, isArktype)}.description`)})`,
+            withRegex(
+              pattern,
+              (re) =>
+                `Object.entries(data).every(([key, value]) => !${re}.test(key) || ${callbackType(value, isArktype)}.allows(value) || ${rejectKey(`${callbackType(value, isArktype)}.description`)})`,
+            ),
           )
     },
   )
@@ -348,7 +352,8 @@ function objectKeysMembers(
     evaluated.patterns.every(isDslPattern) &&
     (evaluated.patterns.length < 2 || !evaluated.patterns.some(hasGroupReference))
   if (!isJoinable) {
-    const isEvaluated = isEvaluatedKeyExpression(evaluated, 'key')
+    const regexes = regexScope()
+    const isEvaluated = isEvaluatedKeyExpression(evaluated, 'key', regexes)
     const rest =
       unevaluated === false
         ? rejectKey('"removed"')
@@ -356,7 +361,9 @@ function objectKeysMembers(
     return [
       ...patternMembers,
       objectNarrow(
-        `Object.entries(data).every(([key, value]) => ${isEvaluated === undefined ? '' : `${isEvaluated} || `}${rest})`,
+        regexes.wrap(
+          `Object.entries(data).every(([key, value]) => ${isEvaluated === undefined ? '' : `${isEvaluated} || `}${rest})`,
+        ),
       ),
     ]
   }

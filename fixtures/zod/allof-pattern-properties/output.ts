@@ -7,8 +7,9 @@ export const Extended = (() => {
     .check((ctx) => {
       const o = ctx.value
       if (typeof o !== 'object' || o === null || Array.isArray(o)) return
+      const re0 = new RegExp('^x-')
       for (const [k, v] of Object.entries(o)) {
-        if (new RegExp('^x-').test(k)) {
+        if (re0.test(k)) {
           const result = z.string().safeParse(v)
           if (!result.success) {
             for (const issue of result.error.issues) {
@@ -21,7 +22,7 @@ export const Extended = (() => {
             }
           }
         }
-        if (!(['a'].includes(k) || new RegExp('^x-').test(k))) {
+        if (!(['a'].includes(k) || re0.test(k))) {
           ctx.issues.push({
             code: 'custom',
             input: o,

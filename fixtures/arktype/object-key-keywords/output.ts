@@ -46,11 +46,14 @@ export const KeyChecks = type({
     ),
   'letters?': type({})
     .narrow((data) =>
-      Object.entries(data).every(
-        ([key, value]) => !new RegExp('^\\p{L}+$', 'u').test(key) || type('string').allows(value),
-      ),
+      ((re0) =>
+        Object.entries(data).every(
+          ([key, value]) => !re0.test(key) || type('string').allows(value),
+        ))(new RegExp('^\\p{L}+$', 'u')),
     )
-    .narrow((data) => Object.keys(data).every((key) => new RegExp('^\\p{L}+$', 'u').test(key)))
+    .narrow((data) =>
+      ((re0) => Object.keys(data).every((key) => re0.test(key)))(new RegExp('^\\p{L}+$', 'u')),
+    )
     .and(
       type('object').narrow(
         (data, ctx) =>

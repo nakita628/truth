@@ -1,6 +1,7 @@
 import { DEFINITION_REF_PREFIXES } from '../constants/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { regexConstructor } from './regex.js'
+import { regexConstructor, regexScope } from './regex.js'
+import type { RegexScope } from './regex.js'
 import type { SchemaDefinitions } from './schema.js'
 
 /** The property names and `patternProperties` patterns a schema evaluates. */
@@ -77,10 +78,11 @@ export function evaluatedProperties(
 export function isEvaluatedKeyExpression(
   evaluated: EvaluatedProperties,
   key: string,
+  regexes: RegexScope,
 ): string | undefined {
   const checks = [
     ...(evaluated.names.length > 0 ? [`${JSON.stringify(evaluated.names)}.includes(${key})`] : []),
-    ...evaluated.patterns.map((pattern) => `${regexConstructor(pattern)}.test(${key})`),
+    ...evaluated.patterns.map((pattern) => `${regexes.name(pattern)}.test(${key})`),
   ]
   return checks.length > 0 ? checks.join('||') : undefined
 }
@@ -276,9 +278,14 @@ export function hasBranchKeys(keys: ObjectEvaluatedKeys) {
 }
 
 /** The condition is built only for a branch that declares a key, so an empty one reads no test. */
-function branchCheck(condition: () => string, evaluated: BranchEvaluated, key: string) {
+function branchCheck(
+  condition: () => string,
+  evaluated: BranchEvaluated,
+  key: string,
+  regexes: RegexScope,
+) {
   if (evaluated === 'all') return condition()
-  const isEvaluated = isEvaluatedKeyExpression(evaluated, key)
+  const isEvaluated = isEvaluatedKeyExpression(evaluated, key, regexes)
   return isEvaluated === undefined ? undefined : `(${condition()}&&(${isEvaluated}))`
 }
 
@@ -298,11 +305,21 @@ export function evaluatedObjectKeysCheck(
   check: (isEvaluated: string | undefined) => string,
 ) {
   const reads = { if: false }
-  const isEvaluated = isEvaluatedObjectKeyExpression(keys, key, input, () => {
-    reads.if = true
-    return IF_PASSED
-  })
-  return reads.if ? `((${IF_PASSED})=>${check(isEvaluated)})(${ifPasses()})` : check(isEvaluated)
+  const regexes = regexScope()
+  const isEvaluated = isEvaluatedObjectKeyExpression(
+    keys,
+    key,
+    input,
+    () => {
+      reads.if = true
+      return IF_PASSED
+    },
+    regexes,
+  )
+  // Each pattern is compiled once for the check, outside the per-key callback.
+  return regexes.wrap(
+    reads.if ? `((${IF_PASSED})=>${check(isEvaluated)})(${ifPasses()})` : check(isEvaluated),
+  )
 }
 
 /**
@@ -316,17 +333,23 @@ export function isEvaluatedObjectKeyExpression(
   key: string,
   input: string,
   ifPasses: () => string,
+  regexes: RegexScope,
 ) {
   const checks = [
-    isEvaluatedKeyExpression(keys.own, key),
+    isEvaluatedKeyExpression(keys.own, key, regexes),
     ...(keys.conditional === undefined
       ? []
       : [
-          branchCheck(ifPasses, keys.conditional.passed, key),
-          branchCheck(() => `!(${ifPasses()})`, keys.conditional.failed, key),
+          branchCheck(ifPasses, keys.conditional.passed, key, regexes),
+          branchCheck(() => `!(${ifPasses()})`, keys.conditional.failed, key, regexes),
         ]),
     ...keys.dependent.map(([dependentKey, evaluated]) =>
-      branchCheck(() => `Object.hasOwn(${input},${JSON.stringify(dependentKey)})`, evaluated, key),
+      branchCheck(
+        () => `Object.hasOwn(${input},${JSON.stringify(dependentKey)})`,
+        evaluated,
+        key,
+        regexes,
+      ),
     ),
   ].filter((check) => check !== undefined)
   return checks.length > 0 ? checks.join('||') : undefined

@@ -34,21 +34,23 @@ const $ = scope({
             },
             ':',
             (data): boolean =>
-              Object.entries(data).every(
-                ([key, value]) => !new RegExp('^p-').test(key) || $.type('Base').allows(value),
-              ),
+              ((re0) =>
+                Object.entries(data).every(
+                  ([key, value]) => !re0.test(key) || $.type('Base').allows(value),
+                ))(new RegExp('^p-')),
           ],
           ':',
           (data): boolean => !Object.hasOwn(data, 'a') || $.type('NeedsKind').allows(data),
         ],
         ':',
         (data): boolean =>
-          Object.entries(data).every(
-            ([key, value]) =>
-              ['a', 'list', 'kind'].includes(key) ||
-              new RegExp('^p-').test(key) ||
-              $.type('Base').allows(value),
-          ),
+          ((re0) =>
+            Object.entries(data).every(
+              ([key, value]) =>
+                ['a', 'list', 'kind'].includes(key) ||
+                re0.test(key) ||
+                $.type('Base').allows(value),
+            ))(new RegExp('^p-')),
       ],
       '&',
       [

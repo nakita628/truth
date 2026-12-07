@@ -44,7 +44,7 @@ import {
   checkOnlySplit,
 } from '../../helper/index.js'
 import type { EffectWrapOptions } from '../../helper/index.js'
-import { regexConstructor } from '../../helper/regex.js'
+import { regexScope, withRegex } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { effectError, effectErrorPart, makeOwnKey, normalizeTypes } from '../../utils/index.js'
@@ -200,12 +200,15 @@ function objectKeysCheck(
   const filters = [
     ...patterns.map(
       ([pattern, propSchema]) =>
-        `Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||Object.entries(input).every(([k,v])=>!${regexConstructor(pattern)}.test(k)||${accepts(propSchema)})${effectErrorPart(schema['x-patternProperties-message'])})`,
+        `Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||${withRegex(pattern, (re) => `Object.entries(input).every(([k,v])=>!${re}.test(k)||${accepts(propSchema)})`)}${effectErrorPart(schema['x-patternProperties-message'])})`,
     ),
     ...(evaluated === undefined
       ? []
       : [
-          `Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||${unevaluatedEvery(isEvaluatedKeyExpression(evaluated, 'k'))}${effectErrorPart(schema['x-unevaluatedProperties-message'])})`,
+          `Schema.makeFilter((input)=>typeof input!=='object'||input===null||Array.isArray(input)||${(() => {
+            const regexes = regexScope()
+            return regexes.wrap(unevaluatedEvery(isEvaluatedKeyExpression(evaluated, 'k', regexes)))
+          })()}${effectErrorPart(schema['x-unevaluatedProperties-message'])})`,
         ]),
   ]
   if (filters.length === 0) return inner
