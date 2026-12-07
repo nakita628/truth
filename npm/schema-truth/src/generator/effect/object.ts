@@ -1,6 +1,7 @@
 import {
   hasCombinator,
   hasConditional,
+  isDefaultOnlyMember,
   isObjectPrototypeProperty,
   isStringWireLocation,
   readsObjectKeys,
@@ -19,7 +20,7 @@ import { withRegex } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { effectError, effectErrorPart, makeOwnKey } from '../../utils/index.js'
-import { effect, hasOwnDecodingDefault, wholeValueMessage } from './effect.js'
+import { effect, wholeValueMessage } from './effect.js'
 
 /**
  * Generate an Effect Schema object node.
@@ -142,8 +143,11 @@ export function object(
       const isRequired = required.has(key)
       // `Schema.withDecodingDefault` already makes the encoded key optional, so
       // a defaulted property must not be wrapped again. Only the property's own default
-      // does: one an inner field carries leaves the property required (#391).
-      const hasDecodingDefault = hasOwnDecodingDefault(parsed)
+      // (beside it, or in a default-only `allOf` member) does: one an inner field carries
+      // leaves the property optional (#391).
+      const hasOwnDefault =
+        propSchema.default !== undefined || propSchema.allOf?.some(isDefaultOnlyMember) === true
+      const hasDecodingDefault = hasOwnDefault && parsed.includes('Schema.withDecodingDefault')
       // An optional property may be left out, not set to `undefined`: JSON has no
       // `undefined`, so `Schema.optionalKey` (`a?: T`, as Zod's `.exactOptional()`) and not
       // `Schema.optional` (`a?: T | undefined`).
