@@ -316,8 +316,13 @@ function node(
   // declare; the combinator then decodes the value, its defaults and transforms included.
   const split = objectBesideCombinator(schema, options?.definitions)
   // A combinator that only checks merges with the object member, sibling keys and defaults
-  // kept, as an `allOf` does (#261).
-  if (split !== undefined && checkOnlySplit(split, options?.definitions) === undefined) {
+  // kept, as an `allOf` does (#261). One that keeps `unevaluatedProperties` refuses a key on
+  // the input it decodes, which `Schema.is` on a merged member never reads (#321).
+  if (
+    split !== undefined &&
+    checkOnlySplit(split, options?.definitions) === undefined &&
+    split.allOf?.[1]?.unevaluatedProperties === undefined
+  ) {
     return node(split, rootName, isEffect, options)
   }
   if (split !== undefined) {
@@ -386,7 +391,7 @@ function node(
         `Schema.Struct({${makeOwnKey(discriminated.propertyName)}:${literal}})`,
       ])
     })
-    const oneOfMessage = schema['x-oneOf-message']
+    const oneOfMessage = schema['x-oneOf-message'] ?? schema['x-error-message']
     const expr = `Schema.Union([${schemas.join(',')}])`
     return effectWrap(
       oneOfMessage ? `${expr}.annotate(${effectError(oneOfMessage)})` : expr,
@@ -397,7 +402,8 @@ function node(
   if (schema.anyOf) {
     if (schema.anyOf.length === 0) return effectWrap('Schema.Unknown', schema)
     const schemas = schema.anyOf.map((s) => effect(s, rootName, isEffect, options))
-    const anyOfMessage = schema['x-implication-message'] ?? schema['x-anyOf-message']
+    const anyOfMessage =
+      schema['x-implication-message'] ?? schema['x-anyOf-message'] ?? schema['x-error-message']
     const expr = `Schema.Union([${schemas.join(',')}])`
     return effectWrap(
       anyOfMessage ? `${expr}.annotate(${effectError(anyOfMessage)})` : expr,
@@ -418,7 +424,7 @@ function node(
     if (schemas.length === 0) return effectWrap('Schema.Unknown', { ...schema, nullable })
     const intersected =
       schemas.length === 1 && schemas[0] !== undefined ? schemas[0] : intersect(schemas)
-    const allOfMessage = schema['x-allOf-message']
+    const allOfMessage = schema['x-allOf-message'] ?? schema['x-error-message']
     const messaged = allOfMessage ? wholeValueMessage(intersected, allOfMessage) : intersected
     const baseResult = objectKeysCheck(messaged, schema, rootName, isEffect, options)
     if (defaultValue !== undefined) {

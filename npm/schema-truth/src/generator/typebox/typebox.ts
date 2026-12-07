@@ -398,7 +398,7 @@ export function typebox(
   options?: TypeboxOptions,
 ): string {
   // Object keywords beside a combinator hold the keys the node names.
-  const split = objectBesideCombinator(schema, options?.definitions)
+  const split = objectBesideCombinator(schema, options?.definitions, true)
   if (split !== undefined) return typebox(split, rootName, isTypebox, options)
   const isStringWireParam = isStringWireLocation(options?.paramIn) && schema['x-coerce'] !== false
   const readonly = (v: string) => (options?.readonly ? `Type.Readonly(${v})` : v)
@@ -476,7 +476,7 @@ export function typebox(
         'Type.Union',
         `[${schemas.join(',')}]`,
         schema,
-        messageOpt(schema['x-oneOf-message']),
+        messageOpt(schema['x-oneOf-message'] ?? schema['x-error-message']),
         hostRef,
         definitions,
       ),
@@ -490,7 +490,8 @@ export function typebox(
       return typeboxWrap(tbPrim('Type.Any', schema, [], hostRef), schema)
     }
     const schemas = schema.anyOf.map((s) => typebox(s, rootName, isTypebox, childOptions))
-    const anyOfMessage = schema['x-implication-message'] ?? schema['x-anyOf-message']
+    const anyOfMessage =
+      schema['x-implication-message'] ?? schema['x-anyOf-message'] ?? schema['x-error-message']
     return typeboxWrap(
       tbComp(
         'Type.Union',
@@ -511,10 +512,20 @@ export function typebox(
     }
     const nullable = isNullable(schema) || schema.allOf.some(isNullTypeMember)
     const defaultValue = schema.allOf.find(isDefaultOnlyMember)?.default
-    const schemas = foldAllOfMembers(
-      schema.allOf.filter((s) => !isShapelessMember(s)),
-      isStringWireParam,
-    ).map((s) =>
+    const unevaluated = schema.unevaluatedProperties
+    // TypeBox evaluates `unevaluatedProperties` against the intersection's members only, so
+    // the keys the node's own `properties` name join it as a member of their own (#321).
+    const ownProperties: readonly JSONSchema[] =
+      schema.properties !== undefined && unevaluated !== undefined && unevaluated !== true
+        ? [{ type: 'object', properties: schema.properties }]
+        : []
+    const schemas = [
+      ...foldAllOfMembers(
+        schema.allOf.filter((s) => !isShapelessMember(s)),
+        isStringWireParam,
+      ),
+      ...ownProperties,
+    ].map((s) =>
       isKeywordOnlyMember(s) ? keywordSchema(s) : typebox(s, rootName, isTypebox, childOptions),
     )
     if (schemas.length === 0) {
@@ -522,7 +533,6 @@ export function typebox(
     }
     // TypeBox evaluates `patternProperties` and `unevaluatedProperties` across the
     // intersection itself.
-    const unevaluated = schema.unevaluatedProperties
     const patternOpt =
       schema.patternProperties === undefined
         ? []
@@ -565,7 +575,11 @@ export function typebox(
             'Type.Intersect',
             `[${schemas.join(',')}]`,
             withoutDefault,
-            [...messageOpt(schema['x-allOf-message']), ...unevaluatedOpt, ...defaultOpt],
+            [
+              ...messageOpt(schema['x-allOf-message'] ?? schema['x-error-message']),
+              ...unevaluatedOpt,
+              ...defaultOpt,
+            ],
             hostRef,
           )
     return typeboxWrap(baseResult, withMergedDefault, definitions)

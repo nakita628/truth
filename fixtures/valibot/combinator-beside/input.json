@@ -1,0 +1,24 @@
+{
+  "title": "Beside",
+  "type": "object",
+  "properties": {
+    "closed": {
+      "allOf": [{ "type": "object", "properties": { "a": { "type": "string" } } }],
+      "properties": { "b": { "type": "string" } },
+      "required": ["b"],
+      "unevaluatedProperties": false
+    },
+    "either": {
+      "oneOf": [{ "type": "string" }, { "type": "number" }],
+      "x-error-message": "a string or a number"
+    },
+    "any": {
+      "anyOf": [{ "type": "string" }, { "type": "boolean" }],
+      "x-error-message": "a string or a boolean"
+    },
+    "both": {
+      "allOf": [{ "type": "string" }, { "minLength": 2 }],
+      "x-error-message": "two characters or more"
+    }
+  }
+}

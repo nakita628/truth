@@ -45,6 +45,7 @@ import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Proto } from '../proto-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
+import { Beside } from '../combinator-beside/output.ts'
 import { Defaulted as SiblingObjectDefault } from '../sibling-object-default/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
@@ -952,5 +953,42 @@ describe('binary-file-def (#356)', () => {
     const file = new globalThis.File(['x'], 'x.txt')
     expect(Result.isSuccess(Schema.decodeUnknownResult(BinaryFileUpload)({ blob: file, meta: { name: 'x' } }))).toBe(true)
     expect(Result.isSuccess(Schema.decodeUnknownResult(BinaryFileUpload)({ blob: { name: 'x' } }))).toBe(false)
+  })
+})
+
+describe('combinator-beside (#321)', () => {
+  const passes = (value: unknown) => Result.isSuccess(Schema.decodeUnknownResult(Beside)(value))
+  it.each([
+    { closed: { a: 'x', b: 'y' } },
+    { closed: { b: 'y' } },
+    { either: 'x' },
+    { either: 1 },
+    { any: true },
+    { both: 'xy' },
+  ])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([
+    { closed: { a: 'x' } },
+    { closed: { b: 1 } },
+    { closed: { b: 'y', c: 1 } },
+    { either: true },
+    { any: 1 },
+    { both: 'x' },
+  ])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
+  })
+
+  const message = (value: unknown) => {
+    const result = Schema.decodeUnknownResult(Beside)(value)
+    return Result.isFailure(result) ? result.failure.message : undefined
+  }
+  it.each([
+    [{ either: true }, 'a string or a number\n  at ["either"]'],
+    [{ any: 1 }, 'a string or a boolean\n  at ["any"]'],
+    [{ both: 'x' }, 'two characters or more\n  at ["both"]'],
+  ])('%j reports x-error-message beside the combinator', (value, expected) => {
+    expect(message(value)).toStrictEqual(expected)
   })
 })

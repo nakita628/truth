@@ -341,7 +341,7 @@ function node(
           : `v.picklist(${JSON.stringify(values)})`
       return `v.intersect([${member},v.object({${makeSafeKey(discriminated.propertyName)}:${literal}})])`
     })
-    const oneOfMessage = schema['x-oneOf-message']
+    const oneOfMessage = schema['x-oneOf-message'] ?? schema['x-error-message']
     const errorPart = valibotErrorPart(oneOfMessage)
     const expr =
       discriminator && !hasRefOrAllOf
@@ -353,7 +353,8 @@ function node(
   if (schema.anyOf) {
     if (schema.anyOf.length === 0) return valibotWrap('v.any()', schema)
     const schemas = schema.anyOf.map((s) => valibot(s, rootName, isValibot, options))
-    const anyOfMessage = schema['x-implication-message'] ?? schema['x-anyOf-message']
+    const anyOfMessage =
+      schema['x-implication-message'] ?? schema['x-anyOf-message'] ?? schema['x-error-message']
     const errorPart = valibotErrorPart(anyOfMessage)
     return valibotWrap(`v.union([${schemas.join(',')}]${errorPart})`, schema)
   }
@@ -373,7 +374,7 @@ function node(
       schemas.length === 1 && schemas[0] !== undefined
         ? schemas[0]
         : `v.intersect([${schemas.join(',')}])`
-    const allOfMessage = schema['x-allOf-message']
+    const allOfMessage = schema['x-allOf-message'] ?? schema['x-error-message']
     const baseResult = allOfMessage
       ? (() => {
           const msgExpr = issueMessageExpression(allOfMessage)

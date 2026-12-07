@@ -617,7 +617,7 @@ function node(
     })
     return unionOf(
       schemas,
-      nonEmptyMessage(schema['x-oneOf-message']),
+      nonEmptyMessage(schema['x-oneOf-message']) ?? nonEmptyMessage(schema['x-error-message']),
       objectGuardMember(schema, schema.oneOf, isArktype, options, true),
     )
   }
@@ -626,7 +626,9 @@ function node(
     if (schema.anyOf.length === 0) return arktypeWrap('"unknown"', schema)
     const schemas = schema.anyOf.map((s) => arktype(s, rootName, isArktype, options))
     const anyOfMessage =
-      nonEmptyMessage(schema['x-implication-message']) ?? nonEmptyMessage(schema['x-anyOf-message'])
+      nonEmptyMessage(schema['x-implication-message']) ??
+      nonEmptyMessage(schema['x-anyOf-message']) ??
+      nonEmptyMessage(schema['x-error-message'])
     return unionOf(
       schemas,
       anyOfMessage,

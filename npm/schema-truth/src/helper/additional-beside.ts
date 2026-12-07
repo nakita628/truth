@@ -1,5 +1,5 @@
 import { ALL_CODE_EXTENSION_KEYS } from '../constants/index.js'
-import { isDefaultOnlyMember, isJSONValue } from '../guard/index.js'
+import { isDefaultOnlyMember, isJSONValue, isRecord } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { coerceDefault, definitionOf, normalizeTypes } from '../utils/index.js'
 import type { SchemaDefinitions } from './schema.js'
@@ -157,45 +157,71 @@ function isSiblingObjectKey(key: string) {
  * members only, so the keys the node names went unchecked (#179). The member applies when the
  * value is an object; the node's `type` and `nullable` stay on the node, and its default,
  * fallbacks, brand, code extensions and metadata wrap the whole `allOf`, its default read
- * against the node as written. A node with an `unevaluatedProperties` that holds something
- * is left as it is: that keyword reads the keys the node's own `properties` evaluate. `undefined` when the node has
- * no such pair.
+ * against the node as written. An `unevaluatedProperties` that holds something stays with the
+ * combinator, with the node's `patternProperties` (which the generators read beside it) and
+ * its own `properties` named with no constraint of their own, so the keys they evaluate
+ * still count (#321); a node whose other object keywords only name keys is left as it is.
+ * `undefined` when the node has no such pair.
+ *
+ * With `narrowToObjects`, a node whose combinators take only objects gets an object member
+ * with no alternatives for other values, which refuse them anyway; TypeBox asks for it, as
+ * those alternatives widen its static type (#321).
  */
 export function objectBesideCombinator(
   schema: JSONSchema,
   definitions?: SchemaDefinitions,
+  narrowToObjects = false,
 ): JSONSchema | undefined {
   if (schema.allOf === undefined && schema.anyOf === undefined && schema.oneOf === undefined) {
     return undefined
   }
   // `unevaluatedProperties: true` (or `{}`) holds nothing, so the keywords beside it still
   // apply (#285).
+  const holdsUnevaluated =
+    schema.unevaluatedProperties !== undefined && !isUnrestrictive(schema.unevaluatedProperties)
+  const entries = Object.entries(schema)
+  if (!entries.some(([key]) => SIBLING_OBJECT_KEYS.has(key))) return undefined
+  // A key a `dependentSchemas` member evaluates cannot be named on the combinator, which
+  // reads the member's own keys only when it applies.
+  if (holdsUnevaluated && schema.dependentSchemas !== undefined) return undefined
+  // Beside `unevaluatedProperties` the generators read `patternProperties` with it, as one.
+  const movesOut = (key: string) =>
+    isSiblingObjectKey(key) && !(holdsUnevaluated && isPatternPropertiesKey(key))
+  // With only the names left to check, the split would give back the same node.
   if (
-    schema.unevaluatedProperties !== undefined &&
-    !isUnrestrictive(schema.unevaluatedProperties)
+    holdsUnevaluated &&
+    entries.every(([key, value]) => !movesOut(key) || isNamingOnly(key, value))
   ) {
     return undefined
   }
-  const entries = Object.entries(schema)
-  if (!entries.some(([key]) => SIBLING_OBJECT_KEYS.has(key))) return undefined
-  const objectKeys = Object.fromEntries(entries.filter(([key]) => isSiblingObjectKey(key)))
+  const objectKeys = Object.fromEntries(entries.filter(([key]) => movesOut(key)))
   const written = schema.allOf?.find(isDefaultOnlyMember)?.default ?? schema.default
   const read = written === undefined ? undefined : coerceDefault(schema, written, definitions)
   const allOf = schema.allOf?.filter((member) => !isDefaultOnlyMember(member))
   const combinator = Object.fromEntries(
     entries.flatMap(([key, value]): readonly (readonly [string, unknown])[] => {
-      if (isSiblingObjectKey(key) || NODE_WRAPPER_KEYS.has(key)) return []
+      if (movesOut(key) || NODE_WRAPPER_KEYS.has(key)) return []
       if (key === 'type' || key === 'nullable') return []
       // A member that only carries the node's default is read above, onto the node.
       if (key === 'allOf') return allOf === undefined || allOf.length === 0 ? [] : [[key, allOf]]
       return [[key, value]]
     }),
   )
+  const named = holdsUnevaluated
+    ? {
+        ...combinator,
+        ...(schema.properties !== undefined && {
+          properties: unconstrained(Object.keys(schema.properties)),
+        }),
+      }
+    : combinator
   const wrappers = Object.fromEntries(
     entries.filter(([key]) => key !== 'default' && NODE_WRAPPER_KEYS.has(key)),
   )
   const valueTypes = normalizeTypes(schema.type).filter((type) => type !== 'null')
-  const isObject = valueTypes.length === 1 && valueTypes[0] === 'object'
+  const isObject =
+    (valueTypes.length === 1 && valueTypes[0] === 'object') ||
+    (narrowToObjects && combinatorTakesObjectsOnly(schema, definitions))
   // Open, so the keys a combinator member reads are still there when it is checked (Effect
   // decodes the member first). A value that is not an object is spelled by its types, which
   // every target emits (TypeBox has no `not`).
@@ -214,8 +240,44 @@ export function objectBesideCombinator(
     ...(read?.keep === true && isJSONValue(read.value) && { default: read.value }),
     ...(schema.type !== undefined && { type: schema.type }),
     ...(schema.nullable !== undefined && { nullable: schema.nullable }),
-    allOf: [isObject ? objectMember : { anyOf: [...nonObjects, objectMember] }, combinator],
+    allOf: [isObject ? objectMember : { anyOf: [...nonObjects, objectMember] }, named],
   }
+}
+
+/** Whether `member` holds only objects: `type: 'object'`, not nullable, or a `$ref` to one. */
+function isObjectOnly(member: JSONSchema, definitions: SchemaDefinitions | undefined) {
+  const target = member.$ref === undefined ? member : (definitionOf(member.$ref, definitions) ?? {})
+  const types = normalizeTypes(target.type)
+  return types.length === 1 && types[0] === 'object' && target.nullable !== true
+}
+
+/**
+ * Whether the combinators of `schema` refuse every value that is not an object: an `allOf`
+ * member does, or every `anyOf` / `oneOf` member does.
+ */
+function combinatorTakesObjectsOnly(
+  schema: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+) {
+  const isObject = (member: JSONSchema) => isObjectOnly(member, definitions)
+  const every = (members: readonly JSONSchema[] | undefined) =>
+    members !== undefined && members.length > 0 && members.every(isObject)
+  return schema.allOf?.some(isObject) === true || every(schema.anyOf) || every(schema.oneOf)
+}
+
+/** Whether `key` is `patternProperties` or the message it reports. */
+function isPatternPropertiesKey(key: string) {
+  return key === 'patternProperties' || key === 'x-patternProperties-message'
+}
+
+/** Whether the object keyword `key` only names keys: `properties` whose schemas hold nothing. */
+function isNamingOnly(key: string, value: unknown) {
+  return (
+    key === 'properties' &&
+    Object.values(isRecord(value) ? value : {}).every(
+      (member) => member === true || (isRecord(member) && Object.keys(member).length === 0),
+    )
+  )
 }
 
 /** Keywords whose value is one schema or a list of them. */

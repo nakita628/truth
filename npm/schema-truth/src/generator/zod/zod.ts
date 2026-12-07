@@ -295,7 +295,7 @@ function node(
           : `z.enum(${JSON.stringify(values)})`
       return `z.intersection(${member},z.object({${makeOwnKey(discriminated.propertyName)}:${literal}}))`
     })
-    const oneOfMessage = schema['x-oneOf-message']
+    const oneOfMessage = schema['x-oneOf-message'] ?? schema['x-error-message']
     const errorPart = zodErrorPart(oneOfMessage)
     // The text `1` is both a number and a stringbool once coerced, so on the wire the
     // first member that reads it wins rather than every match failing the other.
@@ -311,7 +311,8 @@ function node(
   if (schema.anyOf) {
     if (schema.anyOf.length === 0) return zodWrap('z.any()', schema)
     const schemas = schema.anyOf.map((s) => zod(s, rootName, isZod, options))
-    const anyOfMessage = schema['x-implication-message'] ?? schema['x-anyOf-message']
+    const anyOfMessage =
+      schema['x-implication-message'] ?? schema['x-anyOf-message'] ?? schema['x-error-message']
     const errorPart = zodErrorPart(anyOfMessage)
     return zodWrap(`z.union([${schemas.join(',')}]${errorPart})`, schema)
   }
@@ -329,7 +330,7 @@ function node(
       schemas.length === 1 && schemas[0] !== undefined
         ? schemas[0]
         : schemas.reduce((acc, s) => `z.intersection(${acc},${s})`)
-    const allOfMessage = schema['x-allOf-message']
+    const allOfMessage = schema['x-allOf-message'] ?? schema['x-error-message']
     const baseResult = allOfMessage
       ? (() => {
           const msgExpr = issueMessageExpression(allOfMessage)

@@ -33,6 +33,7 @@ import { Proto } from '../proto-key/output.ts'
 import { Defaults as DefaultDepth } from '../default-depth/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Siblings as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
+import { Beside } from '../combinator-beside/output.ts'
 import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 describe('simple', () => {
@@ -1068,5 +1069,30 @@ describe('shadowed-globals (#337)', () => {
   it('checks a schema named Object', () => {
     expect(Value.Check(ShadowedObject, { a: 'x', b: 1 })).toBe(true)
     expect(Value.Check(ShadowedObject, {})).toBe(false)
+  })
+})
+
+describe('combinator-beside (#321)', () => {
+  const passes = (value: unknown) => Value.Check(Beside, value)
+  it.each([
+    { closed: { a: 'x', b: 'y' } },
+    { closed: { b: 'y' } },
+    { either: 'x' },
+    { either: 1 },
+    { any: true },
+    { both: 'xy' },
+  ])('accepts %j', (value) => {
+    expect(passes(value)).toBe(true)
+  })
+
+  it.each([
+    { closed: { a: 'x' } },
+    { closed: { b: 1 } },
+    { closed: { b: 'y', c: 1 } },
+    { either: true },
+    { any: 1 },
+    { both: 'x' },
+  ])('rejects %j', (value) => {
+    expect(passes(value)).toBe(false)
   })
 })
