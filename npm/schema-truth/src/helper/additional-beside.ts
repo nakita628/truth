@@ -248,10 +248,12 @@ export function objectBesideCombinator(
 
 /**
  * Whether the combinator of an {@link objectBesideCombinator} split keeps an
- * `unevaluatedProperties` that refuses something (#321).
+ * `unevaluatedProperties` that refuses something beside an `allOf`, the one combinator the
+ * generators read it with (#321).
  */
 export function keepsUnevaluated(split: JSONSchema) {
-  return hasRestrictiveUnevaluated(split.allOf?.[1] ?? {})
+  const combinator = split.allOf?.[1] ?? {}
+  return combinator.allOf !== undefined && hasRestrictiveUnevaluated(combinator)
 }
 
 /** Whether `schema` has an `unevaluatedProperties` that refuses something. */

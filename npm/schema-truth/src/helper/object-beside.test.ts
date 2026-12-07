@@ -4,6 +4,7 @@ import type { JSONSchema } from '../parser/index.js'
 import {
   checkOnlySplit,
   combinatorWithObjectKeys,
+  keepsUnevaluated,
   objectBesideCombinator,
 } from './additional-beside.js'
 
@@ -267,5 +268,17 @@ describe('combinatorWithObjectKeys (#321)', () => {
       properties: { b: { type: 'string' } },
       required: ['b'],
     })
+  })
+})
+
+describe('keepsUnevaluated (#321)', () => {
+  it.each<[JSONSchema, boolean]>([
+    [{ allOf: [{ type: 'object' }], required: ['b'], unevaluatedProperties: false }, true],
+    [{ allOf: [{ type: 'object' }], required: ['b'], unevaluatedProperties: true }, false],
+    // Beside a oneOf it is not read, so the split merges as without it.
+    [{ oneOf: [{ type: 'object' }], required: ['b'], unevaluatedProperties: false }, false],
+  ])('%j -> %s', (schema, expected) => {
+    const split = objectBesideCombinator(schema)
+    expect(split && keepsUnevaluated(split)).toBe(expected)
   })
 })
