@@ -209,7 +209,7 @@ function unevaluatedRefine(
           return `Type.Intersect([${union},${guard}])`
         })()
   const evaluated = evaluatedProperties(schema, definitions)
-  if (evaluated === undefined) return union
+  if (evaluated === undefined) return patterned
   const isEvaluated = isEvaluatedKeyInline(evaluated, 'key')
   const message = [schema['x-unevaluatedProperties-message'], schema['x-error-message']].find(
     (custom) => typeof custom === 'string' && custom !== '',

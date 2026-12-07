@@ -150,6 +150,16 @@ describe('key keywords beside a union (#388)', () => {
     ).toContain(',Type.Object({},{patternProperties:{"^x":Type.String()}})])')
   })
 
+  it('typebox: holds pattern values when every key is evaluated', () => {
+    expect(
+      typebox({
+        oneOf: [{ type: 'object', additionalProperties: true }, ...members],
+        patternProperties: { '^x': { type: 'string' } },
+        unevaluatedProperties: false,
+      }),
+    ).toContain(',Type.Object({},{patternProperties:{"^x":Type.String()}})])')
+  })
+
   it('typebox: checks the keywords beside a union whose members take other values', () => {
     expect(
       typebox({

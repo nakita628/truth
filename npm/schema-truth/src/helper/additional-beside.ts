@@ -165,7 +165,8 @@ function isSiblingObjectKey(key: string) {
  *
  * With `narrowToObjects`, a node whose combinators take only objects gets an object member
  * with no alternatives for other values, which refuse them anyway; TypeBox asks for it, as
- * those alternatives widen its static type (#321).
+ * those alternatives widen its static type (#321). Beside members that take other values the
+ * alternatives stay, and so does that wider static type (#388).
  */
 export function objectBesideCombinator(
   schema: JSONSchema,
