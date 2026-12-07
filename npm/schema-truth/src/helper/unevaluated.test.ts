@@ -467,3 +467,31 @@ describe('an if that requires a defaulted key (#272)', () => {
     expect(keys.conditional).toBeUndefined()
   })
 })
+
+describe('an if that reads a defaulted key in other ways (#315 review)', () => {
+  it.each<[string, JSONSchema]>([
+    [
+      'through a pattern',
+      {
+        type: 'object',
+        properties: { a: { type: 'string', default: 'x' } },
+        if: { patternProperties: { '^a$': { const: 'z' } } },
+        else: { properties: { d: {} } },
+        unevaluatedProperties: false,
+      },
+    ],
+    [
+      'when the default sits on an allOf member',
+      {
+        type: 'object',
+        properties: { a: { allOf: [{ type: 'string' }, { default: 'x' }] } },
+        if: { required: ['a'] },
+        // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
+        then: { properties: { c: {} } },
+        unevaluatedProperties: false,
+      },
+    ],
+  ])('leaves the branch keys unevaluated %s', (_, schema) => {
+    expect(objectEvaluatedKeys(schema, undefined).conditional).toBeUndefined()
+  })
+})
