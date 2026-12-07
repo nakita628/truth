@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.39
+
+### Patch Changes
+
+- [#393](https://github.com/nakita628/truth/pull/393) [`502026e`](https://github.com/nakita628/truth/commit/502026ed69a8c27a4db07d57513b16fb4c74e6b7) Thanks [@nakita628](https://github.com/nakita628)! - TypeBox: check the object keywords and `patternProperties` values beside an `anyOf` or `oneOf` with `unevaluatedProperties: false`. ArkType: keep the key checks beside a union on a string-wire parameter.
+
 ## 0.15.38
 
 ### Patch Changes
