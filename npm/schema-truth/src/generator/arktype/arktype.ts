@@ -560,10 +560,12 @@ function node(
       const values = discriminated?.members[i]?.values
       if (discriminated === undefined || values === undefined) return member
       const literal = values.map((value) => `'${value.replaceAll(/['\\]/gu, '\\$&')}'`).join(' | ')
-      return intersectionStr(
-        [member, `{${JSON.stringify(discriminated.propertyName)}:${JSON.stringify(literal)}}`],
-        isArktype,
-      )
+      // A `"__proto__":` key would set the literal's prototype; a computed one stays an own key.
+      const key =
+        discriminated.propertyName === '__proto__'
+          ? '["__proto__"]'
+          : JSON.stringify(discriminated.propertyName)
+      return intersectionStr([member, `{${key}:${JSON.stringify(literal)}}`], isArktype)
     })
     return unionOf(schemas, schema['x-oneOf-message'])
   }

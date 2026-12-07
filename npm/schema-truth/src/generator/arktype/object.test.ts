@@ -570,3 +570,15 @@ describe('an optional __proto__ property (#250)', () => {
     expect(out).toContain('!Object.hasOwn(data,"__proto__") || ')
   })
 })
+
+describe('a discriminator on __proto__ (#303 review)', () => {
+  it('holds a referenced member to its own __proto__ key', () => {
+    const out = arktype(
+      { oneOf: [{ $ref: '#/$defs/A' }], discriminator: { propertyName: '__proto__' } },
+      'Schema',
+      true,
+      { definitions: { A: { type: 'object' } } },
+    )
+    expect(out).toContain('{["__proto__"]:"\'A\'"}')
+  })
+})

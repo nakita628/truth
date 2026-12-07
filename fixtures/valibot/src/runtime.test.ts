@@ -1649,17 +1649,27 @@ describe('sibling-object-transform: a transforming combinator is parsed alone (#
 })
 
 describe('discriminator-proto (#250)', () => {
-  it.each([
-    ['{"__proto__":"A","x":"a"}', { x: 'a' }],
-    ['{"__proto__":"B","y":1}', { y: 1 }],
-  ])('reads %s by its own __proto__ value', (text, expected) => {
-    const result = v.safeParse(DiscriminatorProto, JSON.parse(text))
-    expect(result.success).toBe(true)
-    expect(result.output).toStrictEqual(expected)
-    expect(Object.getPrototypeOf(result.output)).toBe(Object.prototype)
+  it.each(['byRef', 'inline'])('reads %s members by their own __proto__ value', (key) => {
+    for (const [text, expected] of [
+      ['{"__proto__":"A","x":"a"}', { x: 'a' }],
+      ['{"__proto__":"B","y":1}', { y: 1 }],
+    ] as const) {
+      const result = v.safeParse(DiscriminatorProto, { [key]: JSON.parse(text) })
+      expect(result.success).toBe(true)
+      const output: unknown = result.success ? Reflect.get(result.output, key) : undefined
+      // The discriminator is left out, as Valibot's objects leave a `__proto__` property out.
+      expect(output).toStrictEqual(expected)
+      expect(Object.getPrototypeOf(output)).toBe(Object.prototype)
+    }
   })
 
-  it.each(['{"__proto__":"C"}', '{"x":"a"}', '{"__proto__":"A","x":1}'])('refuses %s', (text) => {
-    expect(v.safeParse(DiscriminatorProto, JSON.parse(text)).success).toBe(false)
+  it.each(['byRef', 'inline'])('refuses %s members without their own value', (key) => {
+    for (const text of ['{"__proto__":"C"}', '{"x":"a"}', '{"__proto__":"A","x":1}']) {
+      expect(v.safeParse(DiscriminatorProto, { [key]: JSON.parse(text) }).success).toBe(false)
+    }
+  })
+
+  it('holds a closed member to its own keys, the discriminator aside', () => {
+    expect(v.safeParse(DiscriminatorProto, { byRef: JSON.parse('{"__proto__":"A","z":1}') }).success).toBe(false)
   })
 })

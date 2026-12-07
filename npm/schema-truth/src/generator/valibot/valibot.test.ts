@@ -1629,8 +1629,33 @@ describe('a discriminator on __proto__ (#250)', () => {
       },
     )
     expect(out).toContain(
-      `v.pipe(v.unknown(),v.check((input)=>typeof input==='object'&&input!==null&&Object.hasOwn(input,'__proto__')&&["A"].includes(Object.getOwnPropertyDescriptor(input,'__proto__')?.value)),`,
+      `v.check((input)=>typeof input==='object'&&input!==null&&!Array.isArray(input)&&Object.hasOwn(input,'__proto__')&&["A"].includes(Object.getOwnPropertyDescriptor(input,'__proto__')?.value),"Invalid __proto__: expected \\"A\\""),v.transform(`,
     )
-    expect(out).not.toContain('__proto__:')
+    expect(out.startsWith('v.union([')).toBe(true)
+    expect(out).not.toContain('{__proto__:')
+  })
+})
+
+describe('a discriminator on __proto__ with inline members (#303 review)', () => {
+  it('reads each member by its own value through v.union, not v.variant', () => {
+    const out = valibot(
+      JSON.parse(
+        '{"oneOf":[{"type":"object","properties":{"__proto__":{"const":"A"}}},{"type":"object","properties":{"__proto__":{"enum":["B","C"]}}}],"discriminator":{"propertyName":"__proto__"}}',
+      ),
+    )
+    expect(out).not.toContain('v.variant(')
+    expect(out).toContain('["A"].includes(')
+    expect(out).toContain('["B","C"].includes(')
+  })
+
+  it('writes any other discriminator name as a string literal', () => {
+    const out = valibot({
+      oneOf: [
+        { type: 'object', properties: { "it's": { const: 'a' } } },
+        { type: 'object', properties: { "it's": { const: 'b' } } },
+      ],
+      discriminator: { propertyName: "it's" },
+    })
+    expect(out.startsWith(`v.variant("it's",[`)).toBe(true)
   })
 })

@@ -27,7 +27,7 @@ function mappingTargetName(target: string) {
  * strings of `enum`), read from its `properties` or from those of an `allOf` member;
  * `undefined` when it holds the property to no fixed value.
  */
-function ownDiscriminatorValues(
+export function ownDiscriminatorValues(
   schema: JSONSchema,
   propertyName: string,
 ): readonly string[] | undefined {

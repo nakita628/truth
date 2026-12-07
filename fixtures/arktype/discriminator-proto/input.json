@@ -1,0 +1,41 @@
+{
+  "title": "Tagged",
+  "type": "object",
+  "properties": {
+    "byRef": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/A"
+        },
+        {
+          "$ref": "#/$defs/B"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "__proto__"
+      }
+    }
+  },
+  "$defs": {
+    "A": {
+      "type": "object",
+      "properties": {
+        "__proto__": {
+          "const": "A"
+        },
+        "x": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "B": {
+      "type": "object",
+      "properties": {
+        "y": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

@@ -44,6 +44,7 @@ import {
   isEvaluatedKeyExpression,
   unlessEvaluated,
   discriminatedMembers,
+  ownDiscriminatorValues,
   serializeJSValue,
   wireDocument,
   leadingStringSchema,
@@ -78,6 +79,21 @@ function readsWireText(expression: string) {
     (expression.startsWith('v.pipe(v.string(') && expression.includes('v.transform(')) ||
     (expression.startsWith('v.union([') && expression.includes('v.transform('))
   )
+}
+
+/**
+ * A `oneOf` member selected by a `__proto__` discriminator: the input's own `__proto__` is
+ * held to `values` (any value without them), then left out before `member` reads the rest,
+ * as Valibot's objects leave a `__proto__` property out (#248). The output has no
+ * `__proto__` key, so it cannot set the output's prototype.
+ */
+function protoMember(member: string, values: readonly string[] | undefined) {
+  const isObject = `typeof input==='object'&&input!==null&&!Array.isArray(input)`
+  const check =
+    values === undefined
+      ? ''
+      : `v.check((input)=>${isObject}&&Object.hasOwn(input,'__proto__')&&${JSON.stringify(values)}.includes(Object.getOwnPropertyDescriptor(input,'__proto__')?.value),${JSON.stringify(`Invalid __proto__: expected ${values.map((value) => JSON.stringify(value)).join(' or ')}`)}),`
+  return `v.pipe(v.unknown(),${check}v.transform((input)=>${isObject}&&Object.hasOwn(input,'__proto__')?Object.fromEntries(Object.entries(input).filter(([key])=>key!=='__proto__')):input),${member})`
 }
 
 /** Whether pipe items that read wire text document the value ahead of their transform. */
@@ -329,15 +345,24 @@ function node(
     const discriminated = hasRefOrAllOf
       ? discriminatedMembers(schema, schema.oneOf, options?.definitions)
       : undefined
+    // A `__proto__:` entry would set the entries object's prototype, which `v.object` and
+    // `v.variant` then walk, so a `__proto__` discriminator is read by `protoMember` instead.
+    if (discriminator === '__proto__') {
+      const members = schema.oneOf.map((s, i) =>
+        protoMember(
+          valibot(s, rootName, isValibot, options),
+          discriminated?.members[i]?.values ?? ownDiscriminatorValues(s, '__proto__'),
+        ),
+      )
+      return valibotWrap(
+        `v.union([${members.join(',')}]${valibotErrorPart(schema['x-oneOf-message'])})`,
+        schema,
+      )
+    }
     const schemas = schema.oneOf.map((s, i) => {
       const member = valibot(s, rootName, isValibot, options)
       const values = discriminated?.members[i]?.values
       if (discriminated === undefined || values === undefined) return member
-      // A `__proto__:` entry would set the entries object's prototype, which `v.object` then
-      // walks, so that discriminator is checked as the input's own key, before the member.
-      if (discriminated.propertyName === '__proto__') {
-        return `v.pipe(v.unknown(),v.check((input)=>typeof input==='object'&&input!==null&&Object.hasOwn(input,'__proto__')&&${JSON.stringify(values)}.includes(Object.getOwnPropertyDescriptor(input,'__proto__')?.value)),${member})`
-      }
       const literal =
         values.length === 1
           ? `v.literal(${JSON.stringify(values[0])})`
@@ -348,7 +373,7 @@ function node(
     const errorPart = valibotErrorPart(oneOfMessage)
     const expr =
       discriminator && !hasRefOrAllOf
-        ? `v.variant('${discriminator}',[${schemas.join(',')}]${errorPart})`
+        ? `v.variant(${JSON.stringify(discriminator)},[${schemas.join(',')}]${errorPart})`
         : `v.union([${schemas.join(',')}]${errorPart})`
     return valibotWrap(expr, schema)
   }

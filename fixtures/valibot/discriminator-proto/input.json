@@ -1,9 +1,70 @@
 {
   "title": "Tagged",
-  "oneOf": [{ "$ref": "#/$defs/A" }, { "$ref": "#/$defs/B" }],
-  "discriminator": { "propertyName": "__proto__" },
+  "type": "object",
+  "properties": {
+    "byRef": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/A"
+        },
+        {
+          "$ref": "#/$defs/B"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "__proto__"
+      }
+    },
+    "inline": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "__proto__": {
+              "const": "A"
+            },
+            "x": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "__proto__": {
+              "const": "B"
+            },
+            "y": {
+              "type": "number"
+            }
+          }
+        }
+      ],
+      "discriminator": {
+        "propertyName": "__proto__"
+      }
+    }
+  },
   "$defs": {
-    "A": { "type": "object", "properties": { "x": { "type": "string" } } },
-    "B": { "type": "object", "properties": { "y": { "type": "number" } } }
+    "A": {
+      "type": "object",
+      "properties": {
+        "__proto__": {
+          "const": "A"
+        },
+        "x": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "B": {
+      "type": "object",
+      "properties": {
+        "y": {
+          "type": "number"
+        }
+      }
+    }
   }
 }

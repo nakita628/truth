@@ -61,6 +61,7 @@ import { KeyChecks } from '../object-key-keywords/output.ts'
 import { Closed } from '../additional-beside-allof/output.ts'
 import { Inherited } from '../required-inherited-key/output.ts'
 import { Proto } from '../proto-key/output.ts'
+import { Tagged as DiscriminatorProto } from '../discriminator-proto/output.ts'
 import { Optional as OptionalInherited } from '../optional-inherited-key/output.ts'
 import { Open as OpenObjectKeys } from '../open-object-keys/output.ts'
 import { Keys as AllofUnicodeKeys } from '../allof-unicode-keys/output.ts'
@@ -1477,5 +1478,22 @@ describe('items-list (#242)', () => {
 
   it.each([[[1]], [['a', 'b']], [['a', 1, 'c']]])('invalid: %j', (value) => {
     expect(ItemsListPair(value)).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('discriminator-proto (#250)', () => {
+  it.each([
+    ['{"__proto__":"A","x":"a"}', { x: 'a' }],
+    ['{"__proto__":"B","y":1}', { y: 1 }],
+  ])('reads %s by its own __proto__ value', (text, rest) => {
+    const output = DiscriminatorProto({ byRef: JSON.parse(text) })
+    expect(output).not.toBeInstanceOf(type.errors)
+    const member: unknown = Reflect.get(Object(output), 'byRef')
+    expect(Object.getOwnPropertyDescriptor(member, '__proto__')?.value).toBe(JSON.parse(text).__proto__)
+    expect({ ...Object(member) }).toMatchObject(rest)
+  })
+
+  it.each(['{"__proto__":"C"}', '{"x":"a"}', '{"__proto__":"A","x":"a","z":1}'])('refuses %s', (text) => {
+    expect(DiscriminatorProto({ byRef: JSON.parse(text) })).toBeInstanceOf(type.errors)
   })
 })
