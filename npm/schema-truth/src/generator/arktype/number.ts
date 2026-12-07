@@ -87,6 +87,8 @@ export function methodChain(base: string, bounds: readonly NumericBound[]) {
  * DSL has no message slot, so each keyword becomes a predicate with `ctx.mustBe`.
  */
 export function numericNarrows(schema: JSONSchema, errorMessage: string | undefined) {
+  // `ctx.mustBe` writes "must be " ahead of the default, so the default names only the
+  // requirement, as ArkType's own messages do (#326).
   const minMessage = schema['x-minimum-message']
   const maxMessage = schema['x-maximum-message']
   const exclusiveMinimumMessage = schema['x-exclusiveMinimum-message']
@@ -94,43 +96,43 @@ export function numericNarrows(schema: JSONSchema, errorMessage: string | undefi
   const multipleOfMessage = schema['x-multipleOf-message']
   const narrows: string[] = []
   if (schema.minimum !== undefined && schema.exclusiveMinimum !== true) {
-    const msg = minMessage ?? errorMessage ?? `must be >= ${schema.minimum}`
+    const msg = minMessage ?? errorMessage ?? `at least ${schema.minimum}`
     narrows.push(
       `.narrow((data, ctx) => data >= ${schema.minimum} || ctx.mustBe(${JSON.stringify(msg)}))`,
     )
   }
   if (schema.exclusiveMinimum === true && schema.minimum !== undefined) {
-    const msg = exclusiveMinimumMessage ?? errorMessage ?? `must be > ${schema.minimum}`
+    const msg = exclusiveMinimumMessage ?? errorMessage ?? `more than ${schema.minimum}`
     narrows.push(
       `.narrow((data, ctx) => data > ${schema.minimum} || ctx.mustBe(${JSON.stringify(msg)}))`,
     )
   }
   if (typeof schema.exclusiveMinimum === 'number') {
-    const msg = exclusiveMinimumMessage ?? errorMessage ?? `must be > ${schema.exclusiveMinimum}`
+    const msg = exclusiveMinimumMessage ?? errorMessage ?? `more than ${schema.exclusiveMinimum}`
     narrows.push(
       `.narrow((data, ctx) => data > ${schema.exclusiveMinimum} || ctx.mustBe(${JSON.stringify(msg)}))`,
     )
   }
   if (schema.maximum !== undefined && schema.exclusiveMaximum !== true) {
-    const msg = maxMessage ?? errorMessage ?? `must be <= ${schema.maximum}`
+    const msg = maxMessage ?? errorMessage ?? `at most ${schema.maximum}`
     narrows.push(
       `.narrow((data, ctx) => data <= ${schema.maximum} || ctx.mustBe(${JSON.stringify(msg)}))`,
     )
   }
   if (schema.exclusiveMaximum === true && schema.maximum !== undefined) {
-    const msg = exclusiveMaximumMessage ?? errorMessage ?? `must be < ${schema.maximum}`
+    const msg = exclusiveMaximumMessage ?? errorMessage ?? `less than ${schema.maximum}`
     narrows.push(
       `.narrow((data, ctx) => data < ${schema.maximum} || ctx.mustBe(${JSON.stringify(msg)}))`,
     )
   }
   if (typeof schema.exclusiveMaximum === 'number') {
-    const msg = exclusiveMaximumMessage ?? errorMessage ?? `must be < ${schema.exclusiveMaximum}`
+    const msg = exclusiveMaximumMessage ?? errorMessage ?? `less than ${schema.exclusiveMaximum}`
     narrows.push(
       `.narrow((data, ctx) => data < ${schema.exclusiveMaximum} || ctx.mustBe(${JSON.stringify(msg)}))`,
     )
   }
   if (schema.multipleOf !== undefined) {
-    const msg = multipleOfMessage ?? errorMessage ?? `must be a multiple of ${schema.multipleOf}`
+    const msg = multipleOfMessage ?? errorMessage ?? `a multiple of ${schema.multipleOf}`
     const step = schema.multipleOf
     const test = isFractionalStep(step)
       ? fractionalMultipleOfTest('data', step)

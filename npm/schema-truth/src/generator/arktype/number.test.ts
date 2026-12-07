@@ -99,7 +99,7 @@ describe('arktype number per-keyword message', () => {
     ],
     [
       { type: 'number', minimum: 0, maximum: 9, 'x-minimum-message': 'only-min' },
-      'type("number").narrow((data, ctx) => data >= 0 || ctx.mustBe("only-min")).narrow((data, ctx) => data <= 9 || ctx.mustBe("must be <= 9"))',
+      'type("number").narrow((data, ctx) => data >= 0 || ctx.mustBe("only-min")).narrow((data, ctx) => data <= 9 || ctx.mustBe("at most 9"))',
     ],
     [
       { type: 'number', minimum: 0, 'x-minimum-message': 'min!', 'x-error-message': 'E' },
@@ -159,5 +159,13 @@ describe('arktype number with a fractional multipleOf (#294)', () => {
 
   it('keeps % for an integer step', () => {
     expect(number({ type: 'number', multipleOf: 2 })).toBe('"number % 2"')
+  })
+})
+
+describe('default narrow messages read once with ctx.mustBe (#326)', () => {
+  it('names only the requirement', () => {
+    const out = number({ type: 'number', minimum: 1, multipleOf: 2, 'x-minimum-message': 'min' })
+    expect(out).toContain('ctx.mustBe("a multiple of 2")')
+    expect(out).not.toContain('"must be ')
   })
 })

@@ -107,7 +107,7 @@ describe('arktype integer per-keyword message', () => {
     ],
     [
       { type: 'integer', minimum: 0, maximum: 9, 'x-minimum-message': 'only-min' },
-      'type("number.integer").narrow((data, ctx) => data >= 0 || ctx.mustBe("only-min")).narrow((data, ctx) => data <= 9 || ctx.mustBe("must be <= 9"))',
+      'type("number.integer").narrow((data, ctx) => data >= 0 || ctx.mustBe("only-min")).narrow((data, ctx) => data <= 9 || ctx.mustBe("at most 9"))',
     ],
     [
       { type: 'integer', minimum: 0, 'x-minimum-message': 'min!', 'x-error-message': 'E' },
