@@ -1669,3 +1669,33 @@ describe('#292: a default on an enum member no wire text reads as', () => {
     expect(valibot(schema, 'Schema', false, options)).toBe(expected)
   })
 })
+
+describe('#406: a default in an allOf member of its own on the wire', () => {
+  const options: EmitOptions = {
+    paramIn: 'query',
+    definitions: { Level: { type: 'string', enum: ['1', 1, 2] } },
+  }
+  it.each<[JSONSchema, string]>([
+    // `v.optional` feeds the default through the members, which read text, so it is written as
+    // its text, as a default beside the `allOf` is.
+    [
+      { allOf: [{ type: 'integer' }, { default: 1 }] },
+      'v.optional(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger()),"1")',
+    ],
+    [
+      { allOf: [{ type: 'boolean' }, { type: 'null' }, { default: true }] },
+      'v.optional(v.nullable(v.pipe(v.string(),v.metadata({type:"boolean"}),v.pipe(v.string(),v.regex(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i),v.transform((input)=>/^(?:true|1|yes|on|y|enabled)$/i.test(input))))),"true")',
+    ],
+    // A member no wire text reads as is given as itself (#292); one a text reads as, as its text.
+    [{ allOf: [{ $ref: '#/$defs/Level' }, { default: 1 }] }, 'v.optional(LevelSchema,1)'],
+    [{ allOf: [{ $ref: '#/$defs/Level' }, { default: 2 }] }, 'v.optional(LevelSchema,"2")'],
+  ])('valibot(%o) -> %s', (schema, expected) => {
+    expect(valibot(schema, 'Schema', false, options)).toBe(expected)
+  })
+
+  it('keeps the value off the wire', () => {
+    expect(valibot({ allOf: [{ type: 'integer' }, { default: 1 }] })).toBe(
+      'v.optional(v.pipe(v.number(),v.integer()),1)',
+    )
+  })
+})

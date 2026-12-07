@@ -33,6 +33,7 @@ import { User as SplitRefsUser } from '../split-refs/output.ts'
 import { User as TitleUser } from '../title/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
 import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
+import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { Schema_ as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
 import { Schema_ as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
 import { Query as WireNumberQuery } from '../wire-number/output.ts'
@@ -943,6 +944,18 @@ describe('wire-enum-shadowed: a member a string member spells (#292)', () => {
   })
   it('reads the text "true" as the string member', () => {
     expect(Schema.decodeUnknownSync(WireEnumShadowed)({ flag: 'true' }).flag).toBe('true')
+  })
+})
+
+describe('wire-allof-default: a default in an allOf member of its own (#406)', () => {
+  it('fills a missing parameter with the default', () => {
+    expect(Schema.decodeUnknownSync(WireAllOfDefault)({})).toStrictEqual({ page: 1, level: 1 })
+  })
+  it('reads the text', () => {
+    expect(Schema.decodeUnknownSync(WireAllOfDefault)({ page: '2', level: '2' })).toStrictEqual({
+      page: 2,
+      level: 2,
+    })
   })
 })
 

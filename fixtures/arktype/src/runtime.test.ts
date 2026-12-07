@@ -40,6 +40,7 @@ import { Organization as ScopeMetadataOrganization } from '../scope-metadata/out
 import { Schema as SimpleSchema } from '../simple/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
 import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
+import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { Tags as WireScopeArrayTags } from '../wire-scope-array/output.ts'
 import { Query as WireScopeUnionQuery } from '../wire-scope-union/output.ts'
 import { Query as WireScopeNullableQuery } from '../wire-scope-nullable/output.ts'
@@ -1675,5 +1676,11 @@ describe('wire-enum-shadowed: a member a string member spells (#292)', () => {
   })
   it('reads the text "true" as the string member', () => {
     expect(WireEnumShadowed({ flag: 'true' })).toStrictEqual({ flag: 'true' })
+  })
+})
+
+describe('wire-allof-default: a default in an allOf member of its own (#406)', () => {
+  it('reads the text', () => {
+    expect(WireAllOfDefault({ page: '2', level: '2' })).toStrictEqual({ page: 2, level: 2 })
   })
 })

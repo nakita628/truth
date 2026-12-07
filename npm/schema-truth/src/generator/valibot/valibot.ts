@@ -43,6 +43,7 @@ import {
   mixedWireRead,
   isShadowedWireDefault,
   shadowedWireMembers,
+  wireDefaultValue,
   withoutParameterSerialization,
   evaluatedProperties,
   isKeyCheckedUnion,
@@ -423,7 +424,13 @@ function node(
     const checked = objectKeysCheck(baseResult, schema, rootName, isValibot, options)
     if (defaultValue !== undefined) {
       const withNullable = nullable ? `v.nullable(${checked})` : checked
-      return `v.optional(${withNullable},${jsLiteral(defaultValue)})`
+      // `v.optional` feeds the default through the members, which read text on the wire: it is
+      // spelled as its text there, as `valibotWrap` spells one beside the `allOf`, unless no text
+      // reads back as it (#292).
+      const isTextDefault =
+        isWireCoerced &&
+        !isShadowedWireDefault({ ...schema, default: defaultValue }, options.definitions)
+      return `v.optional(${withNullable},${jsLiteral(isTextDefault ? wireDefaultValue(defaultValue) : defaultValue)})`
     }
     return valibotWrap(checked, { ...schema, nullable }, { typedDefault: isTypedDefault })
   }

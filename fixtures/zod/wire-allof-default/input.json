@@ -1,0 +1,11 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "page": { "allOf": [{ "type": "integer", "minimum": 1 }, { "default": 1 }] },
+    "level": { "allOf": [{ "$ref": "#/$defs/Level" }, { "default": 1 }] }
+  },
+  "$defs": {
+    "Level": { "type": "string", "enum": ["1", 1, 2] }
+  }
+}

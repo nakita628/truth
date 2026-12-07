@@ -17,6 +17,7 @@ import { Payload as ParamJsonContentPayload } from '../param-json-content/output
 import { Formats as StringFormats } from '../string-formats/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
 import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
+import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { Filter as DiscriminatorOwnValuesFilter } from '../discriminator-own-values/output.ts'
 import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
 import { Schema as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
@@ -1227,5 +1228,14 @@ describe('wire-enum-shadowed: a member a string member spells (#292)', () => {
   })
   it('reads the text "true" as the string member', () => {
     expect(WireEnumShadowed.parse({ flag: 'true' }).flag).toBe('true')
+  })
+})
+
+describe('wire-allof-default: a default in an allOf member of its own (#406)', () => {
+  it('fills a missing parameter with the default', () => {
+    expect(WireAllOfDefault.parse({})).toStrictEqual({ page: 1, level: 1 })
+  })
+  it('reads the text', () => {
+    expect(WireAllOfDefault.parse({ page: '2', level: '2' })).toStrictEqual({ page: 2, level: 2 })
   })
 })
