@@ -1235,7 +1235,7 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
     [
       { type: 'array', prefixItems: [{ type: 'string' }], unevaluatedItems: false, minItems: 2 },
       false,
-      'type([["string","?"]]).narrow((data: unknown[], ctx) => data.length >= 2 || ctx.mustBe("must contain at least 2 items"))',
+      'type([["string","?"]]).narrow((data: unknown[], ctx) => data.length >= 2 || ctx.mustBe("an array of at least 2 items"))',
     ],
     [
       {
@@ -1245,7 +1245,7 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
         unevaluatedItems: { type: 'boolean' },
       },
       true,
-      '[[["A","?"],"...",["1 | boolean","[]"]],":",(data: unknown[], ctx): boolean => data.some((item) => $.type("1").allows(item)) || ctx.mustBe("must contain at least one matching item")]',
+      '[[["A","?"],"...",["1 | boolean","[]"]],":",(data: unknown[], ctx): boolean => data.some((item) => $.type("1").allows(item)) || ctx.mustBe("an array containing a matching item")]',
     ],
     [
       {
@@ -1255,7 +1255,7 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
         unevaluatedItems: false,
       },
       false,
-      'type([["string","?"],"...","1[]"]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("must contain at least one matching item"))',
+      'type([["string","?"],"...","1[]"]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("an array containing a matching item"))',
     ],
     [
       {
@@ -1265,7 +1265,7 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
         unevaluatedItems: true,
       },
       false,
-      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("must contain at least one matching item"))',
+      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("an array containing a matching item"))',
     ],
   ])('%o (in a scope: %s) → %s', (schema, isArktype, expected) => {
     expect(arktype(schema, 'Schema', isArktype)).toBe(expected)
@@ -1321,7 +1321,7 @@ describe('arktype wire arrays and item keywords (#155)', () => {
     [
       { type: 'array', items: false, minItems: 1 },
       false,
-      'type([]).narrow((data: unknown[], ctx) => data.length >= 1 || ctx.mustBe("must contain at least 1 items"))',
+      'type([]).narrow((data: unknown[], ctx) => data.length >= 1 || ctx.mustBe("an array of at least 1 items"))',
     ],
     [{ type: 'array', unevaluatedItems: { type: 'string' } }, false, '"string[]"'],
     [{ type: 'array', unevaluatedItems: { $ref: '#/$defs/A' } }, true, '"A[]"'],
@@ -1361,7 +1361,7 @@ describe('arktype wire arrays and item keywords (#155)', () => {
         contains: { const: 1 },
         unevaluatedItems: false,
       },
-      'type([["string","?"]]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("must contain at least one matching item"))',
+      'type([["string","?"]]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("an array containing a matching item"))',
     ],
   ])('reads a list-form items as a prefix: %o → %s', (schema, expected) => {
     expect(arktype(schema, 'Schema')).toBe(expected)

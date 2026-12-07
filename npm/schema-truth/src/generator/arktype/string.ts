@@ -121,19 +121,19 @@ export function string(schema: JSONSchema) {
   if (typeof schema['x-startsWith'] === 'string') {
     const prefix = schema['x-startsWith']
     narrows.push(
-      `.narrow((data: string, ctx) => data.startsWith(${JSON.stringify(prefix)}) || ctx.mustBe(${JSON.stringify(`must start with ${JSON.stringify(prefix)}`)}))`,
+      `.narrow((data: string, ctx) => data.startsWith(${JSON.stringify(prefix)}) || ctx.mustBe(${JSON.stringify(`a string starting with ${JSON.stringify(prefix)}`)}))`,
     )
   }
   if (typeof schema['x-endsWith'] === 'string') {
     const suffix = schema['x-endsWith']
     narrows.push(
-      `.narrow((data: string, ctx) => data.endsWith(${JSON.stringify(suffix)}) || ctx.mustBe(${JSON.stringify(`must end with ${JSON.stringify(suffix)}`)}))`,
+      `.narrow((data: string, ctx) => data.endsWith(${JSON.stringify(suffix)}) || ctx.mustBe(${JSON.stringify(`a string ending with ${JSON.stringify(suffix)}`)}))`,
     )
   }
   if (typeof schema['x-includes'] === 'string') {
     const sub = schema['x-includes']
     narrows.push(
-      `.narrow((data: string, ctx) => data.includes(${JSON.stringify(sub)}) || ctx.mustBe(${JSON.stringify(`must include ${JSON.stringify(sub)}`)}))`,
+      `.narrow((data: string, ctx) => data.includes(${JSON.stringify(sub)}) || ctx.mustBe(${JSON.stringify(`a string including ${JSON.stringify(sub)}`)}))`,
     )
   }
 

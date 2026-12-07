@@ -875,7 +875,7 @@ function node(
       ? isLengthNarrowed
         ? narrowWith(
             base,
-            `(data: unknown[], ctx) => data.length === ${minItems} || ctx.mustBe(${JSON.stringify(fixedItemsMessage ?? `must contain exactly ${minItems} items`)})`,
+            `(data: unknown[], ctx) => data.length === ${minItems} || ctx.mustBe(${JSON.stringify(fixedItemsMessage ?? `an array of exactly ${minItems} items`)})`,
           )
         : andWith(base, `"unknown[] == ${minItems}"`)
       : typeof minItems === 'number' && typeof maxItems === 'number'
@@ -883,23 +883,23 @@ function node(
           ? narrowWith(
               narrowWith(
                 base,
-                `(data: unknown[], ctx) => data.length >= ${minItems} || ctx.mustBe(${JSON.stringify(minItemsMessage ?? `must contain at least ${minItems} items`)})`,
+                `(data: unknown[], ctx) => data.length >= ${minItems} || ctx.mustBe(${JSON.stringify(minItemsMessage ?? `an array of at least ${minItems} items`)})`,
               ),
-              `(data: unknown[], ctx) => data.length <= ${maxItems} || ctx.mustBe(${JSON.stringify(maxItemsMessage ?? `must contain at most ${maxItems} items`)})`,
+              `(data: unknown[], ctx) => data.length <= ${maxItems} || ctx.mustBe(${JSON.stringify(maxItemsMessage ?? `an array of at most ${maxItems} items`)})`,
             )
           : andWith(base, `"${minItems} <= unknown[] <= ${maxItems}"`)
         : typeof minItems === 'number'
           ? isLengthNarrowed
             ? narrowWith(
                 base,
-                `(data: unknown[], ctx) => data.length >= ${minItems} || ctx.mustBe(${JSON.stringify(minItemsMessage ?? `must contain at least ${minItems} items`)})`,
+                `(data: unknown[], ctx) => data.length >= ${minItems} || ctx.mustBe(${JSON.stringify(minItemsMessage ?? `an array of at least ${minItems} items`)})`,
               )
             : andWith(base, `"unknown[] >= ${minItems}"`)
           : typeof maxItems === 'number'
             ? isLengthNarrowed
               ? narrowWith(
                   base,
-                  `(data: unknown[], ctx) => data.length <= ${maxItems} || ctx.mustBe(${JSON.stringify(maxItemsMessage ?? `must contain at most ${maxItems} items`)})`,
+                  `(data: unknown[], ctx) => data.length <= ${maxItems} || ctx.mustBe(${JSON.stringify(maxItemsMessage ?? `an array of at most ${maxItems} items`)})`,
                 )
               : andWith(base, `"unknown[] <= ${maxItems}"`)
             : base
@@ -932,7 +932,7 @@ function node(
       const minC = schema.minContains
       const maxC = schema.maxContains
       if (minC === undefined && maxC === undefined) {
-        const msg = containsMessage ?? 'must contain at least one matching item'
+        const msg = containsMessage ?? 'an array containing a matching item'
         return [
           callbackReturn(
             '(data: unknown[], ctx)',
@@ -945,14 +945,14 @@ function node(
         effectiveMin > 0
           ? callbackReturn(
               '(data: unknown[], ctx)',
-              `data.filter((item) => ${containsRt}.allows(item)).length >= ${effectiveMin} || ctx.mustBe(${JSON.stringify(minContainsMessage ?? `must contain at least ${effectiveMin} matching items`)})`,
+              `data.filter((item) => ${containsRt}.allows(item)).length >= ${effectiveMin} || ctx.mustBe(${JSON.stringify(minContainsMessage ?? `an array containing at least ${effectiveMin} matching items`)})`,
             )
           : undefined
       const maxNarrow =
         maxC !== undefined
           ? callbackReturn(
               '(data: unknown[], ctx)',
-              `data.filter((item) => ${containsRt}.allows(item)).length <= ${maxC} || ctx.mustBe(${JSON.stringify(maxContainsMessage ?? `must contain at most ${maxC} matching items`)})`,
+              `data.filter((item) => ${containsRt}.allows(item)).length <= ${maxC} || ctx.mustBe(${JSON.stringify(maxContainsMessage ?? `an array containing at most ${maxC} matching items`)})`,
             )
           : undefined
       return [minNarrow, maxNarrow].filter((v): v is string => v !== undefined)

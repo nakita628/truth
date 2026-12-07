@@ -169,3 +169,28 @@ describe('default narrow messages read once with ctx.mustBe (#326)', () => {
     expect(out).not.toContain('"must be ')
   })
 })
+
+describe('numeric narrow fallbacks (#341)', () => {
+  it('treats an empty per-keyword message as none', () => {
+    const out = number({
+      type: 'number',
+      minimum: 0,
+      maximum: 9,
+      'x-minimum-message': '',
+      'x-maximum-message': 'max',
+    })
+    expect(out).toContain('ctx.mustBe("at least 0")')
+    expect(out).not.toContain('ctx.mustBe("")')
+  })
+
+  it('does not report the required message for a bound', () => {
+    const out = number({
+      type: 'number',
+      minimum: 0,
+      maximum: 9,
+      'x-minimum-message': 'm',
+      'x-required-message': 'age is required',
+    })
+    expect(out).toContain('ctx.mustBe("at most 9")')
+  })
+})

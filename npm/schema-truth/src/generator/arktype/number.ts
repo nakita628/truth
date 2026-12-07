@@ -82,18 +82,24 @@ export function methodChain(base: string, bounds: readonly NumericBound[]) {
   return `type("${base}")${bounds.map(boundMethod).join('')}`
 }
 
+/** A message, with an empty one read as none, as `hasPerKeywordMessage` reads it (#341). */
+function message(text: string | undefined) {
+  return text === '' ? undefined : text
+}
+
 /**
  * The `.narrow(...)` chain of a numeric node whose bounds carry their own messages: the
  * DSL has no message slot, so each keyword becomes a predicate with `ctx.mustBe`.
  */
-export function numericNarrows(schema: JSONSchema, errorMessage: string | undefined) {
+export function numericNarrows(schema: JSONSchema, nodeMessage: string | undefined) {
   // `ctx.mustBe` writes "must be " ahead of the default, so the default names only the
   // requirement, as ArkType's own messages do (#326).
-  const minMessage = schema['x-minimum-message']
-  const maxMessage = schema['x-maximum-message']
-  const exclusiveMinimumMessage = schema['x-exclusiveMinimum-message']
-  const exclusiveMaximumMessage = schema['x-exclusiveMaximum-message']
-  const multipleOfMessage = schema['x-multipleOf-message']
+  const minMessage = message(schema['x-minimum-message'])
+  const maxMessage = message(schema['x-maximum-message'])
+  const exclusiveMinimumMessage = message(schema['x-exclusiveMinimum-message'])
+  const exclusiveMaximumMessage = message(schema['x-exclusiveMaximum-message'])
+  const multipleOfMessage = message(schema['x-multipleOf-message'])
+  const errorMessage = message(nodeMessage)
   const narrows: string[] = []
   if (schema.minimum !== undefined && schema.exclusiveMinimum !== true) {
     const msg = minMessage ?? errorMessage ?? `at least ${schema.minimum}`
@@ -191,7 +197,8 @@ export function number(schema: JSONSchema) {
     const base = usesExponent(range)
       ? methodChain('number', range)
       : `type(${constraintDefinition('number', range)})`
-    return `${base}${numericNarrows(schema, errorMessage)}${describe}`
+    // The required message is not why a bound fails, so only `x-error-message` stands in.
+    return `${base}${numericNarrows(schema, schema['x-error-message'])}${describe}`
   }
   // The required message is not a reason a step fails, so only `x-error-message` stands in.
   const step = fractionalStepNarrow(schema, schema['x-error-message'])

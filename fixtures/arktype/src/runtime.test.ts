@@ -599,7 +599,7 @@ describe('contains-min-max', () => {
       {
         path: [],
         code: 'predicate',
-        message: 'must be must contain at least 2 matching items (was [1])',
+        message: 'must be an array containing at least 2 matching items (was [1])',
       },
     ])
   })
@@ -610,7 +610,7 @@ describe('contains-min-max', () => {
       {
         path: [],
         code: 'predicate',
-        message: 'must be must contain at most 3 matching items (was [1,2,3,4])',
+        message: 'must be an array containing at most 3 matching items (was [1,2,3,4])',
       },
     ])
   })

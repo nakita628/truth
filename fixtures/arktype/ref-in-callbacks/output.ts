@@ -28,7 +28,7 @@ const $ = scope({
                 ':',
                 (data: unknown[], ctx): boolean =>
                   data.filter((item) => $.type('Base').allows(item)).length >= 1 ||
-                  ctx.mustBe('must contain at least 1 matching items'),
+                  ctx.mustBe('an array containing at least 1 matching items'),
               ],
               'kind?': 'string',
             },

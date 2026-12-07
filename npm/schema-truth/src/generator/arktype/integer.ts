@@ -94,7 +94,8 @@ export function integer(schema: JSONSchema, options?: { readonly wire?: boolean 
     const base = usesExponent(range)
       ? methodChain('number.integer', range)
       : `type(${constraintDefinition('number.integer', range)})`
-    return `${base}${numericNarrows(schema, errorMessage)}${describe}`
+    // The required message is not why a bound fails, so only `x-error-message` stands in.
+    return `${base}${numericNarrows(schema, schema['x-error-message'])}${describe}`
   }
   // The required message is not a reason a step fails, so only `x-error-message` stands in.
   const step = fractionalStepNarrow(schema, schema['x-error-message'])
