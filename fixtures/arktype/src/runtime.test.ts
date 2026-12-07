@@ -43,6 +43,7 @@ import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { Query as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { Query as WireConstUnion } from '../wire-const-union/output.ts'
+import { Query as WireArrayDefault } from '../wire-array-default/output.ts'
 import { Query as WireConstUnionMixed } from '../wire-const-union-mixed/output.ts'
 import { Query as WireDefaultReader } from '../wire-default-reader/output.ts'
 import { Query as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
@@ -1760,5 +1761,13 @@ describe('wire-const-union-mixed: a union of consts and other members reads in m
   it('refuses a text no member reads', () => {
     expect(WireConstUnionMixed({ level: '2' }) instanceof type.errors).toBe(true)
     expect(WireConstUnionMixed({ flag: '2' }) instanceof type.errors).toBe(true)
+  })
+})
+
+describe('wire-array-default: an array default whose element no wire text reads back as (#422)', () => {
+  it('reads each text as the first member that takes it', () => {
+    expect(
+      WireArrayDefault({ levels: ['1', '2'], flags: ['true'], refs: ['1', '2'], pair: ['1', '2'] }),
+    ).toStrictEqual({ levels: ['1', 2], flags: ['true'], refs: ['1', 2], pair: ['1', 2] })
   })
 })

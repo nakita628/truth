@@ -207,9 +207,18 @@ export function wireDocument(
   return state.hasRef ? undefined : Object.fromEntries(document)
 }
 
-/** A default as the Valibot literal of the schema's input: a bigint for a 64-bit integer. */
-function defaultLiteral(format: string | undefined, value: unknown, stringWire: boolean) {
-  if (stringWire) return jsLiteral(wireDefaultValue(value))
+/**
+ * A default as the Valibot literal of the schema's input: a bigint for a 64-bit integer, and
+ * on the string wire its text, read against `schema` (#422).
+ */
+function defaultLiteral(
+  format: string | undefined,
+  value: unknown,
+  stringWire: boolean,
+  schema: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+) {
+  if (stringWire) return jsLiteral(wireDefaultValue(value, schema, definitions))
   if (typeof value === 'number') {
     if (format === 'int64' || format === 'uint64') return bigintValueLiteral(value)
     if (format === 'bigint') return `globalThis.BigInt(${value})`
@@ -277,7 +286,7 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
     bigintLiteralDefault !== null &&
     isWritableBigintDefault(defaultResult.value, defaultFormat)
   const withDefault = hasDefault
-    ? `v.optional(${withNullText},${bigintLiteralDefault ?? defaultLiteral(defaultFormat, defaultResult.value, isTextDefault)})`
+    ? `v.optional(${withNullText},${bigintLiteralDefault ?? defaultLiteral(defaultFormat, defaultResult.value, isTextDefault, schema, options?.definitions)})`
     : withNullText
 
   const examples = examplesOf(schema)

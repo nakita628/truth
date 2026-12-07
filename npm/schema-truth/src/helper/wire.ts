@@ -809,12 +809,65 @@ export function stringboolPatternText() {
 }
 
 /**
+ * The schemas that read the element at `index` of an array `schema` is handed (#422), as the
+ * generators emit them: a tuple's by its `prefixItems` and then an `unevaluatedItems` schema
+ * (its `items` is not read), other arrays' by `items` (a draft-04 list by its first). A `$ref`
+ * reads as the definition it names and a combinator as its members; a reference in `visited`
+ * was walked already, so a cycle ends there.
+ */
+function elementSchemas(
+  schema: JSONSchema,
+  index: number,
+  definitions: SchemaDefinitions | undefined,
+  visited: Set<string>,
+): readonly JSONSchema[] {
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
+  if (typeof schema !== 'object' || schema === null) return []
+  const ref = schema.$ref
+  if (ref !== undefined) {
+    if (visited.has(ref)) return []
+    visited.add(ref)
+    const target = definitionOf(ref, definitions)
+    return target === undefined ? [] : elementSchemas(target, index, definitions, visited)
+  }
+  const members = [...(schema.allOf ?? []), ...(schema.anyOf ?? []), ...(schema.oneOf ?? [])]
+  const held = members.flatMap((member) => elementSchemas(member, index, definitions, visited))
+  if (!normalizeTypes(schema.type).includes('array')) return held
+  const prefix = schema.prefixItems ?? []
+  const rest =
+    prefix.length === 0
+      ? itemsSchemaOf(schema.items)
+      : isSchemaObject(schema.unevaluatedItems)
+        ? schema.unevaluatedItems
+        : undefined
+  const position = index < prefix.length ? prefix[index] : rest
+  return position === undefined ? held : [...held, position]
+}
+
+/**
  * A default value as it is spelled on the string wire, where a coerced schema's input
  * is text: a scalar as its text, an array element by element, `null` and objects as
- * they are.
+ * they are. Given the `schema` that reads the default, an array element no wire text reads
+ * back as (an enum member a string member spells, #292, or a union member an earlier member's
+ * text hides, #409) stays the member, which the reader of its position takes as it is (#422).
  */
-export function wireDefaultValue(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(wireDefaultValue)
+export function wireDefaultValue(
+  value: unknown,
+  schema?: JSONSchema,
+  definitions?: SchemaDefinitions,
+): unknown {
+  if (Array.isArray(value)) {
+    return value.map((element: unknown, index) => {
+      const positions =
+        schema === undefined ? [] : elementSchemas(schema, index, definitions, new Set())
+      const position = positions.length === 0 ? undefined : { allOf: positions }
+      const isMember =
+        position !== undefined &&
+        (typeof element === 'number' || typeof element === 'boolean') &&
+        hasShadowedMember(position, element, definitions, new Set())
+      return isMember ? element : wireDefaultValue(element, position, definitions)
+    })
+  }
   if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
     return String(value)
   }

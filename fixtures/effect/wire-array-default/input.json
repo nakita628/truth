@@ -1,0 +1,25 @@
+{
+  "title": "Query",
+  "type": "object",
+  "$defs": {
+    "Level": { "type": "string", "enum": ["1", 1, 2] }
+  },
+  "properties": {
+    "levels": {
+      "type": "array",
+      "items": { "anyOf": [{ "const": "1" }, { "const": 1 }, { "const": 2 }] },
+      "default": [1, 2]
+    },
+    "flags": {
+      "type": "array",
+      "items": { "enum": ["true", true, "a"] },
+      "default": [true, "a"]
+    },
+    "refs": { "type": "array", "items": { "$ref": "#/$defs/Level" }, "default": [1] },
+    "pair": {
+      "type": "array",
+      "prefixItems": [{ "enum": ["1", 1] }, { "type": "integer" }],
+      "default": [1, 1]
+    }
+  }
+}

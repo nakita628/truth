@@ -474,13 +474,14 @@ function node(
       // is spelled as its text and documented as the value it is read into, as `valibotWrap`
       // writes one beside the `allOf`. It stays the value when a member takes the value
       // (`x-coerce: false`), when none reads text (a keyword check takes any value), and when
-      // no text reads back as it (#292).
+      // no text reads back as it (#292); so does an array element no text reads back as (#422).
       const isTextDefault =
         isStringWireParam &&
         wireInputOf(readers, options.definitions, defaultValue) === 'text' &&
         !isShadowedWireDefault({ ...schema, default: defaultValue }, options.definitions)
       if (!isTextDefault) return `v.optional(${withNullable},${jsLiteral(defaultValue)})`
-      const optional = `v.optional(${withNullable},${jsLiteral(wireDefaultValue(defaultValue))})`
+      const spelled = wireDefaultValue(defaultValue, schema, options.definitions)
+      const optional = `v.optional(${withNullable},${jsLiteral(spelled)})`
       // A string is its own text, and a 64-bit integer has no JSON value to document.
       const isDocumented =
         typeof defaultValue !== 'string' &&

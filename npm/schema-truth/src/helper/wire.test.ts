@@ -8,6 +8,7 @@ import {
   mixedWireTexts,
   shadowedWireMemberComments,
   stringboolPatternText,
+  wireDefaultValue,
   wireInputOf,
 } from './wire.js'
 
@@ -628,5 +629,47 @@ describe('isShadowedWireDefault for a union with other members (#423)', () => {
     [{ anyOf: [{ type: 'integer', minimum: 5 }, { const: 1 }], default: 1 }, false],
   ])('%j → %j', (schema, expected) => {
     expect(isShadowedWireDefault(schema, definitions)).toBe(expected)
+  })
+})
+
+describe('wireDefaultValue for an array default (#422)', () => {
+  const definitions = {
+    Levels: { type: 'array', items: { enum: ['1', 1, 2] } },
+    Level: { anyOf: [{ const: '1' }, { const: 1 }] },
+    Loop: { $ref: '#/$defs/Loop' },
+  } satisfies { readonly [name: string]: JSONSchema }
+  it.each<[unknown, JSONSchema | undefined, unknown]>([
+    // A scalar is spelled as its text, and an array element by element.
+    [1, undefined, '1'],
+    [[1, true], undefined, ['1', 'true']],
+    [[1, true], { type: 'array', items: { type: 'integer' } }, ['1', 'true']],
+    // An element no wire text reads back as stays the member, which the items' reader takes.
+    [[1, 2], { type: 'array', items: { enum: ['1', 1, 2] } }, [1, '2']],
+    [[1, '1'], { type: 'array', items: { anyOf: [{ const: '1' }, { const: 1 }] } }, [1, '1']],
+    [[true], { type: 'array', items: { enum: ['true', true] } }, [true]],
+    // Through a `$ref` to the array or to its items, and the members of a combinator.
+    [[1], { $ref: '#/$defs/Levels' }, [1]],
+    [[1], { type: 'array', items: { $ref: '#/$defs/Level' } }, [1]],
+    [[1], { allOf: [{ type: 'array', items: { enum: ['1', 1] } }] }, [1]],
+    [[1], { anyOf: [{ type: 'array', items: { enum: ['1', 1] } }, { type: 'null' }] }, [1]],
+    // A tuple's elements are read by its positions, and then by `unevaluatedItems`.
+    [[1, 1], { type: 'array', prefixItems: [{ enum: ['1', 1] }, { type: 'integer' }] }, [1, '1']],
+    [
+      [1, 1],
+      { type: 'array', prefixItems: [{ type: 'integer' }], unevaluatedItems: { enum: ['1', 1] } },
+      ['1', 1],
+    ],
+    [[1], { type: 'array', prefixItems: [{ type: 'integer' }], items: { enum: ['1', 1] } }, ['1']],
+    // An array in an array, element by element.
+    [
+      [[1, 2]],
+      { type: 'array', items: { type: 'array', items: { enum: ['1', 1, 2] } } },
+      [[1, '2']],
+    ],
+    // No array to read the elements, or a cycle, leaves them as text.
+    [[1], { enum: ['1', 1] }, ['1']],
+    [[1], { $ref: '#/$defs/Loop' }, ['1']],
+  ])('%j through %j → %j', (value, schema, expected) => {
+    expect(wireDefaultValue(value, schema, definitions)).toStrictEqual(expected)
   })
 })

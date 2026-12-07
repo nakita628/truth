@@ -2047,3 +2047,29 @@ describe('#423: a default on a union member whose text an earlier member of any 
     expect(valibot(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
   })
 })
+
+describe('#422: an array default whose element no wire text reads back as', () => {
+  const arrayOnce =
+    'v.transform((input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input]))'
+  const integerMember =
+    "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer',enum:[1]}),v.transform((input)=>globalThis.Number(input)),v.literal(1))"
+  it.each<[JSONSchema, string]>([
+    // The element 1 is given as the member, which the item reader takes, and 2 as its text,
+    // which reads back as 2.
+    [
+      { type: 'array', items: { anyOf: [{ const: '1' }, { const: 1 }] }, default: [1] },
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({type:"array",items:{anyOf:[{const:"1"},{const:1}]}}),${arrayOnce},v.array(v.pipe(v.unknown(),v.metadata({anyOf:[{const:"1"},{const:1}]}),v.union([v.literal("1"),v.union([${integerMember},v.literal(1)])])))),[1]),v.metadata({default:[1]}))`,
+    ],
+    [
+      { type: 'array', items: { enum: ['1', 1, 2] }, default: [1, 2] },
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({type:"array",items:{enum:["1",1,2]}}),${arrayOnce},v.array(v.pipe(v.unknown(),v.metadata({enum:["1",1,2]}),v.transform((input)=>input==="2"?2:input),v.union([v.literal('1'),v.literal(1),v.literal(2)])))),[1,"2"]),v.metadata({default:[1,2]}))`,
+    ],
+    // A default in an `allOf` member of its own is spelled the same way.
+    [
+      { allOf: [{ type: 'array', items: { enum: ['1', 1] } }, { default: [1] }] },
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({type:"array",items:{enum:["1",1]}}),${arrayOnce},v.array(v.union([v.literal('1'),v.literal(1)]))),[1]),v.metadata({default:[1]}))`,
+    ],
+  ])('valibot(%o) -> %s', (schema, expected) => {
+    expect(valibot(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
+  })
+})

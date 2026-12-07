@@ -36,6 +36,7 @@ import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { Query as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { Query as WireConstUnion } from '../wire-const-union/output.ts'
+import { Query as WireArrayDefault } from '../wire-array-default/output.ts'
 import { Query as WireConstUnionMixed } from '../wire-const-union-mixed/output.ts'
 import { Query as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
 import { Schema_ as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
@@ -1049,6 +1050,23 @@ describe('wire-const-union-mixed: a union of consts and other members reads in m
   it('refuses a text no member reads', () => {
     expect(() => decodeQuery({ level: '2' })).toThrow()
     expect(() => decodeQuery({ flag: '2' })).toThrow()
+  })
+})
+
+describe('wire-array-default: an array default whose element no wire text reads back as (#422)', () => {
+  const decodeQuery = Schema.decodeUnknownSync(WireArrayDefault)
+  it('fills a missing parameter with the default', () => {
+    expect(decodeQuery({})).toStrictEqual({
+      levels: [1, 2],
+      flags: [true, 'a'],
+      refs: [1],
+      pair: [1, 1],
+    })
+  })
+  it('reads each text as the first member that takes it', () => {
+    expect(
+      decodeQuery({ levels: ['1', '2'], flags: ['true'], refs: ['1', '2'], pair: ['1', '2'] }),
+    ).toStrictEqual({ levels: ['1', 2], flags: ['true'], refs: ['1', 2], pair: ['1', 2] })
   })
 })
 
