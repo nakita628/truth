@@ -39,6 +39,7 @@ import { Tuple } from '../prefix-items-unevaluated/output.ts'
 import { Config as ReadonlyConfig } from '../readonly/output.ts'
 import { Organization as ScopeMetadataOrganization } from '../scope-metadata/output.ts'
 import { Patterns as PatternEngines } from '../pattern-engines/output.ts'
+import { Tree as ReadonlyTree } from '../readonly-recursive/output.ts'
 import { Tuples } from '../prefix-items-shape/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
@@ -1887,6 +1888,27 @@ describe('untyped-keywords: keywords of one type hold a value of that type only 
     ['bounded', ['a', 'b'], false],
   ])('%s: %j is accepted: %s', (key, value, accepted) => {
     expect(Untyped.allows({ [key]: value })).toBe(accepted)
+  })
+})
+
+// #323: a definition that reaches itself is not wrapped in the readonly thunk, which
+// resolved itself again and overflowed the stack on first use.
+describe('readonly-recursive: the readonly option on a document with a recursive definition (#323)', () => {
+  it.each([
+    [{}],
+    [{ root: { name: 'a' } }],
+    [{ root: { name: 'a', children: [{ name: 'b', children: [{ name: 'c' }] }] } }],
+    [{ label: { text: 't' } }],
+  ])('accepts %j', (value) => {
+    expect(ReadonlyTree.allows(value)).toBe(true)
+  })
+
+  it.each([
+    [{ root: {} }],
+    [{ root: { name: 'a', children: [{ name: 1 }] } }],
+    [{ label: { text: 1 } }],
+  ])('rejects %j', (value) => {
+    expect(ReadonlyTree.allows(value)).toBe(false)
   })
 })
 

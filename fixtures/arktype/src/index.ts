@@ -7,7 +7,7 @@ import type { GenerateOptions } from 'schema-truth'
 const fixturesDir = join(import.meta.dirname, '..')
 
 const SPLIT_FIXTURES = ['split-refs', 'split-nested']
-const READONLY_FIXTURES = ['readonly', 'readonly-scope']
+const READONLY_FIXTURES = ['readonly', 'readonly-scope', 'readonly-recursive']
 /** Fixtures generated as an OpenAPI parameter, with the options its Parameter Object implies. */
 const PARAM_FIXTURES: { readonly [name: string]: GenerateOptions } = {
   'wire-query': { paramIn: 'query' },

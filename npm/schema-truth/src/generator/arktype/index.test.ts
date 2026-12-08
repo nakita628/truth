@@ -542,6 +542,28 @@ export type AnyObj = typeof AnyObj.infer`
   })
 
   describe('readonly option', () => {
+    // #323: the thunk of a definition that reaches itself overflowed the stack.
+    it('leaves a definition that reaches itself out of the readonly thunk', () => {
+      const code = schemaToArktype(
+        {
+          title: 'Tree',
+          type: 'object',
+          properties: { root: { $ref: '#/$defs/Node' }, label: { $ref: '#/$defs/Label' } },
+          $defs: {
+            Node: {
+              type: 'object',
+              properties: { children: { type: 'array', items: { $ref: '#/$defs/Node' } } },
+            },
+            Label: { type: 'object', properties: { text: { type: 'string' } } },
+          },
+        },
+        { readonly: true, exportType: false },
+      )
+      expect(code).toContain('Node:[{"children?":"Node[]"},')
+      expect(code).toContain('Label:() => $.type([{"text?":"string"},')
+      expect(code).toContain('Tree:() => $.type([{"root?":"Node","label?":"Label"},')
+    })
+
     it('should generate readonly object schema', () => {
       const result = schemaToArktype(
         {
