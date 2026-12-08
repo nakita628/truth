@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.63
+
+### Patch Changes
+
+- [#489](https://github.com/nakita628/truth/pull/489) [`9b73f2c`](https://github.com/nakita628/truth/commit/9b73f2cd405201f41a3dd30f74b92fe7fb5c57ff) Thanks [@nakita628](https://github.com/nakita628)! - Effect writes an array or object default with bigint literals wherever a 64-bit or `format: bigint` integer holds one of its values, as Zod and Valibot do. The value was written as JSON, so a default such as `[8]` on `format: bigint` items did not type-check.
+
 ## 0.15.62
 
 ### Patch Changes
