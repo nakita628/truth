@@ -8,6 +8,7 @@ import {
   jsonLiteral,
   makeOwnKey,
   normalizeTypes,
+  walkOnce,
 } from '../utils/index.js'
 import type { DefaultSchema } from '../utils/index.js'
 import { bigintFormatOf, bigintWireText, isBigintSchema, isBigintWire } from './bigint.js'
@@ -113,12 +114,26 @@ function typeboxEmitted(
   reading: ReadonlySet<string> = new Set(),
   // A node under the one the default is written on: a property, an item, a definition.
   isNested = false,
+  // A node reached many times is read once (#440), and its emitted form is shared.
+  walk: ReturnType<typeof walkOnce<JSONSchema>> = walkOnce<JSONSchema>(),
 ): JSONSchema {
-  const emitted = (node: JSONSchema) => typeboxEmitted(node, definitions, reading, isNested)
+  return walk.read(schema, isNested, () =>
+    emittedNode(schema, definitions, reading, isNested, walk),
+  )
+}
+
+function emittedNode(
+  schema: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+  reading: ReadonlySet<string>,
+  isNested: boolean,
+  walk: ReturnType<typeof walkOnce<JSONSchema>>,
+): JSONSchema {
+  const emitted = (node: JSONSchema) => typeboxEmitted(node, definitions, reading, isNested, walk)
   // A property or item that is a `$ref` stays one: `coerceDefault` resolves it to the
   // emitted definition (`emittedDefinitions`), at whatever depth the default reaches.
   const emittedChild = (node: JSONSchema) =>
-    node.$ref === undefined ? typeboxEmitted(node, definitions, reading, true) : node
+    node.$ref === undefined ? typeboxEmitted(node, definitions, reading, true, walk) : node
   const types = normalizeTypes(schema.type)
   // A nested `Type.BigInt` takes no JSON value (a number is what `Value.Default` would put
   // in and it rejects), so a default reaching one is dropped; only the `null` of a nullable
@@ -130,6 +145,7 @@ function typeboxEmitted(
   }
   if (schema.$ref !== undefined) {
     const { $ref, nullable } = schema
+    if (reading.has($ref)) walk.cut()
     const target = reading.has($ref) ? undefined : definitionOf($ref, definitions)
     if (target === undefined) return schema
     // The node is the target's; of the keywords beside it, `typebox()` emits only the wrap.
@@ -138,6 +154,7 @@ function typeboxEmitted(
       definitions,
       new Set([...reading, $ref]),
       isNested,
+      walk,
     )
   }
   const key =
@@ -157,7 +174,7 @@ function typeboxEmitted(
   // not kept as the digits a bigint target writes (#312), with an `allOf` beside it too.
   if (schema.format === 'int64' || schema.format === 'uint64') {
     const { format: _format, ...numeric } = schema
-    return typeboxEmitted(numeric, definitions, reading, isNested)
+    return typeboxEmitted(numeric, definitions, reading, isNested, walk)
   }
   if (schema.allOf !== undefined) return { ...schema, allOf: schema.allOf.map(emitted) }
   if (schema.enum !== undefined || schema.const !== undefined) return schema

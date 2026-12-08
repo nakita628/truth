@@ -44,6 +44,7 @@ import { Tuples } from '../prefix-items-shape/output.ts'
 import { Beside as AllOfSiblings } from '../allof-siblings/output.ts'
 import { Conditional } from '../conditional-beside/output.ts'
 import { Amounts } from '../allof-int64-integer/output.ts'
+import { Batch } from '../ref-array-items/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { TypedInherited } from '../required-inherited-typed/output.ts'
@@ -2001,6 +2002,17 @@ describe('allof-int64-integer: a plain integer member beside a 64-bit one reads 
     [{ inline: 1, plain: -7 }, { inline: 1n, plain: -7n }],
   ])('reads %j', (input, expected) => {
     expect(read(input)).toStrictEqual(expected)
+  })
+})
+
+describe('ref-array-items: an array beside a $ref applies with the reference (#432)', () => {
+  it.each([
+    [{ ids: [1, 2] }, true],
+    [{ ids: [0] }, false],
+    [{ ids: [1, 2, 3, 4] }, false],
+    [{ ids: 'x' }, false],
+  ])('%j is accepted: %s', (input, accepted) => {
+    expect(Batch.allows(input)).toBe(accepted)
   })
 })
 

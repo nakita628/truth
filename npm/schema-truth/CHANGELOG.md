@@ -1,5 +1,17 @@
 # schema-truth
 
+## 0.15.68
+
+### Patch Changes
+
+- [#498](https://github.com/nakita628/truth/pull/498) [`86399af`](https://github.com/nakita628/truth/commit/86399af7af6d58300c93a88230c0eb351595734d) Thanks [@nakita628](https://github.com/nakita628)! - A node with a `$ref`, `type: 'array'` and `items` that is a `$ref` is read as the reference and the array together wherever a generator meets it, so it keeps its `default`, `nullable`, metadata and, on the string wire, the read of a parameter sent once. The emitters wrote a bare array of the items for such a node.
+
+## 0.15.67
+
+### Patch Changes
+
+- [#497](https://github.com/nakita628/truth/pull/497) [`90f792a`](https://github.com/nakita628/truth/commit/90f792abd66cf36e3f5312bf1e7bf4eb8eb465af) Thanks [@nakita628](https://github.com/nakita628)! - Generation no longer takes time exponential in depth when a `default` sits on a node whose definitions name the next one more than once (`anyOf: [{ $ref: D1 }, { $ref: D1 }]`, eighteen deep, took seconds). Reading a default, finding its 64-bit format and reading how it arrives on the wire now go through each definition once.
+
 ## 0.15.66
 
 ### Patch Changes

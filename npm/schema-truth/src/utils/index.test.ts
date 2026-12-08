@@ -14,6 +14,7 @@ import {
   toPascalCase,
   valibotError,
   zodError,
+  walkOnce,
 } from './index.js'
 
 describe('helper', () => {
@@ -653,5 +654,61 @@ describe('coerceDefault 64-bit spellings', () => {
     expect(coerceDefault(int64, '1.5').keep).toBe(false)
     expect(coerceDefault(int64, '1e3')).toStrictEqual({ keep: true, value: 1000 })
     expect(coerceDefault(int64, '--1').keep).toBe(false)
+  })
+})
+
+// #440: a definition named many times is read once.
+describe('walkOnce', () => {
+  it('reads a node once for each key', () => {
+    const walk = walkOnce<number>()
+    const node = {}
+    const calls: unknown[] = []
+    const read = (key: unknown) =>
+      walk.read(node, key, () => {
+        calls.push(key)
+        return calls.length
+      })
+    expect([read('a'), read('a'), read('b'), read('a')]).toStrictEqual([1, 1, 2, 1])
+    expect(calls).toStrictEqual(['a', 'b'])
+  })
+
+  it('does not keep a result read while a cycle was cut', () => {
+    const walk = walkOnce<number>()
+    const node = {}
+    const cutting = () => {
+      walk.cut()
+      return 1
+    }
+    expect(walk.read(node, undefined, cutting)).toBe(1)
+    expect(walk.read(node, undefined, () => 2)).toBe(2)
+    expect(walk.read(node, undefined, () => 3)).toBe(2)
+  })
+})
+
+describe('coerceDefault through definitions that name the next one twice (#440)', () => {
+  const depth = 60
+  const definitions: { [name: string]: { anyOf: { $ref: string }[] } | { const: number } } = {}
+  for (let level = 0; level < depth; level += 1) {
+    const next = { $ref: `#/$defs/D${level + 1}` }
+    definitions[`D${level}`] = { anyOf: [next, { ...next }] }
+  }
+  definitions[`D${depth}`] = { const: 1 }
+
+  it('reads each definition once, where every level doubled the work', () => {
+    expect(coerceDefault({ $ref: '#/$defs/D0' }, 1, definitions)).toStrictEqual({
+      keep: true,
+      value: 1,
+    })
+    expect(coerceDefault({ $ref: '#/$defs/D0' }, 2, definitions).keep).toBe(false)
+  })
+
+  it('still ends a cycle at the reference', () => {
+    const cyclic = {
+      Node: { anyOf: [{ $ref: '#/$defs/Node' }, { type: 'integer' as const }] },
+    }
+    expect(coerceDefault({ $ref: '#/$defs/Node' }, 1, cyclic)).toStrictEqual({
+      keep: true,
+      value: 1,
+    })
   })
 })
