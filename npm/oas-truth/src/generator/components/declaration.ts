@@ -1,3 +1,6 @@
+import type { ComponentAdapter, ParamIn, ToExpressionOptions } from '../../adapter/index.js'
+import type { Schema } from '../../openapi/index.js'
+
 export type ComponentDeclaration = {
   readonly name: string
   readonly varName: string
@@ -30,4 +33,25 @@ export function joinDeclarations(
   const importLine =
     typeof options?.importLine === 'function' ? options.importLine(body) : options?.importLine
   return importLine === undefined || importLine === '' ? text : `${importLine}\n\n${text}`
+}
+
+/**
+ * The adapter's expression for a declaration, with the comment lines schema-truth wrote for
+ * it (a wire enum member no text reads as, TypeBox's `not` marker) as the text to put above
+ * the declaration: every component kind carries them, not schemas alone (#408).
+ */
+export function declarationParts(
+  adapter: ComponentAdapter,
+  schema: Schema,
+  paramIn?: ParamIn,
+  options?: ToExpressionOptions,
+) {
+  const parts = adapter.toExpressionParts?.(schema, paramIn, options) ?? {
+    expression: adapter.toExpression(schema, paramIn, options),
+    comments: [],
+  }
+  return {
+    ...parts,
+    leading: parts.comments.length > 0 ? `${parts.comments.join('\n')}\n` : '',
+  }
 }
