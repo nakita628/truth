@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.76
+
+### Patch Changes
+
+- [#515](https://github.com/nakita628/truth/pull/515) [`fa9b5fb`](https://github.com/nakita628/truth/commit/fa9b5fb84c3222ef3447abe26fc0b43fed732f39) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, Valibot spells an object default field by field, each for the property that reads it, as it does an array's elements. The fields were written as values while the properties read text, so a missing parameter with an object default (`default: { a: 1 }`) was refused with `Expected string but received 1`.
+
 ## 0.15.75
 
 ### Patch Changes
