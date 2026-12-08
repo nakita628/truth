@@ -31,6 +31,7 @@ import {
   typeboxWrap,
   discriminatedMembers,
   untypedObjectSchema,
+  tupleShape,
   untypedChecks,
   objectBesideCombinator,
   combinatorTakesObjectsOnly,
@@ -768,6 +769,37 @@ export function typebox(
             `errorMessage:{prefixItems:${JSON.stringify(prefixItemsMessage)},items:${JSON.stringify(prefixItemsMessage)}}`,
           ]
         : []
+      // `Type.Tuple` is an array of exactly its positions. Any other shape (a position
+      // that may be left out, elements after the prefix) is an array with the `prefixItems`
+      // keyword, which TypeBox checks as JSON Schema reads it; its elements are typed as
+      // the rest is (#328).
+      const shape = tupleShape(schema)
+      const isExact =
+        shape.required === shape.prefix.length &&
+        shape.rest === 'closed' &&
+        shape.min === undefined &&
+        shape.max === undefined
+      if (!isExact) {
+        const rest =
+          shape.rest === 'closed'
+            ? 'Type.Never()'
+            : shape.rest === 'open'
+              ? 'Type.Unknown()'
+              : typebox(shape.rest, rootName, isTypebox, childOptions)
+        const prefixOpts = [
+          `prefixItems:[${items.join(',')}]`,
+          ...(typeof schema.minItems === 'number' ? [`minItems:${schema.minItems}`] : []),
+          ...(typeof schema.maxItems === 'number' ? [`maxItems:${schema.maxItems}`] : []),
+          ...tupleOpts,
+        ]
+        return readonly(
+          typeboxWrap(
+            tbComp('Type.Array', rest, schema, prefixOpts, hostRef, definitions),
+            schema,
+            definitions,
+          ),
+        )
+      }
       return readonly(
         typeboxWrap(
           tbComp('Type.Tuple', `[${items.join(',')}]`, schema, tupleOpts, hostRef, definitions),
