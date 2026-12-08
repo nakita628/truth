@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.60
+
+### Patch Changes
+
+- [#484](https://github.com/nakita628/truth/pull/484) [`45bdc03`](https://github.com/nakita628/truth/commit/45bdc03a017132e03e885dfc1eb586f3c47754f3) Thanks [@nakita628](https://github.com/nakita628)! - A node typed `['integer', 'number']` with a 64-bit format writes its default as a number, as the schema it is emitted as takes. Zod, Valibot and Effect wrote a bigint (`z.number().default(5n)`), which did not type-check.
+
 ## 0.15.59
 
 ### Patch Changes
