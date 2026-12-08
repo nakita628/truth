@@ -38,6 +38,7 @@ import { PatternBag } from '../pattern-properties/output.ts'
 import { Tuple } from '../prefix-items-unevaluated/output.ts'
 import { Config as ReadonlyConfig } from '../readonly/output.ts'
 import { Organization as ScopeMetadataOrganization } from '../scope-metadata/output.ts'
+import { Patterns as PatternEngines } from '../pattern-engines/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
 import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
@@ -1781,5 +1782,30 @@ describe('wire-const-union-mixed: a union of consts and other members reads in m
   it('refuses a text no member reads', () => {
     expect(WireConstUnionMixed({ level: '2' }) instanceof type.errors).toBe(true)
     expect(WireConstUnionMixed({ flag: '2' }) instanceof type.errors).toBe(true)
+  })
+})
+
+describe('pattern-engines: a pattern written for another engine (#213)', () => {
+  it.each([
+    ['action', 'PAY', true],
+    ['action', 'refund', false],
+    ['text', 'a\nb', true],
+    ['text', 'a--b', false],
+    ['lines', 'x\nEND', true],
+    ['lines', 'ending', false],
+    ['mime', 'text/text', true],
+    ['mime', 'text/html', false],
+    ['name', 'Zoé', true],
+    ['name', 'a1', false],
+    ['script', 'é', true],
+    ['script', 'я', false],
+    ['printable', 'a ~', true],
+    ['printable', 'a\tb', false],
+    ['token', 'a_1-', true],
+    ['token', 'a b', false],
+    ['symbols', '+-', true],
+    ['symbols', '+a', false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(PatternEngines.allows({ [key]: value })).toBe(accepted)
   })
 })

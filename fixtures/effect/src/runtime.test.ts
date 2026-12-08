@@ -27,6 +27,7 @@ import { NotString } from '../not/output.ts'
 import { Shape } from '../oneof/output.ts'
 import { Config as ReadonlyConfig } from '../readonly/output.ts'
 import { Schema_ as SelfRefSchema } from '../self-reference/output.ts'
+import { Patterns as PatternEngines } from '../pattern-engines/output.ts'
 import { Schema_ as SimpleSchema } from '../simple/output.ts'
 import { Order as SplitNestedOrder } from '../split-nested/output.ts'
 import { User as SplitRefsUser } from '../split-refs/output.ts'
@@ -1215,5 +1216,30 @@ describe('allof-inner-default (#391)', () => {
 
   it('rejects a mistyped key', () => {
     expect(passes({ p: { b: 1 } })).toBe(false)
+  })
+})
+
+describe('pattern-engines: a pattern written for another engine (#213)', () => {
+  it.each([
+    ['action', 'PAY', true],
+    ['action', 'refund', false],
+    ['text', 'a\nb', true],
+    ['text', 'a--b', false],
+    ['lines', 'x\nEND', true],
+    ['lines', 'ending', false],
+    ['mime', 'text/text', true],
+    ['mime', 'text/html', false],
+    ['name', 'Zoé', true],
+    ['name', 'a1', false],
+    ['script', 'é', true],
+    ['script', 'я', false],
+    ['printable', 'a ~', true],
+    ['printable', 'a\tb', false],
+    ['token', 'a_1-', true],
+    ['token', 'a b', false],
+    ['symbols', '+-', true],
+    ['symbols', '+a', false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Result.isSuccess(Schema.decodeUnknownResult(PatternEngines)({ [key]: value }))).toBe(accepted)
   })
 })
