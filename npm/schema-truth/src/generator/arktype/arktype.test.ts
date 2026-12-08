@@ -2056,3 +2056,22 @@ describe('#407: a 64-bit enum of strings and numbers on the wire', () => {
     expect(arktype(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
   })
 })
+
+// #428: an `allOf` member with `x-coerce: false` reads the number there, on the wire too.
+describe('an allOf member with x-coerce: false on the string wire', () => {
+  it.each<[JSONSchema, string]>([
+    [{ allOf: [{ type: 'integer', 'x-coerce': false }] }, '"number.integer"'],
+    [{ allOf: [{ type: 'integer', 'x-coerce': false }, { minimum: 1 }] }, '"number.integer >= 1"'],
+    [{ allOf: [{ type: 'number', 'x-coerce': false }] }, '"number"'],
+  ])('%o → %s', (schema, expected) => {
+    expect(arktype(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
+  })
+
+  it('still reads text when no member says otherwise', () => {
+    expect(
+      arktype({ allOf: [{ type: 'integer' }, { minimum: 1 }] }, 'Schema', false, {
+        paramIn: 'query',
+      }),
+    ).toMatch(/^type\("string"\)\.pipe\(.*\.to\("number\.integer >= 1"\)$/u)
+  })
+})

@@ -1751,11 +1751,16 @@ describe('wire-const-union: a union of consts reads each text as its first membe
 
 describe('wire-default-reader: a default beside a $ref, an allOf or an array (#415)', () => {
   it('reads the text where the reader reads text, and the value where it takes it', () => {
-    expect(WireDefaultReader({ count: 2, page: '2', ids: ['3'] })).toStrictEqual({
+    expect(WireDefaultReader({ count: 2, limit: 20, page: '2', ids: ['3'] })).toStrictEqual({
       count: 2,
+      limit: 20,
       page: 2,
       ids: [3],
     })
+  })
+
+  it('refuses text where an allOf member reads the value (#428)', () => {
+    expect(WireDefaultReader({ limit: '20' })).toBeInstanceOf(type.errors)
   })
 })
 
