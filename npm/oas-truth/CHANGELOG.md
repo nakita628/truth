@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.13.9
+
+### Patch Changes
+
+- [#210](https://github.com/nakita628/truth/pull/210) [`2af0075`](https://github.com/nakita628/truth/commit/2af0075e0161f8ded042b4342fe3a9c83828ff68) Thanks [@Cynnamoroll](https://github.com/Cynnamoroll)! - Keep `null` in recursive component helper types for nullable enums, literals, references, and schema combinations.
+
 ## 0.13.8
 
 ### Patch Changes
