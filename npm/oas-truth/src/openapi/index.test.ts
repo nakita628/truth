@@ -111,6 +111,96 @@ describe('parseOpenAPI', () => {
   })
 })
 
+describe('parseOpenAPI OpenAPI 3.2 (#205)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oas-truth-3-2-'))
+  afterAll(() => {
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
+  it.concurrent('reads a 3.2.0 document and hands it back as 3.2.0', async () => {
+    const result = await parseOpenAPI({
+      openapi: '3.2.0',
+      info: { title: 'Example', version: '1' },
+      paths: {},
+    } as unknown as OpenAPIInput)
+    expect(result).toStrictEqual({
+      ok: true,
+      value: { openapi: '3.2.0', info: { title: 'Example', version: '1' }, paths: {} },
+    })
+  })
+
+  it.concurrent('bundles the external $ref of a 3.2 file from the file it names', async () => {
+    const file = `${dir}/openapi.yaml` as const
+    fs.writeFileSync(`${dir}/pet.yaml`, 'type: object\nproperties:\n  name:\n    type: string\n')
+    fs.writeFileSync(
+      file,
+      [
+        'openapi: 3.2.1',
+        'info: { title: Example, version: "1" }',
+        'paths:',
+        '  /pets:',
+        '    query:',
+        '      responses:',
+        '        "200":',
+        '          description: ok',
+        '          content:',
+        '            application/json:',
+        '              schema: { $ref: "./pet.yaml" }',
+      ].join('\n'),
+    )
+    const result = await parseOpenAPI(file)
+    expect(result).toStrictEqual({
+      ok: true,
+      value: {
+        openapi: '3.2.1',
+        info: { title: 'Example', version: '1' },
+        paths: {
+          '/pets': {
+            query: {
+              responses: {
+                '200': {
+                  description: 'ok',
+                  content: {
+                    'application/json': {
+                      schema: { type: 'object', properties: { name: { type: 'string' } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    })
+  })
+
+  it.concurrent('keeps what swagger-parser asks of a document: paths or webhooks', async () => {
+    const result = await parseOpenAPI({
+      openapi: '3.2.0',
+      info: { title: 'Example', version: '1' },
+    } as unknown as OpenAPIInput)
+    expect(result).toStrictEqual({
+      ok: false,
+      error: expect.stringContaining('is not a valid Openapi API definition'),
+    })
+  })
+
+  it.concurrent.each(['3.3.0', '4.0.0', '3.2'])(
+    'still refuses %s, a version it does not read',
+    async (openapi) => {
+      const result = await parseOpenAPI({
+        openapi,
+        info: { title: 'Example', version: '1' },
+        paths: {},
+      } as unknown as OpenAPIInput)
+      expect(result).toStrictEqual({
+        ok: false,
+        error: expect.stringContaining(`Unsupported OpenAPI version: ${openapi}`),
+      })
+    },
+  )
+})
+
 describe('parseOpenAPI input check', () => {
   it.concurrent.each(['openapi.txt', 'ftp://example.com/openapi.yaml.gz', ''])(
     'rejects %o before reading it',

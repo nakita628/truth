@@ -26,7 +26,8 @@ if (result.ok) {
 `parseOpenAPI` does the following:
 
 - OpenAPI documents (`.json` / `.yaml` / `.yml` files and `http://` / `https://` URLs) are bundled
-  with `@apidevtools/swagger-parser` to resolve external `$ref`s
+  with `@apidevtools/swagger-parser` to resolve external `$ref`s. OpenAPI 3.0, 3.1 and 3.2
+  are read; a 3.2 document comes back with its own `openapi` version
 - TypeSpec files (`.tsp`) are compiled with `@typespec/compiler` and then bundled; the compiler is
   loaded only for a `.tsp` input
 - Returns `{ ok: true, value } | { ok: false, error }` and never throws: an
