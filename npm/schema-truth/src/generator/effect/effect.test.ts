@@ -235,10 +235,24 @@ describe('effect', () => {
               required: ['a'],
               properties: { a: { type: 'string' } },
             },
-            { default: 'hello' },
+            { default: { a: 'hello' } },
           ],
         },
-        'Schema.Struct({a:Schema.String}).pipe(Schema.withDecodingDefault(Effect.succeed("hello")))',
+        'Schema.Struct({a:Schema.String}).pipe(Schema.withDecodingDefault(Effect.succeed({"a":"hello"})))',
+      ],
+      // #438: a member's default is wrapped as one beside the `allOf` is: read for the
+      // type the members give, dropped when they cannot take it, and annotated.
+      [
+        { allOf: [{ type: 'integer' }, { default: '3' }], description: 'x' },
+        'Schema.Number.check(Schema.isInt()).pipe(Schema.withDecodingDefault(Effect.succeed(3))).annotate({description:"x"})',
+      ],
+      [
+        { allOf: [{ type: 'string', enum: ['a', 'b'] }, { default: 'c' }] },
+        'Schema.Literals(["a","b"])',
+      ],
+      [
+        { allOf: [{ type: 'string' }, { default: 'member' }], default: 'beside' },
+        'Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("member")))',
       ],
       // 3+ element allOf is left-folded into nested binary Schema.extend because
       // effect's `Schema.extend(a, b)` API is strictly 2-ary.
