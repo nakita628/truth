@@ -1288,3 +1288,63 @@ describe('discriminators across collision renames and cycles (#103)', () => {
     expect(JSON.stringify(seen)).toContain('"mapping":{"A":"#/$defs/ASchema"}')
   })
 })
+
+// #216: a default beside a `$ref` is read against the component the reference names.
+describe('a default beside a component reference', () => {
+  const schemas = {
+    Money: {
+      type: 'object',
+      required: ['amount'],
+      properties: { amount: { type: 'number' } },
+    },
+    Direction: { type: 'string', enum: ['Left', 'Right'] },
+    Fields: {
+      type: 'object',
+      properties: {
+        insured: { $ref: '#/components/schemas/Money', default: [{ amount: 0 }] },
+        direction: { $ref: '#/components/schemas/Direction', default: 'right' },
+        side: { $ref: '#/components/schemas/Direction', default: 'Left' },
+        behind: { allOf: [{ $ref: '#/components/schemas/Direction' }], default: 'right' },
+      },
+    },
+  } as const
+  const fields = (lib: 'zod' | 'valibot' | 'effect') =>
+    makeSchemaDeclarations(schemas as unknown as { [k: string]: Schema }, makeAdapter(lib)).find(
+      (declaration) => declaration.name === 'Fields',
+    )?.code
+
+  it('zod: leaves out a default the component does not take, and keeps one it takes', () => {
+    expect(fields('zod')).toBe(
+      'export const FieldsSchema=z.object({insured:MoneySchema.exactOptional(),direction:DirectionSchema.exactOptional(),side:DirectionSchema.default("Left").exactOptional(),behind:DirectionSchema.exactOptional()})',
+    )
+  })
+
+  it('valibot', () => {
+    expect(fields('valibot')).toBe(
+      'export const FieldsSchema=v.object({insured:v.optional(MoneySchema),direction:v.optional(DirectionSchema),side:v.optional(DirectionSchema,"Left"),behind:v.optional(DirectionSchema)})',
+    )
+  })
+
+  it('effect', () => {
+    expect(fields('effect')).toBe(
+      'export const FieldsSchema=Schema.Struct({insured:Schema.optionalKey(MoneySchema),direction:Schema.optionalKey(DirectionSchema),side:DirectionSchema.pipe(Schema.withDecodingDefault(Effect.succeed("Left"))),behind:Schema.optionalKey(DirectionSchema)})',
+    )
+  })
+
+  it('reads the component a collision renamed', () => {
+    const renamed = {
+      user: { type: 'string' },
+      User: { type: 'integer' },
+      Fields: {
+        type: 'object',
+        properties: {
+          count: { allOf: [{ $ref: '#/components/schemas/User' }], default: [] },
+          label: { allOf: [{ $ref: '#/components/schemas/user' }], default: 'label' },
+        },
+      },
+    } as const
+    const code = makeSchemasCode({ schemas: renamed }, makeAdapter('zod'))
+    expect(code).toContain('count:User2Schema.exactOptional()')
+    expect(code).toContain('label:UserSchema.default("label").exactOptional()')
+  })
+})

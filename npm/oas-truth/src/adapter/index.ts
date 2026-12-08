@@ -69,6 +69,11 @@ export type ToExpressionOptions = {
    * type, schema-truth parses the parameter's text as JSON before checking it.
    */
   readonly contentType?: string
+  /**
+   * The schemas the `$ref`s in the schema name, by the name each reference is written with.
+   * schema-truth reads a value written beside a `$ref` (a `default`) against them.
+   */
+  readonly definitions?: { readonly [name: string]: { readonly [k: string]: unknown } }
 }
 
 /**
@@ -185,7 +190,7 @@ function toJsonSchema(schema: Schema): { readonly [k: string]: unknown } {
   return schema
 }
 
-/** The wire options schema-truth reads, without an `undefined` member. */
+/** The wire options and definitions schema-truth reads, without an `undefined` member. */
 function wireOptions(paramIn: ParamIn | undefined, options: ToExpressionOptions | undefined) {
   return {
     ...(paramIn && { paramIn }),
@@ -193,6 +198,7 @@ function wireOptions(paramIn: ParamIn | undefined, options: ToExpressionOptions 
     ...(options?.explode !== undefined && { explode: options.explode }),
     ...(options?.allowEmptyValue !== undefined && { allowEmptyValue: options.allowEmptyValue }),
     ...(options?.contentType !== undefined && { contentType: options.contentType }),
+    ...(options?.definitions !== undefined && { definitions: options.definitions }),
   }
 }
 

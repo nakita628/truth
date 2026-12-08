@@ -1,7 +1,11 @@
 import type { ComponentAdapter } from '../../adapter/index.js'
 import { isParamStyle } from '../../adapter/index.js'
 import { contentSchema } from '../../helper/content.js'
-import { prepareInlineSchema, schemaIdentifiersOf } from '../../helper/discriminator.js'
+import {
+  prepareInlineSchema,
+  definitionsOption,
+  schemaIdentifiersOf,
+} from '../../helper/discriminator.js'
 import type { Components } from '../../openapi/index.js'
 import { declarationFileName, toIdentifierPascalCase } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
@@ -38,6 +42,7 @@ export function makeParametersDeclarations(
           isParamStyle(param.style) && { style: param.style }),
         ...(content === undefined && param.explode !== undefined && { explode: param.explode }),
         ...(param.allowEmptyValue !== undefined && { allowEmptyValue: param.allowEmptyValue }),
+        ...definitionsOption(components.schemas, identifiers),
         ...(content !== undefined && { contentType: content.mediaType }),
       },
     )

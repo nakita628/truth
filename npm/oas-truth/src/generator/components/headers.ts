@@ -1,6 +1,10 @@
 import type { ComponentAdapter } from '../../adapter/index.js'
 import { contentSchema } from '../../helper/content.js'
-import { prepareInlineSchema, schemaIdentifiersOf } from '../../helper/discriminator.js'
+import {
+  prepareInlineSchema,
+  definitionsOption,
+  schemaIdentifiersOf,
+} from '../../helper/discriminator.js'
 import type { Components } from '../../openapi/index.js'
 import { declarationFileName, isRecord, toIdentifierPascalCase } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
@@ -32,7 +36,10 @@ export function makeHeadersDeclarations(
     const raw = adapter.toExpression(
       prepareInlineSchema(schema, components.schemas, identifiers, `components.headers.${name}`),
       undefined,
-      content === undefined ? undefined : { contentType: content.mediaType },
+      {
+        ...(content !== undefined && { contentType: content.mediaType }),
+        ...definitionsOption(components.schemas, identifiers),
+      },
     )
     const expr = adapter.wrapSchema ? adapter.wrapSchema(raw, 'header') : raw
     const typeExport =

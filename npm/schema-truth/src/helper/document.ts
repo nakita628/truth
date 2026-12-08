@@ -3,7 +3,9 @@ import type { EmitOptions, GenerateOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { toIdentifierPascalCase, toPascalCase } from '../utils/index.js'
 import { resolveSchemaDependenciesFromSchema } from './resolve-schema-dependencies-from-schema.js'
+import { sanitizeSchema } from './sanitize.js'
 import { collectDefinitions } from './schema.js'
+import type { SchemaDefinitions } from './schema.js'
 
 /** The node options of a document generation, with the unset parameter options left out. */
 export function emitOptionsOf(options: GenerateOptions | undefined) {
@@ -17,8 +19,28 @@ export function emitOptionsOf(options: GenerateOptions | undefined) {
     ...(options?.allowEmptyValue !== undefined && { allowEmptyValue: options.allowEmptyValue }),
     ...(options?.contentType !== undefined && { contentType: options.contentType }),
     ...(options?.properties !== undefined && { properties: options.properties }),
-    ...(options?.definitions !== undefined && { definitions: options.definitions }),
+    ...(options?.definitions !== undefined && {
+      definitions: givenDefinitions(options.definitions),
+    }),
   }
+}
+
+const sanitizedDefinitions = new WeakMap<object, SchemaDefinitions>()
+
+/**
+ * The definitions a caller hands over, read as the document's own are: each through
+ * `sanitizeSchema`, so a keyword of the wrong type in one of them is left out where a walk
+ * would trip on it. A caller generating many schemas against one set (`oas-truth`, for the
+ * components a `$ref` names) hands the same object every time, and it is read once.
+ */
+function givenDefinitions(definitions: SchemaDefinitions) {
+  const known = sanitizedDefinitions.get(definitions)
+  if (known !== undefined) return known
+  const sanitized = Object.fromEntries(
+    Object.entries(definitions).map(([name, schema]) => [name, sanitizeSchema(schema)]),
+  )
+  sanitizedDefinitions.set(definitions, sanitized)
+  return sanitized
 }
 
 /**

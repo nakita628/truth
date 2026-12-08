@@ -355,3 +355,27 @@ describe('a parameter given by content named from components.mediaTypes (#246)',
     expect(code).toContain('JSON.parse')
   })
 })
+
+// #216: a parameter's default beside a `$ref` is read against the component too.
+describe('a parameter default beside a component reference', () => {
+  it('leaves out a default the component does not take', () => {
+    const components = {
+      schemas: { Direction: { type: 'string', enum: ['Left', 'Right'] } },
+      parameters: {
+        direction: {
+          name: 'direction',
+          in: 'query',
+          schema: { $ref: '#/components/schemas/Direction', default: 'right' },
+        },
+        side: {
+          name: 'side',
+          in: 'query',
+          schema: { $ref: '#/components/schemas/Direction', default: 'Left' },
+        },
+      },
+    } as unknown as Components
+    expect(makeParametersCode(components, makeAdapter('zod'))).toBe(
+      'import * as z from \'zod\'\n\nexport const DirectionParamsSchema=DirectionSchema;export const SideParamsSchema=DirectionSchema.default("Left")\n',
+    )
+  })
+})

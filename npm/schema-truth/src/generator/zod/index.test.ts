@@ -1206,3 +1206,28 @@ describe('#421: a union member no wire text reads as, past a $ref member', () =>
     ])
   })
 })
+
+// #216: definitions handed over in the options are read as the document's own are.
+describe('schemaToZod with definitions from the caller', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      side: { $ref: '#/components/schemas/Direction', default: 'Left' },
+      direction: { $ref: '#/components/schemas/Direction', default: 'right' },
+    },
+  } as const
+  const definitions = { Direction: { type: 'string', enum: ['Left', 'Right'] } } as const
+
+  it('reads a default beside a $ref against the definition it names', () => {
+    expect(schemaToZod(schema, { exportType: false, openapi: true, definitions })).toBe(
+      'import * as z from \'zod\'\n\nexport const Schema = z.object({side:z.lazy(() => DirectionSchema).default("Left").exactOptional(),direction:z.lazy(() => DirectionSchema).exactOptional()})',
+    )
+  })
+
+  it('does not trip on a keyword of the wrong type in one of them', () => {
+    const malformed = { Direction: JSON.parse('{"type":"string","allOf":{},"enum":"x"}') }
+    expect(() =>
+      schemaToZod(schema, { exportType: false, openapi: true, definitions: malformed }),
+    ).not.toThrow()
+  })
+})

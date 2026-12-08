@@ -243,6 +243,42 @@ export function prepareInlineSchema(
   return mapSchema(pinned, (node) => rewriteCollisionRef(node, names))
 }
 
+const referenceDefinitionMaps = new WeakMap<object, { readonly [name: string]: Schema }>()
+
+/**
+ * `components.schemas` as the definitions a `$ref` in a prepared schema names: each under
+ * the name its reference is written with (a collision rename included), with its own
+ * references rewritten the same way. schema-truth reads a value written beside a `$ref`
+ * against them, so a `default` the referenced schema does not take is left out (#216).
+ * Built once for a `schemas` object.
+ */
+function referenceDefinitions(
+  schemas: { readonly [k: string]: Schema } | undefined,
+  identifiers?: ReadonlyMap<string, string>,
+) {
+  if (schemas === undefined) return undefined
+  const known = referenceDefinitionMaps.get(schemas)
+  if (known !== undefined) return known
+  const names = identifiers ?? schemaIdentifiersOf(schemas)
+  const built = Object.fromEntries(
+    Object.entries(schemas).map(([name, schema]) => [
+      renamedIdentifier(name, names) ?? name,
+      mapSchema(schema, (node) => rewriteCollisionRef(node, names)),
+    ]),
+  )
+  referenceDefinitionMaps.set(schemas, built)
+  return built
+}
+
+/** {@link referenceDefinitions} as the option an adapter takes, or nothing to spread. */
+export function definitionsOption(
+  schemas: { readonly [k: string]: Schema } | undefined,
+  identifiers?: ReadonlyMap<string, string>,
+) {
+  const definitions = referenceDefinitions(schemas, identifiers)
+  return definitions === undefined ? {} : { definitions }
+}
+
 /** The node's own `$ref` and its discriminator mapping targets renamed by a collision. */
 export function rewriteCollisionRef(
   node: Schema,

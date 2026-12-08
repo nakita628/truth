@@ -3,7 +3,7 @@ import type { Components, Schema } from '../openapi/index.js'
 import { isRecord, makeSchemaVarName } from '../utils/index.js'
 import { contentSchema } from './content.js'
 import { assertAcyclicSchema } from './cycle.js'
-import { prepareInlineSchema, schemaIdentifiersOf } from './discriminator.js'
+import { prepareInlineSchema, definitionsOption, schemaIdentifiersOf } from './discriminator.js'
 import { valueToCode } from './ref-resolver.js'
 
 function isInlineSchema(value: unknown): value is Schema {
@@ -123,7 +123,11 @@ function makeEntries(
         [
           v,
           wrap(
-            adapter.toExpression(prepareInlineSchema(v, options?.schemas, options?.identifiers)),
+            adapter.toExpression(
+              prepareInlineSchema(v, options?.schemas, options?.identifiers),
+              undefined,
+              definitionsOption(options?.schemas, options?.identifiers),
+            ),
           ),
         ],
       ]
@@ -178,6 +182,7 @@ function contentSlotCode(
     {
       contentType: content.mediaType,
       ...(content.allowEmptyValue && { allowEmptyValue: true }),
+      ...definitionsOption(options?.schemas, options?.identifiers),
     },
   )
   const expr = adapter.wrapSchema
