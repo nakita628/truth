@@ -1,0 +1,12 @@
+{
+  "title": "Labels",
+  "type": "object",
+  "additionalProperties": {
+    "type": "string"
+  },
+  "required": [
+    "name"
+  ],
+  "minProperties": 1,
+  "description": "Labels by key"
+}

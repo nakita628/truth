@@ -1175,3 +1175,27 @@ describe('a 64-bit digit-string default (#312)', () => {
     ).toContain('default:9223372036854776000')
   })
 })
+
+// #262: `Value.Check` ignores `required` on a record, so a required key is declared.
+describe('required beside a record', () => {
+  it.each<[JSONSchema, string]>([
+    [
+      { type: 'object', additionalProperties: { type: 'string' }, required: ['a'] },
+      'Type.Object({a:Type.String()},{additionalProperties:Type.String()})',
+    ],
+    [
+      { type: 'object', additionalProperties: { type: 'integer' }, required: ['a', 'b'] },
+      'Type.Object({a:Type.Integer(),b:Type.Integer()},{additionalProperties:Type.Integer()})',
+    ],
+    [
+      { type: 'object', additionalProperties: { type: 'string' } },
+      'Type.Record(Type.String(),Type.String())',
+    ],
+    [
+      { type: 'object', additionalProperties: { type: 'string' }, required: [] },
+      'Type.Record(Type.String(),Type.String())',
+    ],
+  ])('typebox(%o) → %s', (schema, expected) => {
+    expect(typebox(schema)).toBe(expected)
+  })
+})
