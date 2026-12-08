@@ -300,11 +300,8 @@ export function makeSchemaDeclarations(
         : (adapter.renderCyclic?.(
             varName,
             container.expression,
-            [...new Set(peers.flatMap((peer) => collectSchemaRefs(schemas[peer])))].flatMap(
-              (ref) =>
-                peers.includes(ref) || !identifiers.has(ref)
-                  ? []
-                  : [`${identifiers.get(ref)}Schema`],
+            [...new Set(peers.flatMap((peer) => collectSchemaRefs(schemas[peer])))].flatMap((ref) =>
+              peers.includes(ref) || !identifiers.has(ref) ? [] : [`${identifiers.get(ref)}Schema`],
             ),
           ) ?? container.expression)
     const member = rendered && arktypeReadonly ? `${rendered}.readonly()` : rendered
