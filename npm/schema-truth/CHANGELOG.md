@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.53
+
+### Patch Changes
+
+- [#470](https://github.com/nakita628/truth/pull/470) [`6e53eb8`](https://github.com/nakita628/truth/commit/6e53eb877e5cec4e851750ad4a9c4b673c2b7847) Thanks [@nakita628](https://github.com/nakita628)! - Document how ArkType reports a missing required property named like an `Object.prototype` member (`toString`, `valueOf`, ...): the object is refused for the inherited member's type, not as a missing key.
+
 ## 0.15.52
 
 ### Patch Changes
