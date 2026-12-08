@@ -939,6 +939,40 @@ describe('declarations that carry more than the default import', () => {
   )
 })
 
+describe('recursive 64-bit integer property types (#219)', () => {
+  const schemas = {
+    Node: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        size: { type: 'integer', format: 'int64' },
+        count: { type: 'integer', format: 'uint64' },
+        sizes: { type: 'array', items: { type: 'integer', format: 'int64' } },
+        small: { type: 'integer', format: 'int32' },
+        ratio: { type: 'number', format: 'double' },
+        child: { $ref: '#/components/schemas/Node' },
+      },
+    },
+  } as unknown as { [key: string]: Schema }
+
+  // Valibot is left out: `v.GenericSchema<NodeType>` also names the input, which takes a
+  // string or a number for a 64-bit integer, so it needs the input type of #206 first.
+  it.each(['zod', 'effect'] as const)(
+    '%s: the helper type is a bigint where the schema decodes to one',
+    { timeout: 30_000 },
+    (lib) => {
+      const code = makeSchemasCode({ schemas }, makeAdapter(lib))
+      const source = [
+        code,
+        'const valid: NodeType = { size: 1n, count: 2n, sizes: [3n], small: 4, ratio: 0.5, child: { size: 5n } }',
+        '// @ts-expect-error a 64-bit integer is not a number',
+        'const invalid: NodeType = { size: 1 }',
+      ].join('\n')
+      expect(typecheck(`int64-cycle-${lib}.ts`, source, exactOptional)).toBe('')
+    },
+  )
+})
+
 describe('discriminators across collision renames and cycles (#103)', () => {
   const renamed = {
     'Foo-Bar': { type: 'object', properties: { type: { type: 'string' } } },

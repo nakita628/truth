@@ -60,6 +60,11 @@ export function analyzeSchemas(schemas: { readonly [k: string]: Schema }) {
   return { order: components.flat(), cycles }
 }
 
+/** Whether an `integer` of this format is read into a bigint by Zod, Valibot and Effect. */
+function isBigintFormat(format: string | undefined) {
+  return format === 'int64' || format === 'uint64' || format === 'bigint'
+}
+
 function makeTypeString(
   schema: Schema,
   self: { readonly name: string; readonly typeName: string },
@@ -88,7 +93,10 @@ function makeTypeString(
     .filter((type) => type !== 'null')
     .map((type) => {
       if (type === 'string') return 'string'
-      if (type === 'number' || type === 'integer') return 'number'
+      // A 64-bit integer is decoded to a bigint, as schema-truth's own recursive type
+      // spells it; a `number` with the same format stays a number (#219).
+      if (type === 'integer') return isBigintFormat(schema.format) ? 'bigint' : 'number'
+      if (type === 'number') return 'number'
       if (type === 'boolean') return 'boolean'
       if (type === 'array') {
         const items = schema.items

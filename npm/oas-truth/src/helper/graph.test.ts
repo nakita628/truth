@@ -63,6 +63,37 @@ describe('makeCyclicType', () => {
     )
   })
 
+  it.each([
+    ['int64', 'bigint'],
+    ['uint64', 'bigint'],
+    ['bigint', 'bigint'],
+    ['int32', 'number'],
+    [undefined, 'number'],
+  ])(
+    'reads an integer of format %s as %s, and a number of that format as number',
+    (format, expected) => {
+      expect(
+        makeCyclicType(
+          'Node',
+          'NodeType',
+          {
+            type: 'object',
+            properties: {
+              size: { type: 'integer', ...(format !== undefined && { format }) },
+              ratio: { type: 'number', ...(format !== undefined && { format }) },
+              sizes: { type: 'array', items: { type: ['integer', 'null'], format } },
+              child: ref('Node'),
+            },
+          } as never,
+          infer,
+          false,
+        ),
+      ).toBe(
+        `type NodeType={"size"?:${expected};"ratio"?:number;"sizes"?:((${expected}|null))[];"child"?:NodeType}`,
+      )
+    },
+  )
+
   it('marks properties and arrays readonly', () => {
     expect(
       makeCyclicType(
