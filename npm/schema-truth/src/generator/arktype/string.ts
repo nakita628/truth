@@ -65,11 +65,19 @@ function validateWith(expr: string, definition: string) {
  * their siblings — is a morph keyword the format and the checks follow, so the value is
  * normalised before it is checked. `minLength` / `maxLength` count code points, as JSON
  * Schema does, so a narrow over `[...data]` stands in for the `string >= n` DSL, which
- * counts UTF-16 units.
+ * counts UTF-16 units. A `format: binary` string is a `File` and takes none of these.
  */
 export function string(schema: JSONSchema, inScope = false) {
   const errorMessage = nonEmptyMessage(schema['x-error-message']) ?? schema['x-required-message']
   const describe = errorMessage ? `.describe(${JSON.stringify(errorMessage)})` : ''
+  const formatName = schema.format?.toLowerCase()
+  // A `binary` string is a file, not text. Its length bounds, `pattern`, transforms and
+  // `x-startsWith` and its siblings are left out: they would spread, match or trim a `File`,
+  // which neither type-checks nor runs (#200).
+  if (formatName === 'binary') {
+    const file = formatDefinition(schema, formatName, inScope)
+    return errorMessage ? `type(${file})${describe}` : file
+  }
   // An empty message is none, and a length bound falls back to `x-error-message` alone:
   // the required message is not why a length fails (#344).
   const minLengthMessage = nonEmptyMessage(schema['x-minLength-message'])
@@ -78,7 +86,6 @@ export function string(schema: JSONSchema, inScope = false) {
   const boundMessage = nonEmptyMessage(schema['x-error-message'])
   const patternMessage = schema['x-pattern-message']
 
-  const formatName = schema.format?.toLowerCase()
   const transformFormat = formatName === undefined ? undefined : TRANSFORM_KEYWORD[formatName]
   const transforms = [
     schema['x-trim'] === true || transformFormat === 'string.trim' ? 'string.trim' : undefined,

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { User as DefsUser } from '../$defs/output.ts'
 import { Config as AdditionalConfig } from '../additional-properties/output.ts'
 import { Upload as BinaryFileUpload } from '../binary-file-def/output.ts'
+import { Upload as BinaryTextKeywordsUpload } from '../binary-text-keywords/output.ts'
 import { Closed as ClosedObjectMessages } from '../closed-object-messages/output.ts'
 import { B as ScopeWrappers } from '../scope-wrappers/output.ts'
 import { Both } from '../allof-morph-objects/output.ts'
@@ -1542,6 +1543,26 @@ describe('binary-file-def (#356)', () => {
     const file = new globalThis.File(['x'], 'x.txt')
     expect(BinaryFileUpload({ blob: file, meta: { name: 'x' } })).not.toBeInstanceOf(type.errors)
     expect(BinaryFileUpload({ blob: { name: 'x' } })).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('binary-text-keywords (#200)', () => {
+  const file = (content: string) => new globalThis.File([content], 'x.txt')
+
+  it.each([
+    [{ file: file('') }, true],
+    [{ file: file('longer than five characters') }, true],
+    [{ file: file('a'), named: file('not x'), attachment: file('longer than five') }, true],
+    [{ file: 'text' }, false],
+    [{ file: new globalThis.Blob(['a']) }, false],
+    [{ file: file('a'), attachment: 'text' }, false],
+  ])('checks a File and leaves the text keywords beside it out: %#', (value, accepted) => {
+    expect(BinaryTextKeywordsUpload.allows(value)).toBe(accepted)
+  })
+
+  it('reports x-error-message for a value that is not a File', () => {
+    const out = BinaryTextKeywordsUpload({ file: file('a'), named: ' x ' })
+    expect(out instanceof type.errors ? out.summary : out).toBe('named must be Upload a file (was string)')
   })
 })
 
