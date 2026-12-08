@@ -46,6 +46,7 @@ import { Conditional } from '../conditional-beside/output.ts'
 import { Amounts } from '../allof-int64-integer/output.ts'
 import { Batch } from '../ref-array-items/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
+import { Query as WireUnionRefMorph } from '../wire-union-ref-morph/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { TypedInherited } from '../required-inherited-typed/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
@@ -2018,6 +2019,22 @@ describe('ref-array-items: an array beside a $ref applies with the reference (#4
     [{ ids: 'x' }, false],
   ])('%j is accepted: %s', (input, accepted) => {
     expect(Batch.allows(input)).toBe(accepted)
+  })
+})
+
+describe('wire-union-ref-morph: a union whose morph members sit behind $refs (#430)', () => {
+  it('reads the text in member order', () => {
+    expect(WireUnionRefMorph({ level: '1', rank: '1', name: '1' })).toStrictEqual({
+      level: '1',
+      rank: '1',
+      name: '1',
+    })
+    expect(WireUnionRefMorph({ rank: '2', name: 'word' })).toStrictEqual({ rank: 2, name: 'word' })
+  })
+
+  it('refuses a text no member reads', () => {
+    expect(WireUnionRefMorph({ rank: '3' })).toBeInstanceOf(type.errors)
+    expect(WireUnionRefMorph({ name: 'ab' })).toBeInstanceOf(type.errors)
   })
 })
 

@@ -2076,3 +2076,38 @@ describe('an allOf member with x-coerce: false on the string wire', () => {
     ).toMatch(/^type\("string"\)\.pipe\(.*\.to\("number\.integer >= 1"\)$/u)
   })
 })
+
+// #430: a `$ref` member's alias hides the morph its definition reads the wire through.
+describe('a wire union whose morph members sit behind $refs', () => {
+  const definitions = {
+    Num: { const: 1 },
+    One: { const: '1' },
+    Word: { type: 'string', minLength: 3 },
+  } satisfies { [name: string]: JSONSchema }
+  const emit = (schema: JSONSchema, options?: EmitOptions) =>
+    arktype(schema, 'Schema', true, { paramIn: 'query', definitions, ...options })
+
+  it.each<[JSONSchema]>([
+    [{ anyOf: [{ const: '1' }, { $ref: '#/$defs/Num' }] }],
+    [{ anyOf: [{ $ref: '#/$defs/One' }, { $ref: '#/$defs/Num' }] }],
+    [{ oneOf: [{ $ref: '#/$defs/One' }, { $ref: '#/$defs/Num' }] }],
+    // A definition not at hand may hold a morph.
+    [{ anyOf: [{ const: '1' }, { $ref: '#/$defs/Missing' }] }],
+  ])('%o is read in member order', (schema) => {
+    expect(emit(schema)).toContain('for (const branch of branches)')
+  })
+
+  it('stays a plain union when every definition takes the text as it is', () => {
+    expect(emit({ anyOf: [{ $ref: '#/$defs/One' }, { $ref: '#/$defs/Word' }] })).toBe(
+      '"One | Word"',
+    )
+  })
+
+  it('stays a plain union off the wire', () => {
+    expect(
+      arktype({ anyOf: [{ const: '1' }, { $ref: '#/$defs/Num' }] }, 'Schema', true, {
+        definitions,
+      }),
+    ).toBe('"\'1\' | Num"')
+  })
+})

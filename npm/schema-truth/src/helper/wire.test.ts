@@ -4,6 +4,7 @@ import { STRINGBOOL_PATTERN } from '../constants/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import {
   isShadowedWireDefault,
+  isWireTextNode,
   mixedWireRead,
   mixedWireTexts,
   shadowedDefaultMember,
@@ -786,5 +787,32 @@ describe('shadowedDefaultMember: the member a union default is for (#435, #439)'
       value: 5,
       isBigint,
     })
+  })
+})
+
+describe('isWireTextNode: a node that takes its wire text as it is (#430)', () => {
+  const definitions = {
+    Word: { type: 'string', minLength: 3 },
+    Num: { const: 1 },
+    Loop: { anyOf: [{ $ref: '#/$defs/Loop' }, { type: 'string' }] },
+  } satisfies { [name: string]: JSONSchema }
+
+  it.each<[JSONSchema, boolean]>([
+    [{ type: 'string' }, true],
+    [{ const: 'a' }, true],
+    [{ enum: ['a', 'b'] }, true],
+    [{ $ref: '#/$defs/Word' }, true],
+    [{ anyOf: [{ $ref: '#/$defs/Word' }, { const: 'a' }] }, true],
+    [{ type: 'integer' }, false],
+    [{ enum: ['a', 1] }, false],
+    [{ type: ['string', 'null'] }, false],
+    [{ type: 'string', nullable: true }, false],
+    [{ $ref: '#/$defs/Num' }, false],
+    [{ anyOf: [{ $ref: '#/$defs/Word' }, { $ref: '#/$defs/Num' }] }, false],
+    [{ $ref: '#/$defs/Missing' }, false],
+    [{ $ref: '#/$defs/Loop' }, false],
+    [{}, false],
+  ])('%j → %j', (schema, expected) => {
+    expect(isWireTextNode(schema, definitions)).toBe(expected)
   })
 })
