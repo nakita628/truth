@@ -37,8 +37,8 @@ export type ValibotWrapOptions = CodeExtensionOptions & {
    */
   readonly typedDefault?: boolean
   /**
-   * A wire default already spelled for its readers, written as it is: an array whose
-   * elements are read differently, some as text and some as themselves (#431).
+   * A wire default already spelled for its readers, written as it is: an array or object
+   * whose scalars are each the text or the value the reader at their place takes (#413, #431).
    */
   readonly spelledDefault?: unknown
   /**

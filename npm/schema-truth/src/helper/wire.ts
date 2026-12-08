@@ -836,60 +836,96 @@ export function stringboolPatternText() {
 /** How the scalars of a default were spelled: as their text, as themselves, or both. */
 type DefaultSpelling = { readonly value: unknown; readonly kinds: ReadonlySet<'text' | 'value'> }
 
+/** A property `properties` names itself: never one it inherits (`constructor`, `toString`). */
+function ownProperty(properties: JSONSchema['properties'], key: string) {
+  return properties !== undefined && Object.hasOwn(properties, key) ? properties[key] : undefined
+}
+
+/** Whether a node is an array its items read: no primitive type shares its `type`. */
+function isArrayNode(node: JSONSchema) {
+  const types = normalizeTypes(node.type)
+  return (
+    types.includes('array') &&
+    !WIRE_PRIMITIVE_ORDER.some((primitiveType) => types.includes(primitiveType))
+  )
+}
+
+/** The readers there are among `readers`. */
+function defined(readers: readonly (JSONSchema | undefined)[]) {
+  return readers.filter((reader) => reader !== undefined)
+}
+
 /**
- * An array default as each of its elements is spelled for the reader at its own position on
- * the string wire (#431): a number or boolean as its text where that reader reads text, and as
- * itself where the reader takes the value, or where the text would read as another member
- * (#422). A `$ref` is followed to the array it names, and a nested array is spelled the same
- * way. `undefined` when `schema` is not an array read by its items, so no position is known.
+ * An array or object default as each scalar in it is spelled for the reader at its own place on
+ * the string wire: an array's elements by position (#431) and an object's fields by property
+ * (#413). A number or boolean is its text where that reader reads text, and itself where the
+ * reader takes the value, or where the text would read as another member (#422). `nodes` all
+ * read the default (an `allOf`'s members); a `$ref` is followed to what it names, an `allOf`
+ * to its members, and nested arrays and objects are spelled the same way. `undefined` when a
+ * union or a definition not at hand reads the default, so no place in it is known.
  */
-export function wireArrayDefault(
-  schema: JSONSchema,
-  value: readonly unknown[],
+export function wireContainerDefault(
+  nodes: readonly JSONSchema[],
+  value: unknown,
   definitions?: SchemaDefinitions,
 ): DefaultSpelling | undefined {
-  const spell = (
+  const kinds = new Set<'text' | 'value'>()
+  // The nodes that read one value together: each node, what it names and its `allOf` members.
+  const flatten = (
     node: JSONSchema,
-    elements: readonly unknown[],
     reading: ReadonlySet<string>,
-  ): DefaultSpelling | undefined => {
+  ): readonly JSONSchema[] | undefined => {
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
+    if (typeof node !== 'object' || node === null) return []
+    if (node.anyOf !== undefined || node.oneOf !== undefined) return undefined
     const ref = node.$ref
-    if (ref !== undefined) {
-      const target = reading.has(ref) ? undefined : definitionOf(ref, definitions)
-      return target === undefined ? undefined : spell(target, elements, new Set([...reading, ref]))
-    }
-    const types = normalizeTypes(node.type)
-    if (
-      !types.includes('array') ||
-      WIRE_PRIMITIVE_ORDER.some((primitiveType) => types.includes(primitiveType)) ||
-      node.allOf !== undefined ||
-      node.anyOf !== undefined ||
-      node.oneOf !== undefined
-    ) {
-      return undefined
-    }
-    const positionOf = arrayPositions(node)
-    const kinds = new Set<'text' | 'value'>()
-    const spelled = elements.map((element: unknown, index) => {
-      const position = positionOf(index)
-      if (Array.isArray(element)) {
-        const inner: readonly unknown[] = element
-        const nested = position === undefined ? undefined : spell(position, inner, reading)
-        if (nested === undefined) return inner
-        for (const kind of nested.kinds) kinds.add(kind)
-        return nested.value
-      }
-      if (typeof element !== 'number' && typeof element !== 'boolean') return element
-      const isText =
-        position !== undefined &&
-        wireInputOf([position], definitions, element) === 'text' &&
-        !hasShadowedMember(position, element, definitions, new Set())
-      kinds.add(isText ? 'text' : 'value')
-      return isText ? String(element) : element
-    })
-    return { value: spelled, kinds }
+    const target =
+      ref === undefined || reading.has(ref) ? undefined : definitionOf(ref, definitions)
+    if (ref !== undefined && target === undefined) return undefined
+    const followed = ref === undefined ? reading : new Set([...reading, ref])
+    const held = [...(target === undefined ? [] : [target]), ...(node.allOf ?? [])].map((member) =>
+      flatten(member, followed),
+    )
+    return held.includes(undefined) ? undefined : [node, ...held.flatMap((member) => member ?? [])]
   }
-  return spell(schema, value, new Set())
+  const flattenAll = (readers: readonly JSONSchema[]) => {
+    const flat = readers.map((reader) => flatten(reader, new Set()))
+    return flat.includes(undefined) ? undefined : flat.flatMap((reader) => reader ?? [])
+  }
+  // `undefined` when what reads the value is not known: it is then left as it is written.
+  const spell = (readers: readonly JSONSchema[], written: unknown): unknown => {
+    if (typeof written === 'number' || typeof written === 'boolean') {
+      const isText =
+        wireInputOf(readers, definitions, written) === 'text' &&
+        !readers.some((reader) => hasShadowedMember(reader, written, definitions, new Set()))
+      kinds.add(isText ? 'text' : 'value')
+      return isText ? String(written) : written
+    }
+    if (typeof written !== 'object' || written === null) return written
+    const flat = flattenAll(readers)
+    if (flat === undefined) return undefined
+    if (Array.isArray(written)) {
+      const arrays = flat.filter(isArrayNode).map(arrayPositions)
+      return written.map((element: unknown, index) => {
+        const spelled = spell(defined(arrays.map((positionOf) => positionOf(index))), element)
+        return spelled === undefined ? element : spelled
+      })
+    }
+    return Object.fromEntries(
+      Object.entries(written).map(([key, field]: [string, unknown]) => {
+        const named = defined(flat.map((node) => ownProperty(node.properties, key)))
+        const rest = defined(
+          flat.map((node) =>
+            isSchemaObject(node.additionalProperties) ? node.additionalProperties : undefined,
+          ),
+        )
+        const spelled = spell(named.length > 0 ? named : rest, field)
+        return [key, spelled === undefined ? field : spelled]
+      }),
+    )
+  }
+  const spelled = spell(nodes, value)
+  return spelled === undefined ? undefined : { value: spelled, kinds }
 }
 
 /**

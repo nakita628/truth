@@ -1,0 +1,64 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "filter": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "integer"
+        },
+        "on": {
+          "type": "boolean"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "default": {
+        "a": 1,
+        "on": true,
+        "tags": [
+          1,
+          2
+        ]
+      }
+    },
+    "member": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "integer"
+            }
+          }
+        },
+        {
+          "default": {
+            "a": 1
+          }
+        }
+      ]
+    },
+    "raw": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "integer",
+          "x-coerce": false
+        },
+        "b": {
+          "type": "integer"
+        }
+      },
+      "default": {
+        "a": 1,
+        "b": 2
+      }
+    }
+  }
+}

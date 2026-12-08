@@ -37,6 +37,7 @@ import { Digits as DigitDefaults } from '../int64-digit-default/output.ts'
 import { Batch } from '../ref-array-items/output.ts'
 import { Query as WireNullTextReader } from '../wire-null-text-reader/output.ts'
 import { Query as WireArrayDefaultElements } from '../wire-array-default-elements/output.ts'
+import { Query as WireObjectDefaultFields } from '../wire-object-default-fields/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
@@ -2229,6 +2230,21 @@ describe('wire-array-default-elements: an array default, element by element (#42
     expect(
       v.parse(WireArrayDefaultElements, { mixed: ['true'], members: ['1'], listed: ['1', '2'], ids: ['3'] }),
     ).toMatchObject({ mixed: [true], members: ['1'], listed: ['1', 2], ids: [3] })
+  })
+})
+
+describe('wire-object-default-fields: an object default, field by field (#413)', () => {
+  it('fills a missing parameter with the default, each field as its reader takes it', () => {
+    expect(v.parse(WireObjectDefaultFields, {})).toStrictEqual({
+      filter: { a: 1, on: true, tags: [1, 2] },
+      member: { a: 1 },
+      raw: { a: 1, b: 2 },
+    })
+  })
+  it('still reads the wire text', () => {
+    expect(v.parse(WireObjectDefaultFields, { filter: { a: '3' } })).toMatchObject({
+      filter: { a: 3 },
+    })
   })
 })
 
