@@ -1,0 +1,52 @@
+{
+  "title": "Untyped",
+  "type": "object",
+  "properties": {
+    "sized": {
+      "minItems": 1,
+      "maxItems": 2,
+      "uniqueItems": true
+    },
+    "listed": {
+      "items": {
+        "type": "string"
+      }
+    },
+    "short": {
+      "maxLength": 3
+    },
+    "positive": {
+      "exclusiveMinimum": 0
+    },
+    "mixed": {
+      "minItems": 1,
+      "minLength": 2,
+      "x-error-message": "Too small"
+    },
+    "refSized": {
+      "$ref": "#/$defs/Tags",
+      "minItems": 1
+    },
+    "bounded": {
+      "allOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "maxItems": 1
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "Tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

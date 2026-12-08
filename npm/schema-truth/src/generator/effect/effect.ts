@@ -42,6 +42,8 @@ import {
   isEvaluatedKeyExpression,
   discriminatedMembers,
   untypedObjectSchema,
+  untypedChecks,
+  untypedGuard,
   additionalBesideCombinator,
   objectBesideCombinator,
   checkOnlySplit,
@@ -787,6 +789,21 @@ function node(
     const objectSchema = effect(untypedObjectSchema(schema), rootName, isEffect, options)
     return effectWrap(
       `Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||Schema.is(${objectSchema})(input)${effectErrorPart(schema['x-error-message'])}))`,
+      schema,
+    )
+  }
+
+  // Keywords of one type, with no `type`, hold only when the value has that type (#465).
+  const untyped = untypedChecks(schema)
+  if (untyped.length > 0) {
+    const test = untyped
+      .map(
+        (check) =>
+          `(${untypedGuard(check.kind, 'input')}||Schema.is(${effect(check.schema, rootName, isEffect, options)})(input))`,
+      )
+      .join('&&')
+    return effectWrap(
+      `Schema.Unknown.check(Schema.makeFilter((input)=>${test}${effectErrorPart(schema['x-error-message'])}))`,
       schema,
     )
   }

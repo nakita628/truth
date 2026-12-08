@@ -42,6 +42,8 @@ import {
   zodWrap as _zodWrap,
   regexScope,
   untypedObjectSchema,
+  untypedChecks,
+  untypedGuard,
 } from '../../helper/index.js'
 import type { CodeExtensionOptions } from '../../helper/index.js'
 import type { EmitOptions } from '../../options/index.js'
@@ -555,6 +557,21 @@ function node(
     const objectSchema = zod(untypedObjectSchema(schema), rootName, isZod, options)
     return zodWrap(
       `z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||${objectSchema}.safeParse(val).success${zodErrorPart(schema['x-error-message'])})`,
+      schema,
+    )
+  }
+
+  // Keywords of one type, with no `type`, hold only when the value has that type (#465).
+  const untyped = untypedChecks(schema)
+  if (untyped.length > 0) {
+    const test = untyped
+      .map(
+        (check) =>
+          `(${untypedGuard(check.kind, 'val')}||${zod(check.schema, rootName, isZod, options)}.safeParse(val).success)`,
+      )
+      .join('&&')
+    return zodWrap(
+      `z.any().refine((val)=>${test}${zodErrorPart(schema['x-error-message'])})`,
       schema,
     )
   }

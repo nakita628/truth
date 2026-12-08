@@ -31,6 +31,7 @@ import {
   typeboxWrap,
   discriminatedMembers,
   untypedObjectSchema,
+  untypedChecks,
   objectBesideCombinator,
   combinatorTakesObjectsOnly,
   evaluatedProperties,
@@ -880,5 +881,34 @@ export function typebox(
     const union = `Type.Union([${objectSchema},${nonObjects}]${opts.length > 0 ? `,{${opts.join(',')}}` : ''})`
     return typeboxWrap(`Type.Unsafe<any>(${union})`, schema, definitions)
   }
+  // Keywords of one type, with no `type`, hold only when the value has that type (#465).
+  // TypeBox has no guarded check, so the node is the union of each such type as its keywords
+  // hold it and every other type as it is.
+  const untyped = untypedChecks(schema)
+  if (untyped.length > 0) {
+    const held = new Map(
+      untyped.map((check) => [
+        check.kind,
+        typebox(check.schema, rootName, isTypebox, childOptions),
+      ]),
+    )
+    const members = [
+      held.get('array') ?? 'Type.Array(Type.Unknown())',
+      held.get('string') ?? 'Type.String()',
+      held.get('number') ?? 'Type.Number()',
+      'Type.Boolean()',
+      'Type.Null()',
+      'Type.Object({})',
+    ]
+    const opts = [
+      ...typeboxRefOpt(hostRef),
+      ...typeboxMetaOpts(schema),
+      ...typeboxDefaultOpt(schema, false, definitions),
+      ...messageOpt(schema['x-error-message']),
+    ]
+    const union = `Type.Union([${members.join(',')}]${opts.length > 0 ? `,{${opts.join(',')}}` : ''})`
+    return typeboxWrap(`Type.Unsafe<any>(${union})`, schema, definitions)
+  }
+
   return typeboxWrap(tbPrim('Type.Any', schema, [], hostRef), schema)
 }

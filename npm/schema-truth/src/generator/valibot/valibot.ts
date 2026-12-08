@@ -54,6 +54,8 @@ import {
   wireDocument,
   leadingStringSchema,
   untypedObjectSchema,
+  untypedChecks,
+  untypedGuard,
 } from '../../helper/index.js'
 import type { ValibotWrapOptions } from '../../helper/index.js'
 import { regexScope } from '../../helper/regex.js'
@@ -689,6 +691,21 @@ function node(
     const objectSchema = valibot(untypedObjectSchema(schema), rootName, isValibot, options)
     return valibotWrap(
       `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(${objectSchema},input).success${valibotErrorPart(schema['x-error-message'])}))`,
+      schema,
+    )
+  }
+
+  // Keywords of one type, with no `type`, hold only when the value has that type (#465).
+  const untyped = untypedChecks(schema)
+  if (untyped.length > 0) {
+    const test = untyped
+      .map(
+        (check) =>
+          `(${untypedGuard(check.kind, 'input')}||v.safeParse(${valibot(check.schema, rootName, isValibot, options)},input).success)`,
+      )
+      .join('&&')
+    return valibotWrap(
+      `v.pipe(v.any(),v.check((input)=>${test}${valibotErrorPart(schema['x-error-message'])}))`,
       schema,
     )
   }
