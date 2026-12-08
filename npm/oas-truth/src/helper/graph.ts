@@ -1,3 +1,5 @@
+import { coerceDefault } from 'schema-truth'
+
 import type { CyclicTypeStyle } from '../adapter/index.js'
 import type { Schema } from '../openapi/index.js'
 import { isRecord, schemaRefToName } from '../utils/index.js'
@@ -60,6 +62,8 @@ export function analyzeSchemas(schemas: { readonly [k: string]: Schema }) {
   return { order: components.flat(), cycles }
 }
 
+type HelperStyle = CyclicTypeStyle & { readonly defaultSide?: 'input' | 'output' }
+
 /** Whether an `integer` of this format is read into a bigint by Zod, Valibot and Effect. */
 function isBigintFormat(format: string | undefined) {
   return format === 'int64' || format === 'uint64' || format === 'bigint'
@@ -70,7 +74,7 @@ function makeTypeString(
   self: { readonly name: string; readonly typeName: string },
   infer: (name: string) => string,
   readonly: boolean,
-  style: CyclicTypeStyle,
+  style: HelperStyle,
 ): string {
   const recurse = (s: Schema) => makeTypeString(s, self, infer, readonly, style)
   const ro = readonly ? 'readonly ' : ''
@@ -110,7 +114,13 @@ function makeTypeString(
       }
       if (type === 'object') {
         const props = Object.entries(schema.properties ?? {}).map(([key, prop]) => {
-          const required = schema.required?.includes(key) === true
+          const hasDefault =
+            style.defaultSide !== undefined &&
+            prop.default !== undefined &&
+            coerceDefault(prop, prop.default).keep
+          const required = hasDefault
+            ? style.defaultSide === 'output'
+            : schema.required?.includes(key) === true
           return `${ro}${JSON.stringify(key)}${required ? '' : '?'}:${recurse(prop)}${required ? '' : optionalUndef}`
         })
         // A record infers its value type. Beside named properties the validators infer
@@ -143,7 +153,7 @@ export function makeCyclicType(
   schema: Schema,
   infer: (name: string) => string,
   readonly: boolean,
-  style: CyclicTypeStyle = {},
+  style: HelperStyle = {},
 ) {
   return `type ${typeName}=${makeTypeString(schema, { name, typeName }, infer, readonly, style)}`
 }

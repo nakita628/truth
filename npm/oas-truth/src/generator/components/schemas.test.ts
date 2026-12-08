@@ -191,8 +191,8 @@ describe('makeSchemaDeclarations', () => {
       'valibot',
       [
         'export const TagSchema=v.string()',
-        'type AType={"b"?:v.InferOutput<typeof BSchema>|undefined}\n\nexport const ASchema:v.GenericSchema<AType>=v.partial(v.object({b:v.lazy(() => BSchema)}))',
-        'type BType={"a"?:v.InferOutput<typeof ASchema>|undefined;"tag"?:v.InferOutput<typeof TagSchema>|undefined}\n\nexport const BSchema:v.GenericSchema<BType>=v.partial(v.object({a:v.lazy(() => ASchema),tag:TagSchema}))',
+        'type AType={"b"?:v.InferOutput<typeof BSchema>|undefined}\n\ntype AInput={"b"?:v.InferInput<typeof BSchema>|undefined}\n\nexport const ASchema:v.GenericSchema<AInput,AType>=v.partial(v.object({b:v.lazy(() => BSchema)}))',
+        'type BType={"a"?:v.InferOutput<typeof ASchema>|undefined;"tag"?:v.InferOutput<typeof TagSchema>|undefined}\n\ntype BInput={"a"?:v.InferInput<typeof ASchema>|undefined;"tag"?:v.InferInput<typeof TagSchema>|undefined}\n\nexport const BSchema:v.GenericSchema<BInput,BType>=v.partial(v.object({a:v.lazy(() => ASchema),tag:TagSchema}))',
       ],
     ],
     [
@@ -872,6 +872,52 @@ describe('declarations that carry more than the default import', () => {
   const int64Schemas = {
     Pet: { type: 'object', properties: { id: { type: 'integer', format: 'int64' } } },
   } as const
+
+  it(
+    'valibot: a recursive intersection keeps a default optional only on input (#206)',
+    { timeout: 30_000 },
+    () => {
+      const schemas = {
+        Trait: {
+          type: 'object',
+          required: ['name'],
+          properties: { name: { type: 'string' }, visible: { type: 'boolean', default: true } },
+        },
+        Extra: { type: 'object', properties: { extra: { type: 'string' } } },
+        NodeInput: { type: 'number' },
+        Node: {
+          allOf: [
+            {
+              type: 'object',
+              properties: {
+                hidden: { type: 'boolean', default: false },
+                children: { type: 'array', items: { $ref: '#/components/schemas/Node' } },
+              },
+              required: ['hidden'],
+            },
+            { $ref: '#/components/schemas/Trait' },
+            { $ref: '#/components/schemas/Extra' },
+          ],
+        },
+      } satisfies { [key: string]: Schema }
+      const code = makeSchemasCode({ schemas }, makeAdapter('valibot'), {
+        exportTypes: true,
+        typeAlias: 'key',
+      })
+      const source = [
+        code,
+        'const input: v.InferInput<typeof NodeSchema> = { name: "root", children: [{ name: "child" }] }',
+        'const parsed = v.parse(NodeSchema, input)',
+        'const visible: boolean = parsed.children![0]!.visible',
+        'const hidden: boolean = parsed.children![0]!.hidden',
+        '// @ts-expect-error the input still requires name',
+        'const invalid: v.InferInput<typeof NodeSchema> = {}',
+        '// @ts-expect-error the output must contain visible',
+        'const missing: v.InferOutput<typeof NodeSchema> = { name: "root" }',
+      ].join('\n')
+      expect(typecheck('valibot-default-cycle.ts', source, exactOptional)).toBe('')
+    },
+  )
 
   it('effect: the import line names SchemaTransformation when the code uses it', () => {
     const [pet] = makeSchemaDeclarations(int64Schemas, makeAdapter('effect'))

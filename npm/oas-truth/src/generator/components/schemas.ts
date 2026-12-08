@@ -329,14 +329,28 @@ export function makeSchemaDeclarations(
         ? adapter.withRef(body, name)
         : body
     const helper = group && adapter.cyclicAnnotation ? claimName(`${ident}Type`, taken) : undefined
-    const annotationText = helper ? adapter.cyclicAnnotation?.(helper) : undefined
+    const inputInfer = adapter.cyclicInputInfer
+    const renderHelper = (
+      typeName: string,
+      inferRef: (varName: string) => string,
+      defaultSide?: 'input' | 'output',
+    ) =>
+      `${makeCyclicType(name, typeName, original, (ref) => inferRef(`${identifiers.get(ref) ?? toIdentifierPascalCase(ref)}Schema`), options?.readonly === true, { ...style, ...(defaultSide && { defaultSide }) })}\n\n`
+    const outputDef = helper ? renderHelper(helper, infer, inputInfer ? 'output' : undefined) : ''
+    // Self-only cycles without a default can reuse the output helper.
+    const inputHelper =
+      helper && inputInfer && renderHelper(helper, inputInfer, 'input') !== outputDef
+        ? claimName(`${ident}Input`, taken)
+        : undefined
+    const annotationText = helper ? adapter.cyclicAnnotation?.(helper, inputHelper) : undefined
     // Keep the helper only when the annotation names it; otherwise it is unused.
     const usesHelper = helper !== undefined && annotationText?.includes(helper) === true
     if (helper && usesHelper) taken.add(helper)
+    const usesInput = inputHelper !== undefined && annotationText?.includes(inputHelper) === true
+    if (inputHelper && usesInput) taken.add(inputHelper)
     const typeDef =
-      helper && usesHelper
-        ? `${makeCyclicType(name, helper, original, (ref) => infer(`${identifiers.get(ref) ?? toIdentifierPascalCase(ref)}Schema`), options?.readonly === true, style)}\n\n`
-        : ''
+      (usesHelper ? outputDef : '') +
+      (inputHelper && usesInput && inputInfer ? renderHelper(inputHelper, inputInfer, 'input') : '')
     const annotation = annotationText === undefined ? '' : `:${annotationText}`
     const typeExport =
       options?.exportTypes === true

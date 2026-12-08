@@ -56,6 +56,10 @@ int64 decode). A comment schema-truth puts above a declaration, such as TypeBox'
 `not` it cannot enforce, is written above `export const`. `schemaImportLine` is the same
 function `makeSchemasCode` uses when the declarations stay in one file.
 
+A recursive Valibot component that references another schema keeps separate input and output
+helpers. A field supplied by a default on the referenced schema can be omitted from the
+input and is present in the parsed output, also inside a recursive child.
+
 Every other component kind has the same split: `make<Kind>Declarations` returns `{ name,
 varName, fileName, code }` with no import line, and `make<Kind>Code` joins those bodies.
 `makeMediaTypesCode` covers `components.mediaTypes`. `makeSchemaIdentifiers` is the collision
