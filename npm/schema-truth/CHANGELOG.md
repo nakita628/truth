@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.65
+
+### Patch Changes
+
+- [#493](https://github.com/nakita628/truth/pull/493) [`a8ee75c`](https://github.com/nakita628/truth/commit/a8ee75c42f9a5e10bbe7c58fda977fd2a322a628) Thanks [@nakita628](https://github.com/nakita628)! - Zod reads `x-catch` and `x-prefault` values as it reads a `default`: text is read for the node's type (`'7'` on an integer is `7`, and `7n` on a 64-bit one), and a value the node does not take is left out. Digit text on a 64-bit integer was written as a string, which did not type-check.
+
 ## 0.15.64
 
 ### Patch Changes
