@@ -598,6 +598,23 @@ function nodeWireInput(
   return walk.read(schema, value, () => readWireInput(schema, definitions, reading, value, walk))
 }
 
+/**
+ * The schema that reads each position of an array, as the generators emit it: a tuple's by
+ * its `prefixItems` and then an `unevaluatedItems` schema (its `items` is not read), and other
+ * arrays' by `items` (a draft-04 list by its first). `all` is every reader there is.
+ */
+function arrayPositions(schema: JSONSchema) {
+  const prefix = schema.prefixItems ?? []
+  const rest =
+    prefix.length === 0
+      ? itemsSchemaOf(schema.items)
+      : isSchemaObject(schema.unevaluatedItems)
+        ? schema.unevaluatedItems
+        : undefined
+  const positionOf = (index: number) => (index < prefix.length ? prefix[index] : rest)
+  return Object.assign(positionOf, { all: [...prefix, ...(rest === undefined ? [] : [rest])] })
+}
+
 function readWireInput(
   schema: JSONSchema,
   definitions: SchemaDefinitions | undefined,
@@ -641,22 +658,14 @@ function readWireInput(
     types.includes('array') &&
     !WIRE_PRIMITIVE_ORDER.some((primitiveType) => types.includes(primitiveType))
   ) {
-    const prefix = schema.prefixItems ?? []
-    const rest =
-      prefix.length === 0
-        ? itemsSchemaOf(schema.items)
-        : isSchemaObject(schema.unevaluatedItems)
-          ? schema.unevaluatedItems
-          : undefined
+    const positionOf = arrayPositions(schema)
     // A known default's elements are each read by the position they land on.
     const elementInputs = Array.isArray(value)
       ? value.map((element: unknown, index) => {
-          const position = index < prefix.length ? prefix[index] : rest
+          const position = positionOf(index)
           return position === undefined ? 'any' : read(position, element)
         })
-      : [...prefix, ...(rest === undefined ? [] : [rest])].map((position) =>
-          read(position, undefined),
-        )
+      : positionOf.all.map((position) => read(position, undefined))
     return combinedWireInput(elementInputs)
   }
   if (schema['x-coerce'] === false) return 'value'
@@ -822,6 +831,65 @@ export function stringboolPatternText() {
     /[a-z]/g,
     (letter) => `[${letter.toUpperCase()}${letter}]`,
   )
+}
+
+/** How the scalars of a default were spelled: as their text, as themselves, or both. */
+type DefaultSpelling = { readonly value: unknown; readonly kinds: ReadonlySet<'text' | 'value'> }
+
+/**
+ * An array default as each of its elements is spelled for the reader at its own position on
+ * the string wire (#431): a number or boolean as its text where that reader reads text, and as
+ * itself where the reader takes the value, or where the text would read as another member
+ * (#422). A `$ref` is followed to the array it names, and a nested array is spelled the same
+ * way. `undefined` when `schema` is not an array read by its items, so no position is known.
+ */
+export function wireArrayDefault(
+  schema: JSONSchema,
+  value: readonly unknown[],
+  definitions?: SchemaDefinitions,
+): DefaultSpelling | undefined {
+  const spell = (
+    node: JSONSchema,
+    elements: readonly unknown[],
+    reading: ReadonlySet<string>,
+  ): DefaultSpelling | undefined => {
+    const ref = node.$ref
+    if (ref !== undefined) {
+      const target = reading.has(ref) ? undefined : definitionOf(ref, definitions)
+      return target === undefined ? undefined : spell(target, elements, new Set([...reading, ref]))
+    }
+    const types = normalizeTypes(node.type)
+    if (
+      !types.includes('array') ||
+      WIRE_PRIMITIVE_ORDER.some((primitiveType) => types.includes(primitiveType)) ||
+      node.allOf !== undefined ||
+      node.anyOf !== undefined ||
+      node.oneOf !== undefined
+    ) {
+      return undefined
+    }
+    const positionOf = arrayPositions(node)
+    const kinds = new Set<'text' | 'value'>()
+    const spelled = elements.map((element: unknown, index) => {
+      const position = positionOf(index)
+      if (Array.isArray(element)) {
+        const inner: readonly unknown[] = element
+        const nested = position === undefined ? undefined : spell(position, inner, reading)
+        if (nested === undefined) return inner
+        for (const kind of nested.kinds) kinds.add(kind)
+        return nested.value
+      }
+      if (typeof element !== 'number' && typeof element !== 'boolean') return element
+      const isText =
+        position !== undefined &&
+        wireInputOf([position], definitions, element) === 'text' &&
+        !hasShadowedMember(position, element, definitions, new Set())
+      kinds.add(isText ? 'text' : 'value')
+      return isText ? String(element) : element
+    })
+    return { value: spelled, kinds }
+  }
+  return spell(schema, value, new Set())
 }
 
 /**

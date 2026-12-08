@@ -8,6 +8,7 @@ import {
   mixedWireTexts,
   shadowedWireMemberComments,
   stringboolPatternText,
+  wireArrayDefault,
   wireInputOf,
 } from './wire.js'
 
@@ -628,5 +629,81 @@ describe('isShadowedWireDefault for a union with other members (#423)', () => {
     [{ anyOf: [{ type: 'integer', minimum: 5 }, { const: 1 }], default: 1 }, false],
   ])('%j → %j', (schema, expected) => {
     expect(isShadowedWireDefault(schema, definitions)).toBe(expected)
+  })
+})
+
+describe('wireArrayDefault: each element for the reader at its position (#422, #431)', () => {
+  const definitions = {
+    Ids: { type: 'array', items: { type: 'integer' } },
+  } satisfies { [name: string]: JSONSchema }
+  const spelled = (schema: JSONSchema, value: readonly unknown[]) => {
+    const result = wireArrayDefault(schema, value, definitions)
+    return result === undefined ? undefined : [result.value, [...result.kinds].sort()]
+  }
+
+  it.each<[JSONSchema, readonly unknown[], unknown]>([
+    // A text reader takes the text, a value reader the value.
+    [{ type: 'array', items: { type: 'integer' } }, [1, 2], [['1', '2'], ['text']]],
+    [{ type: 'array', items: { type: 'integer', 'x-coerce': false } }, [1], [[1], ['value']]],
+    [
+      {
+        type: 'array',
+        prefixItems: [{ type: 'integer', 'x-coerce': false }, { type: 'integer' }],
+      },
+      [1, 2],
+      [
+        [1, '2'],
+        ['text', 'value'],
+      ],
+    ],
+    // A union element by the member it is for.
+    [
+      {
+        type: 'array',
+        items: { anyOf: [{ type: 'integer', 'x-coerce': false }, { type: 'boolean' }] },
+      },
+      [1, true],
+      [
+        [1, 'true'],
+        ['text', 'value'],
+      ],
+    ],
+    // An element whose text another member takes first is given as itself.
+    [{ type: 'array', items: { anyOf: [{ const: '1' }, { const: 1 }] } }, [1], [[1], ['value']]],
+    [
+      { type: 'array', items: { enum: ['1', 1, 2] } },
+      [1, 2],
+      [
+        [1, '2'],
+        ['text', 'value'],
+      ],
+    ],
+    // Nested arrays and a `$ref` are followed; strings and `null` stay as they are.
+    [
+      { type: 'array', items: { type: 'array', items: { type: 'integer' } } },
+      [[1], [2]],
+      [[['1'], ['2']], ['text']],
+    ],
+    [{ $ref: '#/$defs/Ids' }, [1], [['1'], ['text']]],
+    [{ type: 'array', items: { type: 'string' } }, ['a', null], [['a', null], []]],
+    // A position nothing reads leaves the element as it is.
+    [
+      { type: 'array', prefixItems: [{ type: 'integer' }] },
+      [1, 2],
+      [
+        ['1', 2],
+        ['text', 'value'],
+      ],
+    ],
+  ])('%o with %j', (schema, value, expected) => {
+    expect(spelled(schema, value)).toStrictEqual(expected)
+  })
+
+  it.each<[JSONSchema]>([
+    [{ type: 'integer' }],
+    [{ anyOf: [{ type: 'array', items: { type: 'integer' } }] }],
+    [{ $ref: '#/$defs/Missing' }],
+  ])('%o is not an array read by its items', (schema) => {
+    expect(spelled(schema, [1])).toBeUndefined()
   })
 })

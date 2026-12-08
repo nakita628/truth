@@ -42,6 +42,7 @@ import {
   isShadowedWireDefault,
   shadowedWireMembers,
   textShadowedMemberValues,
+  wireArrayDefault,
   wireInputOf,
   withoutParameterSerialization,
   evaluatedProperties,
@@ -275,10 +276,20 @@ function node(
     // The default as `valibotWrap` writes it: a union reads it through the member it is for.
     const value =
       s.default === undefined ? undefined : coerceDefault(s, s.default, options.definitions).value
+    // An array default is spelled element by element, each for the reader at its position
+    // (#431), with an element whose text another member would take given as itself (#422).
+    const [arrayReader] = readers ?? []
+    const elements =
+      Array.isArray(value) && arrayReader !== undefined && readers?.length === 1
+        ? wireArrayDefault(arrayReader, value, options.definitions)
+        : undefined
+    const isMixed = elements?.kinds.size === 2
     const isTextDefault =
-      readers === undefined
-        ? s['x-coerce'] !== false
-        : wireInputOf(readers, options.definitions, value) === 'text'
+      elements !== undefined && elements.kinds.size > 0
+        ? elements.kinds.has('text')
+        : readers === undefined
+          ? s['x-coerce'] !== false
+          : wireInputOf(readers, options.definitions, value) === 'text'
     // The text `null` follows the same readers: where they read text, a text `null` would
     // reach them as text and be refused, whatever `x-coerce` the node carries (#436). Where
     // nothing is known of them (a definition not at hand), the node's own `x-coerce` decides.
@@ -288,7 +299,11 @@ function node(
     const isNullText =
       isNullTextRead(s) &&
       (readers === undefined ? isCoerced : readsText(wireInputOf(readers, options.definitions)))
-    return { ...(isTextDefault && { stringWire: true }), ...(isNullText && { nullText: true }) }
+    return {
+      ...(isTextDefault && { stringWire: true }),
+      ...(isNullText && { nullText: true }),
+      ...(isMixed && { spelledDefault: elements.value }),
+    }
   }
   const valibotWrap = (
     valibotStr: string,

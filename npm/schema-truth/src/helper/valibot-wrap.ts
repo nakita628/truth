@@ -37,6 +37,11 @@ export type ValibotWrapOptions = CodeExtensionOptions & {
    */
   readonly typedDefault?: boolean
   /**
+   * A wire default already spelled for its readers, written as it is: an array whose
+   * elements are read differently, some as text and some as themselves (#431).
+   */
+  readonly spelledDefault?: unknown
+  /**
    * The text `null` is read as `null` ahead of the schema, which takes `null` but no
    * string. A combinator's members would coerce the text to `0` or `false` first, so
    * such a schema is also made nullable unless a `null` literal of its own matches first.
@@ -294,7 +299,7 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
     bigintLiteralDefault !== null &&
     isWritableBigintDefault(defaultResult.value, defaultFormat)
   const withDefault = hasDefault
-    ? `v.optional(${withNullText},${bigintLiteralDefault ?? defaultLiteral(defaultFormat, defaultResult.value, isTextDefault)})`
+    ? `v.optional(${withNullText},${options?.spelledDefault !== undefined ? jsLiteral(options.spelledDefault) : (bigintLiteralDefault ?? defaultLiteral(defaultFormat, defaultResult.value, isTextDefault))})`
     : withNullText
 
   const examples = examplesOf(schema)
