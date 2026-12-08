@@ -1152,7 +1152,8 @@ describe('an array inside a scope stays a definition the scope resolves (#72)', 
       { type: 'array', prefixItems: [{ $ref: '#/$defs/A' }], unevaluatedItems: { $ref: '#' } },
       '[["A","?"],"...","Schema[]"]',
     ],
-    [{ $ref: '#/$defs/List', type: 'array', items: { $ref: '#/$defs/A' } }, '"A[]"'],
+    // #432: the `$ref` the node names is read too, beside its own array.
+    [{ $ref: '#/$defs/List', type: 'array', items: { $ref: '#/$defs/A' } }, '"List & A[]"'],
   ])('%o → %s', (schema, expected) => {
     expect(arktype(schema, 'Schema', true)).toBe(expected)
   })

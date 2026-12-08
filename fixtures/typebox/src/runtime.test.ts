@@ -10,6 +10,7 @@ import { Tuples } from '../prefix-items-shape/output.ts'
 import { Lists } from '../items-list/output.ts'
 import { Beside as AllOfSiblings } from '../allof-siblings/output.ts'
 import { Conditional } from '../conditional-beside/output.ts'
+import { Batch } from '../ref-array-items/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Defaults } from '../default-emitted/output.ts'
@@ -1321,6 +1322,21 @@ describe('conditional-beside: if / then / else beside a combinator, or with no t
     ['bare', 'text', true],
   ])('%s: %j is accepted: %s', (key, value, accepted) => {
     expect(Value.Check(Conditional, { [key]: value })).toBe(accepted)
+  })
+})
+
+describe('ref-array-items: an array beside a $ref applies with the reference (#432)', () => {
+  it.each([
+    [{ ids: [1, 2] }, true],
+    [{ ids: [0] }, false],
+    [{ ids: [1, 2, 3, 4] }, false],
+    [{ ids: 'x' }, false],
+  ])('%j is accepted: %s', (input, accepted) => {
+    expect(Value.Check(Batch, input)).toBe(accepted)
+  })
+
+  it('fills a missing property with the node\'s own default', () => {
+    expect(Value.Default(Batch, {})).toStrictEqual({ ids: [1] })
   })
 })
 

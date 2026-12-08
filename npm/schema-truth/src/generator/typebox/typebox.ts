@@ -38,6 +38,7 @@ import {
   evaluatedProperties,
   isEvaluatedKeyInline,
   hasRestrictiveUnevaluated,
+  sanitizeSchema,
 } from '../../helper/index.js'
 import type { SchemaDefinitions } from '../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../helper/meta.js'
@@ -508,7 +509,11 @@ export function typebox(
     }
     const items = itemsSchemaOf(schema.items)
     if (schema.type === 'array' && items?.$ref) {
-      return `Type.Array(${withDefault(items)})`
+      // The array beside the `$ref` applies with it: read as `sanitizeSchema` writes it, an
+      // `allOf` of the reference and the array, so the node keeps its default, its wrappers
+      // and, on the string wire, the read of a parameter sent once (#432). A document
+      // reaches a generator in that form already (#466); this is a node handed over as is.
+      return typebox(sanitizeSchema(schema), rootName, isTypebox, options)
     }
     return withDefault(schema)
   }

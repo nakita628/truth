@@ -63,6 +63,7 @@ import {
   untypedObjectSchema,
   untypedChecks,
   untypedGuard,
+  sanitizeSchema,
 } from '../../helper/index.js'
 import type { ArktypeWrapOptions } from '../../helper/index.js'
 import { literalBody, regexParts, regexScope, withRegex } from '../../helper/regex.js'
@@ -628,10 +629,11 @@ function node(
     }
     const items = itemsSchemaOf(schema.items)
     if (schema.type === 'array' && items?.$ref) {
-      // A scope names its aliases by quoted definitions, which have no `.array()`.
-      const item = ref(items)
-      const array = isPlainOperand(item, true) ? `"${item.slice(1, -1)}[]"` : `${item}.array()`
-      return arktypeWrap(array, schema)
+      // The array beside the `$ref` applies with it: read as `sanitizeSchema` writes it, an
+      // `allOf` of the reference and the array, so the node keeps its default, its wrappers
+      // and, on the string wire, the read of a parameter sent once (#432). A document
+      // reaches a generator in that form already (#466); this is a node handed over as is.
+      return arktype(sanitizeSchema(schema), rootName, isArktype, options)
     }
     return arktypeWrap(ref(schema), schema)
   }

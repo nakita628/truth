@@ -34,6 +34,7 @@ import { Conditional } from '../conditional-beside/output.ts'
 import { Counter as BigintNumberCounter } from '../bigint-number-type/output.ts'
 import { Amounts } from '../allof-int64-integer/output.ts'
 import { Digits as DigitDefaults } from '../int64-digit-default/output.ts'
+import { Batch } from '../ref-array-items/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
@@ -2179,6 +2180,21 @@ describe('int64-digit-default: a 64-bit default written as digits keeps them (#3
       signed: 18446744073709551615n,
       whole: 7n,
     })
+  })
+})
+
+describe('ref-array-items: an array beside a $ref applies with the reference (#432)', () => {
+  it.each([
+    [{ ids: [1, 2] }, true],
+    [{ ids: [0] }, false],
+    [{ ids: [1, 2, 3, 4] }, false],
+    [{ ids: 'x' }, false],
+  ])('%j is accepted: %s', (input, accepted) => {
+    expect(v.safeParse(Batch, input).success).toBe(accepted)
+  })
+
+  it('fills a missing property with the node\'s own default', () => {
+    expect(v.parse(Batch, {})).toStrictEqual({ ids: [1] })
   })
 })
 

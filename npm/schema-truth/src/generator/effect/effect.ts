@@ -49,6 +49,7 @@ import {
   combinatorWithObjectKeys,
   keepsUnevaluated,
   transformsValues,
+  sanitizeSchema,
 } from '../../helper/index.js'
 import type { EffectWrapOptions, SchemaDefinitions } from '../../helper/index.js'
 import { regexScope, withRegex } from '../../helper/regex.js'
@@ -498,7 +499,11 @@ function node(
     }
     const items = itemsSchemaOf(schema.items)
     if (schema.type === 'array' && items?.$ref) {
-      return `Schema.Array(${effectWrap(ref(items), items)})`
+      // The array beside the `$ref` applies with it: read as `sanitizeSchema` writes it, an
+      // `allOf` of the reference and the array, so the node keeps its default, its wrappers
+      // and, on the string wire, the read of a parameter sent once (#432). A document
+      // reaches a generator in that form already (#466); this is a node handed over as is.
+      return effect(sanitizeSchema(schema), rootName, isEffect, options)
     }
     return effectWrap(ref(schema), schema)
   }
