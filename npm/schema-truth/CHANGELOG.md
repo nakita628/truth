@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.51
+
+### Patch Changes
+
+- [#453](https://github.com/nakita628/truth/pull/453) [`863e319`](https://github.com/nakita628/truth/commit/863e319451166873b9695181098826596aba9a82) Thanks [@nakita628](https://github.com/nakita628)! - A `pattern` written for another regular-expression engine is read into the JavaScript one that means the same, where it used to be emitted as a literal that does not parse. A leading inline flag group (`(?i)`, `(?s)`, `(?m)`) becomes the flag, a Python named group `(?P<name>...)` becomes `(?<name>...)`, a Java property such as `\p{IsLetter}` becomes `\p{Letter}`, and a POSIX class such as `\p{Print}` becomes its ASCII characters. This applies to Zod, Valibot, Effect and ArkType; TypeBox's pattern string gets the group and the property, and keeps an inline flag as text.
+
 ## 0.15.50
 
 ### Patch Changes
