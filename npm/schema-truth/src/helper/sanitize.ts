@@ -222,7 +222,37 @@ function sanitizeObject(schema: { readonly [k: string]: unknown }) {
     const conformed = conform(shape, value)
     if (conformed !== undefined) out[key] = conformed
   }
-  return withAllOfSiblings(withRefSiblings(withPrefixItems(out)))
+  return withAllOfSiblings(withConditionalMember(withRefSiblings(withPrefixItems(out))))
+}
+
+function isConditionalKey(key: string) {
+  return key === 'if' || key === 'then' || key === 'else'
+}
+
+/**
+ * An `if` / `then` / `else` beside an `allOf`, `anyOf` or `oneOf`, read as one more `allOf`
+ * member. The combinator branches of the generators read their members only, so the
+ * conditional was dropped: `{ oneOf: [{ type: 'object' }], if: { required: ['a'] }, then:
+ * { required: ['b'] } }` took `{ a: 1 }` (#377). As a member of its own it is read as a
+ * conditional on a node with no `type` is: it holds an object, and tests `if` against the
+ * parsed value, as a typed node does. A node that also closes its keys with
+ * `unevaluatedProperties` is left as it is: which keys a branch evaluates is read from the
+ * node itself.
+ */
+function withConditionalMember(schema: { [k: string]: unknown }) {
+  const keys = Object.keys(schema)
+  const hasBranch = keys.includes('then') || keys.includes('else')
+  const hasCombinator = keys.some((key) => key === 'allOf' || key === 'anyOf' || key === 'oneOf')
+  if (!keys.includes('if') || !hasBranch || !hasCombinator) return schema
+  if (schema.unevaluatedProperties !== undefined) return schema
+  const pick = (isPicked: (key: string) => boolean) =>
+    Object.fromEntries(keys.filter(isPicked).map((key) => [key, schema[key]]))
+  const written: unknown = schema.allOf
+  const members: readonly unknown[] = Array.isArray(written) ? written : []
+  return {
+    ...pick((key) => !isConditionalKey(key)),
+    allOf: [...members, pick(isConditionalKey)],
+  }
 }
 
 /** The keywords that hold a value of one type, which go with a `type` written beside an `allOf`. */

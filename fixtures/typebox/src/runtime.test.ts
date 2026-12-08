@@ -9,6 +9,7 @@ import { Keys } from '../property-names/output.ts'
 import { Tuples } from '../prefix-items-shape/output.ts'
 import { Lists } from '../items-list/output.ts'
 import { Beside as AllOfSiblings } from '../allof-siblings/output.ts'
+import { Conditional } from '../conditional-beside/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Defaults } from '../default-emitted/output.ts'
@@ -1302,6 +1303,24 @@ describe('allof-siblings: a union or a type beside an allOf applies with it (#44
 
   it('accepts an object that leaves every property out', () => {
     expect(Value.Check(AllOfSiblings, {})).toBe(true)
+  })
+})
+
+describe('conditional-beside: if / then / else beside a combinator, or with no type (#377)', () => {
+  it.each([
+    ['one', {}, true],
+    ['one', { a: 1, b: 2 }, true],
+    ['one', { a: 1 }, false],
+    ['all', { c: 1 }, true],
+    ['all', { a: 'x', b: 1 }, true],
+    ['all', { a: 'x' }, false],
+    ['all', {}, false],
+    ['bare', {}, true],
+    ['bare', { a: 1, b: 1 }, true],
+    ['bare', { a: 1 }, false],
+    ['bare', 'text', true],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Value.Check(Conditional, { [key]: value })).toBe(accepted)
   })
 })
 
