@@ -1033,9 +1033,7 @@ describe('recursive 64-bit integer property types (#219)', () => {
     },
   } as unknown as { [key: string]: Schema }
 
-  // Valibot is left out: `v.GenericSchema<NodeType>` also names the input, which takes a
-  // string or a number for a 64-bit integer, so it needs the input type of #206 first.
-  it.each(['zod', 'effect'] as const)(
+  it.each(['zod', 'valibot', 'effect'] as const)(
     '%s: the helper type is a bigint where the schema decodes to one',
     { timeout: 30_000 },
     (lib) => {
@@ -1047,6 +1045,36 @@ describe('recursive 64-bit integer property types (#219)', () => {
         'const invalid: NodeType = { size: 1 }',
       ].join('\n')
       expect(typecheck(`int64-cycle-${lib}.ts`, source, exactOptional)).toBe('')
+    },
+  )
+})
+
+describe('recursive 64-bit integer input types in Valibot (#219)', () => {
+  it.each(['int64', 'uint64', 'bigint'])(
+    'format %s: the input helper takes a bigint, a number or a string',
+    { timeout: 30_000 },
+    (format) => {
+      const schemas = {
+        Node: {
+          type: 'object',
+          properties: {
+            size: { type: 'integer', format },
+            child: { $ref: '#/components/schemas/Node' },
+          },
+        },
+      } as unknown as { [key: string]: Schema }
+      const code = makeSchemasCode({ schemas }, makeAdapter('valibot'))
+      const source = [
+        code,
+        'const input: v.InferInput<typeof NodeSchema> = { size: "1", child: { size: 2, child: { size: 3n } } }',
+        'const size: bigint | undefined = v.parse(NodeSchema, input).child?.size',
+        '// @ts-expect-error the output holds a bigint',
+        'const output: v.InferOutput<typeof NodeSchema> = { size: 1 }',
+        '// @ts-expect-error the input takes no boolean',
+        'const invalid: v.InferInput<typeof NodeSchema> = { size: true }',
+      ].join('\n')
+      expect(code).toContain('v.GenericSchema<NodeInput,NodeType>')
+      expect(typecheck(`int64-input-${format}.ts`, source, exactOptional)).toBe('')
     },
   )
 })

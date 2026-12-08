@@ -94,6 +94,19 @@ describe('makeCyclicType', () => {
     },
   )
 
+  it('spells a 64-bit integer on the input side as what a bigint is read from', () => {
+    const node = {
+      type: 'object',
+      properties: { size: { type: 'integer', format: 'int64' }, child: ref('Node') },
+    } as never
+    expect(makeCyclicType('Node', 'NodeInput', node, infer, false, { defaultSide: 'input' })).toBe(
+      'type NodeInput={"size"?:(bigint|number|string);"child"?:NodeInput}',
+    )
+    expect(makeCyclicType('Node', 'NodeType', node, infer, false, { defaultSide: 'output' })).toBe(
+      'type NodeType={"size"?:bigint;"child"?:NodeType}',
+    )
+  })
+
   it('marks properties and arrays readonly', () => {
     expect(
       makeCyclicType(
