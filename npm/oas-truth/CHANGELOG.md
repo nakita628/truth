@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.13.8
+
+### Patch Changes
+
+- [#450](https://github.com/nakita628/truth/pull/450) [`6352421`](https://github.com/nakita628/truth/commit/63524214e9b7f42a769f61c2fabde5fde23c3817) Thanks [@nakita628](https://github.com/nakita628)! - The helper type of a recursive component spells an `integer` with `format: int64`, `uint64` or `bigint` as `bigint`, which is what the Zod and Effect schemas decode it to. It was `number`, so the annotated declaration did not type-check (`TS2322`).
+
 ## 0.13.7
 
 ### Patch Changes
