@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.74
+
+### Patch Changes
+
+- [#511](https://github.com/nakita628/truth/pull/511) [`c79235d`](https://github.com/nakita628/truth/commit/c79235dfbd6c10469bb0e83b1ffb878b3cb134de) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, Valibot reads the text `null` ahead of a nullable `$ref`, combinator or array by what the node holds, as it spells the node's default, not by the `x-coerce` beside it. With `x-coerce: false` beside a `$ref` whose definition reads text, `?p=null` reached the definition as the text `"null"` and was refused.
+
 ## 0.15.73
 
 ### Patch Changes
