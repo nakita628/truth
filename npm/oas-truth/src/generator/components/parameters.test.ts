@@ -406,3 +406,90 @@ describe('a parameter declaration carries the comments schema-truth wrote for it
     expect(size?.code.startsWith('export const SizeParamsSchema=')).toBe(true)
   })
 })
+
+// #408: a parameter that refers to a component is read from wire text as an inline one is.
+describe('a parameter that refers to a component schema', () => {
+  const components = {
+    schemas: {
+      Count: { type: 'integer', minimum: 1 },
+      Word: { type: 'string', enum: ['a', 'b'] },
+      Ids: { type: 'array', items: { $ref: '#/components/schemas/Count' } },
+      Tree: {
+        type: 'object',
+        properties: {
+          size: { type: 'integer' },
+          child: { $ref: '#/components/schemas/Tree' },
+        },
+      },
+      Pet: {
+        oneOf: [{ $ref: '#/components/schemas/Count' }],
+        discriminator: { propertyName: 'kind' },
+      },
+    },
+    parameters: {
+      count: { name: 'count', in: 'query', schema: { $ref: '#/components/schemas/Count' } },
+      inline: { name: 'inline', in: 'query', schema: { type: 'integer', minimum: 1 } },
+      paged: {
+        name: 'paged',
+        in: 'query',
+        schema: { $ref: '#/components/schemas/Count', default: 2 },
+      },
+      word: { name: 'word', in: 'query', schema: { $ref: '#/components/schemas/Word' } },
+      ids: { name: 'ids', in: 'query', schema: { $ref: '#/components/schemas/Ids' } },
+      tree: { name: 'tree', in: 'query', schema: { $ref: '#/components/schemas/Tree' } },
+      pet: { name: 'pet', in: 'query', schema: { $ref: '#/components/schemas/Pet' } },
+      body: {
+        name: 'body',
+        in: 'query',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Count' } } },
+      },
+    },
+  } as unknown as Components
+  const expressions = (library: 'zod' | 'valibot' | 'arktype' | 'effect' | 'typebox') =>
+    Object.fromEntries(
+      makeParametersDeclarations(components, makeAdapter(library)).map(({ name, code }) => [
+        name,
+        code.slice(code.indexOf('=') + 1),
+      ]),
+    )
+
+  it.each(['zod', 'valibot', 'arktype', 'effect', 'typebox'] as const)(
+    '%s reads the component as it reads the same schema inline',
+    (library) => {
+      const { count, inline } = expressions(library)
+      expect(count).toBe(inline)
+      expect(count).not.toContain('CountSchema')
+    },
+  )
+
+  it('keeps the keywords beside the reference', () => {
+    expect(expressions('zod').paged).toBe(`${expressions('zod').inline}.default(2)`)
+  })
+
+  it('reads a component reached through another one', () => {
+    expect(expressions('zod').ids).toBe(
+      `z.preprocess((val)=>(val===undefined||globalThis.Array.isArray(val)?val:[val]),z.array(${expressions('zod').inline}))`,
+    )
+  })
+
+  it('leaves a reference whose component takes the text as it is', () => {
+    expect(expressions('zod').word).toBe('WordSchema')
+  })
+
+  it('reads a recursive component once and leaves the reference back to it', () => {
+    const { tree } = expressions('zod')
+    expect(tree).toContain('size:z.preprocess(')
+    expect(tree).toContain('child:TreeSchema')
+  })
+
+  it('leaves a schema that holds a discriminator, and one given by content', () => {
+    expect(expressions('zod').pet).toBe('PetSchema')
+    expect(expressions('zod').body).toContain('CountSchema')
+  })
+
+  it('imports Codec for a TypeBox parameter read from its text', () => {
+    expect(makeParametersCode(components, makeAdapter('typebox'))).toMatch(
+      /^import \{ Codec, Type \} from 'typebox'\n/u,
+    )
+  })
+})
