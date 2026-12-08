@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.58
+
+### Patch Changes
+
+- [#480](https://github.com/nakita628/truth/pull/480) [`1bdef88`](https://github.com/nakita628/truth/commit/1bdef88590fa2a85607a53961be382fc1758d69d) Thanks [@nakita628](https://github.com/nakita628)! - A `oneOf` or an `anyOf` beside an `allOf`, and a `type` (other than `object`) with its keywords beside an `allOf`, apply together with the `allOf` in every target. Only the union, or only the `allOf` members, was read: `{ anyOf: [integer, string], allOf: [{ minimum: 5 }] }` took `1`, and `{ type: 'string', allOf: [{ minLength: 1 }] }` took `42`.
+
 ## 0.15.57
 
 ### Patch Changes
