@@ -35,6 +35,7 @@ import { Conditional } from '../conditional-beside/output.ts'
 import { Counter as BigintNumberCounter } from '../bigint-number-type/output.ts'
 import { Amounts } from '../allof-int64-integer/output.ts'
 import { Settings as AllOfMemberDefault } from '../allof-member-default/output.ts'
+import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema_ as SimpleSchema } from '../simple/output.ts'
@@ -1436,6 +1437,18 @@ describe('allof-member-default: a default in an allOf member of its own (#438)',
     expect(Result.isSuccess(Schema.decodeUnknownResult(AllOfMemberDefault)({ mode: 'fast' }))).toBe(
       false,
     )
+  })
+})
+
+describe('int64-array-default: bigint literals inside an array or object default (#400)', () => {
+  it('fills the default as bigints', () => {
+    expect(Schema.decodeUnknownSync(Int64ArrayDefault)({})).toStrictEqual({
+      ids: [4n, 5n],
+      nullable: [7n],
+      rows: [{ id: 1n }],
+      wide: [8n, 9n],
+      row: { id: 2n, name: 'x' },
+    })
   })
 })
 
