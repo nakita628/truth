@@ -96,3 +96,15 @@ describe("an inline discriminator takes its members' own values (#109)", () => {
     expect(code).not.toContain('"ComparisonFilter"')
   })
 })
+
+// #408: the comment lines schema-truth writes for a declaration reach a media type's too.
+describe('a media type declaration carries the comments schema-truth wrote for it', () => {
+  it('writes the TypeBox not marker above the declaration', () => {
+    const components = {
+      mediaTypes: { Odd: { schema: { not: { type: 'string' } } } },
+    } as unknown as Components
+    expect(makeMediaTypesCode(components, makeAdapter('typebox'))).toMatch(
+      /\n\/\/ FIXME: JSON Schema `not` is not enforced[^\n]*\nexport const OddMediaTypeSchema=Type\.Any\(\)/u,
+    )
+  })
+})

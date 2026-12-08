@@ -379,3 +379,30 @@ describe('a parameter default beside a component reference', () => {
     )
   })
 })
+
+// #408: the comment lines schema-truth writes for a declaration reach a parameter's too.
+describe('a parameter declaration carries the comments schema-truth wrote for it', () => {
+  const components = {
+    parameters: {
+      level: { name: 'level', in: 'query', schema: { enum: ['1', 1], default: 1 } },
+      size: { name: 'size', in: 'query', schema: { type: 'integer' } },
+    },
+  } as unknown as Components
+  const comment =
+    '// ⚠️ enum member 1 is never read from the wire: its text "1" reads as the string member'
+
+  it.each([
+    ['zod', "z.union([z.literal('1'),z.literal(1)]).default(1)"],
+    ['valibot', "v.optional(v.union([v.literal('1'),v.literal(1)]),1)"],
+  ] as const)('%s writes the wire enum comment above the declaration', (library, expression) => {
+    expect(makeParametersCode(components, makeAdapter(library))).toContain(
+      `${comment}\nexport const LevelParamsSchema=${expression};export const SizeParamsSchema=`,
+    )
+  })
+
+  it('keeps the comment in the declaration of a split file', () => {
+    const [level, size] = makeParametersDeclarations(components, zod)
+    expect(level?.code.startsWith(`${comment}\nexport const LevelParamsSchema=`)).toBe(true)
+    expect(size?.code.startsWith('export const SizeParamsSchema=')).toBe(true)
+  })
+})

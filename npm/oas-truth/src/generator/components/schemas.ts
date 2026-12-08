@@ -21,6 +21,7 @@ import {
   schemaRefToName,
   toIdentifierPascalCase,
 } from '../../utils/index.js'
+import { declarationParts } from './declaration.js'
 
 export type SchemasOptions = {
   readonly exportTypes?: boolean
@@ -205,18 +206,13 @@ function makeCyclicContainer(
   )
 }
 
-/** The adapter's expression for a declaration, with the comments to write above it. */
+/** The adapter's expression for a schema declaration, with the comments to write above it. */
 function expressionParts(
   adapter: ComponentAdapter,
   schema: Schema,
   options: ToExpressionOptions | undefined,
 ) {
-  return (
-    adapter.toExpressionParts?.(schema, undefined, options) ?? {
-      expression: adapter.toExpression(schema, undefined, options),
-      comments: [],
-    }
-  )
+  return declarationParts(adapter, schema, undefined, options)
 }
 
 /**

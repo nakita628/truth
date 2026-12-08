@@ -7,7 +7,7 @@ import {
 import type { Components } from '../../openapi/index.js'
 import { declarationFileName, isRecord, toIdentifierPascalCase } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
-import { joinDeclarations } from './declaration.js'
+import { declarationParts, joinDeclarations } from './declaration.js'
 
 export function makeMediaTypesDeclarations(
   components: Components,
@@ -24,7 +24,8 @@ export function makeMediaTypesDeclarations(
     if (!('schema' in media) || !isRecord(media.schema)) return []
     const ident = toIdentifierPascalCase(name)
     const varName = `${ident}MediaTypeSchema`
-    const raw = adapter.toExpression(
+    const { expression: raw, leading } = declarationParts(
+      adapter,
       prepareInlineSchema(
         media.schema,
         components.schemas,
@@ -42,7 +43,7 @@ export function makeMediaTypesDeclarations(
         name,
         varName,
         fileName: declarationFileName(ident),
-        code: `export const ${varName}=${expr}${typeExport}`,
+        code: `${leading}export const ${varName}=${expr}${typeExport}`,
       },
     ]
   })

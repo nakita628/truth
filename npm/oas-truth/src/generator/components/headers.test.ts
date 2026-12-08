@@ -361,3 +361,15 @@ describe('a content $ref with percent-encoding (#300 review)', () => {
     expect(makeHeadersDeclarations(components, zod)[0]?.code).toContain('JSON.parse')
   })
 })
+
+// #408: the comment lines schema-truth writes for a declaration reach a header's too.
+describe('a header declaration carries the comments schema-truth wrote for it', () => {
+  it('writes the TypeBox not marker above the declaration', () => {
+    const components = {
+      headers: { 'X-Not': { schema: { not: { type: 'string' } } } },
+    } as unknown as Components
+    expect(makeHeadersCode(components, makeAdapter('typebox'))).toMatch(
+      /\n\/\/ FIXME: JSON Schema `not` is not enforced[^\n]*\nexport const XNotHeaderSchema=Type\.Any\(\)/u,
+    )
+  })
+})

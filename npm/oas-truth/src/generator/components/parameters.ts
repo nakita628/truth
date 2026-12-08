@@ -9,7 +9,7 @@ import {
 import type { Components } from '../../openapi/index.js'
 import { declarationFileName, toIdentifierPascalCase } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
-import { joinDeclarations } from './declaration.js'
+import { declarationParts, joinDeclarations } from './declaration.js'
 
 export function makeParametersDeclarations(
   components: Components,
@@ -32,7 +32,8 @@ export function makeParametersDeclarations(
     if (schema === undefined) return []
     const ident = toIdentifierPascalCase(name)
     const varName = `${ident}ParamsSchema`
-    const raw = adapter.toExpression(
+    const { expression: raw, leading } = declarationParts(
+      adapter,
       prepareInlineSchema(schema, components.schemas, identifiers, `components.parameters.${name}`),
       param.in,
       {
@@ -54,7 +55,7 @@ export function makeParametersDeclarations(
         name,
         varName,
         fileName: declarationFileName(ident),
-        code: `export const ${varName}=${expr}${typeExport}`,
+        code: `${leading}export const ${varName}=${expr}${typeExport}`,
       },
     ]
   })
