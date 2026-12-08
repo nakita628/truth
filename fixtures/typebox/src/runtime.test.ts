@@ -12,6 +12,7 @@ import { Beside as AllOfSiblings } from '../allof-siblings/output.ts'
 import { Conditional } from '../conditional-beside/output.ts'
 import { Batch } from '../ref-array-items/output.ts'
 import { Labels as RecordRequired } from '../record-required/output.ts'
+import { Closed as AdditionalBesideAllOf } from '../additional-beside-allof/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Defaults } from '../default-emitted/output.ts'
@@ -1351,6 +1352,24 @@ describe('record-required: required beside a record (#262)', () => {
     [{ name: 'a', other: 1 }, false],
   ])('%j is accepted: %s', (value, accepted) => {
     expect(Value.Check(RecordRequired, value)).toBe(accepted)
+  })
+})
+
+describe('additional-beside-allof: additionalProperties beside a combinator (#308)', () => {
+  it.each([
+    [{ filled: {} }, true],
+    [{ filled: {}, box: {} }, true],
+    [{ filled: {}, box: { a: 'x', b: 'y' } }, true],
+    [{ filled: {}, either: 'x' }, true],
+    [{ filled: {}, either: { a: 1 } }, true],
+    [{ filled: {}, box: { c: 1 } }, false],
+    [{ filled: {}, box: { a: 'x', c: 1 } }, false],
+    [{ filled: {}, box: { a: 1 } }, false],
+    [{ filled: {}, either: { c: 1 } }, false],
+    [{ filled: {}, either: 5 }, false],
+    [{ filled: { c: 1 } }, false],
+  ])('%j is accepted: %s', (value, accepted) => {
+    expect(Value.Check(AdditionalBesideAllOf, value)).toBe(accepted)
   })
 })
 

@@ -28,6 +28,9 @@ const NODE_WRAPPER_KEYS: ReadonlySet<string> = new Set([
   ...ALL_CODE_EXTENSION_KEYS,
 ])
 
+/** The JSON types other than `object`: what `not: { type: 'object' }` takes, spelled out. */
+const OTHER_TYPES = ['string', 'number', 'boolean', 'null', 'array'] as const
+
 /** The names, each with no constraint of its own. */
 function unconstrained(names: readonly string[]) {
   return Object.fromEntries(names.map((name) => [name, {}]))
@@ -59,6 +62,11 @@ function isUnrestrictive(additionalProperties: JSONSchema['additionalProperties'
 export function additionalBesideCombinator(
   schema: JSONSchema,
   definitions?: SchemaDefinitions,
+  // For a target with no `not` and whose `unevaluatedProperties` reads the whole
+  // intersection (TypeBox, #308): the member is a plain closed object, whose
+  // `additionalProperties` sees only the keys named in it, beside one member for each
+  // other JSON type in place of `not: { type: 'object' }`.
+  isPlain = false,
 ): JSONSchema | undefined {
   const { additionalProperties } = schema
   if (additionalProperties === undefined || isUnrestrictive(additionalProperties)) return undefined
@@ -99,12 +107,21 @@ export function additionalBesideCombinator(
       'x-unevaluatedProperties-message': additionalMessage,
     }),
   }
+  const { allOf: _objects, unevaluatedProperties: _held, ...named } = closed
+  const held: JSONSchema = isPlain
+    ? {
+        anyOf: [
+          { ...named, type: 'object', additionalProperties },
+          ...OTHER_TYPES.map((type): JSONSchema => ({ type })),
+        ],
+      }
+    : { anyOf: [{ not: { type: 'object' } }, closed] }
   return {
     ...wrappers,
     ...(read?.keep === true && isJSONValue(read.value) && { default: read.value }),
     ...(schema.type !== undefined && { type: schema.type }),
     ...(schema.nullable !== undefined && { nullable: schema.nullable }),
-    allOf: [rest, { anyOf: [{ not: { type: 'object' } }, closed] }],
+    allOf: [rest, held],
   }
 }
 

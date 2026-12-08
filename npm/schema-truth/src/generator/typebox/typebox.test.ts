@@ -1199,3 +1199,35 @@ describe('required beside a record', () => {
     expect(typebox(schema)).toBe(expected)
   })
 })
+
+// #308: `additionalProperties` beside a combinator holds the keys the node itself leaves.
+describe('additionalProperties beside a combinator', () => {
+  const others = 'Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Any())'
+
+  it('closes the node over its own properties, beside the other JSON types', () => {
+    expect(
+      typebox({
+        allOf: [{ type: 'object', properties: { a: { type: 'string' } } }],
+        properties: { b: { type: 'integer' } },
+        additionalProperties: false,
+      }),
+    ).toBe(
+      `Type.Intersect([Type.Intersect([Type.Object({b:Type.Optional(Type.Integer())}),Type.Object({a:Type.Optional(Type.String())})]),Type.Union([Type.Object({b:Type.Optional(Type.Any())},{additionalProperties:false}),${others}])])`,
+    )
+  })
+
+  it('holds a schema for the keys the node leaves', () => {
+    expect(
+      typebox({
+        anyOf: [{ type: 'object' }, { type: 'string' }],
+        additionalProperties: { type: 'string' },
+      }),
+    ).toContain(`Type.Union([Type.Record(Type.String(),Type.String()),${others}])`)
+  })
+
+  it('leaves an additionalProperties that refuses nothing', () => {
+    expect(
+      typebox({ allOf: [{ type: 'object', properties: { a: {} } }], additionalProperties: true }),
+    ).not.toContain('Type.Union(')
+  })
+})
