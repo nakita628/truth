@@ -159,6 +159,10 @@ These follow from how the target libraries work, and are left as they are on pur
   - the elements after `prefixItems` beside `contains` when `contains` or the rest schema transforms its input, since ArkType refuses such a union: the tail is checked but not transformed, and is typed `unknown[]` (#154);
   - an optional property named like an `Object.prototype` member (see [ArkType](#arktype) above).
 
+## Keywords beside a `$ref`
+
+The keywords written beside a `$ref` apply together with the schema it names, as JSON Schema 2019-09 and later and OpenAPI 3.1 read them: `{ "$ref": "#/$defs/Tags", "type": "array", "minItems": 1 }` is `allOf: [{ "$ref": "#/$defs/Tags" }, { "type": "array", "minItems": 1 }]`. OpenAPI 3.0 and draft-07 ignore such keywords; a generator is not told the dialect, so the current reading is used for every document. A `type` written alone beside a `$ref` is not read this way, since it only repeats the type of the schema referred to.
+
 ## Discriminator values
 
 For an OpenAPI `discriminator`, a member that no `mapping` entry names takes the values its own discriminator property is held to (`const`, or the strings of `enum`), and only when it has neither, its schema name. If that schema name is already a `mapping` key for another schema, the member keeps no discriminator constraint at all: the name stays with the schema the explicit entry names. The unconstrained member still accepts that value when the rest of its shape fits, so under `oneOf` a payload that fits both members is rejected where the target library checks exclusivity (Zod's `z.xor`). The specification's implicit mapping always uses the schema name; schema-truth departs from it on purpose, because a document whose member declares `type: { enum: [eq, ne] }` means those values, and the schema name could never match.
