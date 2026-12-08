@@ -40,6 +40,7 @@ import { Config as ReadonlyConfig } from '../readonly/output.ts'
 import { Organization as ScopeMetadataOrganization } from '../scope-metadata/output.ts'
 import { Patterns as PatternEngines } from '../pattern-engines/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
+import { TypedInherited } from '../required-inherited-typed/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
 import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
@@ -1831,3 +1832,28 @@ describe('ref-siblings: the keywords beside a $ref apply with it (#289)', () => 
     expect(RefSiblings.allows({ [key]: value })).toBe(accepted)
   })
 })
+
+// #316: ArkType reads a declared key through the prototype chain, so a missing key named
+// like an `Object.prototype` member is refused for the inherited member's type.
+describe('required-inherited-typed: a missing required key named like a prototype member (#316)', () => {
+  it('accepts the key as an own key of its type', () => {
+    expect(TypedInherited.allows({ toString: 'a', count: 1 })).toBe(true)
+  })
+
+  it.each([{}, { count: 1 }, { toString: 1, count: 1 }])('rejects %j', (value) => {
+    expect(TypedInherited.allows(value)).toBe(false)
+  })
+
+  it('reports the missing key at its path, as the type of the inherited member', () => {
+    expect(issues(TypedInherited({ count: 1 }))).toStrictEqual([
+      { path: ['toString'], code: 'domain', message: 'toString must be a string (was an object)' },
+    ])
+  })
+
+  it('reports a missing key of any other name as missing', () => {
+    expect(issues(TypedInherited({ toString: 'a' }))).toStrictEqual([
+      { path: ['count'], code: 'required', message: 'count must be a number (was missing)' },
+    ])
+  })
+})
+

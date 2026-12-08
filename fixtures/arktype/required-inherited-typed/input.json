@@ -1,0 +1,9 @@
+{
+  "title": "TypedInherited",
+  "type": "object",
+  "properties": {
+    "toString": { "type": "string" },
+    "count": { "type": "integer" }
+  },
+  "required": ["toString", "count"]
+}
