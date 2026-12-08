@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.50
+
+### Patch Changes
+
+- [#448](https://github.com/nakita628/truth/pull/448) [`51d6522`](https://github.com/nakita628/truth/commit/51d6522ecbbc1f6b5d35fa5b5909ab57515e98e1) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: a `format: binary` string is a `File` without the text keywords beside it. `minLength`, `maxLength`, `pattern`, `x-trim` and the other string checks used to be stacked on the `File`, which did not type-check (`TS2488`) and threw or refused every value at runtime.
+
 ## 0.15.49
 
 ### Patch Changes
