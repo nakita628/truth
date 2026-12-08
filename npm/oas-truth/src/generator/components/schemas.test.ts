@@ -687,6 +687,31 @@ const commentCycle = {
   },
 } as const
 
+// #214: a component that carries its own `definitions`.
+const ownDefinitions = {
+  AccountStatus: { type: 'string', enum: ['Active', 'Archived'] },
+  Account: {
+    type: 'object',
+    properties: { status: { $ref: '#/components/schemas/AccountStatus' } },
+    definitions: { status: { $ref: '#/components/schemas/AccountStatus' } },
+    $defs: { other: { type: 'string' } },
+  },
+} as unknown as { [key: string]: Schema }
+
+// #214: two components that reach each other through an extension only.
+const extensionCycle = {
+  Node: {
+    type: 'object',
+    properties: {
+      childHash: { type: 'integer', 'x-mapped-definition': { $ref: '#/components/schemas/Child' } },
+    },
+  },
+  Child: {
+    type: 'object',
+    properties: { parent: { $ref: '#/components/schemas/Node' } },
+  },
+} as unknown as { [key: string]: Schema }
+
 const helperLibs = ['zod', 'valibot', 'effect'] as const
 
 describe('generated schemas type-check and run', () => {
@@ -698,6 +723,37 @@ describe('generated schemas type-check and run', () => {
   afterEach(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true })
   })
+
+  it.each(libs)(
+    "%s: a component's own definitions are not declared",
+    { timeout: 30_000 },
+    (lib) => {
+      const code = makeSchemasCode({ schemas: ownDefinitions }, makeAdapter(lib), {
+        exportTypes: true,
+      })
+      expect(code.match(/export const \w+/gu)).toStrictEqual([
+        'export const AccountStatusSchema',
+        'export const AccountSchema',
+      ])
+      expect(typecheck(`${lib}-definitions.ts`, code)).toBe('')
+    },
+  )
+
+  it.each(libs)(
+    '%s: a reference inside an extension makes no cycle',
+    { timeout: 30_000 },
+    (lib) => {
+      const code = makeSchemasCode({ schemas: extensionCycle }, makeAdapter(lib), {
+        exportTypes: true,
+      })
+      expect(code.match(/export const \w+/gu)).toStrictEqual([
+        'export const NodeSchema',
+        'export const ChildSchema',
+      ])
+      expect(code).not.toMatch(/lazy|suspend|Cyclic|scope\(/u)
+      expect(typecheck(`${lib}-extension.ts`, code)).toBe('')
+    },
+  )
 
   it.each(libs)('%s: a self-cycle type-checks', { timeout: 30_000 }, (lib) => {
     const code = makeSchemasCode({ schemas: selfCycle }, makeAdapter(lib), {

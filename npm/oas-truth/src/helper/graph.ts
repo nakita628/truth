@@ -3,16 +3,22 @@ import { coerceDefault } from 'schema-truth'
 import type { CyclicTypeStyle } from '../adapter/index.js'
 import type { Schema } from '../openapi/index.js'
 import { isRecord, schemaRefToName } from '../utils/index.js'
+import { isSchema, subschemas } from './discriminator.js'
 
-/** Every `components.schemas` name a schema reaches through `$ref`, at any depth. */
+/**
+ * Every `components.schemas` name a schema reaches through `$ref`, at any depth. Only
+ * subschemas are followed: a `$ref` inside an `x-` extension, an `example` or a `default`
+ * is data, which no declaration reads, so it is neither a dependency nor an edge of a cycle
+ * (an `x-mapped-definition`, #214).
+ */
 export function collectSchemaRefs(node: unknown): readonly string[] {
-  if (Array.isArray(node)) return node.flatMap(collectSchemaRefs)
-  if (!isRecord(node)) return []
+  if (!isSchema(node)) return []
+  const { $ref } = node
   const own =
-    typeof node.$ref === 'string' && node.$ref.startsWith('#/components/schemas/')
-      ? [schemaRefToName(node.$ref)]
+    typeof $ref === 'string' && $ref.startsWith('#/components/schemas/')
+      ? [schemaRefToName($ref)]
       : []
-  return [...own, ...Object.values(node).flatMap(collectSchemaRefs)]
+  return [...own, ...subschemas(node).flatMap(collectSchemaRefs)]
 }
 
 /**

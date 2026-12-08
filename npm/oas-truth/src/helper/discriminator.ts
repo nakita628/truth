@@ -37,6 +37,15 @@ export function isSchema(value: unknown): value is Schema {
   return isRecord(value)
 }
 
+/** The subschemas a schema holds directly, in the order its keywords are written. */
+export function subschemas(schema: Schema): readonly Schema[] {
+  return Object.entries(schema).flatMap(([key, value]): readonly Schema[] => {
+    if (SUBSCHEMA_KEYS.has(key)) return [value].flat().filter(isSchema)
+    if (SUBSCHEMA_MAP_KEYS.has(key) && isRecord(value)) return Object.values(value).filter(isSchema)
+    return []
+  })
+}
+
 /** Rewrites a schema bottom-up with `rewrite`, following only subschemas (never example or default values). */
 export function mapSchema(schema: Schema, rewrite: (node: Schema) => Schema) {
   const map = (value: unknown): unknown => (isSchema(value) ? mapSchema(value, rewrite) : value)
