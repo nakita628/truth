@@ -1909,6 +1909,9 @@ describe('readonly-recursive: the readonly option on a document with a recursive
     [{ label: { text: 1 } }],
   ])('rejects %j', (value) => {
     expect(ReadonlyTree.allows(value)).toBe(false)
+  })
+})
+
 describe('prefix-items-shape: positions may be left out and the rest is open (#328)', () => {
   it.each([
     ['open', [], true],
