@@ -542,6 +542,28 @@ export type AnyObj = typeof AnyObj.infer`
   })
 
   describe('readonly option', () => {
+    // #323: the thunk of a definition that reaches itself overflowed the stack.
+    it('leaves a definition that reaches itself out of the readonly thunk', () => {
+      const code = schemaToArktype(
+        {
+          title: 'Tree',
+          type: 'object',
+          properties: { root: { $ref: '#/$defs/Node' }, label: { $ref: '#/$defs/Label' } },
+          $defs: {
+            Node: {
+              type: 'object',
+              properties: { children: { type: 'array', items: { $ref: '#/$defs/Node' } } },
+            },
+            Label: { type: 'object', properties: { text: { type: 'string' } } },
+          },
+        },
+        { readonly: true, exportType: false },
+      )
+      expect(code).toContain('Node:[{"children?":"Node[]"},')
+      expect(code).toContain('Label:() => $.type([{"text?":"string"},')
+      expect(code).toContain('Tree:() => $.type([{"root?":"Node","label?":"Label"},')
+    })
+
     it('should generate readonly object schema', () => {
       const result = schemaToArktype(
         {
@@ -729,5 +751,70 @@ export const Plain = type("string")
 export type Plain = typeof Plain.infer`
       expect(result).toBe(expected)
     })
+  })
+})
+
+describe('#292: an enum member no wire text reads as', () => {
+  it('is named in a comment above the import', () => {
+    const result = schemaToArktype(
+      { title: 'Query', type: 'object', properties: { level: { enum: ['1', 1, 2] } } },
+      { paramIn: 'query', exportType: false },
+    )
+    expect(result.split('\n\n').slice(0, 2)).toStrictEqual([
+      '// ⚠️ enum member 1 is never read from the wire: its text "1" reads as the string member',
+      'import { type } from "arktype"',
+    ])
+  })
+})
+
+describe('#409: a union member no wire text reads as', () => {
+  it('is named in a comment above the import', () => {
+    const result = schemaToArktype(
+      {
+        title: 'Query',
+        type: 'object',
+        properties: { level: { anyOf: [{ const: '1' }, { const: 1 }] } },
+      },
+      { paramIn: 'query', exportType: false },
+    )
+    expect(result.split('\n\n').slice(0, 2)).toStrictEqual([
+      '// ⚠️ union member 1 is never read from the wire: its text "1" reads as the earlier member "1"',
+      'import { type } from "arktype"',
+    ])
+  })
+})
+
+describe('#423: a union member no wire text reads as, past a member of another kind', () => {
+  it('is named in a comment above the import', () => {
+    const result = schemaToArktype(
+      {
+        title: 'Query',
+        type: 'object',
+        properties: { flag: { anyOf: [{ type: 'boolean' }, { const: 1 }] } },
+      },
+      { paramIn: 'query', exportType: false },
+    )
+    expect(result.split('\n\n').slice(0, 2)).toStrictEqual([
+      '// ⚠️ union member 1 is never read from the wire: its text "1" reads as the earlier boolean member',
+      'import { type } from "arktype"',
+    ])
+  })
+})
+
+describe('#421: a union member no wire text reads as, past a $ref member', () => {
+  it('is named in a comment above the import', () => {
+    const result = schemaToArktype(
+      {
+        title: 'Query',
+        type: 'object',
+        $defs: { One: { const: '1' } },
+        properties: { level: { anyOf: [{ $ref: '#/$defs/One' }, { const: 1 }] } },
+      },
+      { paramIn: 'query', exportType: false },
+    )
+    expect(result.split('\n\n').slice(0, 2)).toStrictEqual([
+      '// ⚠️ union member 1 is never read from the wire: its text "1" reads as the earlier member "1"',
+      'import { scope, type } from "arktype"',
+    ])
   })
 })

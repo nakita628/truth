@@ -1,5 +1,6 @@
 import { UNSAFE_GENERATED_MARKER } from '../../constants/index.js'
 import {
+  cyclicDefinitionNames,
   definitionsOf,
   emitOptionsOf,
   findCodeExtensionKeysInSchema,
@@ -9,6 +10,7 @@ import {
   rootNameOf,
   sanitizeSchema,
   schemaNamer,
+  shadowedWireMemberComments,
   withPolymorphicBases,
 } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
@@ -29,19 +31,28 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
   const baseOptions = emitOptionsOf(options)
   const codeExtensionsPresent =
     baseOptions.unsafeCodeExtensions && findCodeExtensionKeysInSchema(schema).length > 0
-  const prefix = codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []
   const toName = schemaNamer(baseOptions.openapi)
   const plan = planDocument(schema, rootNameOf(schema, toName))
   const definitions = definitionsOf(baseOptions, plan.definitions)
   const emitOptions = definitions === undefined ? baseOptions : { ...baseOptions, definitions }
+  const prefix = [
+    ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
+    shadowedWireMemberComments(schema, emitOptions).join('\n'),
+  ]
   const { rootName } = plan
 
   if (plan.hasDefinitions) {
+    // A readonly object in a scope is a thunk (`() => $.type({...}).readonly()`). The thunk
+    // of a definition that reaches itself resolves itself again while it is parsed, and
+    // the first use overflows the stack, so such a definition is left as it is written.
+    // `.readonly()` changes the inferred type only; what the schema accepts is the same (#323).
+    const cyclic = cyclicDefinitionNames(schema)
+    const mutableOptions = { ...emitOptions, readonly: false }
     const defEntries = plan.orderedNames.map((name) => {
       const def = plan.definitions[name]
       if (!def) return missingDefinitionComment(name)
       const pc = toName(name)
-      return `${pc}:${arktype(def, pc, true, emitOptions)}`
+      return `${pc}:${arktype(def, pc, true, cyclic.has(name) ? mutableOptions : emitOptions)}`
     })
 
     const scopeEntries =

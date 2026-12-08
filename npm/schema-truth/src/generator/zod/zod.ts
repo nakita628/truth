@@ -4,12 +4,11 @@ import {
   isNullTypeMember,
   isNullable,
   isPrimitive,
-  isSchemaObject,
   isShapelessMember,
   isStringWireLocation,
   isUntypedObjectCheck,
 } from '../../guard/index.js'
-import { bigintValueLiteral } from '../../helper/bigint.js'
+import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../helper/bigint.js'
 import {
   additionalBesideCombinator,
   objectBesideCombinator,
@@ -42,6 +41,9 @@ import {
   zodWrap as _zodWrap,
   regexScope,
   untypedObjectSchema,
+  tupleShape,
+  untypedChecks,
+  untypedGuard,
 } from '../../helper/index.js'
 import type { CodeExtensionOptions } from '../../helper/index.js'
 import type { EmitOptions } from '../../options/index.js'
@@ -149,11 +151,14 @@ export function zod(
 }
 
 /** A keyword-only `allOf` member: the keywords apply when the value has their type. */
+function keywordRefines(schema: JSONSchema) {
+  return constraintChecks(schema, 'val')
+    .map(({ predicate, message }) => `.refine((val) => ${predicate}${zodErrorPart(message)})`)
+    .join('')
+}
+
 function keywordConstraint(schema: JSONSchema) {
-  const refines = constraintChecks(schema, 'val').map(
-    ({ predicate, message }) => `.refine((val) => ${predicate}${zodErrorPart(message)})`,
-  )
-  return `z.any()${refines.join('')}`
+  return `z.any()${keywordRefines(schema)}`
 }
 
 /** Push a key's issues (`result`, for the value `v` under key `k`) under that key. */
@@ -253,7 +258,7 @@ function node(
     }
     const texts = isWireCoerced ? mixedWireTexts(values) : undefined
     if (texts !== undefined && texts.length > 0) {
-      return `z.preprocess((val)=>${mixedWireRead(texts, 'val')},${literal})`
+      return `z.preprocess((val)=>${mixedWireRead(texts, 'val', isInt64(schema))},${literal})`
     }
     return undefined
   }
@@ -340,10 +345,28 @@ function node(
     if (schema.allOf.length === 0) return zodWrap('z.any()', schema)
     const nullable = isNullable(schema) || schema.allOf.some(isNullTypeMember)
     const defaultValue = schema.allOf.find(isDefaultOnlyMember)?.default
-    const schemas = foldAllOfMembers(
+    const holdsBigint = (member: JSONSchema) =>
+      bigintFormatOf(member, options?.definitions, isBigintSchema) !== undefined
+    const members = foldAllOfMembers(
       schema.allOf.filter((s) => !isShapelessMember(s)),
       isWireCoerced,
-    ).map((s) => (isKeywordOnlyMember(s) ? keywordConstraint(s) : zod(s, rootName, isZod, options)))
+      holdsBigint,
+    )
+    const readers = members.filter((member) => !isKeywordOnlyMember(member))
+    const [reader] = readers
+    // A 64-bit member gives a bigint, and an intersection cannot merge it with the number a
+    // keyword-only member passes through, so the keywords are checked on what it gives (#402).
+    const schemas =
+      reader !== undefined && readers.length === 1 && members.length > 1 && holdsBigint(reader)
+        ? [
+            `${zod(reader, rootName, isZod, options)}${members
+              .filter(isKeywordOnlyMember)
+              .map((member) => keywordRefines(member))
+              .join('')}`,
+          ]
+        : members.map((s) =>
+            isKeywordOnlyMember(s) ? keywordConstraint(s) : zod(s, rootName, isZod, options),
+          )
     if (schemas.length === 0) return zodWrap('z.any()', { ...schema, nullable })
     const intersected =
       schemas.length === 1 && schemas[0] !== undefined
@@ -450,27 +473,38 @@ function node(
     const uniqueMessage = schema['x-uniqueItems-message']
     const uniqueError = zodErrorPart(uniqueMessage)
     if (schema.prefixItems !== undefined && schema.prefixItems.length > 0) {
-      const items = schema.prefixItems.map((s) => zod(s, rootName, isZod, options))
-      // JSON Schema 2020-12 §11.3: unevaluatedItems applies to elements beyond
-      // prefixItems. With `false` we keep the fixed tuple (default rejects extras);
-      // with a schema we emit a rest argument (`z.tuple([...], rest)`).
-      const unevaluatedItems = schema.unevaluatedItems
+      // A position `minItems` does not reach may be left out, and the elements after the
+      // prefix are the rest argument: `items`, `unevaluatedItems`, or any value (#328).
+      const shape = tupleShape(schema)
+      const items = shape.prefix.map((s, i) => {
+        const item = zod(s, rootName, isZod, options)
+        return i < shape.required ? item : `${item}.optional()`
+      })
       const unevaluatedItemsMessage = schema['x-unevaluatedItems-message']
       const unevaluatedItemsError = zodErrorPart(unevaluatedItemsMessage)
-      const rest = isSchemaObject(unevaluatedItems)
-        ? zod(unevaluatedItems, rootName, isZod, options)
-        : undefined
+      const rest =
+        shape.rest === 'closed'
+          ? undefined
+          : shape.rest === 'open'
+            ? 'z.unknown()'
+            : zod(shape.rest, rootName, isZod, options)
       const tupleArgs = rest ? `[${items.join(',')}],${rest}` : `[${items.join(',')}]`
       const tupleError =
-        unevaluatedItems === false && unevaluatedItemsMessage ? unevaluatedItemsError : baseError
-      const tupleExpr = `z.tuple(${tupleArgs}${tupleError})`
+        schema.unevaluatedItems === false && unevaluatedItemsMessage
+          ? unevaluatedItemsError
+          : baseError
+      const tupleLength = [
+        ...(shape.min === undefined ? [] : [`.refine((val)=>val.length>=${shape.min}${minError})`]),
+        ...(shape.max === undefined ? [] : [`.refine((val)=>val.length<=${shape.max}${maxError})`]),
+      ].join('')
+      const tupleExpr = `z.tuple(${tupleArgs}${tupleError})${tupleLength}`
       const prefixItemsMessage = schema['x-prefixItems-message']
       const wrapped = prefixItemsMessage
         ? elementMessageWrap(tupleExpr, prefixItemsMessage)
         : tupleExpr
       return readonly(zodWrap(wireArray(wrapped), schema))
     }
-    // Draft-04 spelled a tuple as `items: [schema, ...]`; its first member stands for all.
+    // An `items` list is `prefixItems` by now (`sanitizeSchema`, #297); see `itemsSchemaOf`.
     const itemSchema = itemsSchemaOf(schema.items)
     const item = itemSchema ? zod(itemSchema, rootName, isZod, options) : 'z.any()'
     const itemsMessage = schema['x-items-message']
@@ -555,6 +589,21 @@ function node(
     const objectSchema = zod(untypedObjectSchema(schema), rootName, isZod, options)
     return zodWrap(
       `z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||${objectSchema}.safeParse(val).success${zodErrorPart(schema['x-error-message'])})`,
+      schema,
+    )
+  }
+
+  // Keywords of one type, with no `type`, hold only when the value has that type (#465).
+  const untyped = untypedChecks(schema)
+  if (untyped.length > 0) {
+    const test = untyped
+      .map(
+        (check) =>
+          `(${untypedGuard(check.kind, 'val')}||${zod(check.schema, rootName, isZod, options)}.safeParse(val).success)`,
+      )
+      .join('&&')
+    return zodWrap(
+      `z.any().refine((val)=>${test}${zodErrorPart(schema['x-error-message'])})`,
       schema,
     )
   }

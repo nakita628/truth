@@ -7,6 +7,30 @@ describe('arktype string', () => {
   it.concurrent.each<[JSONSchema, string]>([
     [{ type: 'string' }, '"string"'],
     [{ type: 'string', format: 'email' }, '"string.email"'],
+    // A binary string is a File: the text keywords beside it are left out (#200).
+    [{ type: 'string', format: 'binary' }, '"File"'],
+    [{ type: 'string', format: 'binary', minLength: 1 }, '"File"'],
+    [{ type: 'string', format: 'binary', maxLength: 255 }, '"File"'],
+    [{ type: 'string', format: 'binary', minLength: 1, maxLength: 1 }, '"File"'],
+    [
+      {
+        type: 'string',
+        format: 'binary',
+        pattern: '^x',
+        'x-trim': true,
+        'x-toLowerCase': true,
+        'x-startsWith': 'a',
+        'x-endsWith': 'b',
+        'x-includes': 'c',
+        'x-pattern-message': 'Starts with x',
+        'x-minLength-message': 'Too short',
+      },
+      '"File"',
+    ],
+    [
+      { type: 'string', format: 'binary', maxLength: 5, 'x-error-message': 'Upload a file' },
+      'type("File").describe("Upload a file")',
+    ],
     [{ type: 'string', format: 'uuid' }, '"string.uuid"'],
     [
       { type: 'string', format: 'date' },

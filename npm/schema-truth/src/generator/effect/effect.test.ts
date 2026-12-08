@@ -235,10 +235,24 @@ describe('effect', () => {
               required: ['a'],
               properties: { a: { type: 'string' } },
             },
-            { default: 'hello' },
+            { default: { a: 'hello' } },
           ],
         },
-        'Schema.Struct({a:Schema.String}).pipe(Schema.withDecodingDefault(Effect.succeed("hello")))',
+        'Schema.Struct({a:Schema.String}).pipe(Schema.withDecodingDefault(Effect.succeed({"a":"hello"})))',
+      ],
+      // #438: a member's default is wrapped as one beside the `allOf` is: read for the
+      // type the members give, dropped when they cannot take it, and annotated.
+      [
+        { allOf: [{ type: 'integer' }, { default: '3' }], description: 'x' },
+        'Schema.Number.check(Schema.isInt()).pipe(Schema.withDecodingDefault(Effect.succeed(3))).annotate({description:"x"})',
+      ],
+      [
+        { allOf: [{ type: 'string', enum: ['a', 'b'] }, { default: 'c' }] },
+        'Schema.Literals(["a","b"])',
+      ],
+      [
+        { allOf: [{ type: 'string' }, { default: 'member' }], default: 'beside' },
+        'Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("member")))',
       ],
       // 3+ element allOf is left-folded into nested binary Schema.extend because
       // effect's `Schema.extend(a, b)` API is strictly 2-ary.
@@ -964,7 +978,7 @@ describe('effect', () => {
           'x-prefixItems-message': 'bad tuple',
         }),
       ).toBe(
-        'Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.Tuple([Schema.String,Schema.Number]))(input),{message:"bad tuple"})).pipe(Schema.decodeTo(Schema.Tuple([Schema.String,Schema.Number])))',
+        'Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.TupleWithRest(Schema.Tuple([Schema.optionalKey(Schema.String),Schema.optionalKey(Schema.Number)]),[Schema.Unknown]))(input),{message:"bad tuple"})).pipe(Schema.decodeTo(Schema.TupleWithRest(Schema.Tuple([Schema.optionalKey(Schema.String),Schema.optionalKey(Schema.Number)]),[Schema.Unknown])))',
       )
     })
   })
@@ -1054,7 +1068,7 @@ describe('effect', () => {
           prefixItems: [{ type: 'string' }, { type: 'boolean' }],
           unevaluatedItems: false,
         }),
-      ).toBe('Schema.Tuple([Schema.String,Schema.Boolean])')
+      ).toBe('Schema.Tuple([Schema.optionalKey(Schema.String),Schema.optionalKey(Schema.Boolean)])')
     })
 
     it('emits Schema.Tuple with rest when unevaluatedItems is a schema', () => {
@@ -1065,7 +1079,7 @@ describe('effect', () => {
           unevaluatedItems: { type: 'integer' },
         }),
       ).toBe(
-        'Schema.TupleWithRest(Schema.Tuple([Schema.String,Schema.Boolean]),[Schema.Number.check(Schema.isInt())])',
+        'Schema.TupleWithRest(Schema.Tuple([Schema.optionalKey(Schema.String),Schema.optionalKey(Schema.Boolean)]),[Schema.Number.check(Schema.isInt())])',
       )
     })
   })
@@ -1517,6 +1531,27 @@ describe('#217: an enum of strings and numbers on the wire', () => {
     ).toBe(
       'Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,Schema.Number,Schema.Boolean]),SchemaTransformation.transform<string | number | boolean, string>({decode:(input)=>input==="1"?1:input==="2"?2:input,encode:(output)=>globalThis.String(output)}))).pipe(Schema.decodeTo(Schema.Literals(["none",1,2,"latest"]))).pipe(Schema.withDecodingDefaultType(Effect.succeed(1)))',
     )
+  })
+})
+
+describe('#407: a 64-bit enum of strings and numbers on the wire', () => {
+  it.each<[JSONSchema, string]>([
+    // Each number text reads as the bigint its literal holds.
+    [
+      { type: ['string', 'integer'], format: 'int64', enum: ['none', -1, 2], default: 2 },
+      'Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,Schema.Number,Schema.BigInt,Schema.Boolean]),SchemaTransformation.transform<string | number | bigint | boolean, string>({decode:(input)=>input==="-1"?-1n:input==="2"?2n:input,encode:(output)=>globalThis.String(output)}))).pipe(Schema.decodeTo(Schema.Literals(["none",-1n,2n]))).pipe(Schema.withDecodingDefaultType(Effect.succeed(2n)))',
+    ],
+    [
+      { type: ['string', 'integer', 'boolean'], format: 'uint64', enum: ['all', 0, true] },
+      'Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,Schema.Number,Schema.BigInt,Schema.Boolean]),SchemaTransformation.transform<string | number | bigint | boolean, string>({decode:(input)=>input==="0"?0n:input==="true"?true:input,encode:(output)=>globalThis.String(output)}))).pipe(Schema.decodeTo(Schema.Literals(["all",0n,true])))',
+    ],
+    // A fraction has no bigint, so it stays a number, as its literal does.
+    [
+      { type: ['string', 'number'], format: 'int64', enum: ['none', 1.5, 2] },
+      'Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,Schema.Number,Schema.BigInt,Schema.Boolean]),SchemaTransformation.transform<string | number | bigint | boolean, string>({decode:(input)=>input==="1.5"?1.5:input==="2"?2n:input,encode:(output)=>globalThis.String(output)}))).pipe(Schema.decodeTo(Schema.Literals(["none",1.5,2n])))',
+    ],
+  ])('effect(%o) -> %s', (schema, expected) => {
+    expect(effect(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
   })
 })
 

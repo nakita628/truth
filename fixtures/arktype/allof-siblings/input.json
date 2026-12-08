@@ -1,0 +1,55 @@
+{
+  "title": "Beside",
+  "type": "object",
+  "properties": {
+    "union": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "allOf": [
+        {
+          "minimum": 5
+        }
+      ]
+    },
+    "filled": {
+      "oneOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "allOf": [
+        {
+          "default": 1
+        }
+      ]
+    },
+    "text": {
+      "type": "string",
+      "allOf": [
+        {
+          "minLength": 1
+        }
+      ]
+    },
+    "list": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "allOf": [
+        {
+          "minItems": 1
+        }
+      ]
+    }
+  }
+}

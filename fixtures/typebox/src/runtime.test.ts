@@ -6,6 +6,12 @@ import { Bounded } from '../allof-keyword/output.ts'
 import { Amount } from '../bigint-bounds/output.ts'
 import { Limits } from '../bigint-defaults/output.ts'
 import { Keys } from '../property-names/output.ts'
+import { Tuples } from '../prefix-items-shape/output.ts'
+import { Lists } from '../items-list/output.ts'
+import { Beside as AllOfSiblings } from '../allof-siblings/output.ts'
+import { Conditional } from '../conditional-beside/output.ts'
+import { RefSiblings } from '../ref-siblings/output.ts'
+import { Untyped } from '../untyped-keywords/output.ts'
 import { Defaults } from '../default-emitted/output.ts'
 import { Sizes } from '../fixed-width-range/output.ts'
 import { Metadata } from '../pattern-hex/output.ts'
@@ -1169,3 +1175,152 @@ describe('allof-inner-default (#391)', () => {
     expect(passes({ p: { b: 1 } })).toBe(false)
   })
 })
+
+describe('ref-siblings: the keywords beside a $ref apply with it (#289)', () => {
+  it.each([
+    ['tags', ['a'], true],
+    ['tags', [], false],
+    ['tags', ['a', 'b', 'c', 'd'], false],
+    ['code', 'abc', true],
+    ['code', 'abcd', false],
+    ['code', '', false],
+    ['owner', { name: 'n', email: 'e' }, true],
+    ['owner', { name: 'n' }, false],
+    ['owner', { email: 'e' }, false],
+    ['leaves', ['a', 'b'], true],
+    ['leaves', ['a', 'b', 'c'], false],
+    ['leaves', [''], false],
+    ['plain', 'x', true],
+    ['optionalOwner', null, true],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Value.Check(RefSiblings, { [key]: value })).toBe(accepted)
+  })
+})
+
+describe('untyped-keywords: keywords of one type hold a value of that type only (#465)', () => {
+  it.each([
+    ['sized', ['a'], true],
+    ['sized', [], false],
+    ['sized', ['a', 'b', 'c'], false],
+    ['sized', ['a', 'a'], false],
+    ['sized', 'not a list', true],
+    ['listed', ['a'], true],
+    ['listed', [1], false],
+    ['listed', 1, true],
+    ['short', 'abc', true],
+    ['short', 'abcd', false],
+    ['short', 12345, true],
+    ['positive', 1, true],
+    ['positive', 0, false],
+    ['positive', 'zero', true],
+    ['mixed', ['a'], true],
+    ['mixed', [], false],
+    ['mixed', 'ab', true],
+    ['mixed', 'a', false],
+    ['mixed', 0, true],
+    ['refSized', ['a'], true],
+    ['refSized', [], false],
+    ['refSized', [1], false],
+    ['bounded', ['a'], true],
+    ['bounded', ['a', 'b'], false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Value.Check(Untyped, { [key]: value })).toBe(accepted)
+  })
+})
+
+describe('prefix-items-shape: positions may be left out and the rest is open (#328)', () => {
+  it.each([
+    ['open', [], true],
+    ['open', ['a'], true],
+    ['open', ['a', 1], true],
+    ['open', ['a', 1, true], true],
+    ['open', [1], false],
+    ['open', ['a', 'b'], false],
+    ['rest', [], true],
+    ['rest', ['a', true, false], true],
+    ['rest', ['a', 1], false],
+    ['closed', [], true],
+    ['closed', ['a', 1], true],
+    ['closed', ['a', 1, 2], false],
+    ['pair', ['a', 1], true],
+    ['pair', ['a'], false],
+    ['pair', ['a', 1, 2], false],
+    ['atLeast', [], false],
+    ['atLeast', ['a'], true],
+    ['atLeast', ['a', 1, 'x'], true],
+    ['long', ['a'], false],
+    ['long', ['a', 1], true],
+    ['long', ['a', 1, 2], true],
+    ['long', ['a', 1, 2, 3], false],
+    ['tree', ['a'], true],
+    ['tree', ['a', ['b']], true],
+    ['tree', ['a', [1]], false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Value.Check(Tuples, { [key]: value })).toBe(accepted)
+  })
+})
+
+describe('items-list: a draft 2019-09 items list is read position by position (#297)', () => {
+  it.each([
+    ['pair', [], true],
+    ['pair', ['a', 1, true, false], true],
+    ['pair', [1], false],
+    ['pair', ['a', 'b'], false],
+    ['pair', ['a', 1, 'c'], false],
+    ['open', ['a'], true],
+    ['open', ['a', 1, 'anything'], true],
+    ['open', ['a', 'b'], false],
+    ['closed', ['a', 1], true],
+    ['closed', ['a', 1, 2], false],
+    ['rest', ['a', 1, 2], true],
+    ['rest', ['a', 'b'], false],
+    ['filled', ['b', 2], true],
+    ['filled', [2, 'b'], false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Value.Check(Lists, { [key]: value })).toBe(accepted)
+  })
+})
+
+describe('allof-siblings: a union or a type beside an allOf applies with it (#441, #443)', () => {
+  it.each([
+    ['union', 5, true],
+    ['union', 1, false],
+    ['union', 'x', true],
+    ['union', true, false],
+    ['filled', 2, true],
+    ['filled', 'x', true],
+    ['filled', true, false],
+    ['text', 'a', true],
+    ['text', '', false],
+    ['text', 42, false],
+    ['list', [1], true],
+    ['list', [], false],
+    ['list', ['a'], false],
+    ['list', 'x', false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Value.Check(AllOfSiblings, { [key]: value })).toBe(accepted)
+  })
+
+  it('accepts an object that leaves every property out', () => {
+    expect(Value.Check(AllOfSiblings, {})).toBe(true)
+  })
+})
+
+describe('conditional-beside: if / then / else beside a combinator, or with no type (#377)', () => {
+  it.each([
+    ['one', {}, true],
+    ['one', { a: 1, b: 2 }, true],
+    ['one', { a: 1 }, false],
+    ['all', { c: 1 }, true],
+    ['all', { a: 'x', b: 1 }, true],
+    ['all', { a: 'x' }, false],
+    ['all', {}, false],
+    ['bare', {}, true],
+    ['bare', { a: 1, b: 1 }, true],
+    ['bare', { a: 1 }, false],
+    ['bare', 'text', true],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Value.Check(Conditional, { [key]: value })).toBe(accepted)
+  })
+})
+

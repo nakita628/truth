@@ -179,6 +179,41 @@ export function coerceDefault(
   return conformDefault(schema, value, definitions, new Set())
 }
 
+/**
+ * How a node reads the digits of a bigint (#312): `true` as a bigint (an `integer` with no
+ * `number` or `string` type beside it and no `enum` / `const`), `false` as something else
+ * (text, or a number that rounds them), `undefined` when it reads nothing (`{ minimum: 0 }`).
+ * A `$ref` is read as its definition, a union through a member that reads the digits, and
+ * an `allOf` with no type of its own through its members: none may read them otherwise.
+ */
+export function readsBigintDigits(
+  node: DefaultSchema,
+  definitions?: { readonly [name: string]: DefaultSchema },
+) {
+  /** `true` when `current` reads the digits as a bigint, `false` when as something else. */
+  const reads = (current: DefaultSchema, reading: ReadonlySet<string>): boolean | undefined => {
+    if (current.$ref !== undefined) {
+      const target = reading.has(current.$ref) ? undefined : definitionOf(current.$ref, definitions)
+      if (target === undefined) return undefined
+      const { $ref, ...beside } = current
+      return reads({ ...target, ...beside }, new Set([...reading, $ref]))
+    }
+    const members = current.oneOf ?? current.anyOf
+    if (members !== undefined && members.length > 0) {
+      return members.some((member) => reads(member, reading) === true)
+    }
+    if (current.enum !== undefined || current.const !== undefined) return false
+    const types = normalizeTypes(current.type).filter((type) => type !== 'null')
+    if (types.length > 0) {
+      return types.includes('integer') && !types.includes('number') && !types.includes('string')
+    }
+    const found = new Set((current.allOf ?? []).map((member) => reads(member, reading)))
+    if (found.has(false)) return false
+    return found.has(true) ? true : undefined
+  }
+  return reads(node, new Set())
+}
+
 function conformDefault(
   schema: DefaultSchema,
   value: unknown,
@@ -243,7 +278,11 @@ function conformDefault(
               result.value === Number(value)),
         )
       ) {
-        return digits
+        // A member that reads the digits as text or a number leaves no bigint to write, so
+        // the default is dropped here, where the object reads whether one is kept (#336).
+        return shaped.some((member) => readsBigintDigits(member, definitions) === false)
+          ? drop
+          : digits
       }
     }
     return shaped.reduce<DefaultResult>(

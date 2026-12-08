@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { User as DefsUser } from '../$defs/output.ts'
 import { Config as AdditionalConfig } from '../additional-properties/output.ts'
 import { Upload as BinaryFileUpload } from '../binary-file-def/output.ts'
+import { Upload as BinaryTextKeywordsUpload } from '../binary-text-keywords/output.ts'
 import { Closed as ClosedObjectMessages } from '../closed-object-messages/output.ts'
 import { B as ScopeWrappers } from '../scope-wrappers/output.ts'
 import { Both } from '../allof-morph-objects/output.ts'
@@ -37,8 +38,24 @@ import { PatternBag } from '../pattern-properties/output.ts'
 import { Tuple } from '../prefix-items-unevaluated/output.ts'
 import { Config as ReadonlyConfig } from '../readonly/output.ts'
 import { Organization as ScopeMetadataOrganization } from '../scope-metadata/output.ts'
+import { Patterns as PatternEngines } from '../pattern-engines/output.ts'
+import { Tree as ReadonlyTree } from '../readonly-recursive/output.ts'
+import { Tuples } from '../prefix-items-shape/output.ts'
+import { Beside as AllOfSiblings } from '../allof-siblings/output.ts'
+import { Conditional } from '../conditional-beside/output.ts'
+import { Amounts } from '../allof-int64-integer/output.ts'
+import { RefSiblings } from '../ref-siblings/output.ts'
+import { Untyped } from '../untyped-keywords/output.ts'
+import { TypedInherited } from '../required-inherited-typed/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
+import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
+import { Query as WireAllOfDefault } from '../wire-allof-default/output.ts'
+import { Query as WireEnumInt64 } from '../wire-enum-int64/output.ts'
+import { Query as WireConstUnion } from '../wire-const-union/output.ts'
+import { Query as WireConstUnionMixed } from '../wire-const-union-mixed/output.ts'
+import { Query as WireDefaultReader } from '../wire-default-reader/output.ts'
+import { Query as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
 import { Tags as WireScopeArrayTags } from '../wire-scope-array/output.ts'
 import { Query as WireScopeUnionQuery } from '../wire-scope-union/output.ts'
 import { Query as WireScopeNullableQuery } from '../wire-scope-nullable/output.ts'
@@ -1538,6 +1555,26 @@ describe('binary-file-def (#356)', () => {
   })
 })
 
+describe('binary-text-keywords (#200)', () => {
+  const file = (content: string) => new globalThis.File([content], 'x.txt')
+
+  it.each([
+    [{ file: file('') }, true],
+    [{ file: file('longer than five characters') }, true],
+    [{ file: file('a'), named: file('not x'), attachment: file('longer than five') }, true],
+    [{ file: 'text' }, false],
+    [{ file: new globalThis.Blob(['a']) }, false],
+    [{ file: file('a'), attachment: 'text' }, false],
+  ])('checks a File and leaves the text keywords beside it out: %#', (value, accepted) => {
+    expect(BinaryTextKeywordsUpload.allows(value)).toBe(accepted)
+  })
+
+  it('reports x-error-message for a value that is not a File', () => {
+    const out = BinaryTextKeywordsUpload({ file: file('a'), named: ' x ' })
+    expect(out instanceof type.errors ? out.summary : out).toBe('named must be Upload a file (was string)')
+  })
+})
+
 describe('closed-object-messages (#361)', () => {
   const summary = (value: unknown) => {
     const out = ClosedObjectMessages(value)
@@ -1662,3 +1699,308 @@ describe('wire-query: an enum of strings and numbers reads each text as its memb
     expect(WireQuery({ page: '1', level: '4' }) instanceof type.errors).toBe(true)
   })
 })
+
+describe('wire-enum-shadowed: a member a string member spells (#292)', () => {
+  it.each([
+    ['1', '1'],
+    ['2', 2],
+  ])('reads %j as %j', (text, value) => {
+    expect(
+      WireEnumShadowed({ level: text, ref: text, wrapped: text, union: text }),
+    ).toStrictEqual({ level: value, ref: value, wrapped: value, union: value })
+  })
+  it('reads the text "true" as the string member', () => {
+    expect(WireEnumShadowed({ flag: 'true' })).toStrictEqual({ flag: 'true' })
+  })
+})
+
+describe('wire-allof-default: a default in an allOf member of its own (#406)', () => {
+  it('reads the text', () => {
+    expect(WireAllOfDefault({ page: '2', level: '2' })).toStrictEqual({ page: 2, level: 2 })
+  })
+})
+
+describe('wire-enum-int64: a 64-bit enum of strings and numbers (#407)', () => {
+  it('reads each number text as the bigint its member is', () => {
+    expect(WireEnumInt64({ rank: '-1', count: '0' })).toStrictEqual({ rank: -1n, count: 0n })
+  })
+  it('reads the other texts as their members', () => {
+    expect(WireEnumInt64({ rank: 'none', count: 'true' })).toStrictEqual({
+      rank: 'none',
+      count: true,
+    })
+  })
+  it('refuses a text no member spells', () => {
+    expect(WireEnumInt64({ rank: '3' }) instanceof type.errors).toBe(true)
+  })
+})
+
+describe('wire-const-union: a union of consts reads each text as its first member (#409)', () => {
+  it('reads each text as the first member that takes it', () => {
+    expect(WireConstUnion({ level: '1', flag: 'true', mode: '1' })).toStrictEqual({
+      level: '1',
+      flag: 'true',
+      mode: 1,
+    })
+    expect(WireConstUnion({ level: '2', flag: 'yes' })).toStrictEqual({ level: 2, flag: true })
+  })
+  it('refuses a text no member reads', () => {
+    expect(WireConstUnion({ level: '3' }) instanceof type.errors).toBe(true)
+  })
+})
+
+describe('wire-default-reader: a default beside a $ref, an allOf or an array (#415)', () => {
+  it('reads the text where the reader reads text, and the value where it takes it', () => {
+    expect(WireDefaultReader({ count: 2, page: '2', ids: ['3'] })).toStrictEqual({
+      count: 2,
+      page: 2,
+      ids: [3],
+    })
+  })
+})
+
+describe('wire-const-union-ref-enum: a $ref or one-value enum member reads as its const (#421)', () => {
+  it('reads each text as the first member that takes it', () => {
+    expect(
+      WireConstUnionRefEnum({ level: '1', rank: '1', mode: '1', flag: 'true' }),
+    ).toStrictEqual({ level: '1', rank: '1', mode: '1', flag: 'true' })
+    expect(WireConstUnionRefEnum({ rank: '2', flag: 'yes' })).toStrictEqual({
+      rank: 2,
+      flag: true,
+    })
+  })
+  it('refuses a text no member reads', () => {
+    expect(WireConstUnionRefEnum({ level: '2' }) instanceof type.errors).toBe(true)
+  })
+})
+
+describe('wire-const-union-mixed: a union of consts and other members reads in member order (#423)', () => {
+  it('reads each text as the first member that takes it', () => {
+    expect(WireConstUnionMixed({ level: '1', rank: '1', count: '1', flag: '1' })).toStrictEqual({
+      level: '1',
+      rank: '1',
+      count: '1',
+      flag: true,
+    })
+    expect(
+      WireConstUnionMixed({ level: 'yes', rank: '2', count: '2', flag: 'no' }),
+    ).toStrictEqual({ level: true, rank: 2, count: 2, flag: false })
+    expect(WireConstUnionMixed({ count: 'none' })).toStrictEqual({ count: 'none' })
+  })
+  it('refuses a text no member reads', () => {
+    expect(WireConstUnionMixed({ level: '2' }) instanceof type.errors).toBe(true)
+    expect(WireConstUnionMixed({ flag: '2' }) instanceof type.errors).toBe(true)
+  })
+})
+
+describe('pattern-engines: a pattern written for another engine (#213)', () => {
+  it.each([
+    ['action', 'PAY', true],
+    ['action', 'refund', false],
+    ['text', 'a\nb', true],
+    ['text', 'a--b', false],
+    ['lines', 'x\nEND', true],
+    ['lines', 'ending', false],
+    ['mime', 'text/text', true],
+    ['mime', 'text/html', false],
+    ['name', 'Zoé', true],
+    ['name', 'a1', false],
+    ['script', 'é', true],
+    ['script', 'я', false],
+    ['printable', 'a ~', true],
+    ['printable', 'a\tb', false],
+    ['token', 'a_1-', true],
+    ['token', 'a b', false],
+    ['symbols', '+-', true],
+    ['symbols', '+a', false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(PatternEngines.allows({ [key]: value })).toBe(accepted)
+  })
+})
+
+describe('ref-siblings: the keywords beside a $ref apply with it (#289)', () => {
+  it.each([
+    ['tags', ['a'], true],
+    ['tags', [], false],
+    ['tags', ['a', 'b', 'c', 'd'], false],
+    ['code', 'abc', true],
+    ['code', 'abcd', false],
+    ['code', '', false],
+    ['owner', { name: 'n', email: 'e' }, true],
+    ['owner', { name: 'n' }, false],
+    ['owner', { email: 'e' }, false],
+    ['leaves', ['a', 'b'], true],
+    ['leaves', ['a', 'b', 'c'], false],
+    ['leaves', [''], false],
+    ['plain', 'x', true],
+    ['optionalOwner', null, true],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(RefSiblings.allows({ [key]: value })).toBe(accepted)
+  })
+})
+
+// #316: ArkType reads a declared key through the prototype chain, so a missing key named
+// like an `Object.prototype` member is refused for the inherited member's type.
+describe('required-inherited-typed: a missing required key named like a prototype member (#316)', () => {
+  it('accepts the key as an own key of its type', () => {
+    expect(TypedInherited.allows({ toString: 'a', count: 1 })).toBe(true)
+  })
+
+  it.each([{}, { count: 1 }, { toString: 1, count: 1 }])('rejects %j', (value) => {
+    expect(TypedInherited.allows(value)).toBe(false)
+  })
+
+  it('reports the missing key at its path, as the type of the inherited member', () => {
+    expect(issues(TypedInherited({ count: 1 }))).toStrictEqual([
+      { path: ['toString'], code: 'domain', message: 'toString must be a string (was an object)' },
+    ])
+  })
+
+  it('reports a missing key of any other name as missing', () => {
+    expect(issues(TypedInherited({ toString: 'a' }))).toStrictEqual([
+      { path: ['count'], code: 'required', message: 'count must be a number (was missing)' },
+    ])
+  })
+})
+
+describe('untyped-keywords: keywords of one type hold a value of that type only (#465)', () => {
+  it.each([
+    ['sized', ['a'], true],
+    ['sized', [], false],
+    ['sized', ['a', 'b', 'c'], false],
+    ['sized', ['a', 'a'], false],
+    ['sized', 'not a list', true],
+    ['listed', ['a'], true],
+    ['listed', [1], false],
+    ['listed', 1, true],
+    ['short', 'abc', true],
+    ['short', 'abcd', false],
+    ['short', 12345, true],
+    ['positive', 1, true],
+    ['positive', 0, false],
+    ['positive', 'zero', true],
+    ['mixed', ['a'], true],
+    ['mixed', [], false],
+    ['mixed', 'ab', true],
+    ['mixed', 'a', false],
+    ['mixed', 0, true],
+    ['refSized', ['a'], true],
+    ['refSized', [], false],
+    ['refSized', [1], false],
+    ['bounded', ['a'], true],
+    ['bounded', ['a', 'b'], false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Untyped.allows({ [key]: value })).toBe(accepted)
+  })
+})
+
+// #323: a definition that reaches itself is not wrapped in the readonly thunk, which
+// resolved itself again and overflowed the stack on first use.
+describe('readonly-recursive: the readonly option on a document with a recursive definition (#323)', () => {
+  it.each([
+    [{}],
+    [{ root: { name: 'a' } }],
+    [{ root: { name: 'a', children: [{ name: 'b', children: [{ name: 'c' }] }] } }],
+    [{ label: { text: 't' } }],
+  ])('accepts %j', (value) => {
+    expect(ReadonlyTree.allows(value)).toBe(true)
+  })
+
+  it.each([
+    [{ root: {} }],
+    [{ root: { name: 'a', children: [{ name: 1 }] } }],
+    [{ label: { text: 1 } }],
+  ])('rejects %j', (value) => {
+    expect(ReadonlyTree.allows(value)).toBe(false)
+  })
+})
+
+describe('prefix-items-shape: positions may be left out and the rest is open (#328)', () => {
+  it.each([
+    ['open', [], true],
+    ['open', ['a'], true],
+    ['open', ['a', 1], true],
+    ['open', ['a', 1, true], true],
+    ['open', [1], false],
+    ['open', ['a', 'b'], false],
+    ['rest', [], true],
+    ['rest', ['a', true, false], true],
+    ['rest', ['a', 1], false],
+    ['closed', [], true],
+    ['closed', ['a', 1], true],
+    ['closed', ['a', 1, 2], false],
+    ['pair', ['a', 1], true],
+    ['pair', ['a'], false],
+    ['pair', ['a', 1, 2], false],
+    ['atLeast', [], false],
+    ['atLeast', ['a'], true],
+    ['atLeast', ['a', 1, 'x'], true],
+    ['long', ['a'], false],
+    ['long', ['a', 1], true],
+    ['long', ['a', 1, 2], true],
+    ['long', ['a', 1, 2, 3], false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Tuples.allows({ [key]: value })).toBe(accepted)
+  })
+})
+
+describe('allof-siblings: a union or a type beside an allOf applies with it (#441, #443)', () => {
+  it.each([
+    ['union', 5, true],
+    ['union', 1, false],
+    ['union', 'x', true],
+    ['union', true, false],
+    ['filled', 2, true],
+    ['filled', 'x', true],
+    ['filled', true, false],
+    ['text', 'a', true],
+    ['text', '', false],
+    ['text', 42, false],
+    ['list', [1], true],
+    ['list', [], false],
+    ['list', ['a'], false],
+    ['list', 'x', false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(AllOfSiblings.allows({ [key]: value })).toBe(accepted)
+  })
+
+  it('accepts an object that leaves every property out', () => {
+    expect(AllOfSiblings.allows({})).toBe(true)
+  })
+})
+
+describe('conditional-beside: if / then / else beside a combinator, or with no type (#377)', () => {
+  it.each([
+    ['one', {}, true],
+    ['one', { a: 1, b: 2 }, true],
+    ['one', { a: 1 }, false],
+    ['all', { c: 1 }, true],
+    ['all', { a: 'x', b: 1 }, true],
+    ['all', { a: 'x' }, false],
+    ['all', {}, false],
+    ['bare', {}, true],
+    ['bare', { a: 1, b: 1 }, true],
+    ['bare', { a: 1 }, false],
+    ['bare', 'text', true],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Conditional.allows({ [key]: value })).toBe(accepted)
+  })
+})
+
+describe('allof-int64-integer: a plain integer member beside a 64-bit one reads the same bigint (#402)', () => {
+  const read = ((input: unknown) => { const r = Amounts(input); return r instanceof type.errors ? null : r })
+
+  it.each([
+    [{}, {}],
+    [{ inline: 5 }, { inline: 5n }],
+    [{ inline: -1 }, null],
+    [{ inline: 1.5 }, null],
+    [{ inline: 1, ref: 5 }, { inline: 1n, ref: 5n }],
+    [{ inline: 1, ref: -1 }, null],
+    [{ inline: 1, ref: 'x' }, null],
+    [{ inline: 1, plain: -7 }, { inline: 1n, plain: -7n }],
+  ])('reads %j', (input, expected) => {
+    expect(read(input)).toStrictEqual(expected)
+  })
+})
+

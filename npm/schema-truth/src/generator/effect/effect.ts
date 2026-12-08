@@ -5,13 +5,12 @@ import {
   isDefaultOnlyMember,
   isNullable,
   isNullTypeMember,
-  isSchemaObject,
   isShapelessMember,
   isStringWireLocation,
   isUntypedObjectCheck,
   isRecord,
 } from '../../guard/index.js'
-import { bigintValueLiteral } from '../../helper/bigint.js'
+import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../helper/bigint.js'
 import {
   enumWithoutWrappedNull,
   constraintChecks,
@@ -24,7 +23,6 @@ import {
   isNullTextRead,
   isPrimitiveUnion,
   itemsSchemaOf,
-  jsLiteral,
   isBigintFormat,
   notPredicate,
   valueListLiteral,
@@ -42,6 +40,9 @@ import {
   isEvaluatedKeyExpression,
   discriminatedMembers,
   untypedObjectSchema,
+  tupleShape,
+  untypedChecks,
+  untypedGuard,
   additionalBesideCombinator,
   objectBesideCombinator,
   checkOnlySplit,
@@ -159,7 +160,7 @@ function intersect(schemas: readonly string[], shadowChecks: readonly string[] =
     const decoded = schemas.map((_, i) => `Schema.decodeUnknownEffect(M${i})(input)`).join(',')
     // Each member's own enumerable keys (symbols too, as `Object.assign` copies) are defined, not
     // assigned, so an own `__proto__` key is kept (#353).
-    const merge = `(values)=>{const merged=values.every((value)=>typeof value==='object'&&value!==null&&!globalThis.Array.isArray(value))?values.reduce((out,value)=>{const source=value as{readonly [key:PropertyKey]:unknown};for(const k of globalThis.Reflect.ownKeys(source))if(globalThis.Object.prototype.propertyIsEnumerable.call(source,k))globalThis.Object.defineProperty(out,k,{value:source[k],enumerable:true,writable:true,configurable:true});return out},{}):values[0];return isAll(merged)?Effect.succeed(merged):Effect.fail(new SchemaIssue.InvalidValue(undefined,merged))}`
+    const merge = `(values)=>{const merged=values.every((value)=>typeof value==='object'&&value!==null&&!globalThis.Array.isArray(value))?values.reduce((out,value:unknown)=>{const source=value as{readonly [key:PropertyKey]:unknown};for(const k of globalThis.Reflect.ownKeys(source))if(globalThis.Object.prototype.propertyIsEnumerable.call(source,k))globalThis.Object.defineProperty(out,k,{value:source[k],enumerable:true,writable:true,configurable:true});return out},{}):values[0];return isAll(merged)?Effect.succeed(merged):Effect.fail(new SchemaIssue.InvalidValue(undefined,merged))}`
     const decode = `SchemaGetter.transformEffect((input)=>Effect.all([${decoded}]).pipe(Effect.mapError((error)=>error.issue),Effect.flatMap(${merge})))`
     return `(()=>{${members};const isAll=(input:unknown):input is ${type}=>${test};return Schema.Unknown.pipe(Schema.decodeTo(Schema.declare(isAll),{decode:${decode},encode:SchemaGetter.passthrough({strict:false})}))})()`
   }
@@ -475,7 +476,13 @@ function node(
     if (isWireCoerced && values.every((v) => typeof v === 'boolean')) return stringbool()
     const texts = isWireCoerced ? mixedWireTexts(values) : undefined
     if (texts !== undefined && texts.length > 0) {
-      return `Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,Schema.Number,Schema.Boolean]),SchemaTransformation.transform<string | number | boolean, string>({decode:(input)=>${mixedWireRead(texts, 'input')},encode:(output)=>globalThis.String(output)})))`
+      // A 64-bit enum's number members are bigints, so its texts read as bigints (#407). A
+      // fraction has no bigint and stays a number, as its literal does.
+      const isBigint = isInt64(schema)
+      const [numberSchemas, numberTypes] = isBigint
+        ? ['Schema.Number,Schema.BigInt', 'number | bigint']
+        : ['Schema.Number', 'number']
+      return `Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,${numberSchemas},Schema.Boolean]),SchemaTransformation.transform<string | ${numberTypes} | boolean, string>({decode:(input)=>${mixedWireRead(texts, 'input', isBigint)},encode:(output)=>globalThis.String(output)})))`
     }
     return undefined
   }
@@ -560,6 +567,7 @@ function node(
     const members = foldAllOfMembers(
       schema.allOf.filter((s) => !isShapelessMember(s)),
       isWireCoerced,
+      (member) => bigintFormatOf(member, options?.definitions, isBigintSchema) !== undefined,
     )
     const schemas = members.map((s) =>
       isKeywordOnlyMember(s) ? keywordConstraint(s) : effect(s, rootName, isEffect, options),
@@ -581,13 +589,11 @@ function node(
     const allOfMessage = schema['x-allOf-message']
     const messaged = allOfMessage ? wholeValueMessage(intersected, allOfMessage) : intersected
     const baseResult = objectKeysCheck(messaged, schema, rootName, isEffect, options)
+    // A default in a member of its own is the node's default (it wins over one beside the
+    // `allOf`, as in Zod and Valibot), so it is wrapped as any default is: with the
+    // annotations beside the `allOf`, read for the type the members give (#438).
     if (defaultValue !== undefined) {
-      // `Schema.NullOr` wraps a schema, so it stays inside the decoding default.
-      const withNullable = nullable ? `Schema.NullOr(${baseResult})` : baseResult
-      const decodingDefault = isWireCoerced
-        ? 'Schema.withDecodingDefaultType'
-        : 'Schema.withDecodingDefault'
-      return `${withNullable}.pipe(${decodingDefault}(Effect.succeed(${jsLiteral(defaultValue)})))`
+      return effectWrap(baseResult, { ...schema, nullable, default: defaultValue })
     }
     return effectWrap(baseResult, { ...schema, nullable })
   }
@@ -677,15 +683,33 @@ function node(
   if (types.includes('array')) {
     const elementMessageWrap = wholeValueMessage
     if (schema.prefixItems !== undefined && schema.prefixItems.length > 0) {
-      const items = schema.prefixItems.map((s) => effect(s, rootName, isEffect, options))
-      // JSON Schema 2020-12 §11.3: unevaluatedItems applies to elements beyond
-      // prefixItems. `false` → fixed tuple (the default already rejects
-      // extras); a schema → `Schema.TupleWithRest(tuple, [rest])`.
-      const unevaluatedItems = schema.unevaluatedItems
+      // A position `minItems` does not reach may be left out (`Schema.optionalKey`), and
+      // the elements after the prefix are the rest of a `Schema.TupleWithRest`: `items`,
+      // `unevaluatedItems`, or any value. A closed tuple is a `Schema.Tuple` (#328).
+      const shape = tupleShape(schema)
+      const items = shape.prefix.map((s, i) => {
+        const item = effect(s, rootName, isEffect, options)
+        return i < shape.required ? item : `Schema.optionalKey(${item})`
+      })
       const tuple = `Schema.Tuple([${items.join(',')}])`
-      const tupleExpr = isSchemaObject(unevaluatedItems)
-        ? `Schema.TupleWithRest(${tuple},[${effect(unevaluatedItems, rootName, isEffect, options)}])`
-        : tuple
+      const positions =
+        shape.rest === 'closed'
+          ? tuple
+          : `Schema.TupleWithRest(${tuple},[${shape.rest === 'open' ? 'Schema.Unknown' : effect(shape.rest, rootName, isEffect, options)}])`
+      const lengths = [
+        ...(shape.min === undefined
+          ? []
+          : [
+              `Schema.isMinLength(${shape.min}${effectErrorPart(schema['x-minItems-message'] ?? schema['x-length-message']).slice(1)})`,
+            ]),
+        ...(shape.max === undefined
+          ? []
+          : [
+              `Schema.isMaxLength(${shape.max}${effectErrorPart(schema['x-maxItems-message'] ?? schema['x-length-message']).slice(1)})`,
+            ]),
+      ]
+      const tupleExpr =
+        lengths.length === 0 ? positions : `${positions}.check(${lengths.join(',')})`
       const prefixItemsMessage = schema['x-prefixItems-message']
       const wrapped = prefixItemsMessage
         ? elementMessageWrap(tupleExpr, prefixItemsMessage)
@@ -781,6 +805,21 @@ function node(
     const objectSchema = effect(untypedObjectSchema(schema), rootName, isEffect, options)
     return effectWrap(
       `Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||Schema.is(${objectSchema})(input)${effectErrorPart(schema['x-error-message'])}))`,
+      schema,
+    )
+  }
+
+  // Keywords of one type, with no `type`, hold only when the value has that type (#465).
+  const untyped = untypedChecks(schema)
+  if (untyped.length > 0) {
+    const test = untyped
+      .map(
+        (check) =>
+          `(${untypedGuard(check.kind, 'input')}||Schema.is(${effect(check.schema, rootName, isEffect, options)})(input))`,
+      )
+      .join('&&')
+    return effectWrap(
+      `Schema.Unknown.check(Schema.makeFilter((input)=>${test}${effectErrorPart(schema['x-error-message'])}))`,
       schema,
     )
   }

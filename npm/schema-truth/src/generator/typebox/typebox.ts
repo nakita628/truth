@@ -31,6 +31,8 @@ import {
   typeboxWrap,
   discriminatedMembers,
   untypedObjectSchema,
+  tupleShape,
+  untypedChecks,
   objectBesideCombinator,
   combinatorTakesObjectsOnly,
   evaluatedProperties,
@@ -607,7 +609,12 @@ export function typebox(
         schema.allOf.filter((s) => !isShapelessMember(s)),
         isStringWireParam,
       ).map((s) =>
-        isKeywordOnlyMember(s) ? keywordSchema(s) : typebox(s, rootName, isTypebox, childOptions),
+        // Off the wire a keyword-only member is read as any untyped node is: its keywords
+        // hold a value of their type and let any other through, so a union beside it keeps
+        // its other members. On the wire the value is text, and the keyword says its type.
+        isKeywordOnlyMember(s) && isStringWireParam
+          ? keywordSchema(s)
+          : typebox(s, rootName, isTypebox, childOptions),
       ),
       ...ownProperties,
     ]
@@ -767,6 +774,37 @@ export function typebox(
             `errorMessage:{prefixItems:${JSON.stringify(prefixItemsMessage)},items:${JSON.stringify(prefixItemsMessage)}}`,
           ]
         : []
+      // `Type.Tuple` is an array of exactly its positions. Any other shape (a position
+      // that may be left out, elements after the prefix) is an array with the `prefixItems`
+      // keyword, which TypeBox checks as JSON Schema reads it; its elements are typed as
+      // the rest is (#328).
+      const shape = tupleShape(schema)
+      const isExact =
+        shape.required === shape.prefix.length &&
+        shape.rest === 'closed' &&
+        shape.min === undefined &&
+        shape.max === undefined
+      if (!isExact) {
+        const rest =
+          shape.rest === 'closed'
+            ? 'Type.Never()'
+            : shape.rest === 'open'
+              ? 'Type.Unknown()'
+              : typebox(shape.rest, rootName, isTypebox, childOptions)
+        const prefixOpts = [
+          `prefixItems:[${items.join(',')}]`,
+          ...(typeof schema.minItems === 'number' ? [`minItems:${schema.minItems}`] : []),
+          ...(typeof schema.maxItems === 'number' ? [`maxItems:${schema.maxItems}`] : []),
+          ...tupleOpts,
+        ]
+        return readonly(
+          typeboxWrap(
+            tbComp('Type.Array', rest, schema, prefixOpts, hostRef, definitions),
+            schema,
+            definitions,
+          ),
+        )
+      }
       return readonly(
         typeboxWrap(
           tbComp('Type.Tuple', `[${items.join(',')}]`, schema, tupleOpts, hostRef, definitions),
@@ -880,5 +918,34 @@ export function typebox(
     const union = `Type.Union([${objectSchema},${nonObjects}]${opts.length > 0 ? `,{${opts.join(',')}}` : ''})`
     return typeboxWrap(`Type.Unsafe<any>(${union})`, schema, definitions)
   }
+  // Keywords of one type, with no `type`, hold only when the value has that type (#465).
+  // TypeBox has no guarded check, so the node is the union of each such type as its keywords
+  // hold it and every other type as it is.
+  const untyped = untypedChecks(schema)
+  if (untyped.length > 0) {
+    const held = new Map(
+      untyped.map((check) => [
+        check.kind,
+        typebox(check.schema, rootName, isTypebox, childOptions),
+      ]),
+    )
+    const members = [
+      held.get('array') ?? 'Type.Array(Type.Unknown())',
+      held.get('string') ?? 'Type.String()',
+      held.get('number') ?? 'Type.Number()',
+      'Type.Boolean()',
+      'Type.Null()',
+      'Type.Object({})',
+    ]
+    const opts = [
+      ...typeboxRefOpt(hostRef),
+      ...typeboxMetaOpts(schema),
+      ...typeboxDefaultOpt(schema, false, definitions),
+      ...messageOpt(schema['x-error-message']),
+    ]
+    const union = `Type.Union([${members.join(',')}]${opts.length > 0 ? `,{${opts.join(',')}}` : ''})`
+    return typeboxWrap(`Type.Unsafe<any>(${union})`, schema, definitions)
+  }
+
   return typeboxWrap(tbPrim('Type.Any', schema, [], hostRef), schema)
 }

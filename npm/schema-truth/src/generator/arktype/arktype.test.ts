@@ -2040,3 +2040,19 @@ describe('#217: an enum of strings and numbers on the wire', () => {
     )
   })
 })
+
+describe('#407: a 64-bit enum of strings and numbers on the wire', () => {
+  it.each<[JSONSchema, string]>([
+    // Each number text reads as the bigint its literal holds.
+    [
+      { type: ['string', 'integer'], format: 'int64', enum: ['none', -1, 2] },
+      'type("string").pipe((data) => data==="-1"?-1n:data==="2"?2n:data).to("\'none\' | -1n | 2n")',
+    ],
+    [
+      { type: ['string', 'integer', 'boolean'], format: 'uint64', enum: ['all', 0, true] },
+      'type("string").pipe((data) => data==="0"?0n:data==="true"?true:data).to("\'all\' | 0n | true")',
+    ],
+  ])('arktype(%o) -> %s', (schema, expected) => {
+    expect(arktype(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
+  })
+})

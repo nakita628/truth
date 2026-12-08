@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import { STRINGBOOL_PATTERN } from '../constants/index.js'
-import { mixedWireRead, mixedWireTexts, stringboolPatternText } from './wire.js'
+import type { JSONSchema } from '../parser/index.js'
+import {
+  isShadowedWireDefault,
+  mixedWireRead,
+  mixedWireTexts,
+  shadowedWireMemberComments,
+  stringboolPatternText,
+  wireInputOf,
+} from './wire.js'
 
 describe('stringboolPatternText', () => {
   it('folds a source made only of literal words, digits and plain groups', () => {
@@ -77,5 +85,548 @@ describe('mixedWireRead (#217)', () => {
         'v',
       ),
     ).toBe('v==="1"?1:v==="true"?true:v')
+  })
+
+  it("reads a 64-bit enum's number members as the bigints its literals hold (#407)", () => {
+    expect(
+      mixedWireRead(
+        [
+          ['-1', -1],
+          ['2', 2],
+          ['true', true],
+          // A fraction has no bigint, and its literal stays a number.
+          ['1.5', 1.5],
+        ],
+        'v',
+        true,
+      ),
+    ).toBe('v==="-1"?-1n:v==="2"?2n:v==="true"?true:v==="1.5"?1.5:v')
+  })
+})
+
+describe('shadowedWireMemberComments (#292)', () => {
+  const one =
+    '// ⚠️ enum member 1 is never read from the wire: its text "1" reads as the string member'
+  const yes =
+    '// ⚠️ enum member true is never read from the wire: its text "true" reads as the string member'
+  it.each<[JSONSchema, readonly string[]]>([
+    [{ type: 'string', enum: ['1', 1, 2] }, [one]],
+    [{ enum: ['1', 1] }, [one]],
+    [{ enum: ['true', true, 'a'] }, [yes]],
+    // `null` is matched apart from the other members.
+    [{ type: ['string', 'null'], enum: ['1', 1, null] }, [one]],
+    [{ enum: ['none', 1, 2, 'latest'] }, []],
+    [{ enum: [1, 2] }, []],
+    [{ enum: ['1', '2'] }, []],
+    [{ enum: ['1', 1], 'x-coerce': false }, []],
+    // Every node is read off the wire, in document order, each member named once.
+    [
+      {
+        type: 'object',
+        properties: {
+          a: { enum: ['1', 1] },
+          b: { type: 'array', items: { enum: ['true', true, '1', 1] } },
+        },
+      },
+      [one, yes],
+    ],
+    [{ $ref: '#/$defs/Level', $defs: { Level: { enum: ['1', 1] } } }, [one]],
+    // A property is read whatever its name.
+    [{ properties: { not: { enum: ['1', 1] }, default: { enum: ['true', true] } } }, [one, yes]],
+    // No value is read through a `not`, a key check, or data.
+    [{ type: 'string', not: { enum: ['1', 1] } }, []],
+    [{ type: 'object', propertyNames: { enum: ['1', 1] } }, []],
+    [{ type: 'object', examples: [{ enum: ['true', true] }], default: { enum: ['1', 1] } }, []],
+    [{ type: 'string', 'x-meta': { enum: ['1', 1] } } as JSONSchema, []],
+  ])('%j → %j', (schema, expected) => {
+    expect(shadowedWireMemberComments(schema, { paramIn: 'query' })).toStrictEqual(expected)
+  })
+
+  it('names a member of a union of consts an earlier member reads past (#409)', () => {
+    expect(
+      shadowedWireMemberComments(
+        { type: 'object', properties: { a: { anyOf: [{ const: '1' }, { const: 1 }] } } },
+        { paramIn: 'query' },
+      ),
+    ).toStrictEqual([
+      '// ⚠️ union member 1 is never read from the wire: its text "1" reads as the earlier member "1"',
+    ])
+  })
+
+  it('writes none when the text is no wire text', () => {
+    expect(shadowedWireMemberComments({ enum: ['1', 1] }, undefined)).toStrictEqual([])
+    expect(
+      shadowedWireMemberComments(
+        { enum: ['1', 1] },
+        { paramIn: 'query', contentType: 'application/json' },
+      ),
+    ).toStrictEqual([])
+  })
+})
+
+describe('isShadowedWireDefault (#292)', () => {
+  const definitions = {
+    Level: { enum: ['1', 1, 2] },
+    Alias: { $ref: '#/$defs/Level' },
+    Loop: { $ref: '#/$defs/Loop' },
+  } satisfies { readonly [name: string]: JSONSchema }
+  it.each<[JSONSchema, boolean]>([
+    [{ enum: ['1', 1, 2], default: 1 }, true],
+    [{ enum: ['true', true], default: true }, true],
+    [{ enum: ['1', 1, null], default: 1 }, true],
+    // Through a reference, a chain of them, or an `allOf` or union member.
+    [{ $ref: '#/$defs/Level', default: 1 }, true],
+    [{ $ref: '#/$defs/Alias', default: 1 }, true],
+    [{ allOf: [{ $ref: '#/$defs/Level' }], default: 1 }, true],
+    [{ anyOf: [{ type: 'integer' }, { enum: ['1', 1, 2] }], default: 1 }, true],
+    [{ oneOf: [{ $ref: '#/$defs/Level' }], default: 1 }, true],
+    // A member a text reads as, or the string member, reads back from its text.
+    [{ enum: ['1', 1, 2], default: 2 }, false],
+    [{ enum: ['1', 1, 2], default: '1' }, false],
+    [{ $ref: '#/$defs/Level', default: 2 }, false],
+    [{ enum: [1, 2], default: 1 }, false],
+    [{ enum: ['1', 1] }, false],
+    [{ default: 1 }, false],
+    // A reference cycle, or one to nothing, ends the walk.
+    [{ $ref: '#/$defs/Loop', default: 1 }, false],
+    [{ $ref: '#/$defs/Missing', default: 1 }, false],
+  ])('%j → %j', (schema, expected) => {
+    expect(isShadowedWireDefault(schema, definitions)).toBe(expected)
+  })
+})
+
+describe('wireInputOf (#406)', () => {
+  const definitions = {
+    Count: { type: 'integer', 'x-coerce': false },
+    Alias: { $ref: '#/$defs/Count' },
+    Text: { type: 'integer' },
+    Nullable: { anyOf: [{ type: 'integer', 'x-coerce': false }, { type: 'null' }] },
+    Anything: {},
+    Loop: { $ref: '#/$defs/Loop' },
+  } satisfies { readonly [name: string]: JSONSchema }
+  it.each<[JSONSchema[], string]>([
+    // A reader of its own takes text, also one a keyword implies; `x-coerce: false` the value.
+    [[{ type: 'integer' }], 'text'],
+    [[{ type: 'string', enum: ['a', 1] }], 'text'],
+    [[{ minimum: 1 }], 'text'],
+    [[{ type: 'integer', 'x-coerce': false }], 'value'],
+    // Through a reference, a chain of them, or a combinator's members.
+    [[{ $ref: '#/$defs/Text' }], 'text'],
+    [[{ $ref: '#/$defs/Count' }], 'value'],
+    [[{ $ref: '#/$defs/Alias' }], 'value'],
+    [[{ $ref: '#/$defs/Nullable' }], 'value'],
+    [[{ allOf: [{ type: 'integer' }, { type: 'integer', 'x-coerce': false }] }], 'value'],
+    [[{ oneOf: [{ type: 'integer' }, { type: 'boolean' }] }], 'text'],
+    // A `$ref` and a combinator read through what they hold, whatever `x-coerce` sits beside them.
+    [[{ allOf: [{ type: 'integer' }], 'x-coerce': false }], 'text'],
+    [[{ $ref: '#/$defs/Text', 'x-coerce': false }], 'text'],
+    // An array's elements are read by its items, also when the array carries `x-coerce: false`.
+    [[{ type: 'array', items: { type: 'integer' } }], 'text'],
+    [[{ type: 'array', items: { type: 'integer' }, 'x-coerce': false }], 'text'],
+    [[{ type: 'array', items: { type: 'integer', 'x-coerce': false } }], 'value'],
+    [[{ type: 'array', prefixItems: [{ type: 'integer' }] }], 'text'],
+    [[{ type: 'array' }], 'any'],
+    // A tuple's elements are read by its positions and an `unevaluatedItems` schema; the
+    // generators read no `items` beside `prefixItems` (#415).
+    [
+      [
+        {
+          type: 'array',
+          prefixItems: [{ type: 'integer' }],
+          items: { type: 'integer', 'x-coerce': false },
+        },
+      ],
+      'text',
+    ],
+    [
+      [
+        {
+          type: 'array',
+          prefixItems: [{ type: 'integer' }],
+          unevaluatedItems: { type: 'integer', 'x-coerce': false },
+        },
+      ],
+      'value',
+    ],
+    // Nodes given the same input: the value when one takes it, else the text when one reads it.
+    [[{ type: 'integer' }, { type: 'integer', 'x-coerce': false }], 'value'],
+    [[{ type: 'integer' }, { description: 'x' }], 'text'],
+    // No reader of its own, a definition that isn't there, or a cycle: anything.
+    [[{}], 'any'],
+    [[{ description: 'x' }], 'any'],
+    [[{ $ref: '#/$defs/Anything' }], 'any'],
+    [[{ $ref: '#/$defs/Missing' }], 'any'],
+    [[{ $ref: '#/$defs/Loop' }], 'any'],
+    [[], 'any'],
+  ])('%j → %s', (nodes, expected) => {
+    expect(wireInputOf(nodes, definitions)).toBe(expected)
+  })
+})
+
+describe('wireInputOf with the default known (#415)', () => {
+  const definitions = {
+    Count: { type: 'integer', 'x-coerce': false },
+  } satisfies { readonly [name: string]: JSONSchema }
+  const valueOrBoolean: JSONSchema = {
+    anyOf: [{ type: 'integer', 'x-coerce': false }, { type: 'boolean' }],
+  }
+  it.each<[JSONSchema[], unknown, string]>([
+    // A union reads the default through the first member that takes it as it is written.
+    [[valueOrBoolean], true, 'text'],
+    [[valueOrBoolean], 1, 'value'],
+    [[{ anyOf: [{ $ref: '#/$defs/Count' }, { type: 'boolean' }] }], true, 'text'],
+    [[{ anyOf: [{ $ref: '#/$defs/Count' }, { type: 'boolean' }] }], 1, 'value'],
+    [[{ anyOf: [{ type: 'integer', 'x-coerce': false }, { type: 'null' }] }], 1, 'value'],
+    // The string member takes 5 only as `'5'`, so the integer member is the one it is meant for.
+    [[{ oneOf: [{ type: 'string' }, { type: 'integer', 'x-coerce': false }] }], 5, 'value'],
+    // A definition that isn't there takes anything, and reads nothing known.
+    [[{ anyOf: [{ $ref: '#/$defs/Missing' }, { type: 'integer' }] }], 1, 'text'],
+    [[{ anyOf: [{ $ref: '#/$defs/Missing' }, { type: 'boolean' }] }], 1, 'any'],
+    // Members that take it and read the wire differently leave it to their constraints, which
+    // aren't checked here, so the union reads it as its own `x-coerce` says.
+    [
+      [
+        {
+          anyOf: [
+            { type: 'integer', minimum: 5 },
+            { type: 'integer', 'x-coerce': false },
+          ],
+          'x-coerce': false,
+        },
+      ],
+      1,
+      'value',
+    ],
+    [
+      [{ anyOf: [{ type: 'integer', 'x-coerce': false, minimum: 5 }, { type: 'integer' }] }],
+      1,
+      'text',
+    ],
+    // One no member takes as it is reaches them all.
+    [[valueOrBoolean], 'x', 'value'],
+    // Every `allOf` member reads it, a union inside one through the member it is for.
+    [[{ allOf: [valueOrBoolean] }], true, 'text'],
+    [[{ allOf: [valueOrBoolean, { type: 'integer', 'x-coerce': false }] }], true, 'value'],
+    // An array's elements are each read by the position they land on.
+    [[{ type: 'array', items: valueOrBoolean }], [true], 'text'],
+    [[{ type: 'array', items: valueOrBoolean }], [1, true], 'value'],
+    [[{ type: 'array', prefixItems: [{ type: 'integer' }] }], [1, 2], 'text'],
+    [
+      [
+        {
+          type: 'array',
+          prefixItems: [{ type: 'string' }],
+          unevaluatedItems: { type: 'integer', 'x-coerce': false },
+        },
+      ],
+      ['a'],
+      'text',
+    ],
+  ])('%j with %j → %s', (nodes, value, expected) => {
+    expect(wireInputOf(nodes, definitions, value)).toBe(expected)
+  })
+})
+
+describe('shadowedWireMemberComments for a union of consts (#409)', () => {
+  const comment = (member: string, text: string, earlier: string) =>
+    `// ⚠️ union member ${member} is never read from the wire: its text ${text} reads as the earlier member ${earlier}`
+  it.each<[JSONSchema, readonly string[]]>([
+    // The first member that reads a text takes it, so the order decides which one is hidden.
+    [{ anyOf: [{ const: '1' }, { const: 1 }] }, [comment('1', '"1"', '"1"')]],
+    [{ oneOf: [{ const: 1 }, { const: '1' }] }, [comment('"1"', '"1"', '1')]],
+    // A boolean reads its spellings, so `true` takes "1"; `null` is read from "null".
+    [{ anyOf: [{ const: true }, { const: 1 }] }, [comment('1', '"1"', 'true')]],
+    [{ anyOf: [{ const: 'null' }, { const: null }] }, [comment('null', '"null"', '"null"')]],
+    [
+      { anyOf: [{ const: 'null' }, { const: null, type: 'null' }] },
+      [comment('null', '"null"', '"null"')],
+    ],
+    [
+      { anyOf: [{ const: 'none' }, { type: 'null' }, { const: 'null' }] },
+      [comment('"null"', '"null"', 'null')],
+    ],
+    // A member another text still reaches is read: "yes" as `true`, "1.0" as 1, "-0" as 0.
+    [{ anyOf: [{ const: 'true' }, { const: true }] }, []],
+    [{ anyOf: [{ const: '1' }, { const: 1, type: 'number' }] }, []],
+    [{ anyOf: [{ const: '0' }, { const: 0 }] }, []],
+    // A repeated member reads as the same value, and `x-coerce: false` takes the value.
+    [{ anyOf: [{ const: 1 }, { const: 1 }] }, []],
+    [{ anyOf: [{ const: '1' }, { const: 1, 'x-coerce': false }] }, []],
+    // A member the walk can't work out ends it: a bare `nullable: true` takes any text, not
+    // only "null".
+    [{ anyOf: [{ const: '1' }, { const: 1, enum: [1] }] }, []],
+    [{ anyOf: [{ nullable: true }, { const: 'null' }] }, []],
+    // With `x-coerce: false` on the union, Zod's `oneOf` is an exclusive `z.xor` and ArkType's
+    // union is unordered, so no member order decides.
+    [{ oneOf: [{ const: '1' }, { const: 1 }], 'x-coerce': false }, []],
+    [{ anyOf: [{ const: '1' }, { const: 1 }], 'x-coerce': false }, []],
+  ])('%j → %j', (schema, expected) => {
+    expect(shadowedWireMemberComments(schema, { paramIn: 'query' })).toStrictEqual(expected)
+  })
+})
+
+describe('shadowedWireMemberComments for a union with a $ref or one-value enum member (#421)', () => {
+  const definitions = {
+    One: { const: '1' },
+    Num: { const: 1 },
+    Alias: { $ref: '#/$defs/One' },
+    Single: { enum: [1] },
+    Loop: { $ref: '#/$defs/Loop' },
+  } satisfies { readonly [name: string]: JSONSchema }
+  const comment = (member: string, text: string, earlier: string) =>
+    `// ⚠️ union member ${member} is never read from the wire: its text ${text} reads as the earlier member ${earlier}`
+  it.each<[JSONSchema, readonly string[]]>([
+    // A `$ref` reads as the definition it names, through a chain of them too.
+    [{ anyOf: [{ $ref: '#/$defs/One' }, { const: 1 }] }, [comment('1', '"1"', '"1"')]],
+    [{ oneOf: [{ const: '1' }, { $ref: '#/$defs/Num' }] }, [comment('1', '"1"', '"1"')]],
+    [{ anyOf: [{ $ref: '#/$defs/Alias' }, { const: 1 }] }, [comment('1', '"1"', '"1"')]],
+    [{ anyOf: [{ const: '1' }, { $ref: '#/$defs/Single' }] }, [comment('1', '"1"', '"1"')]],
+    // A one-value `enum` with no `null` reads as a `const` of that value.
+    [{ anyOf: [{ enum: ['1'] }, { const: 1 }] }, [comment('1', '"1"', '"1"')]],
+    [{ anyOf: [{ const: 1 }, { type: 'string', enum: ['1'] }] }, [comment('"1"', '"1"', '1')]],
+    [{ anyOf: [{ const: '1' }, { type: 'integer', enum: [1] }] }, [comment('1', '"1"', '"1"')]],
+    // A cycle or a definition that isn't there ends the walk, and a `$ref` with something
+    // beside it that reads, or an enum of more values or with `null`, is no lone const.
+    [{ anyOf: [{ $ref: '#/$defs/Loop' }, { const: 1 }] }, []],
+    [{ anyOf: [{ $ref: '#/$defs/Missing' }, { const: 1 }] }, []],
+    [{ anyOf: [{ $ref: '#/$defs/One', nullable: true }, { const: 1 }] }, []],
+    // A `type` beside a `$ref` is read by some generators: an array of `$ref` items is.
+    [
+      {
+        anyOf: [
+          { $ref: '#/$defs/One', type: 'array', items: { $ref: '#/$defs/Num' } },
+          { const: 1 },
+        ],
+      },
+      [],
+    ],
+    [{ anyOf: [{ enum: ['1', null] }, { const: 1 }] }, []],
+    [{ anyOf: [{ enum: ['1', '2'] }, { const: 1 }] }, []],
+  ])('%j → %j', (schema, expected) => {
+    expect(shadowedWireMemberComments(schema, { paramIn: 'query', definitions })).toStrictEqual(
+      expected,
+    )
+  })
+
+  it('reads no definition without them', () => {
+    expect(
+      shadowedWireMemberComments(
+        { anyOf: [{ $ref: '#/$defs/One' }, { const: 1 }] },
+        { paramIn: 'query' },
+      ),
+    ).toStrictEqual([])
+  })
+})
+
+describe('isShadowedWireDefault for a union of consts (#409)', () => {
+  const definitions = {
+    Union: { anyOf: [{ const: '1' }, { const: 1 }] },
+  } satisfies { readonly [name: string]: JSONSchema }
+  it.each<[JSONSchema, boolean]>([
+    // The text of the default reads as an earlier member, so it is given as the member.
+    [{ anyOf: [{ const: '1' }, { const: 1 }], default: 1 }, true],
+    [{ oneOf: [{ const: 'true' }, { const: true }], default: true }, true],
+    [{ $ref: '#/$defs/Union', default: 1 }, true],
+    [{ anyOf: [{ const: '1' }, { const: null, type: 'null' }, { const: 1 }], default: 1 }, true],
+    // A string is the text it is read from, and a text that reads back as the default needs
+    // nothing; a 64-bit member is left to its text.
+    [{ anyOf: [{ const: 1 }, { const: '1' }], default: '1' }, false],
+    [{ anyOf: [{ const: '2' }, { const: 1 }], default: 1 }, false],
+    [{ anyOf: [{ const: 1 }, { const: 1 }], default: 1 }, false],
+    [{ anyOf: [{ const: '1' }, { const: 1, format: 'int64' }], default: 1 }, false],
+  ])('%j → %j', (schema, expected) => {
+    expect(isShadowedWireDefault(schema, definitions)).toBe(expected)
+  })
+})
+
+describe('isShadowedWireDefault for a union with a $ref or one-value enum member (#421)', () => {
+  const definitions = {
+    One: { const: '1' },
+    Num: { const: 1 },
+    Union: { anyOf: [{ $ref: '#/$defs/One' }, { enum: [1] }] },
+    Loop: { $ref: '#/$defs/Loop' },
+  } satisfies { readonly [name: string]: JSONSchema }
+  it.each<[JSONSchema, boolean]>([
+    // The text of the default reads as an earlier member, so it is given as the member.
+    [{ anyOf: [{ $ref: '#/$defs/One' }, { const: 1 }], default: 1 }, true],
+    [{ anyOf: [{ const: '1' }, { $ref: '#/$defs/Num' }], default: 1 }, true],
+    [{ anyOf: [{ enum: ['1'] }, { const: 1 }], default: 1 }, true],
+    [{ oneOf: [{ const: 'true' }, { enum: [true] }], default: true }, true],
+    [{ $ref: '#/$defs/Union', default: 1 }, true],
+    // A union the walk can't work out keeps the text.
+    [{ anyOf: [{ $ref: '#/$defs/Loop' }, { const: 1 }], default: 1 }, false],
+    [{ anyOf: [{ enum: ['1', null] }, { const: 1 }], default: 1 }, false],
+  ])('%j → %j', (schema, expected) => {
+    expect(isShadowedWireDefault(schema, definitions)).toBe(expected)
+  })
+})
+
+describe('shadowedWireMemberComments for a union with other members (#423)', () => {
+  const definitions = {
+    Numbers: { anyOf: [{ const: 1 }, { const: 2 }] },
+    Loop: { anyOf: [{ $ref: '#/$defs/Loop' }, { const: 1 }] },
+  } satisfies { readonly [name: string]: JSONSchema }
+  const comment = (member: string, text: string, earlier: string) =>
+    `// ⚠️ union member ${member} is never read from the wire: its text ${text} reads as the earlier ${earlier}`
+  it.each<[JSONSchema, readonly string[]]>([
+    // A const an earlier const hides is named whatever other members the union holds.
+    [
+      { anyOf: [{ const: '1' }, { const: 1 }, { type: 'boolean' }] },
+      [comment('1', '"1"', 'member "1"')],
+    ],
+    [
+      { anyOf: [{ const: '1' }, { type: 'integer' }, { const: 1 }] },
+      [comment('1', '"1"', 'member "1"')],
+    ],
+    // A nested union reads what its members read, in their order, through a `$ref` too.
+    [
+      { anyOf: [{ const: '1' }, { anyOf: [{ const: 1 }, { const: 2 }] }] },
+      [comment('1', '"1"', 'member "1"')],
+    ],
+    [{ oneOf: [{ const: '1' }, { $ref: '#/$defs/Numbers' }] }, [comment('1', '"1"', 'member "1"')]],
+    [
+      { anyOf: [{ oneOf: [{ const: 'a' }, { const: '1' }] }, { const: 1 }] },
+      [comment('1', '"1"', 'member "1"')],
+    ],
+    // A boolean reads the stringbool spellings, an integer or a number every text of its kind,
+    // and a string every text, so each hides a const it reads as another value.
+    [{ anyOf: [{ type: 'boolean' }, { const: 1 }] }, [comment('1', '"1"', 'boolean member')]],
+    [
+      { anyOf: [{ type: 'boolean' }, { const: 'no' }] },
+      [comment('"no"', '"no"', 'boolean member')],
+    ],
+    [{ anyOf: [{ type: 'integer' }, { const: '1' }] }, [comment('"1"', '"1"', 'integer member')]],
+    [
+      { anyOf: [{ type: 'number' }, { const: '1.5' }] },
+      [comment('"1.5"', '"1.5"', 'number member')],
+    ],
+    [
+      { anyOf: [{ type: 'string' }, { const: true }] },
+      [comment('true', '"true"', 'string member')],
+    ],
+    [{ anyOf: [{ type: 'string' }, { const: 1.5 }] }, [comment('1.5', '"1.5"', 'string member')]],
+    // A member that reads a const's every text as the same value hides nothing that matters,
+    // and one that leaves a text to the const doesn't hide it.
+    [{ anyOf: [{ type: 'integer' }, { const: 1 }] }, []],
+    [{ anyOf: [{ type: 'number' }, { const: 1 }] }, []],
+    [{ anyOf: [{ type: 'boolean' }, { const: true }] }, []],
+    [{ anyOf: [{ type: 'string' }, { const: 'a' }] }, []],
+    [{ anyOf: [{ type: 'integer' }, { const: 1.5 }] }, []],
+    [{ anyOf: [{ type: 'boolean' }, { const: 2 }] }, []],
+    // `x-coerce: false` reads no text, except a string's, which is text.
+    [{ anyOf: [{ type: 'integer', 'x-coerce': false }, { const: '1' }] }, []],
+    [
+      { anyOf: [{ type: 'string', 'x-coerce': false }, { const: 1 }] },
+      [comment('1', '"1"', 'string member')],
+    ],
+    // A member that checks more than its type may refuse a text, so a const after it is not
+    // worked out, unless a member ahead of it takes the text first.
+    [{ anyOf: [{ type: 'integer', minimum: 5 }, { const: '1' }] }, []],
+    [{ anyOf: [{ type: 'integer', format: 'int32' }, { const: '1' }] }, []],
+    [{ anyOf: [{ type: ['integer', 'boolean'] }, { const: '1' }] }, []],
+    [
+      { anyOf: [{ const: '1' }, { type: 'integer', minimum: 5 }, { const: 1 }] },
+      [comment('1', '"1"', 'member "1"')],
+    ],
+    // A nested union with `x-coerce: false`, or with something beside it that reads, is no
+    // member order to read; a cycle ends the walk.
+    [{ anyOf: [{ const: '1' }, { oneOf: [{ const: 1 }], 'x-coerce': false }] }, []],
+    [{ anyOf: [{ const: '1' }, { anyOf: [{ const: 1 }], nullable: true }] }, []],
+    [{ anyOf: [{ $ref: '#/$defs/Loop' }, { const: '1' }] }, []],
+    // A union of no members takes any value, so it takes "1" first.
+    [{ anyOf: [{ anyOf: [] }, { const: '1' }, { const: 1 }] }, []],
+    // A nested union written in place is read only as the outer union reads it, unless a
+    // member ahead of it can't be worked out; a definition is read on its own too.
+    [
+      { anyOf: [{ type: 'boolean' }, { anyOf: [{ const: '1' }, { const: 1 }] }] },
+      [comment('"1"', '"1"', 'boolean member'), comment('1', '"1"', 'boolean member')],
+    ],
+    [
+      { anyOf: [{ type: 'integer', minimum: 5 }, { anyOf: [{ const: '1' }, { const: 1 }] }] },
+      [comment('1', '"1"', 'member "1"')],
+    ],
+    [
+      {
+        $defs: { Pair: { anyOf: [{ const: '1' }, { const: 1 }] } },
+        anyOf: [{ type: 'boolean' }, { $ref: '#/$defs/Pair' }],
+      },
+      [
+        comment('"1"', '"1"', 'boolean member'),
+        comment('1', '"1"', 'boolean member'),
+        comment('1', '"1"', 'member "1"'),
+      ],
+    ],
+  ])('%j → %j', (schema, expected) => {
+    expect(
+      shadowedWireMemberComments(schema, {
+        paramIn: 'query',
+        definitions: { ...definitions, Pair: { anyOf: [{ const: '1' }, { const: 1 }] } },
+      }),
+    ).toStrictEqual(expected)
+  })
+
+  it('reads a nested union on its own where it is met outside the outer union too', () => {
+    // A YAML anchor, or a schema built in code, can hold one object in two places.
+    const inner: JSONSchema = { anyOf: [{ const: '1' }, { const: 1 }] }
+    const schema: JSONSchema = {
+      type: 'object',
+      properties: { a: { anyOf: [{ type: 'integer' }, inner] }, b: inner },
+    }
+    expect(shadowedWireMemberComments(schema, { paramIn: 'query' })).toStrictEqual([
+      comment('"1"', '"1"', 'integer member'),
+      comment('1', '"1"', 'member "1"'),
+    ])
+  })
+
+  it('reads a definition met again in a union once', () => {
+    // Each definition names the next one twice, so reading every one where it is met would
+    // take 2^30 readers.
+    const chain = Object.fromEntries(
+      Array.from({ length: 30 }, (_, i) => [
+        `D${i}`,
+        { anyOf: [{ $ref: `#/$defs/D${i + 1}` }, { $ref: `#/$defs/D${i + 1}` }] },
+      ]),
+    )
+    const deep = { ...chain, D30: { const: 1 } }
+    const union: JSONSchema = { anyOf: [{ const: '1' }, { $ref: '#/$defs/D0' }] }
+    expect(
+      shadowedWireMemberComments(union, { paramIn: 'query', definitions: deep }),
+    ).toStrictEqual([comment('1', '"1"', 'member "1"')])
+    expect(isShadowedWireDefault({ ...union, default: 1 }, deep)).toBe(true)
+    expect(isShadowedWireDefault({ $ref: '#/$defs/D0', default: 1 }, deep)).toBe(false)
+  })
+})
+
+describe('isShadowedWireDefault for a union with other members (#423)', () => {
+  const definitions = {
+    Numbers: { anyOf: [{ const: 1 }, { const: 2 }] },
+  } satisfies { readonly [name: string]: JSONSchema }
+  it.each<[JSONSchema, boolean]>([
+    // The default's text reads as an earlier member, so it is given as the member, whatever
+    // else the union holds.
+    [{ anyOf: [{ const: '1' }, { const: 1 }, { type: 'boolean' }], default: 1 }, true],
+    [{ anyOf: [{ const: '1' }, { anyOf: [{ const: 1 }, { const: 2 }] }], default: 1 }, true],
+    [{ anyOf: [{ const: '1' }, { $ref: '#/$defs/Numbers' }], default: 1 }, true],
+    [{ anyOf: [{ type: 'boolean' }, { const: 1 }], default: 1 }, true],
+    // A const shadows the default of a type member after it: "1" reads as '1', "true" as
+    // 'true', and a boolean reads "1" and "0".
+    [{ anyOf: [{ const: '1' }, { type: 'integer' }], default: 1 }, true],
+    [{ anyOf: [{ const: '1.5' }, { type: 'number' }], default: 1.5 }, true],
+    [{ anyOf: [{ const: 'true' }, { type: 'boolean' }], default: true }, true],
+    [{ anyOf: [{ const: true }, { type: 'integer' }], default: 1 }, true],
+    [{ anyOf: [{ const: false }, { type: 'number' }], default: 0 }, true],
+    // A text that reads back as the default needs nothing.
+    [{ anyOf: [{ const: '1' }, { type: 'integer' }], default: 2 }, false],
+    [{ anyOf: [{ const: true }, { type: 'integer' }], default: 0 }, false],
+    [{ anyOf: [{ const: 'true' }, { type: 'boolean' }], default: false }, false],
+    [{ anyOf: [{ type: 'integer' }, { const: 1 }], default: 1 }, false],
+    [{ anyOf: [{ type: 'number' }, { type: 'integer' }], default: 1 }, false],
+    // A type member's text another type member takes first is left out, and a member the
+    // walk can't work out keeps the text.
+    [{ anyOf: [{ type: 'boolean' }, { type: 'integer' }], default: 1 }, false],
+    [{ anyOf: [{ type: 'string' }, { type: 'boolean' }], default: false }, false],
+    [{ anyOf: [{ type: 'integer', minimum: 5 }, { const: 1 }], default: 1 }, false],
+  ])('%j → %j', (schema, expected) => {
+    expect(isShadowedWireDefault(schema, definitions)).toBe(expected)
   })
 })

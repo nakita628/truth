@@ -5,12 +5,11 @@ import {
   isNullable,
   isNullTypeMember,
   isPrimitive,
-  isSchemaObject,
   isShapelessMember,
   isStringWireLocation,
   isUntypedObjectCheck,
 } from '../../guard/index.js'
-import { bigintValueLiteral } from '../../helper/bigint.js'
+import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../helper/bigint.js'
 import {
   additionalBesideCombinator,
   objectBesideCombinator,
@@ -26,7 +25,6 @@ import {
   isNullTextRead,
   isPrimitiveUnion,
   itemsSchemaOf,
-  jsLiteral,
   isBigintFormat,
   notPredicate,
   valueListLiteral,
@@ -41,6 +39,10 @@ import {
   wireNumericKind,
   mixedWireTexts,
   mixedWireRead,
+  isShadowedWireDefault,
+  shadowedWireMembers,
+  textShadowedMemberValues,
+  wireInputOf,
   withoutParameterSerialization,
   evaluatedProperties,
   isKeyCheckedUnion,
@@ -51,12 +53,16 @@ import {
   wireDocument,
   leadingStringSchema,
   untypedObjectSchema,
+  tupleShape,
+  untypedChecks,
+  untypedGuard,
 } from '../../helper/index.js'
 import type { ValibotWrapOptions } from '../../helper/index.js'
 import { regexScope } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import {
+  coerceDefault,
   issueMessageExpression,
   normalizeTypes,
   valibotError,
@@ -224,11 +230,14 @@ export function valibot(
 }
 
 /** A keyword-only `allOf` member: the keywords apply when the value has their type. */
-function keywordConstraint(schema: JSONSchema) {
-  const checks = constraintChecks(schema, 'input').map(
+function keywordChecks(schema: JSONSchema) {
+  return constraintChecks(schema, 'input').map(
     ({ predicate, message }) => `v.check((input) => ${predicate}${valibotErrorPart(message)})`,
   )
-  return `v.pipe(v.any(),${checks.join(',')})`
+}
+
+function keywordConstraint(schema: JSONSchema) {
+  return `v.pipe(v.any(),${keywordChecks(schema).join(',')})`
 }
 
 function node(
@@ -248,23 +257,45 @@ function node(
   }
   const isStringWireParam = isStringWireLocation(options?.paramIn)
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
+  // `v.optional` feeds its default through the schema. A default no wire text reads back as
+  // (an enum member a string member spells, #292) is given as the member, which the enum's
+  // reader lets through. The enum may sit behind a `$ref` or a combinator, which reads the wire
+  // through what it holds whatever `x-coerce` the node itself carries (#415).
+  const isTypedDefault = isStringWireParam && isShadowedWireDefault(schema, options.definitions)
   const codeExtOpts: ValibotWrapOptions =
     options?.unsafeCodeExtensions === true ? { unsafeCodeExtensions: true } : {}
   // On the wire every node's input is text, so its default is spelled as text, and the
-  // text `null` is read ahead of a node that takes `null` but no string.
-  const wireOptions = (s: JSONSchema) => {
-    if (!isStringWireParam || s['x-coerce'] === false) return {}
-    return { stringWire: true, ...(isNullTextRead(s) && { nullText: true }) }
+  // text `null` is read ahead of a node that takes `null` but no string. A `$ref`, a
+  // combinator and an array read through what they hold (`readers`: the definition, the
+  // members, the items), so their default is spelled as text only when those read text and
+  // none takes the value, whatever `x-coerce` the node itself carries (#415).
+  const wireOptions = (s: JSONSchema, readers: readonly JSONSchema[] | undefined) => {
+    if (!isStringWireParam) return {}
+    // The default as `valibotWrap` writes it: a union reads it through the member it is for.
+    const value =
+      s.default === undefined ? undefined : coerceDefault(s, s.default, options.definitions).value
+    const isTextDefault =
+      readers === undefined
+        ? s['x-coerce'] !== false
+        : wireInputOf(readers, options.definitions, value) === 'text'
+    const isNullText = s['x-coerce'] !== false && isNullTextRead(s)
+    return { ...(isTextDefault && { stringWire: true }), ...(isNullText && { nullText: true }) }
   }
   const valibotWrap = (
     valibotStr: string,
     s: JSONSchema,
-    extra?: { readonly nullSchema?: boolean; readonly documented?: boolean },
+    extra?: {
+      readonly nullSchema?: boolean
+      readonly documented?: boolean
+      readonly typedDefault?: boolean
+      readonly readers?: readonly JSONSchema[]
+    },
   ) =>
     _valibotWrap(valibotStr, s, {
       ...(extra?.nullSchema === true && { nullSchema: true }),
+      ...(extra?.typedDefault === true && { typedDefault: true }),
       ...codeExtOpts,
-      ...wireOptions(s),
+      ...wireOptions(s, extra?.readers),
       ...(isWireCoerced &&
         extra?.documented !== true &&
         readsWireText(valibotStr) && { wireDocument: true }),
@@ -301,9 +332,28 @@ function node(
     if (isWireCoerced && values.every((v) => typeof v === 'boolean')) return stringboolItems('')
     const texts = isWireCoerced ? mixedWireTexts(values) : undefined
     if (texts !== undefined && texts.length > 0) {
-      return ['v.string()', `v.transform((input)=>${mixedWireRead(texts, 'input')})`]
+      // A member no text reads as can only arrive as itself, as a default given beside the
+      // enum, beside a `$ref` to it or on an `allOf` or union holding it does, so the read
+      // takes it too.
+      return [
+        shadowedWireMembers(values).length > 0 ? 'v.unknown()' : 'v.string()',
+        `v.transform((input)=>${mixedWireRead(texts, 'input', isInt64(schema))})`,
+      ]
     }
     return undefined
+  }
+  // A union tries its members in order, so a member that reads a value from a text an earlier
+  // member reads first (`shadowed`) also takes that value as itself: that is how a default given
+  // as it arrives (#409, #423).
+  const unionMember = (
+    s: JSONSchema,
+    shadowed: readonly { readonly member: JSONSchema; readonly value: unknown }[],
+  ) => {
+    const member = valibot(s, rootName, isValibot, options)
+    const literals = shadowed
+      .filter((each) => each.member === s)
+      .map(({ value }) => `v.literal(${JSON.stringify(value)})`)
+    return literals.length === 0 ? member : `v.union([${[member, ...literals].join(',')}])`
   }
 
   if (schema.$ref) {
@@ -318,9 +368,9 @@ function node(
     }
     const items = itemsSchemaOf(schema.items)
     if (schema.type === 'array' && items?.$ref) {
-      return `v.array(${valibotWrap(ref(items), items)})`
+      return `v.array(${valibotWrap(ref(items), items, { readers: [items] })})`
     }
-    return valibotWrap(ref(schema), schema)
+    return valibotWrap(ref(schema), schema, { typedDefault: isTypedDefault, readers: [schema] })
   }
 
   // On the wire a value is text whatever its schema, so a typeless constraint says which
@@ -331,7 +381,7 @@ function node(
   }
 
   if (schema.oneOf) {
-    if (schema.oneOf.length === 0) return valibotWrap('v.any()', schema)
+    if (schema.oneOf.length === 0) return valibotWrap('v.any()', schema, { readers: [] })
     const discriminator = schema.discriminator?.propertyName
     const hasRefOrAllOf = schema.oneOf.some((s) => s.$ref !== undefined || s.allOf !== undefined)
     // A union wrapped in its key check is no object a discriminated union can read (#381).
@@ -341,8 +391,11 @@ function node(
     const discriminated = hasRefOrAllOf
       ? discriminatedMembers(schema, schema.oneOf, options?.definitions)
       : undefined
+    const shadowed = isStringWireParam
+      ? textShadowedMemberValues(schema.oneOf, options.definitions)
+      : []
     const schemas = schema.oneOf.map((s, i) => {
-      const member = valibot(s, rootName, isValibot, options)
+      const member = unionMember(s, shadowed)
       const values = discriminated?.members[i]?.values
       if (discriminated === undefined || values === undefined) return member
       const literal =
@@ -357,12 +410,20 @@ function node(
       discriminator && isDiscriminable
         ? `v.variant('${discriminator}',[${schemas.join(',')}]${errorPart})`
         : `v.union([${schemas.join(',')}]${errorPart})`
-    return valibotWrap(objectKeysCheck(expr, schema, rootName, isValibot, options), schema)
+    return valibotWrap(objectKeysCheck(expr, schema, rootName, isValibot, options), schema, {
+      typedDefault: isTypedDefault,
+      readers: [
+        { oneOf: schema.oneOf, ...(schema['x-coerce'] === false && { 'x-coerce': false }) },
+      ],
+    })
   }
 
   if (schema.anyOf) {
-    if (schema.anyOf.length === 0) return valibotWrap('v.any()', schema)
-    const schemas = schema.anyOf.map((s) => valibot(s, rootName, isValibot, options))
+    if (schema.anyOf.length === 0) return valibotWrap('v.any()', schema, { readers: [] })
+    const shadowed = isStringWireParam
+      ? textShadowedMemberValues(schema.anyOf, options.definitions)
+      : []
+    const schemas = schema.anyOf.map((s) => unionMember(s, shadowed))
     const anyOfMessage =
       schema['x-implication-message'] ?? schema['x-anyOf-message'] ?? schema['x-error-message']
     const errorPart = valibotErrorPart(anyOfMessage)
@@ -375,20 +436,54 @@ function node(
         options,
       ),
       schema,
+      {
+        typedDefault: isTypedDefault,
+        readers: [
+          { anyOf: schema.anyOf, ...(schema['x-coerce'] === false && { 'x-coerce': false }) },
+        ],
+      },
     )
   }
 
   if (schema.allOf) {
-    if (schema.allOf.length === 0) return valibotWrap('v.any()', schema)
+    if (schema.allOf.length === 0) return valibotWrap('v.any()', schema, { readers: [] })
     const nullable = isNullable(schema) || schema.allOf.some(isNullTypeMember)
+    // A default in a member of its own is the node's, as one beside the `allOf` is (and wins
+    // over that one, as in Zod), so it is wrapped the same way, with the keywords beside the
+    // `allOf` (#412). `v.optional` feeds it through the members, which decide whether it is
+    // spelled as text on the wire (#406).
     const defaultValue = schema.allOf.find(isDefaultOnlyMember)?.default
-    const schemas = foldAllOfMembers(
+    const merged: JSONSchema = {
+      ...schema,
+      nullable,
+      ...(defaultValue !== undefined && { default: defaultValue }),
+    }
+    const holdsBigint = (member: JSONSchema) =>
+      bigintFormatOf(member, options?.definitions, isBigintSchema) !== undefined
+    const members = foldAllOfMembers(
       schema.allOf.filter((s) => !isShapelessMember(s)),
       isWireCoerced,
-    ).map((s) =>
-      isKeywordOnlyMember(s) ? keywordConstraint(s) : valibot(s, rootName, isValibot, options),
+      holdsBigint,
     )
-    if (schemas.length === 0) return valibotWrap('v.any()', { ...schema, nullable })
+    // The members that read the input: a keyword-only one stays a check, which takes any value.
+    const readers = members.filter((member) => !isKeywordOnlyMember(member))
+    const [reader] = readers
+    // A 64-bit member gives a bigint, and an intersection cannot merge it with the number a
+    // keyword-only member passes through, so the keywords are checked on what it gives (#402).
+    const schemas =
+      reader !== undefined && readers.length === 1 && members.length > 1 && holdsBigint(reader)
+        ? [
+            `v.pipe(${valibot(reader, rootName, isValibot, options)},${members
+              .filter(isKeywordOnlyMember)
+              .flatMap((member) => keywordChecks(member))
+              .join(',')})`,
+          ]
+        : members.map((s) =>
+            isKeywordOnlyMember(s)
+              ? keywordConstraint(s)
+              : valibot(s, rootName, isValibot, options),
+          )
+    if (schemas.length === 0) return valibotWrap('v.any()', merged, { readers })
     const intersected =
       schemas.length === 1 && schemas[0] !== undefined
         ? schemas[0]
@@ -401,11 +496,10 @@ function node(
         })()
       : intersected
     const checked = objectKeysCheck(baseResult, schema, rootName, isValibot, options)
-    if (defaultValue !== undefined) {
-      const withNullable = nullable ? `v.nullable(${checked})` : checked
-      return `v.optional(${withNullable},${jsLiteral(defaultValue)})`
-    }
-    return valibotWrap(checked, { ...schema, nullable })
+    return valibotWrap(checked, merged, {
+      typedDefault: isStringWireParam && isShadowedWireDefault(merged, options.definitions),
+      readers,
+    })
   }
 
   if (schema.not) {
@@ -459,12 +553,17 @@ function node(
   if (schema.enum) {
     const values = schema.enum.filter((value) => value !== null)
     const input = values.length > 0 ? literalInput(values) : undefined
-    if (input === undefined) return valibotWrap(_enum(enumWithoutWrappedNull(schema)), schema)
+    if (input === undefined) {
+      return valibotWrap(_enum(enumWithoutWrappedNull(schema)), schema, {
+        typedDefault: isTypedDefault,
+      })
+    }
     // `null` is matched ahead of the coercion, which would read it as `0` or `false`.
     const hasNull = values.length < schema.enum.length
     const piped = prependPipe(input, _enum({ ...schema, enum: values }))
     return valibotWrap(hasNull && !isNullable(schema) ? `v.nullable(${piped})` : piped, schema, {
       documented: !hasNull && isSelfDocumented(input),
+      typedDefault: isTypedDefault,
     })
   }
   if (schema.properties) {
@@ -499,23 +598,45 @@ function node(
 
   if (types.includes('array')) {
     if (schema.prefixItems !== undefined && schema.prefixItems.length > 0) {
-      const items = schema.prefixItems.map((s) => valibot(s, rootName, isValibot, options))
-      // JSON Schema 2020-12 §11.3: unevaluatedItems applies beyond prefixItems.
-      // `v.tuple` accepts extras by default; `v.strictTuple` rejects them.
-      // `unevaluatedItems: schema` → `v.tupleWithRest(...)`.
-      const unevaluatedItems = schema.unevaluatedItems
+      // The elements after the prefix are the rest (`items`, `unevaluatedItems`, or any
+      // value): `v.strictTuple` allows none, `v.looseTuple` any, `v.tupleWithRest` a schema.
+      // Valibot fills a position left out with `undefined`, so an array shorter than the
+      // prefix is a tuple of its own, down to the length `minItems` asks for (#328).
+      const shape = tupleShape(schema)
+      const items = shape.prefix.map((s) => valibot(s, rootName, isValibot, options))
       const unevaluatedItemsMessage = schema['x-unevaluatedItems-message']
       const unevaluatedItemsArg = valibotErrorPart(unevaluatedItemsMessage)
-      const tupleExpr = isSchemaObject(unevaluatedItems)
-        ? `v.tupleWithRest([${items.join(',')}],${valibot(unevaluatedItems, rootName, isValibot, options)})`
-        : unevaluatedItems === false
-          ? `v.strictTuple([${items.join(',')}]${unevaluatedItemsArg})`
-          : `v.tuple([${items.join(',')}])`
+      const full =
+        shape.rest === 'closed'
+          ? `v.strictTuple([${items.join(',')}]${schema.unevaluatedItems === false ? unevaluatedItemsArg : ''})`
+          : shape.rest === 'open'
+            ? `v.looseTuple([${items.join(',')}])`
+            : `v.tupleWithRest([${items.join(',')}],${valibot(shape.rest, rootName, isValibot, options)})`
+      const shorter = items
+        .map((_, length) => length)
+        .filter((length) => length >= shape.required)
+        .toReversed()
+        .map((length) => `v.strictTuple([${items.slice(0, length).join(',')}])`)
+      const positions = shorter.length === 0 ? full : `v.union([${[full, ...shorter].join(',')}])`
+      const lengths = [
+        ...(shape.min === undefined
+          ? []
+          : [
+              `v.minLength(${shape.min}${valibotErrorPart(schema['x-minItems-message'] ?? schema['x-length-message'])})`,
+            ]),
+        ...(shape.max === undefined
+          ? []
+          : [
+              `v.maxLength(${shape.max}${valibotErrorPart(schema['x-maxItems-message'] ?? schema['x-length-message'])})`,
+            ]),
+      ]
+      const tupleExpr =
+        lengths.length === 0 ? positions : `v.pipe(${positions},${lengths.join(',')})`
       const prefixItemsMessage = schema['x-prefixItems-message']
       const wrapped = prefixItemsMessage
         ? elementMessageWrap(tupleExpr, prefixItemsMessage)
         : tupleExpr
-      return readonly(valibotWrap(wireArray(wrapped), schema))
+      return readonly(valibotWrap(wireArray(wrapped), schema, { readers: [schema] }))
     }
     const itemSchema = itemsSchemaOf(schema.items)
     const items = itemSchema ? valibot(itemSchema, rootName, isValibot, options) : 'v.any()'
@@ -583,7 +704,7 @@ function node(
       ...containsActions,
     ].filter((v) => v !== undefined)
     const arrayExpr = actions.length > 0 ? `v.pipe(${base},${actions.join(',')})` : base
-    return readonly(valibotWrap(wireArray(arrayExpr), schema))
+    return readonly(valibotWrap(wireArray(arrayExpr), schema, { readers: [schema] }))
   }
 
   if (types.includes('object')) {
@@ -611,6 +732,21 @@ function node(
     const objectSchema = valibot(untypedObjectSchema(schema), rootName, isValibot, options)
     return valibotWrap(
       `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(${objectSchema},input).success${valibotErrorPart(schema['x-error-message'])}))`,
+      schema,
+    )
+  }
+
+  // Keywords of one type, with no `type`, hold only when the value has that type (#465).
+  const untyped = untypedChecks(schema)
+  if (untyped.length > 0) {
+    const test = untyped
+      .map(
+        (check) =>
+          `(${untypedGuard(check.kind, 'input')}||v.safeParse(${valibot(check.schema, rootName, isValibot, options)},input).success)`,
+      )
+      .join('&&')
+    return valibotWrap(
+      `v.pipe(v.any(),v.check((input)=>${test}${valibotErrorPart(schema['x-error-message'])}))`,
       schema,
     )
   }

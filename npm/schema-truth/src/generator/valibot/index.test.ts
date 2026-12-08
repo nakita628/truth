@@ -1093,3 +1093,68 @@ export type PlainOutput = v.InferOutput<typeof Plain>`
     })
   })
 })
+
+describe('#292: an enum member no wire text reads as', () => {
+  it('is named in a comment above the import', () => {
+    const result = schemaToValibot(
+      { title: 'Query', type: 'object', properties: { level: { enum: ['1', 1, 2] } } },
+      { paramIn: 'query', exportType: false },
+    )
+    expect(result.split('\n\n').slice(0, 2)).toStrictEqual([
+      '// ⚠️ enum member 1 is never read from the wire: its text "1" reads as the string member',
+      "import * as v from 'valibot'",
+    ])
+  })
+})
+
+describe('#409: a union member no wire text reads as', () => {
+  it('is named in a comment above the import', () => {
+    const result = schemaToValibot(
+      {
+        title: 'Query',
+        type: 'object',
+        properties: { level: { anyOf: [{ const: '1' }, { const: 1 }] } },
+      },
+      { paramIn: 'query', exportType: false },
+    )
+    expect(result.split('\n\n').slice(0, 2)).toStrictEqual([
+      '// ⚠️ union member 1 is never read from the wire: its text "1" reads as the earlier member "1"',
+      "import * as v from 'valibot'",
+    ])
+  })
+})
+
+describe('#423: a union member no wire text reads as, past a member of another kind', () => {
+  it('is named in a comment above the import', () => {
+    const result = schemaToValibot(
+      {
+        title: 'Query',
+        type: 'object',
+        properties: { flag: { anyOf: [{ type: 'boolean' }, { const: 1 }] } },
+      },
+      { paramIn: 'query', exportType: false },
+    )
+    expect(result.split('\n\n').slice(0, 2)).toStrictEqual([
+      '// ⚠️ union member 1 is never read from the wire: its text "1" reads as the earlier boolean member',
+      "import * as v from 'valibot'",
+    ])
+  })
+})
+
+describe('#421: a union member no wire text reads as, past a $ref member', () => {
+  it('is named in a comment above the import', () => {
+    const result = schemaToValibot(
+      {
+        title: 'Query',
+        type: 'object',
+        $defs: { One: { const: '1' } },
+        properties: { level: { anyOf: [{ $ref: '#/$defs/One' }, { const: 1 }] } },
+      },
+      { paramIn: 'query', exportType: false },
+    )
+    expect(result.split('\n\n').slice(0, 2)).toStrictEqual([
+      '// ⚠️ union member 1 is never read from the wire: its text "1" reads as the earlier member "1"',
+      "import * as v from 'valibot'",
+    ])
+  })
+})

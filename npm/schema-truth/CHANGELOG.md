@@ -1,5 +1,121 @@
 # schema-truth
 
+## 0.15.61
+
+### Patch Changes
+
+- [#486](https://github.com/nakita628/truth/pull/486) [`d6ef937`](https://github.com/nakita628/truth/commit/d6ef937f2243edd6fa0f16deafa07f15f23a9fee) Thanks [@nakita628](https://github.com/nakita628)! - An `allOf` of a 64-bit integer and a plain `integer` member, such as `allOf: [{ $ref: '#/components/schemas/Int64' }, { type: 'integer', minimum: 0 }]`, reads one bigint and checks the second member's keywords on it. Zod, Valibot, Effect and ArkType emitted a bigint schema intersected with a number schema, which no value meets. A keyword-only member beside a `$ref` to a 64-bit integer is checked on the bigint too in Zod and Valibot, where the intersection could not merge the two values.
+
+## 0.15.60
+
+### Patch Changes
+
+- [#484](https://github.com/nakita628/truth/pull/484) [`45bdc03`](https://github.com/nakita628/truth/commit/45bdc03a017132e03e885dfc1eb586f3c47754f3) Thanks [@nakita628](https://github.com/nakita628)! - A node typed `['integer', 'number']` with a 64-bit format writes its default as a number, as the schema it is emitted as takes. Zod, Valibot and Effect wrote a bigint (`z.number().default(5n)`), which did not type-check.
+
+## 0.15.59
+
+### Patch Changes
+
+- [#482](https://github.com/nakita628/truth/pull/482) [`034af8a`](https://github.com/nakita628/truth/commit/034af8a1bb806da14d7c29bdc3cb35dbf0a6469f) Thanks [@nakita628](https://github.com/nakita628)! - An `if` / `then` / `else` beside an `allOf`, `anyOf` or `oneOf`, or on a schema with no `type`, is checked in every target. It was dropped: `{ oneOf: [{ type: 'object' }], if: { required: ['a'] }, then: { required: ['b'] } }` took `{ a: 1 }`.
+
+## 0.15.58
+
+### Patch Changes
+
+- [#480](https://github.com/nakita628/truth/pull/480) [`1bdef88`](https://github.com/nakita628/truth/commit/1bdef88590fa2a85607a53961be382fc1758d69d) Thanks [@nakita628](https://github.com/nakita628)! - A `oneOf` or an `anyOf` beside an `allOf`, and a `type` (other than `object`) with its keywords beside an `allOf`, apply together with the `allOf` in every target. Only the union, or only the `allOf` members, was read: `{ anyOf: [integer, string], allOf: [{ minimum: 5 }] }` took `1`, and `{ type: 'string', allOf: [{ minLength: 1 }] }` took `42`.
+
+## 0.15.57
+
+### Patch Changes
+
+- [#478](https://github.com/nakita628/truth/pull/478) [`f7cc238`](https://github.com/nakita628/truth/commit/f7cc238d8ab7e5608d6552bf39307cd2be7e797a) Thanks [@nakita628](https://github.com/nakita628)! - A draft 2019-09 `items` list is read position by position in every target, with `additionalItems` holding the elements after it, as `prefixItems` and `items` are in 2020-12. Zod, Valibot, Effect and TypeBox read the list as an array of its first schema, so `{ items: [string, integer] }` refused `['a', 1]`; a default such as `['a', 1]` is kept too.
+
+## 0.15.56
+
+### Patch Changes
+
+- [#475](https://github.com/nakita628/truth/pull/475) [`fb95673`](https://github.com/nakita628/truth/commit/fb95673459551854cc69d6cd42f0c923469f8f44) Thanks [@nakita628](https://github.com/nakita628)! - ArkType with the `readonly` option no longer throws `RangeError: Maximum call stack size exceeded` on a document whose definition reaches itself. Such a definition is left mutable; the others are readonly as before.
+
+## 0.15.55
+
+### Patch Changes
+
+- [#474](https://github.com/nakita628/truth/pull/474) [`7fc3666`](https://github.com/nakita628/truth/commit/7fc3666ceb3769eae13e225fb11e97d62a04e12f) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect and TypeBox read `prefixItems` as JSON Schema 2020-12 does, as ArkType already did. A position `minItems` does not reach may be left out, the elements after the prefix meet `items` (or `unevaluatedItems`) and are open without it, and `minItems` / `maxItems` are checked. `{ prefixItems: [string, integer] }` used to be a closed tuple of exactly two elements that dropped an `items` schema beside it; write `minItems: 2` and `items: false` for that tuple.
+
+## 0.15.54
+
+### Patch Changes
+
+- [#472](https://github.com/nakita628/truth/pull/472) [`cf6f5b2`](https://github.com/nakita628/truth/commit/cf6f5b22c0b7e4d26d7003dcb6da56a7f8aa03e1) Thanks [@nakita628](https://github.com/nakita628)! - Array, string and numeric keywords on a schema with no `type` are checked in every target: `{ minItems: 1 }` refuses an empty list and lets any value that is not a list through, as JSON Schema reads it. Such a schema used to accept every value. This also covers a size written beside a `$ref` without `type: 'array'`, and an array keyword alone in an `allOf` member.
+
+## 0.15.53
+
+### Patch Changes
+
+- [#470](https://github.com/nakita628/truth/pull/470) [`6e53eb8`](https://github.com/nakita628/truth/commit/6e53eb877e5cec4e851750ad4a9c4b673c2b7847) Thanks [@nakita628](https://github.com/nakita628)! - Document how ArkType reports a missing required property named like an `Object.prototype` member (`toString`, `valueOf`, ...): the object is refused for the inherited member's type, not as a missing key.
+
+## 0.15.52
+
+### Patch Changes
+
+- [#466](https://github.com/nakita628/truth/pull/466) [`d3a56dd`](https://github.com/nakita628/truth/commit/d3a56dddbf5b91a6fe766206b7dd3b4e2026d9a0) Thanks [@nakita628](https://github.com/nakita628)! - The keywords written beside a `$ref` apply together with the schema it names, in every target, as JSON Schema 2019-09 and later and OpenAPI 3.1 read them. `{ $ref, type: 'array', minItems: 1 }` took an empty list and `{ $ref, maxLength: 3 }` any text, since only the reference was read; each is now the `allOf` of the reference and the keywords. A `type` written alone beside a `$ref` is left as it was.
+
+## 0.15.51
+
+### Patch Changes
+
+- [#453](https://github.com/nakita628/truth/pull/453) [`863e319`](https://github.com/nakita628/truth/commit/863e319451166873b9695181098826596aba9a82) Thanks [@nakita628](https://github.com/nakita628)! - A `pattern` written for another regular-expression engine is read into the JavaScript one that means the same, where it used to be emitted as a literal that does not parse. A leading inline flag group (`(?i)`, `(?s)`, `(?m)`) becomes the flag, a Python named group `(?P<name>...)` becomes `(?<name>...)`, a Java property such as `\p{IsLetter}` becomes `\p{Letter}`, and a POSIX class such as `\p{Print}` becomes its ASCII characters. This applies to Zod, Valibot, Effect and ArkType; TypeBox's pattern string gets the group and the property, and keeps an inline flag as text.
+
+## 0.15.50
+
+### Patch Changes
+
+- [#448](https://github.com/nakita628/truth/pull/448) [`51d6522`](https://github.com/nakita628/truth/commit/51d6522ecbbc1f6b5d35fa5b5909ab57515e98e1) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: a `format: binary` string is a `File` without the text keywords beside it. `minLength`, `maxLength`, `pattern`, `x-trim` and the other string checks used to be stacked on the `File`, which did not type-check (`TS2488`) and threw or refused every value at runtime.
+
+## 0.15.49
+
+### Patch Changes
+
+- [#437](https://github.com/nakita628/truth/pull/437) [`a096bb0`](https://github.com/nakita628/truth/commit/a096bb066c24140b7c92996e92684662822ccd3d) Thanks [@nakita628](https://github.com/nakita628)! - Valibot now wraps a `default` that sits in an `allOf` member of its own (`allOf: [{ type: 'integer' }, { default: 1 }]`) the way it wraps one beside the `allOf`. The keywords beside the `allOf` (`description`, `x-brand`, `x-fallback`, code extensions) are kept, and the default is read against the node: the text `'3'` for an integer is `3`, a 64-bit integer's is a bigint, and one the node can't take is dropped, so the property stays optional. On the string wire the text `null` is read ahead of a nullable `allOf`, and the input side is documented. Before, Valibot built that `v.optional(...)` on its own and left all of this out, so a missing property with the default `'3'` failed with `Expected number but received "3"` ([#412](https://github.com/nakita628/truth/issues/412)).
+
+## 0.15.48
+
+### Patch Changes
+
+- [#434](https://github.com/nakita628/truth/pull/434) [`4cac34e`](https://github.com/nakita628/truth/commit/4cac34e4f9b06e7bca51b1ba504a4905687cc672) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, schema-truth now works out which member of a union each text reaches when the union holds other members beside its `const`s ([#423](https://github.com/nakita628/truth/issues/423)): a `type: 'boolean'` member reads the stringbool spellings, a `type: 'integer'` or `type: 'number'` member every text of its kind, a `type: 'string'` member every text, and a nested union what its members read, in their order. So `anyOf: [{ const: '1' }, { const: 1 }, { type: 'boolean' }]` or `anyOf: [{ type: 'boolean' }, { const: 1 }]` now gets the `// ⚠️ union member 1 is never read from the wire` comment in Zod, Valibot, ArkType and Effect. In Valibot, a number or boolean `const` member whose text an earlier member takes first, and a boolean, integer or number member whose text an earlier `const` takes first, now also take that value, and a `default` on it is given as the value, as in Zod and Effect: `anyOf: [{ const: '1' }, { type: 'integer' }], default: 1` reads a missing parameter as `1` instead of `'1'`.
+
+- [#426](https://github.com/nakita628/truth/pull/426) [`a947ed3`](https://github.com/nakita628/truth/commit/a947ed3aa51d9d09f2fc8e1c832e61ee5a59f982) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, Valibot now spells a `default` beside a `$ref`, an `allOf`, an `anyOf` / `oneOf` or an array as what the node holds reads: the definition, the members (in a union, the member the default is meant for) or the items. It is written as its text only when they read text and none takes the value. So `{ $ref: '#/$defs/Count', default: 1 }` with `Count: { type: 'integer', 'x-coerce': false }` now gets `1`, and `{ type: 'array', items: { type: 'integer' }, 'x-coerce': false, default: [1] }` gets `['1']`. Before, the `x-coerce` of the node itself decided, so the reader refused the default and a missing parameter failed. A `$ref` to a definition the generator is not given keeps the value, as a default in an `allOf` member of its own does ([#415](https://github.com/nakita628/truth/issues/415)).
+
+## 0.15.47
+
+### Patch Changes
+
+- [#429](https://github.com/nakita628/truth/pull/429) [`487585e`](https://github.com/nakita628/truth/commit/487585e363afcc5e23a389a9fcbd0dac8710921e) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, a union member written as a `$ref` to a `const`, or as a one-value `enum` with no `null`, now reads as that `const` when schema-truth works out which member each text reaches ([#421](https://github.com/nakita628/truth/issues/421)). So `anyOf: [{ $ref: '#/$defs/One' }, { const: 1 }]` with `One: { const: '1' }`, or `anyOf: [{ enum: ['1'] }, { const: 1 }]`, now gets the `// ⚠️ union member 1 is never read from the wire` comment in Zod, Valibot, ArkType and Effect, as a union of inline `const`s does ([#409](https://github.com/nakita628/truth/issues/409)). In Valibot, the member `1` also takes its own value there, and a `default: 1` on such a union is given as `1`, as in Zod and Effect, instead of the text `"1"`, which read as `'1'`.
+
+## 0.15.46
+
+### Patch Changes
+
+- [#420](https://github.com/nakita628/truth/pull/420) [`5afebaa`](https://github.com/nakita628/truth/commit/5afebaa07ad7c458c09580cf6bc5ca25b3e7898e) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, a union of `const` members reads each text as the first member that takes it, so an earlier member can hide a later one: in `anyOf: [{ const: '1' }, { const: 1 }]` the text `"1"` reads as `'1'`, and `1` is never read. Zod, Valibot, ArkType and Effect now name each such member in a `// ⚠️` comment at the top of the generated file, as they do for an enum member a string member shadows ([#292](https://github.com/nakita628/truth/issues/292)). In Valibot, a number or boolean member whose text an earlier member reads now also takes its own value, and a `default` on it is given as that value, so a missing parameter reads as `1` (or `true`), as in Zod and Effect, instead of the string ([#409](https://github.com/nakita628/truth/issues/409)).
+
+## 0.15.45
+
+### Patch Changes
+
+- [#417](https://github.com/nakita628/truth/pull/417) [`6afb766`](https://github.com/nakita628/truth/commit/6afb766cdd9ca6e2d50c2ea2c57f102679c8e425) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, an enum that mixes strings with 64-bit integers (`format: int64` or `uint64`) now reads each number member's text as the bigint its literal holds (`"2"` as `2n`) in Zod, Valibot, ArkType and Effect. Before, the text read as the number `2`, which the enum's `2n` literal refused, so the enum refused its own members, and in Valibot a missing parameter failed on the text default of such a member ([#407](https://github.com/nakita628/truth/issues/407)).
+
+## 0.15.44
+
+### Patch Changes
+
+- [#411](https://github.com/nakita628/truth/pull/411) [`53b44a0`](https://github.com/nakita628/truth/commit/53b44a07055b89e9dbb6f34ab32a84e3f4c6fc9d) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, Valibot now writes a `default` that sits in an `allOf` member of its own (`allOf: [{ type: 'integer' }, { default: 1 }]`) as its text (`v.optional(..., '1')`), documented as the value, as it writes a default beside the `allOf`. Before, it was written as the value, which the members' text reader refused, so a missing parameter failed with `Invalid type: Expected string but received 1` where Zod and Effect return `1`. The default stays the value when a member reads values (`x-coerce: false`, also on an array's items), when no member reads text (a keyword-only check, a typeless or unknown `$ref`), and when it is an enum member that no wire text reads as ([#292](https://github.com/nakita628/truth/issues/292)) ([#406](https://github.com/nakita628/truth/issues/406)).
+
+## 0.15.43
+
+### Patch Changes
+
+- [#405](https://github.com/nakita628/truth/pull/405) [`615db92`](https://github.com/nakita628/truth/commit/615db92863e3aa1f90ba0b19d0e2f6429b6df832) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, an enum member whose text a string member spells (`1` in `enum: ['1', 1, 2]`) is never read from the wire, since the text `"1"` reads as the string. Zod, Valibot, ArkType and Effect now name each such member in a `// ⚠️` comment at the top of the generated file. In Valibot, a `default` on such a member, beside the enum, beside a `$ref` to it or on an `allOf`, `anyOf` or `oneOf` holding it, is given as the member itself (`v.optional(..., 1)`), so a missing parameter reads as `1`, as in Zod and Effect, not as the string `'1'` ([#292](https://github.com/nakita628/truth/issues/292)).
+
 ## 0.15.42
 
 ### Patch Changes

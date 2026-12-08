@@ -268,3 +268,41 @@ describe('constraintChecks reads values as the typed nodes do (#186)', () => {
     expect(run(undefined, undefined, undefined, '0x')).toBe(true)
   })
 })
+
+// #402: a plain `integer` member beside a 64-bit one names the same integer.
+describe('foldAllOfMembers beside a 64-bit member', () => {
+  const holdsBigint = (member: JSONSchema) =>
+    member.format === 'int64' || member.$ref === '#/$defs/Int64'
+
+  it.each<[JSONSchema[], JSONSchema[]]>([
+    [
+      [
+        { type: 'integer', format: 'int64' },
+        { type: 'integer', minimum: 0 },
+      ],
+      [{ type: 'integer', format: 'int64', minimum: 0 }],
+    ],
+    [
+      [{ $ref: '#/$defs/Int64' }, { type: 'integer', minimum: 0 }],
+      [{ $ref: '#/$defs/Int64' }, { minimum: 0 }],
+    ],
+    [[{ $ref: '#/$defs/Int64' }, { type: 'integer' }], [{ $ref: '#/$defs/Int64' }]],
+    // A member with more than keywords, or of another type, is left as it is.
+    [
+      [{ $ref: '#/$defs/Int64' }, { type: 'integer', enum: [1, 2] }],
+      [{ $ref: '#/$defs/Int64' }, { type: 'integer', enum: [1, 2] }],
+    ],
+    [
+      [{ $ref: '#/$defs/Int64' }, { type: 'number', minimum: 0 }],
+      [{ $ref: '#/$defs/Int64' }, { type: 'number', minimum: 0 }],
+    ],
+  ])('%j → %j', (members, expected) => {
+    expect(foldAllOfMembers(members, false, holdsBigint)).toStrictEqual(expected)
+  })
+
+  it('leaves two plain integers as they are', () => {
+    const members: JSONSchema[] = [{ type: 'integer' }, { type: 'integer', minimum: 0 }]
+    expect(foldAllOfMembers(members, false, holdsBigint)).toStrictEqual(members)
+    expect(foldAllOfMembers(members, false)).toStrictEqual(members)
+  })
+})

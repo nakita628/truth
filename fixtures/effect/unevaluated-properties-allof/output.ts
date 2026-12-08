@@ -38,7 +38,7 @@ export const Bucket: Schema.Schema<_Bucket> = Schema.Unknown.check(
                   (value) =>
                     typeof value === 'object' && value !== null && !globalThis.Array.isArray(value),
                 )
-                  ? values.reduce((out, value) => {
+                  ? values.reduce((out, value: unknown) => {
                       const source = value as { readonly [key: PropertyKey]: unknown }
                       for (const k of globalThis.Reflect.ownKeys(source))
                         if (globalThis.Object.prototype.propertyIsEnumerable.call(source, k))

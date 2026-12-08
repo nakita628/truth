@@ -19,7 +19,7 @@ import {
   isStringWireLocation,
   isUntypedObjectCheck,
 } from '../../guard/index.js'
-import { bigintValueLiteral } from '../../helper/bigint.js'
+import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../helper/bigint.js'
 import {
   additionalBesideCombinator,
   objectBesideCombinator,
@@ -61,6 +61,8 @@ import {
   dslNeedsGroup,
   dslUnionMembers,
   untypedObjectSchema,
+  untypedChecks,
+  untypedGuard,
 } from '../../helper/index.js'
 import type { ArktypeWrapOptions } from '../../helper/index.js'
 import { literalBody, regexParts, regexScope, withRegex } from '../../helper/regex.js'
@@ -570,7 +572,7 @@ function node(
     if (isWireCoerced && values.every((v) => typeof v === 'boolean')) return stringbool()
     const texts = isWireCoerced ? mixedWireTexts(values) : undefined
     if (texts !== undefined && texts.length > 0) {
-      return `type("string").pipe((data) => ${mixedWireRead(texts, 'data')})`
+      return `type("string").pipe((data) => ${mixedWireRead(texts, 'data', isInt64(schema))})`
     }
     return undefined
   }
@@ -683,6 +685,7 @@ function node(
     const members = foldAllOfMembers(
       schema.allOf.filter((s) => !isShapelessMember(s)),
       isWireCoerced,
+      (member) => bigintFormatOf(member, options?.definitions, isBigintSchema) !== undefined,
     )
     // ArkType refuses an intersection of two morphs, so numeric wire members share one
     // morph: `morph.to("number >= 1 & number <= 5")`. Keyword-only members are folded
@@ -1108,6 +1111,26 @@ function node(
           : callbackReturn('(data, ctx)', `${check} || ctx.mustBe(${JSON.stringify(message)})`)
       })`,
       objectWrapSchema(schema),
+    )
+  }
+
+  // Keywords of one type, with no `type`, hold only when the value has that type (#465).
+  const untyped = untypedChecks(schema)
+  if (untyped.length > 0) {
+    const check = untyped
+      .map(
+        (item) =>
+          `(${untypedGuard(item.kind, 'data')} || ${callbackType(arktype(item.schema, rootName, isArktype, options), isArktype)}.allows(data))`,
+      )
+      .join(' && ')
+    const message = nonEmptyMessage(schema['x-error-message'])
+    return arktypeWrap(
+      `type("unknown").narrow(${
+        message === undefined
+          ? callbackReturn('(data)', check)
+          : callbackReturn('(data, ctx)', `${check} || ctx.mustBe(${JSON.stringify(message)})`)
+      })`,
+      schema,
     )
   }
 

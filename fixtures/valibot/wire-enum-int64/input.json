@@ -1,0 +1,13 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "rank": {
+      "type": ["string", "integer"],
+      "format": "int64",
+      "enum": ["none", -1, 2],
+      "default": 2
+    },
+    "count": { "type": ["string", "integer", "boolean"], "format": "uint64", "enum": ["all", 0, true] }
+  }
+}

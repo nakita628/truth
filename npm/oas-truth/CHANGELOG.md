@@ -1,5 +1,59 @@
 # oas-truth
 
+## 0.13.15
+
+### Patch Changes
+
+- [#467](https://github.com/nakita628/truth/pull/467) [`3614031`](https://github.com/nakita628/truth/commit/3614031f4301759f9b19cb1f1c7c94667e0df2d7) Thanks [@nakita628](https://github.com/nakita628)! - Document that a header or parameter whose `content` media type gives OpenAPI 3.2's `itemSchema` instead of `schema` is left undeclared: the specification does not say how its single text splits into items.
+
+## 0.13.14
+
+### Patch Changes
+
+- [#463](https://github.com/nakita628/truth/pull/463) [`37d7973`](https://github.com/nakita628/truth/commit/37d7973146bf18c10af7ca779660a6220a283a8d) Thanks [@nakita628](https://github.com/nakita628)! - The schemas builder writes one declaration for a component that carries its own `definitions` or `$defs`, and no longer reads a `$ref` inside an `x-` extension, an `example` or a `default` as a reference between components. Both used to give `export const AccountSchema=type _AccountSchema = …` or `export const NodeSchema=const ChildSchema = …`, which does not parse.
+
+## 0.13.13
+
+### Patch Changes
+
+- [#461](https://github.com/nakita628/truth/pull/461) [`213f5db`](https://github.com/nakita628/truth/commit/213f5db166e4c1b30278df20daf326cf47a180a9) Thanks [@nakita628](https://github.com/nakita628)! - `parseOpenAPI` resolves a `$ref` that names no component. A pointer into `paths`, which a bundler writes where an external fragment is used twice, is replaced by the schema it names, and a schema pointed at inside a component schema (`#/components/schemas/Account/definitions/status`) is declared as a component of its own (`AccountStatus`). Such a pointer used to reach the code builders, which wrote it as an identifier nothing declares (`Paths1petsPostRequestBodyContentApplication1jsonSchema`).
+
+## 0.13.12
+
+### Patch Changes
+
+- [#458](https://github.com/nakita628/truth/pull/458) [`08619de`](https://github.com/nakita628/truth/commit/08619de645ddf68fffaa7112853f6423ed4958eb) Thanks [@nakita628](https://github.com/nakita628)! - Valibot: the input type of a recursive component spells an `integer` with `format: int64`, `uint64` or `bigint` as `bigint | number | string`, which is what the schema reads a bigint from. The annotated declaration of such a component now type-checks.
+
+## 0.13.11
+
+### Patch Changes
+
+- [#212](https://github.com/nakita628/truth/pull/212) [`46c6adc`](https://github.com/nakita628/truth/commit/46c6adcf094c76e936eb4db796f957cc5574fd47) Thanks [@Cynnamoroll](https://github.com/Cynnamoroll)! - Keep the input and output types of referenced schemas separate in recursive Valibot declarations, so callers can omit fields supplied by defaults.
+
+## 0.13.10
+
+### Patch Changes
+
+- [#228](https://github.com/nakita628/truth/pull/228) [`66fbf4d`](https://github.com/nakita628/truth/commit/66fbf4dc958dd45ab8f3ec56fd6c96e5dfb23d3e) Thanks [@Cynnamoroll](https://github.com/Cynnamoroll)! - Match recursive object annotations to the generated validators when a schema has both named properties and schema-valued additional properties. Named fields keep their types, and the validator still checks additional values at runtime.
+
+## 0.13.9
+
+### Patch Changes
+
+- [#210](https://github.com/nakita628/truth/pull/210) [`2af0075`](https://github.com/nakita628/truth/commit/2af0075e0161f8ded042b4342fe3a9c83828ff68) Thanks [@Cynnamoroll](https://github.com/Cynnamoroll)! - Keep `null` in recursive component helper types for nullable enums, literals, references, and schema combinations.
+
+## 0.13.8
+
+### Patch Changes
+
+- [#450](https://github.com/nakita628/truth/pull/450) [`6352421`](https://github.com/nakita628/truth/commit/63524214e9b7f42a769f61c2fabde5fde23c3817) Thanks [@nakita628](https://github.com/nakita628)! - The helper type of a recursive component spells an `integer` with `format: int64`, `uint64` or `bigint` as `bigint`, which is what the Zod and Effect schemas decode it to. It was `number`, so the annotated declaration did not type-check (`TS2322`).
+
+## 0.13.7
+
+### Patch Changes
+
+- [#447](https://github.com/nakita628/truth/pull/447) [`0251faa`](https://github.com/nakita628/truth/commit/0251faa72d1f08f7c79392630f715c11e8c988c1) Thanks [@nakita628](https://github.com/nakita628)! - `parseOpenAPI` reads an OpenAPI 3.2 document. It used to stop with `Unsupported OpenAPI version: 3.2.0`, because swagger-parser's list of versions ends at 3.1.2.
+
 ## 0.13.6
 
 ### Patch Changes

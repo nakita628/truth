@@ -9,6 +9,7 @@ import {
   isDefaultSchemaObject,
   isPatternMatch,
   keptMemberIndex,
+  readsBigintDigits,
   normalizeTypes,
 } from '../utils/index.js'
 import type { DefaultSchema } from '../utils/index.js'
@@ -48,28 +49,7 @@ export function isBigintDigitsReader(
   node: DefaultSchema,
   definitions?: { readonly [name: string]: DefaultSchema },
 ) {
-  /** `true` when `current` reads the digits as a bigint, `false` when as something else. */
-  const reads = (current: DefaultSchema, reading: ReadonlySet<string>): boolean | undefined => {
-    if (current.$ref !== undefined) {
-      const target = reading.has(current.$ref) ? undefined : definitionOf(current.$ref, definitions)
-      if (target === undefined) return undefined
-      const { $ref, ...beside } = current
-      return reads({ ...target, ...beside }, new Set([...reading, $ref]))
-    }
-    const members = current.oneOf ?? current.anyOf
-    if (members !== undefined && members.length > 0) {
-      return members.some((member) => reads(member, reading) === true)
-    }
-    if (current.enum !== undefined || current.const !== undefined) return false
-    const types = normalizeTypes(current.type).filter((type) => type !== 'null')
-    if (types.length > 0) {
-      return types.includes('integer') && !types.includes('number') && !types.includes('string')
-    }
-    const found = new Set((current.allOf ?? []).map((member) => reads(member, reading)))
-    if (found.has(false)) return false
-    return found.has(true) ? true : undefined
-  }
-  return reads(node, new Set()) === true
+  return readsBigintDigits(node, definitions) === true
 }
 
 /**
@@ -197,13 +177,15 @@ export function bigintBounds(schema: JSONSchema): BigintSchema {
 /**
  * Whether a bigint-format node is emitted as bigints. An `enum` or `const` is spelled with
  * bigint literals for `int64` / `uint64` and with number literals for `format: bigint`;
- * any other node is a bigint schema only as an `integer` (a `number` with the format is a
- * plain number schema).
+ * any other node is a bigint schema only as an `integer` whose `type` names no `number` (a `number` with the format is a plain number schema).
  */
 export function isBigintSchema(node: DefaultSchema) {
   if (node.enum !== undefined || node.const !== undefined) return node.format !== 'bigint'
   const types = node.type === undefined ? [] : [node.type].flat()
-  return types.includes('integer')
+  // `number` takes every integer, so `['integer', 'number']` is emitted as a plain number
+  // schema and its default is a number too (#401). A `string` beside `integer` keeps the
+  // bigint member in a union, so that default stays a bigint.
+  return types.includes('integer') && !types.includes('number')
 }
 
 /**

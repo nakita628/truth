@@ -12,6 +12,12 @@ const READONLY_FIXTURES = ['readonly']
 const PARAM_FIXTURES: { readonly [name: string]: GenerateOptions } = {
   'wire-query': { paramIn: 'query' },
   'wire-number': { paramIn: 'query' },
+  'wire-enum-shadowed': { paramIn: 'query' },
+  'wire-allof-default': { paramIn: 'query' },
+  'wire-enum-int64': { paramIn: 'query' },
+  'wire-const-union': { paramIn: 'query' },
+  'wire-const-union-ref-enum': { paramIn: 'query' },
+  'wire-const-union-mixed': { paramIn: 'query' },
   'param-form-no-explode': { paramIn: 'query', explode: false },
   'param-deep-object': { paramIn: 'query', style: 'deepObject' },
   'param-json-content': { paramIn: 'query', contentType: 'application/json' },

@@ -10,6 +10,7 @@ import {
   rootNameOf,
   sanitizeSchema,
   schemaNamer,
+  shadowedWireMemberComments,
   withPolymorphicBases,
 } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
@@ -58,6 +59,7 @@ export function schemaToZod(input: JSONSchema, options?: GenerateOptions) {
 
   return [
     ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
+    shadowedWireMemberComments(schema, emitOptions).join('\n'),
     `import * as z from 'zod'`,
     typeDefsCode,
     schemaDefsCode,

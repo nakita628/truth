@@ -1,4 +1,10 @@
-import { isDefaultOnlyMember, isSchemaList, isNullable, isSchemaObject } from '../guard/index.js'
+import {
+  isDefaultOnlyMember,
+  isNullTypeMember,
+  isSchemaList,
+  isNullable,
+  isSchemaObject,
+} from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { coerceDefault } from '../utils/index.js'
 
@@ -11,8 +17,12 @@ export function collectDefinitions(schema: JSONSchema) {
 }
 
 /**
- * The schema every array element is validated against: `items` itself, or the first
- * member of a Draft-04 tuple. `undefined` for a boolean `items`, or none.
+ * The schema every array element is validated against: `items` itself. `undefined` for a
+ * boolean `items`, or none.
+ *
+ * A document never reaches a generator with an `items` list: `sanitizeSchema` writes it as
+ * `prefixItems`, read position by position (#297). A node handed to an emitter directly
+ * may still hold one, and its first member stands for all.
  */
 export function itemsSchemaOf(items: JSONSchema['items']) {
   if (isSchemaObject(items)) return items
@@ -57,4 +67,24 @@ function hasKeptDefault(schema: JSONSchema, definitions?: SchemaDefinitions) {
  */
 export function isOptionalByDefault(schema: JSONSchema, definitions?: SchemaDefinitions) {
   return hasKeptDefault(schema, definitions) || schema.allOf?.some(isDefaultOnlyMember) === true
+}
+
+/**
+ * {@link isOptionalByDefault} for an emitter that wraps an `allOf` member's default as the
+ * node's own (Valibot, #412): a member that only carries a `default` stands for the node's
+ * `default`, which it wins over. The default counts only when it is kept, read against the
+ * node as that emitter wraps it: nullable when a `{ type: 'null' }` member says so. A dropped
+ * one leaves the node to its object's optional wrapper.
+ */
+export function isOptionalByKeptDefault(schema: JSONSchema, definitions?: SchemaDefinitions) {
+  const memberDefault = schema.allOf?.find(isDefaultOnlyMember)?.default
+  const isNullableByMember = schema.allOf?.some(isNullTypeMember) === true
+  return hasKeptDefault(
+    {
+      ...schema,
+      ...(isNullableByMember && { nullable: true }),
+      ...(memberDefault !== undefined && { default: memberDefault }),
+    },
+    definitions,
+  )
 }

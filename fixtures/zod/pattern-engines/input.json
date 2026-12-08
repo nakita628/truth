@@ -1,0 +1,15 @@
+{
+  "title": "Patterns",
+  "type": "object",
+  "properties": {
+    "action": { "type": "string", "pattern": "(?i)^(pay|details)$" },
+    "text": { "type": "string", "pattern": "(?s)^a.b$" },
+    "lines": { "type": "string", "pattern": "(?im)^end$" },
+    "mime": { "type": "string", "pattern": "^(?P<type>[a-z]+)/(?P=type)$" },
+    "name": { "type": "string", "pattern": "^([A-Za-z]|\\p{IsLetter})*$" },
+    "script": { "type": "string", "pattern": "^\\p{IsLatin}+$" },
+    "printable": { "type": "string", "pattern": "^\\p{Print}+$" },
+    "token": { "type": "string", "pattern": "^[\\p{Alnum}_-]+$" },
+    "symbols": { "type": "string", "pattern": "^\\P{Alnum}+$" }
+  }
+}

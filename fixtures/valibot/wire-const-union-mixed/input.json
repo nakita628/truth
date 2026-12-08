@@ -1,0 +1,19 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "level": {
+      "anyOf": [{ "const": "1" }, { "const": 1 }, { "type": "boolean" }],
+      "default": 1
+    },
+    "rank": {
+      "anyOf": [{ "const": "1" }, { "anyOf": [{ "const": 1 }, { "const": 2 }] }],
+      "default": 1
+    },
+    "count": {
+      "anyOf": [{ "const": "none" }, { "const": "1" }, { "type": "integer" }],
+      "default": 1
+    },
+    "flag": { "anyOf": [{ "type": "boolean" }, { "const": 1 }] }
+  }
+}

@@ -93,6 +93,55 @@ describe('wireDocument (#77)', () => {
       wireDocument({ type: 'array', items: { $ref: '#/components/schemas/A' } }),
     ).toBeUndefined()
   })
+
+  it('treats a default in an allOf member of its own as the default of the node (#412)', () => {
+    // The root's is left to `v.optional`, unless the root default is kept.
+    expect(wireDocument({ allOf: [{ type: 'integer' }, { default: 1 }] })).toStrictEqual({
+      allOf: [{ type: 'integer' }],
+    })
+    expect(
+      wireDocument({ allOf: [{ type: 'integer' }, { default: 1 }] }, { keepRootDefault: true }),
+    ).toStrictEqual({ allOf: [{ type: 'integer' }, { default: 1 }] })
+    // A property's is kept, and the property may be left out, as with a default beside it.
+    expect(
+      wireDocument({
+        type: 'object',
+        required: ['page', 'size'],
+        properties: {
+          page: { allOf: [{ type: 'integer' }, { default: 1 }] },
+          size: { type: 'integer' },
+        },
+      }),
+    ).toStrictEqual({
+      type: 'object',
+      required: ['size'],
+      properties: {
+        page: { allOf: [{ type: 'integer' }, { default: 1 }] },
+        size: { type: 'integer' },
+      },
+    })
+  })
+
+  it('keeps a property required when the default it carries is dropped (#412)', () => {
+    // The object emitter drops a default the property can't take, so the key stays required.
+    expect(
+      wireDocument({
+        type: 'object',
+        required: ['a', 'b'],
+        properties: {
+          a: { allOf: [{ type: 'integer' }, { default: 'abc' }] },
+          b: { type: 'integer', default: 'abc' },
+        },
+      }),
+    ).toStrictEqual({
+      type: 'object',
+      required: ['a', 'b'],
+      properties: {
+        a: { allOf: [{ type: 'integer' }, { default: 'abc' }] },
+        b: { type: 'integer', default: 'abc' },
+      },
+    })
+  })
 })
 
 describe('valibotWrap wireDocument', () => {

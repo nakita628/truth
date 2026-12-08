@@ -1,0 +1,9 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "level": { "anyOf": [{ "const": "1" }, { "const": 1 }, { "const": 2 }], "default": 1 },
+    "flag": { "oneOf": [{ "const": "true" }, { "const": true }], "default": true },
+    "mode": { "anyOf": [{ "const": 1 }, { "const": "1" }] }
+  }
+}

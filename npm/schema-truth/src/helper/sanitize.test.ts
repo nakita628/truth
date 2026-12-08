@@ -105,3 +105,214 @@ describe('sanitizeSchema', () => {
     expect(sanitizeSchema(schema)).toStrictEqual(schema)
   })
 })
+
+// #289: `$ref` is an applicator (JSON Schema Core 2020-12 §8.2.3.1), read as an `allOf` member.
+describe('sanitizeSchema keywords beside a $ref', () => {
+  it('reads the assertions beside a $ref as an allOf with it', () => {
+    expect(
+      sanitizeSchema({
+        $ref: '#/$defs/List',
+        type: 'array',
+        items: { $ref: '#/$defs/A' },
+        minItems: 1,
+      }),
+    ).toStrictEqual({
+      allOf: [
+        { $ref: '#/$defs/List' },
+        { type: 'array', items: { $ref: '#/$defs/A' }, minItems: 1 },
+      ],
+    })
+  })
+
+  it('moves a keyword with its message and keeps what describes or wraps the node', () => {
+    expect(
+      sanitizeSchema(
+        wild({
+          $ref: '#/$defs/Code',
+          maxLength: 3,
+          'x-maxLength-message': 'short',
+          'x-minLength-message': 'no keyword to go with',
+          'x-error-message': 'invalid',
+          description: 'a code',
+          nullable: true,
+          default: 'abc',
+        }),
+      ),
+    ).toStrictEqual({
+      'x-minLength-message': 'no keyword to go with',
+      'x-error-message': 'invalid',
+      description: 'a code',
+      nullable: true,
+      default: 'abc',
+      allOf: [{ $ref: '#/$defs/Code' }, { maxLength: 3, 'x-maxLength-message': 'short' }],
+    })
+  })
+
+  it('takes an allOf beside the $ref as one of the keywords', () => {
+    expect(
+      sanitizeSchema({ $ref: '#/$defs/A', allOf: [{ required: ['x'] }], const: 1 }),
+    ).toStrictEqual({
+      allOf: [{ $ref: '#/$defs/A' }, { allOf: [{ required: ['x'] }], const: 1 }],
+    })
+  })
+
+  it('reads it at every schema position', () => {
+    expect(
+      sanitizeSchema({
+        type: 'object',
+        properties: { name: { $ref: '#/$defs/A', minLength: 2 } },
+        $defs: { A: { type: 'string' } },
+      }),
+    ).toStrictEqual({
+      type: 'object',
+      properties: { name: { allOf: [{ $ref: '#/$defs/A' }, { minLength: 2 }] } },
+      $defs: { A: { type: 'string' } },
+    })
+  })
+
+  it.each([
+    [{ $ref: '#/$defs/A' }],
+    [{ $ref: '#/$defs/A', type: 'object' }],
+    [{ $ref: '#/$defs/A', description: 'd', nullable: true, default: null }],
+    [{ $ref: '#/$defs/A', $defs: { A: { type: 'string' } }, title: 'Root' }],
+  ])('leaves %j as it is', (schema) => {
+    expect(sanitizeSchema(wild(schema))).toStrictEqual(schema)
+  })
+})
+
+// #297: a draft 2019-09 `items` list is what 2020-12 writes as `prefixItems`.
+describe('sanitizeSchema items list', () => {
+  it('writes the list as prefixItems and additionalItems as items', () => {
+    expect(
+      sanitizeSchema(
+        wild({
+          type: 'array',
+          items: [{ type: 'string' }, { type: 'integer' }],
+          additionalItems: { type: 'boolean' },
+        }),
+      ),
+    ).toStrictEqual({
+      type: 'array',
+      prefixItems: [{ type: 'string' }, { type: 'integer' }],
+      items: { type: 'boolean' },
+    })
+  })
+
+  it('leaves the rest open without additionalItems, for unevaluatedItems to hold', () => {
+    expect(
+      sanitizeSchema(wild({ items: [{ type: 'string' }], unevaluatedItems: false })),
+    ).toStrictEqual({ prefixItems: [{ type: 'string' }], unevaluatedItems: false })
+  })
+
+  it('keeps the place of a member that is not a schema', () => {
+    expect(
+      sanitizeSchema(wild({ items: [{ type: 'string' }, 'oops', { type: 'integer' }] })),
+    ).toStrictEqual({ prefixItems: [{ type: 'string' }, {}, { type: 'integer' }] })
+    expect(sanitizeSchema(wild({ prefixItems: [1, { type: 'integer' }] }))).toStrictEqual({
+      prefixItems: [{}, { type: 'integer' }],
+    })
+  })
+
+  it('leaves out additionalItems beside an items schema, where it states nothing', () => {
+    expect(
+      sanitizeSchema(wild({ items: { type: 'string' }, additionalItems: false })),
+    ).toStrictEqual({ items: { type: 'string' } })
+  })
+
+  it('leaves an items schema as it is', () => {
+    expect(sanitizeSchema({ type: 'array', items: { type: 'string' } })).toStrictEqual({
+      type: 'array',
+      items: { type: 'string' },
+    })
+  })
+})
+
+// #441, #443: every keyword of a node applies, so what stands beside an `allOf` is a member.
+describe('sanitizeSchema keywords beside an allOf', () => {
+  it('reads an anyOf beside an allOf as a member of it', () => {
+    expect(
+      sanitizeSchema({
+        anyOf: [{ type: 'integer' }, { type: 'string' }],
+        allOf: [{ minimum: 5 }],
+        description: 'kept',
+      }),
+    ).toStrictEqual({
+      description: 'kept',
+      allOf: [{ anyOf: [{ type: 'integer' }, { type: 'string' }] }, { minimum: 5 }],
+    })
+  })
+
+  it('takes the discriminator and the message with the oneOf', () => {
+    expect(
+      sanitizeSchema(
+        wild({
+          oneOf: [{ $ref: '#/$defs/A' }, { $ref: '#/$defs/B' }],
+          discriminator: { propertyName: 'kind' },
+          'x-oneOf-message': 'one of them',
+          allOf: [{ required: ['kind'] }],
+        }),
+      ),
+    ).toStrictEqual({
+      allOf: [
+        {
+          oneOf: [{ $ref: '#/$defs/A' }, { $ref: '#/$defs/B' }],
+          discriminator: { propertyName: 'kind' },
+          'x-oneOf-message': 'one of them',
+        },
+        { required: ['kind'] },
+      ],
+    })
+  })
+
+  it('reads a type and the keywords of its type as a member', () => {
+    expect(
+      sanitizeSchema({
+        type: 'array',
+        items: { type: 'integer' },
+        default: [1],
+        allOf: [{ minItems: 1 }],
+      }),
+    ).toStrictEqual({
+      default: [1],
+      allOf: [{ type: 'array', items: { type: 'integer' } }, { minItems: 1 }],
+    })
+  })
+
+  it.each([
+    [{ type: 'object', properties: { a: {} }, allOf: [{ required: ['a'] }] }],
+    [{ type: ['string', 'null'], allOf: [{ minLength: 1 }] }],
+    [{ minLength: 1, allOf: [{ type: 'string' }] }],
+    [{ description: 'd', nullable: true, allOf: [{ type: 'string' }] }],
+  ])('leaves %j as it is', (schema) => {
+    expect(sanitizeSchema(wild(schema))).toStrictEqual(schema)
+  })
+})
+
+// #377: a conditional beside a combinator is one more allOf member.
+describe('sanitizeSchema conditional beside a combinator', () => {
+  const conditional = Object.fromEntries([
+    ['if', { required: ['a'] }],
+    // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
+    ['then', { required: ['b'] }],
+  ])
+
+  it('reads it as a member beside a oneOf, which becomes a member too', () => {
+    expect(sanitizeSchema(wild({ oneOf: [{ type: 'object' }], ...conditional }))).toStrictEqual({
+      allOf: [{ oneOf: [{ type: 'object' }] }, conditional],
+    })
+  })
+
+  it('adds it to an allOf already written', () => {
+    expect(
+      sanitizeSchema(wild({ allOf: [{ type: 'object' }], ...conditional, else: false })),
+    ).toStrictEqual({ allOf: [{ type: 'object' }, { ...conditional, else: false }] })
+  })
+
+  it.each([
+    [{ type: 'object', ...conditional }],
+    [{ oneOf: [{ type: 'object' }], if: { required: ['a'] } }],
+    [{ oneOf: [{ type: 'object' }], ...conditional, unevaluatedProperties: false }],
+  ])('leaves %j as it is', (schema) => {
+    expect(sanitizeSchema(wild(schema))).toStrictEqual(schema)
+  })
+})

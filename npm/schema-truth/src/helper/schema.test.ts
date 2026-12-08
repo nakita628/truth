@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { collectDefinitions, examplesOf, itemsSchemaOf } from './schema.js'
+import { collectDefinitions, examplesOf, isOptionalByKeptDefault, itemsSchemaOf } from './schema.js'
 
 describe('collectDefinitions', () => {
   it('reads definitions and $defs as one map, $defs winning', () => {
@@ -37,5 +37,28 @@ describe('examplesOf', () => {
     expect(examplesOf({ example: 3 })).toStrictEqual([3])
     expect(examplesOf({ example: null })).toStrictEqual([null])
     expect(examplesOf({})).toBeUndefined()
+  })
+})
+
+describe('isOptionalByKeptDefault (#412)', () => {
+  const definitions = { Count: { type: 'integer' } } satisfies { [name: string]: JSONSchema }
+  it.concurrent.each<[JSONSchema, boolean]>([
+    // A default beside the node counts when it is kept.
+    [{ type: 'integer', default: 1 }, true],
+    [{ type: 'integer', default: 'abc' }, false],
+    [{ type: 'integer' }, false],
+    // A default-only `allOf` member stands for the node's default, read against the node.
+    [{ allOf: [{ type: 'integer' }, { default: 1 }] }, true],
+    [{ allOf: [{ $ref: '#/$defs/Count' }, { default: '3' }] }, true],
+    [{ allOf: [{ type: 'integer' }, { default: 'abc' }] }, false],
+    // It wins over a default beside the `allOf`, kept or not.
+    [{ allOf: [{ type: 'integer' }, { default: 'abc' }], default: 1 }, false],
+    [{ allOf: [{ type: 'integer' }, { default: 2 }], default: 'abc' }, true],
+    // A `{ type: 'null' }` member makes the node take a `null` default, in a member or beside.
+    [{ allOf: [{ type: 'integer' }, { type: 'null' }, { default: null }] }, true],
+    [{ allOf: [{ type: 'integer' }, { type: 'null' }], default: null }, true],
+    [{ allOf: [{ type: 'integer' }, { default: null }] }, false],
+  ])('isOptionalByKeptDefault(%j) → %s', (schema, expected) => {
+    expect(isOptionalByKeptDefault(schema, definitions)).toBe(expected)
   })
 })

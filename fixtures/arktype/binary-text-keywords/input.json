@@ -1,0 +1,20 @@
+{
+  "title": "Upload",
+  "type": "object",
+  "properties": {
+    "file": { "type": "string", "format": "binary", "minLength": 1, "maxLength": 5 },
+    "named": {
+      "type": "string",
+      "format": "binary",
+      "pattern": "^x",
+      "x-trim": true,
+      "x-startsWith": "x",
+      "x-error-message": "Upload a file"
+    },
+    "attachment": { "$ref": "#/$defs/Attachment" }
+  },
+  "required": ["file"],
+  "$defs": {
+    "Attachment": { "type": "string", "format": "binary", "maxLength": 5 }
+  }
+}

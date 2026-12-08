@@ -8,8 +8,10 @@ import {
 } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { makeSafeKey, normalizeTypes, toPascalCase } from '../utils/index.js'
+import { isPlainIntegerMember } from './all-of.js'
 import { bigintValueLiteral } from './bigint.js'
 import { itemsSchemaOf } from './schema.js'
+import { tupleShape } from './tuple.js'
 import { jsLiteral } from './value.js'
 
 /** What differs between the generators in the TypeScript type they declare beside a schema. */
@@ -69,7 +71,15 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
   }
 
   if (schema.allOf) {
-    const members = schema.allOf.filter((s) => !isShapelessMember(s)).map(type)
+    const written = schema.allOf.filter((s) => !isShapelessMember(s))
+    // A plain `integer` member beside a 64-bit one, or beside a `$ref` that may name one,
+    // is read as its keywords (#402), so the value's type is the other member's.
+    const mayHoldBigint = (member: JSONSchema) =>
+      member.$ref !== undefined || (member.type === 'integer' && isInt64(member))
+    const hostAt = written.findIndex(mayHoldBigint)
+    const members = written
+      .filter((member, index) => hostAt === -1 || index === hostAt || !isPlainIntegerMember(member))
+      .map(type)
     const [member, ...others] = members
     if (member === undefined) return 'unknown'
     if (others.length === 0) return member
@@ -130,6 +140,18 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
   const [primitive] = primitives
   if (primitive !== undefined) return primitive
   if (types.includes('array')) {
+    if (schema.prefixItems !== undefined && schema.prefixItems.length > 0) {
+      const shape = tupleShape(schema)
+      // `| undefined`: Zod's optional element takes it, under `exactOptionalPropertyTypes` too.
+      const positions = shape.prefix.map((s, i) =>
+        i < shape.required ? type(s) : `(${type(s)} | undefined)?`,
+      )
+      const rest =
+        shape.rest === 'closed'
+          ? []
+          : [shape.rest === 'open' ? '...unknown[]' : `...(${type(shape.rest)})[]`]
+      return `${readonly}[${[...positions, ...rest].join(', ')}]`
+    }
     const items = itemsSchemaOf(schema.items)
     return items ? `${readonly}${type(items)}[]` : `${readonly}unknown[]`
   }

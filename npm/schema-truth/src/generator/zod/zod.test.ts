@@ -1507,7 +1507,7 @@ describe('zod', () => {
           'x-prefixItems-message': 'bad tuple',
         }),
       ).toBe(
-        '(()=>{const Schema=z.tuple([z.string(),z.number()]);return z.unknown().check((ctx)=>{const result=Schema.safeParse(ctx.value);if(!result.success){for(const issue of result.error.issues){if(issue.code===\'invalid_type\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'too_big\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'too_small\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'invalid_format\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'not_multiple_of\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'unrecognized_keys\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'invalid_union\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'invalid_key\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'invalid_element\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'invalid_value\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'custom\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}}}}).pipe(Schema)})()',
+        '(()=>{const Schema=z.tuple([z.string().optional(),z.number().optional()],z.unknown());return z.unknown().check((ctx)=>{const result=Schema.safeParse(ctx.value);if(!result.success){for(const issue of result.error.issues){if(issue.code===\'invalid_type\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'too_big\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'too_small\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'invalid_format\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'not_multiple_of\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'unrecognized_keys\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'invalid_union\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'invalid_key\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'invalid_element\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'invalid_value\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}else if(issue.code===\'custom\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad tuple":issue.message})}}}}).pipe(Schema)})()',
       )
     })
 
@@ -1517,7 +1517,7 @@ describe('zod', () => {
           type: 'array',
           prefixItems: [{ type: 'string' }, { type: 'number' }],
         }),
-      ).toBe('z.tuple([z.string(),z.number()])')
+      ).toBe('z.tuple([z.string().optional(),z.number().optional()],z.unknown())')
     })
   })
 
@@ -1582,7 +1582,7 @@ describe('zod', () => {
           unevaluatedItems: false,
           'x-unevaluatedItems-message': 'no extras',
         }),
-      ).toBe('z.tuple([z.string(),z.boolean()],{error:"no extras"})')
+      ).toBe('z.tuple([z.string().optional(),z.boolean().optional()],{error:"no extras"})')
     })
 
     it('emits z.tuple with rest argument when unevaluatedItems is a schema', () => {
@@ -1592,7 +1592,7 @@ describe('zod', () => {
           prefixItems: [{ type: 'string' }, { type: 'boolean' }],
           unevaluatedItems: { type: 'integer' },
         }),
-      ).toBe('z.tuple([z.string(),z.boolean()],z.int())')
+      ).toBe('z.tuple([z.string().optional(),z.boolean().optional()],z.int())')
     })
   })
 
@@ -1976,7 +1976,7 @@ describe('zod string wire', () => {
     ],
     [
       { type: 'array', prefixItems: [{ type: 'integer' }] },
-      `z.preprocess(${WIRE_ARRAY},z.tuple([z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int())]))`,
+      `z.preprocess(${WIRE_ARRAY},z.tuple([z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()).optional()],z.unknown()))`,
     ],
     // A literal is read through the same coercion as its type.
     [
@@ -2014,7 +2014,11 @@ describe('zod string wire', () => {
       "z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(val)?globalThis.Number(val):val,z.number().min(1))",
     ],
     [{ maxLength: 3 }, 'z.string().max(3)'],
-    [{ minimum: 1, maxLength: 3 }, 'z.any()'],
+    // Keywords of two types: on the wire the value is text, so the string's apply (#465).
+    [
+      { minimum: 1, maxLength: 3 },
+      String.raw`z.any().refine((val)=>(typeof val!=='string'||z.string().max(3).safeParse(val).success)&&(typeof val!=='number'||z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(val)?globalThis.Number(val):val,z.number().min(1)).safeParse(val).success))`,
+    ],
     // `not` keeps the declared type.
     [
       { type: 'integer', not: { const: 0 } },
@@ -2061,7 +2065,10 @@ describe('zod string wire', () => {
     [{ type: 'array', items: { type: 'string' } }, 'z.array(z.string())'],
     [{ type: 'integer', enum: [1, 2] }, 'z.union([z.literal(1),z.literal(2)])'],
     [{ type: ['integer', 'null'] }, 'z.int().nullable()'],
-    [{ minimum: 1 }, 'z.any()'],
+    [
+      { minimum: 1 },
+      "z.any().refine((val)=>(typeof val!=='number'||z.number().min(1).safeParse(val).success))",
+    ],
     [
       { type: 'object', properties: Object.fromEntries([['constructor', { type: 'integer' }]]) },
       'z.object({constructor:z.int().exactOptional()})',
@@ -2614,5 +2621,21 @@ describe('a 64-bit digit-string default (#312)', () => {
     const read = (type: JSONSchema['type']) =>
       zod({ type, format: 'int64', default: '9223372036854775807' })
     expect(read(['integer', 'number'])).toBe(read(['number', 'integer']))
+  })
+})
+
+describe('#407: a 64-bit enum of strings and numbers on the wire', () => {
+  it.each<[JSONSchema, string]>([
+    // Each number text reads as the bigint its literal holds.
+    [
+      { type: ['string', 'integer'], format: 'int64', enum: ['none', -1, 2], default: 2 },
+      'z.preprocess((val)=>val==="-1"?-1n:val==="2"?2n:val,z.union([z.literal(\'none\'),z.literal(-1n),z.literal(2n)])).default(2n)',
+    ],
+    [
+      { type: ['string', 'integer', 'boolean'], format: 'uint64', enum: ['all', 0, true] },
+      'z.preprocess((val)=>val==="0"?0n:val==="true"?true:val,z.union([z.literal(\'all\'),z.literal(0n),z.literal(true)]))',
+    ],
+  ])('zod(%o) -> %s', (schema, expected) => {
+    expect(zod(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
   })
 })

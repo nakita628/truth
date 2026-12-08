@@ -291,6 +291,20 @@ describe('a parameter given by content (#158)', () => {
 })
 
 describe('a parameter given by content (#158 second review)', () => {
+  // #299: OpenAPI 3.2 does not say how a parameter's text splits into the items of `itemSchema`.
+  it('leaves it undeclared when its content gives itemSchema instead of schema', () => {
+    const components = {
+      parameters: {
+        Events: {
+          name: 'events',
+          in: 'query',
+          content: { 'application/jsonl': { itemSchema: { type: 'object' } } },
+        },
+      },
+    } as unknown as Components
+    expect(makeParametersDeclarations(components, zod)).toStrictEqual([])
+  })
+
   it('leaves it undeclared for an adapter that cannot parse it', () => {
     const components = {
       parameters: {

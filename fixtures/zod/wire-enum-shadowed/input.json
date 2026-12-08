@@ -1,0 +1,14 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "level": { "type": "string", "enum": ["1", 1, 2], "default": 1 },
+    "flag": { "type": "string", "enum": ["true", true], "default": true },
+    "ref": { "$ref": "#/$defs/Level", "default": 1 },
+    "wrapped": { "allOf": [{ "$ref": "#/$defs/Level" }], "default": 1 },
+    "union": { "anyOf": [{ "$ref": "#/$defs/Level" }, { "type": "boolean" }], "default": 1 }
+  },
+  "$defs": {
+    "Level": { "type": "string", "enum": ["1", 1, 2] }
+  }
+}

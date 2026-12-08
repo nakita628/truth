@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { regexConstructor, regexLiteral, regexParts } from './regex.js'
+import { patternSource, regexConstructor, regexLiteral, regexParts } from './regex.js'
 
 describe('regexLiteral', () => {
   it.concurrent.each<[string, string]>([
@@ -101,5 +101,72 @@ describe('regex flags and literals (#175)', () => {
 
   it('keeps u on a constructor, with the identity escapes u refuses written as text', () => {
     expect(regexConstructor('^\\p{L}\\_$')).toBe('new globalThis.RegExp("^\\\\p{L}_$","u")')
+  })
+})
+
+describe('a pattern written for another engine (#213)', () => {
+  it.concurrent.each<[string, string]>([
+    // A leading inline flag group is the flag.
+    ['(?i)^(pay|details)$', '/^(pay|details)$/i'],
+    [String.raw`(?s)^\s*(\S.*\S|\S)\s*$`, String.raw`/^\s*(\S.*\S|\S)\s*$/s`],
+    ['(?m)^a$', '/^a$/m'],
+    ['(?si)a', '/a/is'],
+    ['(?ii)a', '/a/i'],
+    [String.raw`(?i)^\p{L}+$`, String.raw`/^\p{L}+$/iu`],
+    // A Python named group and its backreference.
+    ['(?P<mimetype>[a-z]+)', '/(?<mimetype>[a-z]+)/'],
+    ['^(?P<q>["\'])x(?P=q)$', String.raw`/^(?<q>["'])x\k<q>$/`],
+    // A Java property: `Is` and a property, a script, or a name of its own.
+    [String.raw`([A-Za-z\-' 0-9._]|\p{IsLetter})*`, String.raw`/([A-Za-z\-' 0-9._]|\p{Letter})*/u`],
+    [String.raw`\p{IsLatin}`, String.raw`/\p{Script=Latin}/u`],
+    [String.raw`\P{IsDigit}`, String.raw`/\P{Nd}/u`],
+    [String.raw`[\p{IsAlphabetic}\p{IsTitlecase}]`, String.raw`/[\p{Alphabetic}\p{Lt}]/u`],
+    // A POSIX class is its ASCII characters.
+    [String.raw`\p{Print}+`, String.raw`/[\x20-\x7E]+/`],
+    [String.raw`\P{Print}`, String.raw`/[^\x20-\x7E]/`],
+    [String.raw`[\p{Alnum}_]`, '/[a-zA-Z0-9_]/'],
+    [String.raw`\p{Digit}\p{XDigit}`, '/[0-9][0-9a-fA-F]/'],
+    [
+      String.raw`\p{Punct}\p{Graph}\p{Blank}\p{Cntrl}\p{Space}`,
+      String.raw`/[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E][\x21-\x7E][\x20\t][\x00-\x1F\x7F][\x20\t\n\x0B\f\r]/`,
+    ],
+  ])('regexLiteral(%j) -> %s', (pattern, expected) => {
+    expect(regexLiteral(pattern)).toBe(expected)
+    // The literal is one JavaScript accepts.
+    const flags = expected.slice(expected.lastIndexOf('/') + 1)
+    expect(() => new RegExp(expected.slice(1, expected.lastIndexOf('/')), flags)).not.toThrow()
+  })
+
+  it.concurrent.each<[string, string]>([
+    // What JavaScript has no way to say keeps its text, and the type check reports it.
+    [String.raw`(\.(?i)(jpeg|pdf))$`, String.raw`/(\.(?i)(jpeg|pdf))$/`],
+    ['(?x)a b', '/(?x)a b/'],
+    ['(?-i)a', '/(?-i)a/'],
+    [String.raw`\p{InGreek}`, String.raw`/\p{InGreek}/u`],
+    [String.raw`\p{IsNothing}`, String.raw`/\p{IsNothing}/u`],
+    [String.raw`[^\P{Print}]`, String.raw`/[^\P{Print}]/u`],
+    // Text that only looks like one of them is not touched.
+    [String.raw`\(?P<a>`, String.raw`/\(?P<a>/`],
+    ['[(?P<a>]', '/[(?P<a>]/'],
+    [String.raw`\\p{Print}`, String.raw`/\\p{Print}/`],
+    ['a(?i)', '/a(?i)/'],
+  ])('regexLiteral(%j) keeps %s', (pattern, expected) => {
+    expect(regexLiteral(pattern)).toBe(expected)
+  })
+
+  it('gives a constructor the same source and flags', () => {
+    expect(regexConstructor('(?i)^(pay|details)$')).toBe(
+      'new globalThis.RegExp("^(pay|details)$","i")',
+    )
+    expect(regexConstructor(String.raw`(?m)^\p{IsLetter}$`)).toBe(
+      String.raw`new globalThis.RegExp("^\\p{Letter}$","mu")`,
+    )
+  })
+
+  it('reads a named group and a property into a pattern string, and leaves a flag as text', () => {
+    expect(patternSource(String.raw`(?P<a>\p{IsLetter})\p{Print}`)).toBe(
+      String.raw`(?<a>\p{Letter})[\x20-\x7E]`,
+    )
+    expect(patternSource(String.raw`(?i)\p{IsLetter}`)).toBe(String.raw`(?i)\p{IsLetter}`)
   })
 })

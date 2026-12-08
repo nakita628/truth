@@ -23,6 +23,7 @@ type Shape =
   | 'schema'
   | 'schemaOrList'
   | 'schemaList'
+  | 'positions'
   | 'schemaMap'
   | 'dependentRequired'
   | 'dependencies'
@@ -73,7 +74,7 @@ const SHAPES: { readonly [keyword: string]: Shape } = {
   unevaluatedProperties: 'schema',
   items: 'schemaOrList',
   additionalItems: 'schema',
-  prefixItems: 'schemaList',
+  prefixItems: 'positions',
   contains: 'schema',
   minItems: 'count',
   maxItems: 'count',
@@ -151,7 +152,13 @@ function conform(shape: Shape, value: unknown): unknown {
     case 'schema':
       return isSchemaValue(value) ? sanitizeNode(value) : undefined
     case 'schemaOrList':
-      return Array.isArray(value) ? conform('schemaList', value) : conform('schema', value)
+      return Array.isArray(value) ? conform('positions', value) : conform('schema', value)
+    case 'positions':
+      // A member that is not a schema says nothing about its position: any value. It is
+      // kept, so the positions after it stay where they are.
+      return Array.isArray(value)
+        ? value.map((member) => (isSchemaValue(member) ? sanitizeNode(member) : {}))
+        : undefined
     case 'schemaList':
       return Array.isArray(value) ? value.filter(isSchemaValue).map(sanitizeNode) : undefined
     case 'schemaMap':
@@ -215,7 +222,196 @@ function sanitizeObject(schema: { readonly [k: string]: unknown }) {
     const conformed = conform(shape, value)
     if (conformed !== undefined) out[key] = conformed
   }
-  return out
+  return withAllOfSiblings(withConditionalMember(withRefSiblings(withPrefixItems(out))))
+}
+
+function isConditionalKey(key: string) {
+  return key === 'if' || key === 'then' || key === 'else'
+}
+
+/**
+ * An `if` / `then` / `else` beside an `allOf`, `anyOf` or `oneOf`, read as one more `allOf`
+ * member. The combinator branches of the generators read their members only, so the
+ * conditional was dropped: `{ oneOf: [{ type: 'object' }], if: { required: ['a'] }, then:
+ * { required: ['b'] } }` took `{ a: 1 }` (#377). As a member of its own it is read as a
+ * conditional on a node with no `type` is: it holds an object, and tests `if` against the
+ * parsed value, as a typed node does. A node that also closes its keys with
+ * `unevaluatedProperties` is left as it is: which keys a branch evaluates is read from the
+ * node itself.
+ */
+function withConditionalMember(schema: { [k: string]: unknown }) {
+  const keys = Object.keys(schema)
+  const hasBranch = keys.includes('then') || keys.includes('else')
+  const hasCombinator = keys.some((key) => key === 'allOf' || key === 'anyOf' || key === 'oneOf')
+  if (!keys.includes('if') || !hasBranch || !hasCombinator) return schema
+  if (schema.unevaluatedProperties !== undefined) return schema
+  const pick = (isPicked: (key: string) => boolean) =>
+    Object.fromEntries(keys.filter(isPicked).map((key) => [key, schema[key]]))
+  const written: unknown = schema.allOf
+  const members: readonly unknown[] = Array.isArray(written) ? written : []
+  return {
+    ...pick((key) => !isConditionalKey(key)),
+    allOf: [...members, pick(isConditionalKey)],
+  }
+}
+
+/** The keywords that hold a value of one type, which go with a `type` written beside an `allOf`. */
+const TYPE_KEYWORDS: ReadonlySet<string> = new Set([
+  'type',
+  'format',
+  'minLength',
+  'maxLength',
+  'pattern',
+  'contentMediaType',
+  'contentEncoding',
+  'contentSchema',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+  'items',
+  'prefixItems',
+  'unevaluatedItems',
+  'contains',
+  'minContains',
+  'maxContains',
+  'minItems',
+  'maxItems',
+  'uniqueItems',
+])
+
+/** The types whose keywords the generators already read beside a combinator, or not as a member. */
+function isOwnType(type: unknown) {
+  if (type === undefined) return false
+  return [type].flat().every((member) => member !== 'object' && member !== 'null')
+}
+
+/**
+ * What is written beside an `allOf` and applies with it, read as members of it.
+ *
+ * - A `oneOf` or an `anyOf` (with the `discriminator` that goes with it) is one more member:
+ *   every generator read the union and never the `allOf`, so `{ anyOf: [integer, string],
+ *   allOf: [{ minimum: 5 }] }` took `1` (#443).
+ * - A `type` that is not `object`, with the keywords of its type, is one more member too:
+ *   the `allOf` branch read the members only, so `{ type: 'string', allOf: [{ minLength: 1 }] }`
+ *   took `42` (#441). Object keywords beside a combinator have their own reading
+ *   (`objectBesideCombinator`), and are left where they are.
+ *
+ * JSON Schema applies every keyword of a node to the value (Core 2020-12 §7.5, §10.2.1.1).
+ * A keyword's `x-<keyword>-message` goes with it; what describes or wraps the node stays.
+ */
+function withAllOfSiblings(schema: { [k: string]: unknown }) {
+  const allOf: unknown = schema.allOf
+  if (!Array.isArray(allOf)) return schema
+  const written: readonly unknown[] = allOf
+  const isUnionKey = (key: string) =>
+    key === 'oneOf' || key === 'anyOf' || (key === 'discriminator' && schema.oneOf !== undefined)
+  const isTyped = isOwnType(schema.type)
+  const withMessage = (isKeyword: (key: string) => boolean) => (key: string) => {
+    if (isKeyword(key)) return true
+    const keyword = /^x-(.+)-message$/u.exec(key)?.[1]
+    return keyword !== undefined && isKeyword(keyword) && Object.hasOwn(schema, keyword)
+  }
+  const isUnion = withMessage(isUnionKey)
+  const isType = withMessage((key) => isTyped && TYPE_KEYWORDS.has(key))
+  const keys = Object.keys(schema)
+  const member = (isMember: (key: string) => boolean) => {
+    const own = keys.filter((key) => isMember(key) && !(isMember === isType && isUnion(key)))
+    return own.some((key) => !key.startsWith('x-'))
+      ? [Object.fromEntries(own.map((key) => [key, schema[key]]))]
+      : []
+  }
+  const members = [...member(isType), ...member(isUnion)]
+  if (members.length === 0) return schema
+  const moved = new Set(members.flatMap((item) => Object.keys(item)))
+  return {
+    ...Object.fromEntries(keys.filter((key) => !moved.has(key)).map((key) => [key, schema[key]])),
+    allOf: [...members, ...written],
+  }
+}
+
+/**
+ * A draft 2019-09 `items` list, written as 2020-12 writes it: the list is `prefixItems`, and
+ * `additionalItems`, which held the elements after it, is `items` (Core 2020-12 §10.3.1.1,
+ * §10.3.1.2). Every generator then reads the list position by position, as it reads
+ * `prefixItems`; the list used to be an array of its first schema (#297). `additionalItems`
+ * beside an `items` schema states nothing in either draft and is left out.
+ */
+function withPrefixItems(schema: { [k: string]: unknown }) {
+  const { items, additionalItems, ...rest } = schema
+  if (!Array.isArray(items)) {
+    return additionalItems === undefined
+      ? schema
+      : { ...rest, ...(items !== undefined && { items }) }
+  }
+  if (schema.prefixItems !== undefined) return { ...rest, items: additionalItems ?? true }
+  return {
+    ...rest,
+    prefixItems: items,
+    ...(additionalItems !== undefined && { items: additionalItems }),
+  }
+}
+
+/**
+ * The keywords that are not assertions or applicators: what identifies or describes a
+ * schema, and the OpenAPI 3.0 keywords read around a `$ref` rather than beside it.
+ */
+const BESIDE_REF_KEYS: ReadonlySet<string> = new Set([
+  '$schema',
+  '$id',
+  '$comment',
+  '$anchor',
+  '$dynamicAnchor',
+  '$dynamicRef',
+  '$vocabulary',
+  '$defs',
+  'definitions',
+  'title',
+  'description',
+  'examples',
+  'deprecated',
+  'readOnly',
+  'writeOnly',
+  'nullable',
+  'discriminator',
+  'xml',
+  'externalDocs',
+])
+
+/** Whether `key` states something a value has to meet: a keyword with a shape, or `const`. */
+function isAssertion(key: string) {
+  return key === 'const' || (Object.hasOwn(SHAPES, key) && !BESIDE_REF_KEYS.has(key))
+}
+
+/**
+ * A `$ref` with assertions beside it, read as the `allOf` of the two: `{ $ref, minLength }`
+ * is `{ allOf: [{ $ref }, { minLength }] }`. Since JSON Schema 2019-09 (Core §8.2.3.1 in
+ * 2020-12), which OpenAPI 3.1 and 3.2 take whole, `$ref` is an applicator like any other and
+ * the keywords beside it apply to the same value; they were dropped, so `{ $ref, minItems: 1 }`
+ * took an empty list (#289). A keyword's `x-<keyword>-message` goes with its keyword. What
+ * describes the node, and `nullable`, `default` and the other extensions, stay on it.
+ *
+ * OpenAPI 3.0 and draft-07 say the keywords beside a `$ref` are ignored. A generator is not
+ * told which dialect a schema is written in, and a document that writes `minItems` beside a
+ * `$ref` means it, so the current reading is the one taken.
+ */
+function withRefSiblings(schema: { [k: string]: unknown }) {
+  if (typeof schema.$ref !== 'string') return schema
+  const moves = (key: string) => {
+    if (isAssertion(key)) return true
+    const keyword = /^x-(.+)-message$/u.exec(key)?.[1]
+    return keyword !== undefined && isAssertion(keyword) && Object.hasOwn(schema, keyword)
+  }
+  const keys = Object.keys(schema).filter((key) => key !== '$ref')
+  // A `type` alone is left where it is: it repeats the type of the schema referred to, and
+  // is written beside a `$ref` in a great many documents.
+  if (!keys.some((key) => key !== 'type' && isAssertion(key))) return schema
+  const beside = Object.fromEntries(keys.filter(moves).map((key) => [key, schema[key]]))
+  const kept = Object.fromEntries(
+    keys.filter((key) => !moves(key)).map((key) => [key, schema[key]]),
+  )
+  return { ...kept, allOf: [{ $ref: schema.$ref }, beside] }
 }
 
 /**

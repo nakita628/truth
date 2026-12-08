@@ -1,4 +1,4 @@
-import { isNullable } from '../guard/index.js'
+import { isDefaultOnlyMember, isNullable, isSchemaNode } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { coerceDefault } from '../utils/index.js'
 import {
@@ -13,7 +13,7 @@ import {
 import { readCodeExtension } from './code-extensions.js'
 import type { CodeExtensionOptions } from './code-extensions.js'
 import { serializeJSValue } from './meta.js'
-import { examplesOf } from './schema.js'
+import { examplesOf, isOptionalByKeptDefault } from './schema.js'
 import type { SchemaDefinitions } from './schema.js'
 import { jsLiteral } from './value.js'
 import { isNullMatchedFirst, wireDefaultValue, wireNullText } from './wire.js'
@@ -30,6 +30,12 @@ export type ValibotWrapOptions = CodeExtensionOptions & {
    * in its text form (`'1'`, `'true'`), which the pipe coerces back.
    */
   readonly stringWire?: boolean
+  /**
+   * On the string wire, the schema also takes its `default` as the value the text is read
+   * into, so the default is written as that value, not as its text: an enum member a string
+   * member spells, whose text would read as that string (#292).
+   */
+  readonly typedDefault?: boolean
   /**
    * The text `null` is read as `null` ahead of the schema, which takes `null` but no
    * string. A combinator's members would coerce the text to `0` or `false` first, so
@@ -116,9 +122,9 @@ function entriesOf(value: unknown): [string, unknown][] {
 /**
  * The spec's own schema of a wire node as a JSON Schema document: `x-` extensions and the
  * OpenAPI-only keywords left out, OpenAPI 3.0's `nullable` written as a `null` type and
- * `example` as `examples`. The root's `default` is left to `v.optional` unless
- * `keepRootDefault` (the parameter readers come ahead of that `v.optional`), and a property
- * with a default is not `required`. `undefined` when a `$ref`
+ * `example` as `examples`. The root's `default`, beside it or in an `allOf` member of its own,
+ * is left to `v.optional` unless `keepRootDefault` (the parameter readers come ahead of that
+ * `v.optional`), and a property with a default is not `required`. `undefined` when a `$ref`
  * sits anywhere inside, since the document would point at a definition it does not hold.
  */
 export function wireDocument(
@@ -136,29 +142,38 @@ export function wireDocument(
     const record = new Map(entries)
     if (record.has('$ref')) state.hasRef = true
     const out = new Map<string, unknown>()
+    const isRootDefaultLeft = isRoot && options?.keepRootDefault !== true
     for (const [key, item] of entries) {
       if (key.startsWith('x-') || key === 'nullable' || NON_JSON_SCHEMA_KEYS.has(key)) continue
       // The root's `default` is documented by `v.optional`; below it the converter never
       // reaches the inner pipes, so the document carries it.
-      if (key === 'default' && isRoot && options?.keepRootDefault !== true) continue
+      if (key === 'default' && isRootDefaultLeft) continue
+      // So is a default in a root `allOf` member of its own, which is the root's (#412).
+      const members =
+        key === 'allOf' && isRootDefaultLeft && Array.isArray(item)
+          ? item.filter((member: unknown) => !(isSchemaNode(member) && isDefaultOnlyMember(member)))
+          : undefined
+      if (members?.length === 0) continue
+      const documented = members ?? item
       out.set(
         key,
         SCHEMA_MAP_KEYS.has(key)
-          ? Object.fromEntries(entriesOf(item).map(([name, sub]) => [name, visit(sub, true)]))
-          : visit(item, SCHEMA_VALUED_KEYS.has(key)),
+          ? Object.fromEntries(entriesOf(documented).map(([name, sub]) => [name, visit(sub, true)]))
+          : visit(documented, SCHEMA_VALUED_KEYS.has(key)),
       )
     }
     if (!record.has('examples') && record.has('example')) {
       out.set('examples', [record.get('example')])
     }
-    // A property with a default may be left out, as `v.optional` lets it.
+    // A property whose default is kept, beside it or in an `allOf` member of its own (#412),
+    // may be left out, as `v.optional` lets it; the object reads it the same way.
     const required: unknown = out.get('required')
     if (Array.isArray(required)) {
       const properties = new Map(entriesOf(record.get('properties')))
-      const kept = required.filter(
-        (name: unknown) =>
-          typeof name !== 'string' || !new Map(entriesOf(properties.get(name))).has('default'),
-      )
+      const kept = required.filter((name: unknown) => {
+        const property = typeof name === 'string' ? properties.get(name) : undefined
+        return !(isSchemaNode(property) && isOptionalByKeptDefault(property))
+      })
       if (kept.length > 0) out.set('required', kept)
       else out.delete('required')
     }
@@ -256,6 +271,8 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
     schema.default !== undefined
       ? coerceDefault(schema, schema.default, options?.definitions)
       : undefined
+  // On the string wire a default is spelled as its text, unless the schema takes the value.
+  const isTextDefault = options?.stringWire === true && options.typedDefault !== true
   // A `default` beside a `$ref` is the bigint its target holds; a fraction there is dropped.
   // Digits an integer read kept are a bigint of that read's format (#312).
   const defaultFormat =
@@ -267,7 +284,7 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
   // bigint literals; on
   // the string wire a default is the text, as it is.
   const bigintLiteralDefault =
-    defaultResult?.keep === true && options?.stringWire !== true
+    defaultResult?.keep === true && !isTextDefault
       ? bigintDefaultLiteral(schema, defaultResult.value, options?.definitions, jsLiteral)
       : undefined
   const hasDefault =
@@ -277,7 +294,7 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
     bigintLiteralDefault !== null &&
     isWritableBigintDefault(defaultResult.value, defaultFormat)
   const withDefault = hasDefault
-    ? `v.optional(${withNullText},${bigintLiteralDefault ?? defaultLiteral(defaultFormat, defaultResult.value, options?.stringWire === true)})`
+    ? `v.optional(${withNullText},${bigintLiteralDefault ?? defaultLiteral(defaultFormat, defaultResult.value, isTextDefault)})`
     : withNullText
 
   const examples = examplesOf(schema)
@@ -295,7 +312,7 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
   // them...), so its default is documented as that value too, over the text `v.optional` holds.
   if (
     hasDefault &&
-    options?.stringWire === true &&
+    isTextDefault &&
     typeof defaultResult.value !== 'string' &&
     defaultFormat === undefined
   ) {

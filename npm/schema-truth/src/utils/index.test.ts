@@ -583,3 +583,29 @@ describe('a 64-bit digit-string default (#312)', () => {
     }
   })
 })
+
+// #336 review: digits an `allOf` member reads as text or a number have no bigint to write.
+describe('coerceDefault digits in an allOf that reads them otherwise', () => {
+  const digits = '9223372036854775807'
+  const int64 = { type: 'integer', format: 'int64' } as const
+
+  it.each([[{ type: 'number' } as const], [{ type: 'string' } as const]])(
+    'drops the default beside %j',
+    (member) => {
+      expect(coerceDefault({ allOf: [int64, member] }, digits).keep).toBe(false)
+      expect(coerceDefault({ allOf: [member, int64] }, digits).keep).toBe(false)
+    },
+  )
+
+  it('keeps the digits beside a plain integer or a keyword-only member', () => {
+    expect(coerceDefault({ allOf: [int64, { type: 'integer', minimum: 0 }] }, digits)).toStrictEqual(
+      { keep: true, value: digits, digits: 'int64' },
+    )
+    expect(coerceDefault({ allOf: [int64, { minimum: 0 }] }, digits)).toStrictEqual({
+      keep: true,
+      value: digits,
+      digits: 'int64',
+    })
+  })
+})
+

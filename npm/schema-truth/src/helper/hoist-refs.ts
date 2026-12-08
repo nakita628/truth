@@ -1,4 +1,5 @@
 import { DEFINITION_REF_PREFIXES } from '../constants/index.js'
+import { isSchemaNode } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 
 /** Keywords whose values are data, not schemas: a `$ref` string there is not a reference. */
@@ -41,11 +42,6 @@ function collectNestedPointers(node: unknown, found: Set<string>) {
     if (key === '$ref' && typeof value === 'string' && isNestedPointer(value)) found.add(value)
     else if (!DATA_KEYWORDS.has(key)) collectNestedPointers(value, found)
   }
-}
-
-/** A JSON object read as a schema node: what a pointer reaches or a rewrite returns. */
-function isSchemaNode(value: unknown): value is JSONSchema {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function rewriteRefs(node: unknown, refs: ReadonlyMap<string, string>): unknown {
