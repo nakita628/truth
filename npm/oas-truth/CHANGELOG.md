@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.13.17
+
+### Patch Changes
+
+- [#523](https://github.com/nakita628/truth/pull/523) [`7db792e`](https://github.com/nakita628/truth/commit/7db792e35b80700bdd4bdc5871dc687e7c4efda7) Thanks [@nakita628](https://github.com/nakita628)! - Parameter, header and media type declarations carry the comment lines schema-truth writes for them, as component schemas do: the `// ⚠️ enum member … is never read from the wire` note of a wire enum or union, and TypeBox's `// FIXME` for a keyword it does not enforce. They were dropped, so the generated file gave no sign of either.
+
 ## 0.13.16
 
 ### Patch Changes
