@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.57
+
+### Patch Changes
+
+- [#478](https://github.com/nakita628/truth/pull/478) [`f7cc238`](https://github.com/nakita628/truth/commit/f7cc238d8ab7e5608d6552bf39307cd2be7e797a) Thanks [@nakita628](https://github.com/nakita628)! - A draft 2019-09 `items` list is read position by position in every target, with `additionalItems` holding the elements after it, as `prefixItems` and `items` are in 2020-12. Zod, Valibot, Effect and TypeBox read the list as an array of its first schema, so `{ items: [string, integer] }` refused `['a', 1]`; a default such as `['a', 1]` is kept too.
+
 ## 0.15.56
 
 ### Patch Changes
