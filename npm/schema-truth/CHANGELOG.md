@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.56
+
+### Patch Changes
+
+- [#475](https://github.com/nakita628/truth/pull/475) [`fb95673`](https://github.com/nakita628/truth/commit/fb95673459551854cc69d6cd42f0c923469f8f44) Thanks [@nakita628](https://github.com/nakita628)! - ArkType with the `readonly` option no longer throws `RangeError: Maximum call stack size exceeded` on a document whose definition reaches itself. Such a definition is left mutable; the others are readonly as before.
+
 ## 0.15.55
 
 ### Patch Changes
