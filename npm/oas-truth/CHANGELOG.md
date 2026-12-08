@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.13.15
+
+### Patch Changes
+
+- [#467](https://github.com/nakita628/truth/pull/467) [`3614031`](https://github.com/nakita628/truth/commit/3614031f4301759f9b19cb1f1c7c94667e0df2d7) Thanks [@nakita628](https://github.com/nakita628)! - Document that a header or parameter whose `content` media type gives OpenAPI 3.2's `itemSchema` instead of `schema` is left undeclared: the specification does not say how its single text splits into items.
+
 ## 0.13.14
 
 ### Patch Changes
