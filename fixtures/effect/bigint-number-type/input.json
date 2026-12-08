@@ -1,0 +1,27 @@
+{
+  "title": "Counter",
+  "type": "object",
+  "properties": {
+    "mixed": {
+      "type": [
+        "integer",
+        "number"
+      ],
+      "format": "int64",
+      "default": 5
+    },
+    "text": {
+      "type": [
+        "number",
+        "integer"
+      ],
+      "format": "int64",
+      "default": "7"
+    },
+    "big": {
+      "type": "integer",
+      "format": "int64",
+      "default": 5
+    }
+  }
+}

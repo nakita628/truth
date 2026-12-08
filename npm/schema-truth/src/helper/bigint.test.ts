@@ -190,3 +190,17 @@ describe('bigintDefaultLiteral through recursion and allOf (#311 review)', () =>
     expect(bigintDefaultLiteral(int64, 4, undefined, (v) => JSON.stringify(v))).toBeUndefined()
   })
 })
+
+// #401: `['integer', 'number']` is emitted as a number schema, so it is not a bigint one.
+describe('isBigintSchema', () => {
+  it.each<[JSONSchema, boolean]>([
+    [{ type: 'integer', format: 'int64' }, true],
+    [{ type: ['integer', 'null'], format: 'int64' }, true],
+    [{ type: ['integer', 'string'], format: 'int64' }, true],
+    [{ type: ['integer', 'number'], format: 'int64' }, false],
+    [{ type: ['number', 'integer'], format: 'int64' }, false],
+    [{ type: 'number', format: 'int64' }, false],
+  ])('%j → %s', (schema, expected) => {
+    expect(isBigintSchema(schema)).toBe(expected)
+  })
+})

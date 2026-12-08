@@ -125,13 +125,15 @@ export function bigintBounds(schema: JSONSchema): BigintSchema {
 /**
  * Whether a bigint-format node is emitted as bigints. An `enum` or `const` is spelled with
  * bigint literals for `int64` / `uint64` and with number literals for `format: bigint`;
- * any other node is a bigint schema only as an `integer` (a `number` with the format is a
- * plain number schema).
+ * any other node is a bigint schema only as an `integer` whose `type` names no `number` (a `number` with the format is a plain number schema).
  */
 export function isBigintSchema(node: DefaultSchema) {
   if (node.enum !== undefined || node.const !== undefined) return node.format !== 'bigint'
   const types = node.type === undefined ? [] : [node.type].flat()
-  return types.includes('integer')
+  // `number` takes every integer, so `['integer', 'number']` is emitted as a plain number
+  // schema and its default is a number too (#401). A `string` beside `integer` keeps the
+  // bigint member in a union, so that default stays a bigint.
+  return types.includes('integer') && !types.includes('number')
 }
 
 /**
