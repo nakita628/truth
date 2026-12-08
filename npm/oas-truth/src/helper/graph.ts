@@ -104,7 +104,11 @@ function makeTypeString(
       if (type === 'string') return 'string'
       // A 64-bit integer is decoded to a bigint, as schema-truth's own recursive type
       // spells it; a `number` with the same format stays a number (#219).
-      if (type === 'integer') return isBigintFormat(schema.format) ? 'bigint' : 'number'
+      if (type === 'integer') {
+        if (!isBigintFormat(schema.format)) return 'number'
+        // The input side takes what the schema reads a bigint from (#219).
+        return style.defaultSide === 'input' ? '(bigint|number|string)' : 'bigint'
+      }
       if (type === 'number') return 'number'
       if (type === 'boolean') return 'boolean'
       if (type === 'array') {
