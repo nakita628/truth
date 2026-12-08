@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.68
+
+### Patch Changes
+
+- [#498](https://github.com/nakita628/truth/pull/498) [`86399af`](https://github.com/nakita628/truth/commit/86399af7af6d58300c93a88230c0eb351595734d) Thanks [@nakita628](https://github.com/nakita628)! - A node with a `$ref`, `type: 'array'` and `items` that is a `$ref` is read as the reference and the array together wherever a generator meets it, so it keeps its `default`, `nullable`, metadata and, on the string wire, the read of a parameter sent once. The emitters wrote a bare array of the items for such a node.
+
 ## 0.15.67
 
 ### Patch Changes
