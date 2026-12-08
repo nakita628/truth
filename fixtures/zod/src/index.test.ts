@@ -12,6 +12,7 @@ const READONLY_FIXTURES = ['readonly']
 /** Fixtures generated as an OpenAPI parameter, with the options its Parameter Object implies. */
 const PARAM_FIXTURES: { readonly [name: string]: GenerateOptions } = {
   'wire-query': { paramIn: 'query' },
+  'wire-boolean-value': { paramIn: 'query' },
   'wire-number': { paramIn: 'query' },
   'wire-enum-shadowed': { paramIn: 'query' },
   'wire-allof-default': { paramIn: 'query' },

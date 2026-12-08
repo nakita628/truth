@@ -447,7 +447,8 @@ function node(
     if (primitiveType !== 'boolean') return undefined
     const errorMessage = schema['x-error-message']
     const errorArg = errorMessage ? zodError(errorMessage) : ''
-    if (isStringWireParam) {
+    // `x-coerce: false` reads the value there, not its text, as the number branches do (#442).
+    if (isWireCoerced) {
       return `z.stringbool(${errorArg ? `{error:${errorArg.replaceAll(/^{error:|}$/g, '')}}` : ''})`
     }
     const coercePrefix = schema['x-coerce'] === true ? 'coerce.' : ''
