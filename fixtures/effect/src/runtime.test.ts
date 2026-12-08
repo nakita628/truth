@@ -38,6 +38,7 @@ import { Settings as AllOfMemberDefault } from '../allof-member-default/output.t
 import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { Digits as DigitDefaults } from '../int64-digit-default/output.ts'
 import { Batch } from '../ref-array-items/output.ts'
+import { Query as WireDefaultReader } from '../wire-default-reader/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema_ as SimpleSchema } from '../simple/output.ts'
@@ -1480,6 +1481,23 @@ describe('ref-array-items: an array beside a $ref applies with the reference (#4
 
   it('fills a missing property with the node\'s own default', () => {
     expect(Schema.decodeUnknownSync(Batch)({})).toStrictEqual({ ids: [1] })
+  })
+})
+
+describe('wire-default-reader: a default beside a $ref, an allOf or an array (#427)', () => {
+  const decode = Schema.decodeUnknownSync(WireDefaultReader)
+
+  it('fills a missing parameter with the default its reader takes', () => {
+    expect(decode({})).toStrictEqual({ count: 1, limit: 10, page: 1, ids: [1, 2] })
+  })
+
+  it('reads the text where the reader reads text, and the value where it takes it', () => {
+    expect(decode({ count: 2, limit: 20, page: '2', ids: ['3'] })).toStrictEqual({
+      count: 2,
+      limit: 20,
+      page: 2,
+      ids: [3],
+    })
   })
 })
 
