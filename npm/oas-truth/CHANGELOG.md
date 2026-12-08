@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.13.13
+
+### Patch Changes
+
+- [#461](https://github.com/nakita628/truth/pull/461) [`213f5db`](https://github.com/nakita628/truth/commit/213f5db166e4c1b30278df20daf326cf47a180a9) Thanks [@nakita628](https://github.com/nakita628)! - `parseOpenAPI` resolves a `$ref` that names no component. A pointer into `paths`, which a bundler writes where an external fragment is used twice, is replaced by the schema it names, and a schema pointed at inside a component schema (`#/components/schemas/Account/definitions/status`) is declared as a component of its own (`AccountStatus`). Such a pointer used to reach the code builders, which wrote it as an identifier nothing declares (`Paths1petsPostRequestBodyContentApplication1jsonSchema`).
+
 ## 0.13.12
 
 ### Patch Changes
