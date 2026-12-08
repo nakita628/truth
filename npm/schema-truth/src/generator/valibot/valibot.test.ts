@@ -2095,7 +2095,12 @@ describe('#415: a default beside a $ref, a combinator or an array on the wire', 
     ],
     [
       { $ref: '#/$defs/List', type: 'array', items: { $ref: '#/$defs/Count', default: 1 } },
-      'v.array(v.optional(CountSchema,1))',
+      `v.intersect([ListSchema,v.pipe(v.unknown(),${arrayOnce},v.array(v.optional(CountSchema,1)))])`,
+    ],
+    // #432: the node's own default and the read of a parameter sent once are kept.
+    [
+      { $ref: '#/$defs/List', type: 'array', items: { $ref: '#/$defs/Count' }, default: [1] },
+      `v.optional(v.intersect([ListSchema,v.pipe(v.unknown(),${arrayOnce},v.array(CountSchema))]),[1])`,
     ],
   ])('valibot(%o) -> %s', (schema, expected) => {
     expect(valibot(schema, 'Schema', false, options)).toBe(expected)

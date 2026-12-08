@@ -50,6 +50,7 @@ import { Counter as BigintNumberCounter } from '../bigint-number-type/output.ts'
 import { Amounts } from '../allof-int64-integer/output.ts'
 import { Digits as DigitDefaults } from '../int64-digit-default/output.ts'
 import { Fallbacks } from '../catch-prefault-values/output.ts'
+import { Batch } from '../ref-array-items/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
@@ -1589,6 +1590,21 @@ describe('catch-prefault-values: x-catch and x-prefault are read as a default is
 
   it('leaves out a fallback the node does not take', () => {
     expect(Fallbacks.safeParse({ count: 1, level: 1, mode: 'z' }).success).toBe(false)
+  })
+})
+
+describe('ref-array-items: an array beside a $ref applies with the reference (#432)', () => {
+  it.each([
+    [{ ids: [1, 2] }, true],
+    [{ ids: [0] }, false],
+    [{ ids: [1, 2, 3, 4] }, false],
+    [{ ids: 'x' }, false],
+  ])('%j is accepted: %s', (input, accepted) => {
+    expect(Batch.safeParse(input).success).toBe(accepted)
+  })
+
+  it('fills a missing property with the node\'s own default', () => {
+    expect(Batch.parse({})).toStrictEqual({ ids: [1] })
   })
 })
 
