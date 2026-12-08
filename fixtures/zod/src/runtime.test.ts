@@ -49,6 +49,7 @@ import { Conditional } from '../conditional-beside/output.ts'
 import { Counter as BigintNumberCounter } from '../bigint-number-type/output.ts'
 import { Amounts } from '../allof-int64-integer/output.ts'
 import { Digits as DigitDefaults } from '../int64-digit-default/output.ts'
+import { Fallbacks } from '../catch-prefault-values/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
@@ -1573,6 +1574,16 @@ describe('int64-digit-default: a 64-bit default written as digits keeps them (#3
       max: 9223372036854775807n,
       ids: [9223372036854775807n, 1n],
     })
+  })
+})
+
+describe('catch-prefault-values: x-catch and x-prefault are read as a default is (#404)', () => {
+  it('falls back to a bigint on a 64-bit integer and fills in a number first', () => {
+    expect(Fallbacks.parse({ count: 'oops' })).toStrictEqual({ count: 7n, level: 3 })
+  })
+
+  it('leaves out a fallback the node does not take', () => {
+    expect(Fallbacks.safeParse({ count: 1, level: 1, mode: 'z' }).success).toBe(false)
   })
 })
 
