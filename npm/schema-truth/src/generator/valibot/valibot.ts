@@ -9,7 +9,7 @@ import {
   isStringWireLocation,
   isUntypedObjectCheck,
 } from '../../guard/index.js'
-import { bigintValueLiteral } from '../../helper/bigint.js'
+import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../helper/bigint.js'
 import {
   additionalBesideCombinator,
   objectBesideCombinator,
@@ -230,11 +230,14 @@ export function valibot(
 }
 
 /** A keyword-only `allOf` member: the keywords apply when the value has their type. */
-function keywordConstraint(schema: JSONSchema) {
-  const checks = constraintChecks(schema, 'input').map(
+function keywordChecks(schema: JSONSchema) {
+  return constraintChecks(schema, 'input').map(
     ({ predicate, message }) => `v.check((input) => ${predicate}${valibotErrorPart(message)})`,
   )
-  return `v.pipe(v.any(),${checks.join(',')})`
+}
+
+function keywordConstraint(schema: JSONSchema) {
+  return `v.pipe(v.any(),${keywordChecks(schema).join(',')})`
 }
 
 function node(
@@ -455,15 +458,31 @@ function node(
       nullable,
       ...(defaultValue !== undefined && { default: defaultValue }),
     }
+    const holdsBigint = (member: JSONSchema) =>
+      bigintFormatOf(member, options?.definitions, isBigintSchema) !== undefined
     const members = foldAllOfMembers(
       schema.allOf.filter((s) => !isShapelessMember(s)),
       isWireCoerced,
+      holdsBigint,
     )
     // The members that read the input: a keyword-only one stays a check, which takes any value.
     const readers = members.filter((member) => !isKeywordOnlyMember(member))
-    const schemas = members.map((s) =>
-      isKeywordOnlyMember(s) ? keywordConstraint(s) : valibot(s, rootName, isValibot, options),
-    )
+    const [reader] = readers
+    // A 64-bit member gives a bigint, and an intersection cannot merge it with the number a
+    // keyword-only member passes through, so the keywords are checked on what it gives (#402).
+    const schemas =
+      reader !== undefined && readers.length === 1 && members.length > 1 && holdsBigint(reader)
+        ? [
+            `v.pipe(${valibot(reader, rootName, isValibot, options)},${members
+              .filter(isKeywordOnlyMember)
+              .flatMap((member) => keywordChecks(member))
+              .join(',')})`,
+          ]
+        : members.map((s) =>
+            isKeywordOnlyMember(s)
+              ? keywordConstraint(s)
+              : valibot(s, rootName, isValibot, options),
+          )
     if (schemas.length === 0) return valibotWrap('v.any()', merged, { readers })
     const intersected =
       schemas.length === 1 && schemas[0] !== undefined

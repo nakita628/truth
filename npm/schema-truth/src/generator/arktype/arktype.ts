@@ -19,7 +19,7 @@ import {
   isStringWireLocation,
   isUntypedObjectCheck,
 } from '../../guard/index.js'
-import { bigintValueLiteral } from '../../helper/bigint.js'
+import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../helper/bigint.js'
 import {
   additionalBesideCombinator,
   objectBesideCombinator,
@@ -685,6 +685,7 @@ function node(
     const members = foldAllOfMembers(
       schema.allOf.filter((s) => !isShapelessMember(s)),
       isWireCoerced,
+      (member) => bigintFormatOf(member, options?.definitions, isBigintSchema) !== undefined,
     )
     // ArkType refuses an intersection of two morphs, so numeric wire members share one
     // morph: `morph.to("number >= 1 & number <= 5")`. Keyword-only members are folded

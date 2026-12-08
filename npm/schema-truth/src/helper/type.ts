@@ -8,6 +8,7 @@ import {
 } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { makeSafeKey, normalizeTypes, toPascalCase } from '../utils/index.js'
+import { isPlainIntegerMember } from './all-of.js'
 import { bigintValueLiteral } from './bigint.js'
 import { itemsSchemaOf } from './schema.js'
 import { tupleShape } from './tuple.js'
@@ -70,7 +71,15 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
   }
 
   if (schema.allOf) {
-    const members = schema.allOf.filter((s) => !isShapelessMember(s)).map(type)
+    const written = schema.allOf.filter((s) => !isShapelessMember(s))
+    // A plain `integer` member beside a 64-bit one, or beside a `$ref` that may name one,
+    // is read as its keywords (#402), so the value's type is the other member's.
+    const mayHoldBigint = (member: JSONSchema) =>
+      member.$ref !== undefined || (member.type === 'integer' && isInt64(member))
+    const hostAt = written.findIndex(mayHoldBigint)
+    const members = written
+      .filter((member, index) => hostAt === -1 || index === hostAt || !isPlainIntegerMember(member))
+      .map(type)
     const [member, ...others] = members
     if (member === undefined) return 'unknown'
     if (others.length === 0) return member
