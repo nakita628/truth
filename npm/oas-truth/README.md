@@ -77,6 +77,11 @@ text is split (`form` with `explode: false` reads `1,2,3`, `deepObject` gathers 
 `toExpression(schema, paramIn, { style, explode, allowEmptyValue })` takes the same options, and
 `isParamStyle` narrows a free-form `style` to one it reads. TypeBox ignores the three options.
 
+A header or parameter given by `content` is declared from the `schema` of its media type. One
+whose media type gives OpenAPI 3.2's `itemSchema` instead is left undeclared: `itemSchema`
+describes each item of a sequential media type, and the specification does not say how a header
+or parameter's single text splits into items.
+
 A Valibot `integer` / `number` parameter is a pipe that checks the text, then reads it with
 `Number`. `@valibot/to-json-schema` documents the input side of a pipe only up to its
 `v.transform`, so the pipe carries a `v.metadata({ type, minimum, ... })` that gives the document
