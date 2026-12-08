@@ -50,6 +50,7 @@ import { Counter as BigintNumberCounter } from '../bigint-number-type/output.ts'
 import { Amounts } from '../allof-int64-integer/output.ts'
 import { Digits as DigitDefaults } from '../int64-digit-default/output.ts'
 import { Fallbacks } from '../catch-prefault-values/output.ts'
+import { Flags as WireBooleanValue } from '../wire-boolean-value/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
@@ -1589,6 +1590,24 @@ describe('catch-prefault-values: x-catch and x-prefault are read as a default is
 
   it('leaves out a fallback the node does not take', () => {
     expect(Fallbacks.safeParse({ count: 1, level: 1, mode: 'z' }).success).toBe(false)
+  })
+})
+
+describe('wire-boolean-value: a boolean with x-coerce: false reads the value on the wire (#442)', () => {
+  it('reads a boolean as it is, and text where the node is coerced', () => {
+    expect(WireBooleanValue.parse({ read: true, text: 'true' })).toStrictEqual({
+      read: true,
+      text: true,
+    })
+  })
+
+  it('refuses text where the value is read', () => {
+    expect(WireBooleanValue.safeParse({ read: 'true' }).success).toBe(false)
+  })
+
+  it('reads the text 1 as the const beside the boolean, not as true', () => {
+    expect(WireBooleanValue.parse({ either: '1' })).toStrictEqual({ either: 1 })
+    expect(WireBooleanValue.parse({ either: false })).toStrictEqual({ either: false })
   })
 })
 

@@ -1,0 +1,24 @@
+{
+  "title": "Flags",
+  "type": "object",
+  "properties": {
+    "read": {
+      "type": "boolean",
+      "x-coerce": false
+    },
+    "text": {
+      "type": "boolean"
+    },
+    "either": {
+      "anyOf": [
+        {
+          "type": "boolean",
+          "x-coerce": false
+        },
+        {
+          "const": 1
+        }
+      ]
+    }
+  }
+}

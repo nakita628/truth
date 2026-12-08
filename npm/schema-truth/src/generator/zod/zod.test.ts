@@ -2639,3 +2639,18 @@ describe('#407: a 64-bit enum of strings and numbers on the wire', () => {
     expect(zod(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
   })
 })
+
+// #442: on the wire, `x-coerce: false` reads the value there, a boolean like a number.
+describe('a boolean with x-coerce: false on the string wire', () => {
+  it.each<[JSONSchema, string]>([
+    [{ type: 'boolean' }, 'z.stringbool()'],
+    [{ type: 'boolean', 'x-coerce': false }, 'z.boolean()'],
+    [
+      { type: 'boolean', 'x-coerce': false, 'x-error-message': 'A boolean' },
+      'z.boolean({error:"A boolean"})',
+    ],
+    [{ type: 'integer', 'x-coerce': false }, 'z.int()'],
+  ])('zod(%o) -> %s', (schema, expected) => {
+    expect(zod(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
+  })
+})
