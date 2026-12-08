@@ -105,3 +105,77 @@ describe('sanitizeSchema', () => {
     expect(sanitizeSchema(schema)).toStrictEqual(schema)
   })
 })
+
+// #289: `$ref` is an applicator (JSON Schema Core 2020-12 §8.2.3.1), read as an `allOf` member.
+describe('sanitizeSchema keywords beside a $ref', () => {
+  it('reads the assertions beside a $ref as an allOf with it', () => {
+    expect(
+      sanitizeSchema({
+        $ref: '#/$defs/List',
+        type: 'array',
+        items: { $ref: '#/$defs/A' },
+        minItems: 1,
+      }),
+    ).toStrictEqual({
+      allOf: [
+        { $ref: '#/$defs/List' },
+        { type: 'array', items: { $ref: '#/$defs/A' }, minItems: 1 },
+      ],
+    })
+  })
+
+  it('moves a keyword with its message and keeps what describes or wraps the node', () => {
+    expect(
+      sanitizeSchema(
+        wild({
+          $ref: '#/$defs/Code',
+          maxLength: 3,
+          'x-maxLength-message': 'short',
+          'x-minLength-message': 'no keyword to go with',
+          'x-error-message': 'invalid',
+          description: 'a code',
+          nullable: true,
+          default: 'abc',
+        }),
+      ),
+    ).toStrictEqual({
+      'x-minLength-message': 'no keyword to go with',
+      'x-error-message': 'invalid',
+      description: 'a code',
+      nullable: true,
+      default: 'abc',
+      allOf: [{ $ref: '#/$defs/Code' }, { maxLength: 3, 'x-maxLength-message': 'short' }],
+    })
+  })
+
+  it('takes an allOf beside the $ref as one of the keywords', () => {
+    expect(
+      sanitizeSchema({ $ref: '#/$defs/A', allOf: [{ required: ['x'] }], const: 1 }),
+    ).toStrictEqual({
+      allOf: [{ $ref: '#/$defs/A' }, { allOf: [{ required: ['x'] }], const: 1 }],
+    })
+  })
+
+  it('reads it at every schema position', () => {
+    expect(
+      sanitizeSchema({
+        type: 'object',
+        properties: { name: { $ref: '#/$defs/A', minLength: 2 } },
+        $defs: { A: { type: 'string' } },
+      }),
+    ).toStrictEqual({
+      type: 'object',
+      properties: { name: { allOf: [{ $ref: '#/$defs/A' }, { minLength: 2 }] } },
+      $defs: { A: { type: 'string' } },
+    })
+  })
+
+  it.each([
+    [{ $ref: '#/$defs/A' }],
+    [{ $ref: '#/$defs/A', type: 'object' }],
+    [{ $ref: '#/$defs/A', description: 'd', nullable: true, default: null }],
+    [{ $ref: '#/$defs/A', $defs: { A: { type: 'string' } }, title: 'Root' }],
+  ])('leaves %j as it is', (schema) => {
+    expect(sanitizeSchema(wild(schema))).toStrictEqual(schema)
+  })
+})

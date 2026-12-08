@@ -20,11 +20,14 @@ codegen
 combinators
 creditcard
 currencycode
+Cynnamoroll
 dirents
 downstreams
 elysia
 familiaris
 felis
+freee
+Fulu
 hekireki
 honojs
 iage

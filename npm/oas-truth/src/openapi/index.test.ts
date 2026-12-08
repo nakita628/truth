@@ -201,6 +201,119 @@ describe('parseOpenAPI OpenAPI 3.2 (#205)', () => {
   )
 })
 
+describe('parseOpenAPI pointers that name no component (#203)', () => {
+  const body = { type: 'object', required: ['name'], properties: { name: { type: 'string' } } }
+  const pointer = '#/paths/~1pets/post/requestBody/content/application~1json/schema'
+
+  it.concurrent('writes the schema a pointer into paths names where the pointer stood', async () => {
+    const result = await parseOpenAPI({
+      openapi: '3.0.3',
+      info: { title: 't', version: '1' },
+      paths: {
+        '/pets': {
+          post: {
+            requestBody: {
+              content: {
+                'application/json': { schema: body },
+                'application/x-www-form-urlencoded': { schema: { $ref: pointer } },
+              },
+            },
+            responses: {
+              '201': {
+                description: 'created',
+                content: { 'application/json': { schema: { $ref: pointer } } },
+              },
+            },
+          },
+        },
+      },
+    } as unknown as OpenAPIInput)
+    expect(result).toStrictEqual({
+      ok: true,
+      value: {
+        openapi: '3.0.3',
+        info: { title: 't', version: '1' },
+        paths: {
+          '/pets': {
+            post: {
+              requestBody: {
+                content: {
+                  'application/json': { schema: body },
+                  'application/x-www-form-urlencoded': { schema: body },
+                },
+              },
+              responses: {
+                '201': {
+                  description: 'created',
+                  content: { 'application/json': { schema: body } },
+                },
+              },
+            },
+          },
+        },
+      },
+    })
+  })
+
+  it.concurrent('declares a schema pointed at inside a component schema as a component', async () => {
+    const result = await parseOpenAPI({
+      openapi: '3.0.3',
+      info: { title: 't', version: '1' },
+      paths: {},
+      components: {
+        schemas: {
+          Account: {
+            type: 'object',
+            properties: { status: { $ref: '#/components/schemas/Account/definitions/status' } },
+            definitions: { status: { type: 'string', enum: ['Active', 'Archived'] } },
+          },
+          Payment: {
+            type: 'object',
+            properties: { status: { $ref: '#/components/schemas/Account/definitions/status' } },
+          },
+        },
+      },
+    } as unknown as OpenAPIInput)
+    expect(result).toStrictEqual({
+      ok: true,
+      value: {
+        openapi: '3.0.3',
+        info: { title: 't', version: '1' },
+        paths: {},
+        components: {
+          schemas: {
+            Account: {
+              type: 'object',
+              properties: { status: { $ref: '#/components/schemas/AccountStatus' } },
+              definitions: { status: { $ref: '#/components/schemas/AccountStatus' } },
+            },
+            Payment: {
+              type: 'object',
+              properties: { status: { $ref: '#/components/schemas/AccountStatus' } },
+            },
+            AccountStatus: { type: 'string', enum: ['Active', 'Archived'] },
+          },
+        },
+      },
+    })
+  })
+
+  it.concurrent('returns a document without such a pointer as it was bundled', async () => {
+    const document = {
+      openapi: '3.0.3',
+      info: { title: 't', version: '1' },
+      paths: {},
+      components: {
+        schemas: {
+          Pet: { type: 'object', properties: { friend: { $ref: '#/components/schemas/Pet' } } },
+        },
+      },
+    }
+    const result = await parseOpenAPI(structuredClone(document) as unknown as OpenAPIInput)
+    expect(result).toStrictEqual({ ok: true, value: document })
+  })
+})
+
 describe('parseOpenAPI input check', () => {
   it.concurrent.each(['openapi.txt', 'ftp://example.com/openapi.yaml.gz', ''])(
     'rejects %o before reading it',

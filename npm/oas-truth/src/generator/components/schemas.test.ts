@@ -191,8 +191,8 @@ describe('makeSchemaDeclarations', () => {
       'valibot',
       [
         'export const TagSchema=v.string()',
-        'type AType={"b"?:v.InferOutput<typeof BSchema>|undefined}\n\nexport const ASchema:v.GenericSchema<AType>=v.partial(v.object({b:v.lazy(() => BSchema)}))',
-        'type BType={"a"?:v.InferOutput<typeof ASchema>|undefined;"tag"?:v.InferOutput<typeof TagSchema>|undefined}\n\nexport const BSchema:v.GenericSchema<BType>=v.partial(v.object({a:v.lazy(() => ASchema),tag:TagSchema}))',
+        'type AType={"b"?:v.InferOutput<typeof BSchema>|undefined}\n\ntype AInput={"b"?:v.InferInput<typeof BSchema>|undefined}\n\nexport const ASchema:v.GenericSchema<AInput,AType>=v.partial(v.object({b:v.lazy(() => BSchema)}))',
+        'type BType={"a"?:v.InferOutput<typeof ASchema>|undefined;"tag"?:v.InferOutput<typeof TagSchema>|undefined}\n\ntype BInput={"a"?:v.InferInput<typeof ASchema>|undefined;"tag"?:v.InferInput<typeof TagSchema>|undefined}\n\nexport const BSchema:v.GenericSchema<BInput,BType>=v.partial(v.object({a:v.lazy(() => ASchema),tag:TagSchema}))',
       ],
     ],
     [
@@ -687,6 +687,31 @@ const commentCycle = {
   },
 } as const
 
+// #214: a component that carries its own `definitions`.
+const ownDefinitions = {
+  AccountStatus: { type: 'string', enum: ['Active', 'Archived'] },
+  Account: {
+    type: 'object',
+    properties: { status: { $ref: '#/components/schemas/AccountStatus' } },
+    definitions: { status: { $ref: '#/components/schemas/AccountStatus' } },
+    $defs: { other: { type: 'string' } },
+  },
+} as unknown as { [key: string]: Schema }
+
+// #214: two components that reach each other through an extension only.
+const extensionCycle = {
+  Node: {
+    type: 'object',
+    properties: {
+      childHash: { type: 'integer', 'x-mapped-definition': { $ref: '#/components/schemas/Child' } },
+    },
+  },
+  Child: {
+    type: 'object',
+    properties: { parent: { $ref: '#/components/schemas/Node' } },
+  },
+} as unknown as { [key: string]: Schema }
+
 const helperLibs = ['zod', 'valibot', 'effect'] as const
 
 describe('generated schemas type-check and run', () => {
@@ -698,6 +723,37 @@ describe('generated schemas type-check and run', () => {
   afterEach(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true })
   })
+
+  it.each(libs)(
+    "%s: a component's own definitions are not declared",
+    { timeout: 30_000 },
+    (lib) => {
+      const code = makeSchemasCode({ schemas: ownDefinitions }, makeAdapter(lib), {
+        exportTypes: true,
+      })
+      expect(code.match(/export const \w+/gu)).toStrictEqual([
+        'export const AccountStatusSchema',
+        'export const AccountSchema',
+      ])
+      expect(typecheck(`${lib}-definitions.ts`, code)).toBe('')
+    },
+  )
+
+  it.each(libs)(
+    '%s: a reference inside an extension makes no cycle',
+    { timeout: 30_000 },
+    (lib) => {
+      const code = makeSchemasCode({ schemas: extensionCycle }, makeAdapter(lib), {
+        exportTypes: true,
+      })
+      expect(code.match(/export const \w+/gu)).toStrictEqual([
+        'export const NodeSchema',
+        'export const ChildSchema',
+      ])
+      expect(code).not.toMatch(/lazy|suspend|Cyclic|scope\(/u)
+      expect(typecheck(`${lib}-extension.ts`, code)).toBe('')
+    },
+  )
 
   it.each(libs)('%s: a self-cycle type-checks', { timeout: 30_000 }, (lib) => {
     const code = makeSchemasCode({ schemas: selfCycle }, makeAdapter(lib), {
@@ -873,6 +929,52 @@ describe('declarations that carry more than the default import', () => {
     Pet: { type: 'object', properties: { id: { type: 'integer', format: 'int64' } } },
   } as const
 
+  it(
+    'valibot: a recursive intersection keeps a default optional only on input (#206)',
+    { timeout: 30_000 },
+    () => {
+      const schemas = {
+        Trait: {
+          type: 'object',
+          required: ['name'],
+          properties: { name: { type: 'string' }, visible: { type: 'boolean', default: true } },
+        },
+        Extra: { type: 'object', properties: { extra: { type: 'string' } } },
+        NodeInput: { type: 'number' },
+        Node: {
+          allOf: [
+            {
+              type: 'object',
+              properties: {
+                hidden: { type: 'boolean', default: false },
+                children: { type: 'array', items: { $ref: '#/components/schemas/Node' } },
+              },
+              required: ['hidden'],
+            },
+            { $ref: '#/components/schemas/Trait' },
+            { $ref: '#/components/schemas/Extra' },
+          ],
+        },
+      } satisfies { [key: string]: Schema }
+      const code = makeSchemasCode({ schemas }, makeAdapter('valibot'), {
+        exportTypes: true,
+        typeAlias: 'key',
+      })
+      const source = [
+        code,
+        'const input: v.InferInput<typeof NodeSchema> = { name: "root", children: [{ name: "child" }] }',
+        'const parsed = v.parse(NodeSchema, input)',
+        'const visible: boolean = parsed.children![0]!.visible',
+        'const hidden: boolean = parsed.children![0]!.hidden',
+        '// @ts-expect-error the input still requires name',
+        'const invalid: v.InferInput<typeof NodeSchema> = {}',
+        '// @ts-expect-error the output must contain visible',
+        'const missing: v.InferOutput<typeof NodeSchema> = { name: "root" }',
+      ].join('\n')
+      expect(typecheck('valibot-default-cycle.ts', source, exactOptional)).toBe('')
+    },
+  )
+
   it('effect: the import line names SchemaTransformation when the code uses it', () => {
     const [pet] = makeSchemaDeclarations(int64Schemas, makeAdapter('effect'))
     expect(pet?.importLine).toBe("import { Schema, SchemaTransformation } from 'effect'")
@@ -939,6 +1041,38 @@ describe('declarations that carry more than the default import', () => {
   )
 })
 
+describe('recursive nullable property types (#204)', () => {
+  const schemas = {
+    Node: {
+      type: 'object',
+      properties: {
+        en: { type: 'string', nullable: true, enum: ['a', 'b'] },
+        one: { nullable: true, oneOf: [{ type: 'string', enum: ['a'] }, { type: 'integer' }] },
+        any: { nullable: true, anyOf: [{ type: 'string' }, { type: 'integer' }] },
+        all: { nullable: true, allOf: [{ type: 'object', properties: { x: { type: 'string' } } }] },
+        plain: { type: 'string', enum: ['a', 'b'] },
+        literal: { type: ['string', 'null'], const: 'a' },
+        ref: { nullable: true, $ref: '#/components/schemas/Node' },
+        child: { $ref: '#/components/schemas/Node' },
+      },
+    },
+  } satisfies { [key: string]: Schema }
+  it.each(['zod', 'valibot', 'effect'] as const)(
+    '%s: the helper matches the nullable schema',
+    { timeout: 30_000 },
+    (lib) => {
+      const code = makeSchemasCode({ schemas }, makeAdapter(lib))
+      const source = [
+        code,
+        'const valid: NodeType = { en: null, one: null, any: null, all: null, literal: null, ref: null, child: { en: null } }',
+        '// @ts-expect-error a non-nullable enum still excludes null',
+        'const invalid: NodeType = { plain: null }',
+      ].join('\n')
+      expect(typecheck(`nullable-cycle-${lib}.ts`, source, exactOptional)).toBe('')
+    },
+  )
+})
+
 describe('recursive 64-bit integer property types (#219)', () => {
   const schemas = {
     Node: {
@@ -955,9 +1089,7 @@ describe('recursive 64-bit integer property types (#219)', () => {
     },
   } as unknown as { [key: string]: Schema }
 
-  // Valibot is left out: `v.GenericSchema<NodeType>` also names the input, which takes a
-  // string or a number for a 64-bit integer, so it needs the input type of #206 first.
-  it.each(['zod', 'effect'] as const)(
+  it.each(['zod', 'valibot', 'effect'] as const)(
     '%s: the helper type is a bigint where the schema decodes to one',
     { timeout: 30_000 },
     (lib) => {
@@ -969,6 +1101,36 @@ describe('recursive 64-bit integer property types (#219)', () => {
         'const invalid: NodeType = { size: 1 }',
       ].join('\n')
       expect(typecheck(`int64-cycle-${lib}.ts`, source, exactOptional)).toBe('')
+    },
+  )
+})
+
+describe('recursive 64-bit integer input types in Valibot (#219)', () => {
+  it.each(['int64', 'uint64', 'bigint'])(
+    'format %s: the input helper takes a bigint, a number or a string',
+    { timeout: 30_000 },
+    (format) => {
+      const schemas = {
+        Node: {
+          type: 'object',
+          properties: {
+            size: { type: 'integer', format },
+            child: { $ref: '#/components/schemas/Node' },
+          },
+        },
+      } as unknown as { [key: string]: Schema }
+      const code = makeSchemasCode({ schemas }, makeAdapter('valibot'))
+      const source = [
+        code,
+        'const input: v.InferInput<typeof NodeSchema> = { size: "1", child: { size: 2, child: { size: 3n } } }',
+        'const size: bigint | undefined = v.parse(NodeSchema, input).child?.size',
+        '// @ts-expect-error the output holds a bigint',
+        'const output: v.InferOutput<typeof NodeSchema> = { size: 1 }',
+        '// @ts-expect-error the input takes no boolean',
+        'const invalid: v.InferInput<typeof NodeSchema> = { size: true }',
+      ].join('\n')
+      expect(code).toContain('v.GenericSchema<NodeInput,NodeType>')
+      expect(typecheck(`int64-input-${format}.ts`, source, exactOptional)).toBe('')
     },
   )
 })

@@ -18,7 +18,7 @@ const $ = scope({
           data.some((item) => $.type('1').allows(item)) ||
           ctx.mustBe('an array containing a matching item'),
       ],
-      'refList?': 'Leaf[]',
+      'refList?': 'Leaves & Leaf[]',
       'empty?': [],
       'leaves?': 'Leaf[]',
     },

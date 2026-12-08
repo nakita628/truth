@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import SwaggerParser from '@apidevtools/swagger-parser'
 
+import { resolvePointerRefs } from './pointer.js'
+
 /**
  * Read an OpenAPI or TypeSpec document into a typed OpenAPI document.
  *
@@ -14,6 +16,10 @@ import SwaggerParser from '@apidevtools/swagger-parser'
  * The input type lists what it reads: an OpenAPI file by its extension, a TypeSpec file, or an
  * `http(s)` URL whatever its path (a document served without an extension is OpenAPI by
  * content).
+ *
+ * A `$ref` that names no component (a pointer into `paths`, or inside a component schema,
+ * which a bundler writes wherever an external fragment is used twice) is resolved before the
+ * document is returned: see `resolvePointerRefs`.
  *
  * It never throws: the document comes back as `{ ok: true, value }` and every failure as
  * `{ ok: false, error }` with a message.
@@ -42,7 +48,7 @@ export async function parseOpenAPI(
   }
   try {
     if (typeof input !== 'string' || isURL || !input.endsWith('.tsp')) {
-      return { ok: true, value: await bundle(input) } as const
+      return { ok: true, value: resolvePointerRefs(await bundle(input)) } as const
     }
     // The compiler and the emitter take longer to import than a whole yaml or json run, so
     // they are loaded only for a `.tsp` document.
@@ -66,7 +72,7 @@ export async function parseOpenAPI(
       return { ok: false, error: `TypeSpec emitted no OpenAPI document: ${input}` } as const
     }
     // TypeSpec's document is a JS object; swagger-parser's overloads do not list that type.
-    return { ok: true, value: await bundle(document as never) } as const
+    return { ok: true, value: resolvePointerRefs(await bundle(document as never)) } as const
   } catch (error) {
     if (!(error instanceof Error)) return { ok: false, error: String(error) } as const
     // swagger-parser reports some I/O failures (a URL that does not resolve, a missing file)

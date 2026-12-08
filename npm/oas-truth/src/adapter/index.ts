@@ -153,7 +153,9 @@ export type ComponentAdapter = {
   readonly wrapSchema?: (expr: string, slot?: SchemaSlot) => string
   readonly withRef?: (expr: string, ref: string) => string
   readonly wrapLazy?: (varName: string) => string
-  readonly cyclicAnnotation?: (typeName: string) => string
+  readonly cyclicAnnotation?: (typeName: string, inputTypeName?: string) => string
+  /** The input type of a referenced schema, for adapters whose cyclic annotation names both sides. */
+  readonly cyclicInputInfer?: (varName: string) => string
   readonly cyclicTypeStyle?: CyclicTypeStyle
   readonly renderCyclic?: (
     varName: string,
@@ -344,8 +346,13 @@ function makeValibotAdapter(): ComponentAdapter {
     wrapLazy(varName) {
       return `v.lazy(() => ${varName})`
     },
-    cyclicAnnotation(typeName) {
-      return `v.GenericSchema<${typeName}>`
+    cyclicAnnotation(typeName, inputTypeName) {
+      return inputTypeName === undefined
+        ? `v.GenericSchema<${typeName}>`
+        : `v.GenericSchema<${inputTypeName},${typeName}>`
+    },
+    cyclicInputInfer(varName) {
+      return `v.InferInput<typeof ${varName}>`
     },
     cyclicTypeStyle: { optionalUndefined: true },
     withRef(expr, ref) {

@@ -215,7 +215,68 @@ function sanitizeObject(schema: { readonly [k: string]: unknown }) {
     const conformed = conform(shape, value)
     if (conformed !== undefined) out[key] = conformed
   }
-  return out
+  return withRefSiblings(out)
+}
+
+/**
+ * The keywords that are not assertions or applicators: what identifies or describes a
+ * schema, and the OpenAPI 3.0 keywords read around a `$ref` rather than beside it.
+ */
+const BESIDE_REF_KEYS: ReadonlySet<string> = new Set([
+  '$schema',
+  '$id',
+  '$comment',
+  '$anchor',
+  '$dynamicAnchor',
+  '$dynamicRef',
+  '$vocabulary',
+  '$defs',
+  'definitions',
+  'title',
+  'description',
+  'examples',
+  'deprecated',
+  'readOnly',
+  'writeOnly',
+  'nullable',
+  'discriminator',
+  'xml',
+  'externalDocs',
+])
+
+/** Whether `key` states something a value has to meet: a keyword with a shape, or `const`. */
+function isAssertion(key: string) {
+  return key === 'const' || (Object.hasOwn(SHAPES, key) && !BESIDE_REF_KEYS.has(key))
+}
+
+/**
+ * A `$ref` with assertions beside it, read as the `allOf` of the two: `{ $ref, minLength }`
+ * is `{ allOf: [{ $ref }, { minLength }] }`. Since JSON Schema 2019-09 (Core §8.2.3.1 in
+ * 2020-12), which OpenAPI 3.1 and 3.2 take whole, `$ref` is an applicator like any other and
+ * the keywords beside it apply to the same value; they were dropped, so `{ $ref, minItems: 1 }`
+ * took an empty list (#289). A keyword's `x-<keyword>-message` goes with its keyword. What
+ * describes the node, and `nullable`, `default` and the other extensions, stay on it.
+ *
+ * OpenAPI 3.0 and draft-07 say the keywords beside a `$ref` are ignored. A generator is not
+ * told which dialect a schema is written in, and a document that writes `minItems` beside a
+ * `$ref` means it, so the current reading is the one taken.
+ */
+function withRefSiblings(schema: { [k: string]: unknown }) {
+  if (typeof schema.$ref !== 'string') return schema
+  const moves = (key: string) => {
+    if (isAssertion(key)) return true
+    const keyword = /^x-(.+)-message$/u.exec(key)?.[1]
+    return keyword !== undefined && isAssertion(keyword) && Object.hasOwn(schema, keyword)
+  }
+  const keys = Object.keys(schema).filter((key) => key !== '$ref')
+  // A `type` alone is left where it is: it repeats the type of the schema referred to, and
+  // is written beside a `$ref` in a great many documents.
+  if (!keys.some((key) => key !== 'type' && isAssertion(key))) return schema
+  const beside = Object.fromEntries(keys.filter(moves).map((key) => [key, schema[key]]))
+  const kept = Object.fromEntries(
+    keys.filter((key) => !moves(key)).map((key) => [key, schema[key]]),
+  )
+  return { ...kept, allOf: [{ $ref: schema.$ref }, beside] }
 }
 
 /**
