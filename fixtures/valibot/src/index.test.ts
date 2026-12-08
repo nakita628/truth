@@ -18,6 +18,7 @@ const PARAM_FIXTURES: { readonly [name: string]: GenerateOptions } = {
   'wire-enum-int64': { paramIn: 'query' },
   'wire-const-union': { paramIn: 'query' },
   'wire-default-reader': { paramIn: 'query' },
+  'wire-union-type-default': { paramIn: 'query' },
   'wire-object-default-fields': { paramIn: 'query' },
   'wire-array-default-elements': { paramIn: 'query' },
   'wire-null-text-reader': { paramIn: 'query' },

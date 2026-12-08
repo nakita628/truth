@@ -41,6 +41,7 @@ import {
   mixedWireRead,
   isShadowedWireDefault,
   shadowedWireMembers,
+  shadowedDefaultMember,
   textShadowedMemberValues,
   wireContainerDefault,
   wireInputOf,
@@ -368,6 +369,16 @@ function node(
   // A union tries its members in order, so a member that reads a value from a text an earlier
   // member reads first (`shadowed`) also takes that value as itself: that is how a default given
   // as it arrives (#409, #423).
+  // The same for the member the union's own default is for, when an earlier member reads the
+  // default's text as another value (#435, #439): a type member, whose values can't be listed.
+  const shadowedMembers = (members: readonly JSONSchema[], written: unknown) => {
+    const listed = textShadowedMemberValues(members, options?.definitions)
+    const own = shadowedDefaultMember(members, written, options?.definitions)
+    const isListed =
+      own !== undefined &&
+      listed.some((each) => each.member === own.member && each.value === own.value)
+    return own === undefined || isListed ? listed : [...listed, own]
+  }
   const unionMember = (
     s: JSONSchema,
     shadowed: readonly { readonly member: JSONSchema; readonly value: unknown }[],
@@ -418,9 +429,7 @@ function node(
     const discriminated = hasRefOrAllOf
       ? discriminatedMembers(schema, schema.oneOf, options?.definitions)
       : undefined
-    const shadowed = isStringWireParam
-      ? textShadowedMemberValues(schema.oneOf, options.definitions)
-      : []
+    const shadowed = isStringWireParam ? shadowedMembers(schema.oneOf, schema.default) : []
     const schemas = schema.oneOf.map((s, i) => {
       const member = unionMember(s, shadowed)
       const values = discriminated?.members[i]?.values
@@ -447,9 +456,7 @@ function node(
 
   if (schema.anyOf) {
     if (schema.anyOf.length === 0) return valibotWrap('v.any()', schema, { readers: [] })
-    const shadowed = isStringWireParam
-      ? textShadowedMemberValues(schema.anyOf, options.definitions)
-      : []
+    const shadowed = isStringWireParam ? shadowedMembers(schema.anyOf, schema.default) : []
     const schemas = schema.anyOf.map((s) => unionMember(s, shadowed))
     const anyOfMessage =
       schema['x-implication-message'] ?? schema['x-anyOf-message'] ?? schema['x-error-message']

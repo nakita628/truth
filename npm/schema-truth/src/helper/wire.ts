@@ -519,6 +519,52 @@ export function textShadowedMemberValues(
 }
 
 /**
+ * The member of a union a number or boolean `default` is for, when an earlier member reads the
+ * default's text as another value (#435, #439): a boolean ahead of an integer reads `"1"` as
+ * `true`, and a string ahead of anything reads every text as itself. The member is the first
+ * one that reads the text as the default and takes the default as it is written. Valibot lets
+ * it take the default as itself, as a `const` member does (#409), so the default given as the
+ * value arrives. `undefined` when the text reaches the default's own member first, when no
+ * member reads it as the default, when that member is a 64-bit one, or when a reader the walk
+ * can't work out may take the text first.
+ */
+export function shadowedDefaultMember(
+  members: readonly JSONSchema[],
+  value: unknown,
+  definitions: SchemaDefinitions | undefined,
+) {
+  if (typeof value !== 'number' && typeof value !== 'boolean') return undefined
+  const text = String(value)
+  const { readers } = unionWalk(members, definitions)
+  const first = firstReaderOf(
+    readers.map((each) => each.reader),
+    text,
+  )
+  if (first === undefined || first.value === value) return undefined
+  // A 64-bit member gives a bigint, which this default is not written as (#424). A type member
+  // that checks more than its kind (a bound, a `multipleOf`) has no reader the walk works out,
+  // but still reads a default it takes from that default's text.
+  const isOwn = (member: JSONSchema, reader: WireReader | undefined) => {
+    if (reader !== undefined) {
+      const isBigint = reader.reads === 'const' && reader.kind === 'int64'
+      return !isBigint && readText(reader, text)?.value === value
+    }
+    const [type, ...others] = normalizeTypes(member.type)
+    const isOfKind =
+      typeof value === 'boolean' ? type === 'boolean' : type === 'integer' || type === 'number'
+    const isBigint =
+      member.format === 'int64' || member.format === 'uint64' || member.format === 'bigint'
+    return isOfKind && others.length === 0 && !isBigint && member['x-coerce'] !== false
+  }
+  const own = readers.find(({ index, reader }) => {
+    const member = members[index]
+    return member !== undefined && isOwn(member, reader) && isTakenAsIs(member, value, definitions)
+  })
+  const member = own === undefined ? undefined : members[own.index]
+  return member === undefined ? undefined : { member, value }
+}
+
+/**
  * Whether `schema` checks `value` against an enum that no wire text reads it as, or against a
  * union whose member reads it from a text an earlier member takes first (#409, #423): its own,
  * its `$ref` target's, or an `allOf` / `anyOf` / `oneOf` member's. A reference in `visited` was
@@ -560,7 +606,12 @@ function hasShadowedMember(
 export function isShadowedWireDefault(schema: JSONSchema, definitions?: SchemaDefinitions) {
   const value = schema.default
   if (typeof value !== 'number' && typeof value !== 'boolean') return false
-  return hasShadowedMember(schema, value, definitions, new Set())
+  // The node's own union lets the member the default is for take it as itself (#435).
+  const isForShadowedMember = [schema.anyOf, schema.oneOf].some(
+    (members) =>
+      members !== undefined && shadowedDefaultMember(members, value, definitions) !== undefined,
+  )
+  return isForShadowedMember || hasShadowedMember(schema, value, definitions, new Set())
 }
 
 /**
