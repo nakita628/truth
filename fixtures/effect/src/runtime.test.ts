@@ -1458,6 +1458,11 @@ describe('int64-digit-default: a 64-bit default written as digits keeps them (#3
     expect(Schema.decodeUnknownSync(DigitDefaults)({})).toStrictEqual({
       max: 9223372036854775807n,
       ids: [9223372036854775807n, 1n],
+      // #403: padded, signed and integral-fraction text is read for its digits, and a
+      // value outside the format's range is left out however it is written.
+      padded: 9223372036854775807n,
+      signed: 18446744073709551615n,
+      whole: 7n,
     })
   })
 })
