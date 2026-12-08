@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.52
+
+### Patch Changes
+
+- [#466](https://github.com/nakita628/truth/pull/466) [`d3a56dd`](https://github.com/nakita628/truth/commit/d3a56dddbf5b91a6fe766206b7dd3b4e2026d9a0) Thanks [@nakita628](https://github.com/nakita628)! - The keywords written beside a `$ref` apply together with the schema it names, in every target, as JSON Schema 2019-09 and later and OpenAPI 3.1 read them. `{ $ref, type: 'array', minItems: 1 }` took an empty list and `{ $ref, maxLength: 3 }` any text, since only the reference was read; each is now the `allOf` of the reference and the keywords. A `type` written alone beside a `$ref` is left as it was.
+
 ## 0.15.51
 
 ### Patch Changes
