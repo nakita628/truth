@@ -20,7 +20,7 @@ import {
 } from '../guard/index.js'
 import type { EmitOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { coerceDefault, definitionOf, normalizeTypes } from '../utils/index.js'
+import { coerceDefault, definitionOf, normalizeTypes, walkOnce } from '../utils/index.js'
 import { bigintValueLiteral, bigintWireText } from './bigint.js'
 import { regexSource } from './format.js'
 import { withoutParameterSerialization } from './parameter.js'
@@ -590,17 +590,30 @@ function nodeWireInput(
   definitions: SchemaDefinitions | undefined,
   reading: ReadonlySet<string>,
   value: unknown,
+  // A node reached many times is read once for each value it is handed (#440).
+  walk: ReturnType<typeof walkOnce<WireInput>>,
 ): WireInput {
   // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
   if (typeof schema !== 'object' || schema === null) return 'any'
+  return walk.read(schema, value, () => readWireInput(schema, definitions, reading, value, walk))
+}
+
+function readWireInput(
+  schema: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+  reading: ReadonlySet<string>,
+  value: unknown,
+  walk: ReturnType<typeof walkOnce<WireInput>>,
+): WireInput {
   const read = (node: JSONSchema, input: unknown) =>
-    nodeWireInput(node, definitions, reading, input)
+    nodeWireInput(node, definitions, reading, input, walk)
   const ref = schema.$ref
   if (ref !== undefined) {
+    if (reading.has(ref)) walk.cut()
     const target = reading.has(ref) ? undefined : definitionOf(ref, definitions)
     return target === undefined
       ? 'any'
-      : nodeWireInput(target, definitions, new Set([...reading, ref]), value)
+      : nodeWireInput(target, definitions, new Set([...reading, ref]), value, walk)
   }
   // Every `allOf` member reads the input. A union needs one member to read a known default: one
   // that takes it as it is written, so the others are left out. When those read the wire
@@ -672,7 +685,10 @@ export function wireInputOf(
   definitions?: SchemaDefinitions,
   value?: unknown,
 ) {
-  return combinedWireInput(nodes.map((node) => nodeWireInput(node, definitions, new Set(), value)))
+  const walk = walkOnce<WireInput>()
+  return combinedWireInput(
+    nodes.map((node) => nodeWireInput(node, definitions, new Set(), value, walk)),
+  )
 }
 
 /** Keywords whose value maps names to schemas, so a name there is never a keyword. */

@@ -10,6 +10,7 @@ import {
   isPatternMatch,
   keptMemberIndex,
   readsBigintDigits,
+  walkOnce,
   normalizeTypes,
 } from '../utils/index.js'
 import type { DefaultSchema } from '../utils/index.js'
@@ -209,11 +210,16 @@ export function bigintFormatOf(
   definitions: { readonly [name: string]: DefaultSchema } | undefined,
   holdsBigint: (node: DefaultSchema) => boolean = () => true,
 ) {
-  const search = (node: DefaultSchema, reading: ReadonlySet<string>): string | undefined => {
+  const walk = walkOnce<string | undefined>()
+  function search(node: DefaultSchema, reading: ReadonlySet<string>): string | undefined {
+    return walk.read(node, undefined, () => searchNode(node, reading))
+  }
+  function searchNode(node: DefaultSchema, reading: ReadonlySet<string>): string | undefined {
     const { format } = node
     if ((format === 'int64' || format === 'uint64' || format === 'bigint') && holdsBigint(node)) {
       return format
     }
+    if (node.$ref !== undefined && reading.has(node.$ref)) walk.cut()
     if (node.$ref !== undefined && !reading.has(node.$ref)) {
       const target = definitionOf(node.$ref, definitions)
       const found =

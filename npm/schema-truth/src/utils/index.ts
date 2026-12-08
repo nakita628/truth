@@ -176,7 +176,37 @@ export function coerceDefault(
   value: unknown,
   definitions?: { readonly [name: string]: DefaultSchema },
 ) {
-  return conformDefault(schema, value, definitions, new Set())
+  return conformDefault(schema, value, definitions, new Set(), walkOnce<DefaultResult>())
+}
+
+/**
+ * What a walk over a schema remembers, so a node reached many times is read once (#440): a
+ * chain of definitions that each name the next twice otherwise doubles the work at every
+ * level. A result is kept by the node it was read from and by `key` (the value read
+ * against it, or whatever else the result depends on). `cut` marks a reference a cycle
+ * ended at: a result read while one was cut depends on the path that led there, and is
+ * not kept.
+ */
+export function walkOnce<Result>() {
+  const results = new Map<object, Map<unknown, { readonly result: Result }>>()
+  const state = { cuts: 0 }
+  return {
+    cut() {
+      state.cuts += 1
+    },
+    read(node: object, key: unknown, compute: () => Result) {
+      const known = results.get(node)?.get(key)
+      if (known !== undefined) return known.result
+      const before = state.cuts
+      const result = compute()
+      if (state.cuts === before) {
+        const byKey = results.get(node) ?? new Map<unknown, { readonly result: Result }>()
+        byKey.set(key, { result })
+        results.set(node, byKey)
+      }
+      return result
+    },
+  }
 }
 
 /**
@@ -191,12 +221,19 @@ export function readsBigintDigits(
   definitions?: { readonly [name: string]: DefaultSchema },
 ) {
   /** `true` when `current` reads the digits as a bigint, `false` when as something else. */
-  const reads = (current: DefaultSchema, reading: ReadonlySet<string>): boolean | undefined => {
+  const walk = walkOnce<boolean | undefined>()
+  function reads(current: DefaultSchema, reading: ReadonlySet<string>): boolean | undefined {
+    return walk.read(current, undefined, () => readNode(current, reading))
+  }
+  function readNode(current: DefaultSchema, reading: ReadonlySet<string>): boolean | undefined {
     if (current.$ref !== undefined) {
+      if (reading.has(current.$ref)) walk.cut()
       const target = reading.has(current.$ref) ? undefined : definitionOf(current.$ref, definitions)
       if (target === undefined) return undefined
       const { $ref, ...beside } = current
-      return reads({ ...target, ...beside }, new Set([...reading, $ref]))
+      // A bare reference is read as the definition itself, which is then read once.
+      const named = Object.keys(beside).length === 0 ? target : { ...target, ...beside }
+      return reads(named, new Set([...reading, $ref]))
     }
     const members = current.oneOf ?? current.anyOf
     if (members !== undefined && members.length > 0) {
@@ -220,18 +257,32 @@ function conformDefault(
   definitions: { readonly [name: string]: DefaultSchema } | undefined,
   // The references already being read: a cycle ends at the reference, as written.
   reading: ReadonlySet<string>,
+  walk: ReturnType<typeof walkOnce<DefaultResult>>,
+): DefaultResult {
+  return walk.read(schema, value, () => conformNode(schema, value, definitions, reading, walk))
+}
+
+function conformNode(
+  schema: DefaultSchema,
+  value: unknown,
+  definitions: { readonly [name: string]: DefaultSchema } | undefined,
+  reading: ReadonlySet<string>,
+  walk: ReturnType<typeof walkOnce<DefaultResult>>,
 ): DefaultResult {
   const drop: DefaultResult = { keep: false, value }
   const asIs: DefaultResult = { keep: true, value }
   const conform = (s: DefaultSchema, v: unknown, seen: ReadonlySet<string> = reading) =>
-    conformDefault(s, v, definitions, seen)
+    conformDefault(s, v, definitions, seen, walk)
   if (schema.$ref !== undefined) {
+    if (reading.has(schema.$ref)) walk.cut()
     const target = reading.has(schema.$ref) ? undefined : definitionOf(schema.$ref, definitions)
     if (target === undefined) {
       return value === null && schema.nullable !== true ? drop : asIs
     }
     const { $ref, ...beside } = schema
-    return conform({ ...target, ...beside }, value, new Set([...reading, $ref]))
+    // A bare reference is read as the definition itself, which is then read once (#440).
+    const node = Object.keys(beside).length === 0 ? target : { ...target, ...beside }
+    return conform(node, value, new Set([...reading, $ref]))
   }
   const types = normalizeTypes(schema.type)
   const isNullable =
