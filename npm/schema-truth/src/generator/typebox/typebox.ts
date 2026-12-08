@@ -33,6 +33,7 @@ import {
   untypedObjectSchema,
   tupleShape,
   untypedChecks,
+  additionalBesideCombinator,
   objectBesideCombinator,
   combinatorTakesObjectsOnly,
   evaluatedProperties,
@@ -457,6 +458,14 @@ export function typebox(
     hasRestrictiveUnevaluated(schema) &&
     schema.allOf === undefined &&
     !combinatorTakesObjectsOnly(schema, options.definitions)
+  // `additionalProperties` beside a combinator holds the keys the node itself leaves, as
+  // the other targets hold it (#308). On the wire, where the other JSON types would each
+  // read the text, it is held only when the combinator takes nothing but objects.
+  const additional =
+    isStringWireParam && !combinatorTakesObjectsOnly(schema, options.definitions)
+      ? undefined
+      : additionalBesideCombinator(schema, options?.definitions, true)
+  if (additional !== undefined) return typebox(additional, rootName, isTypebox, options)
   const split = isWireUnion ? undefined : objectBesideCombinator(schema, options?.definitions, true)
   if (split !== undefined) return typebox(split, rootName, isTypebox, options)
   const readonly = (v: string) => (options?.readonly ? `Type.Readonly(${v})` : v)
