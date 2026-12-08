@@ -265,6 +265,16 @@ describe("a caller's collision map (#158 review)", () => {
 })
 
 describe('the #158 second review', () => {
+  // #299: OpenAPI 3.2 does not say how a header's text splits into the items of `itemSchema`.
+  it('leaves a header whose content gives itemSchema instead of schema undeclared', () => {
+    const components = {
+      headers: {
+        Events: { content: { 'application/jsonl': { itemSchema: { type: 'object' } } } },
+      },
+    } as unknown as Components
+    expect(makeHeadersDeclarations(components, zod)).toStrictEqual([])
+  })
+
   it('leaves a header given by content undeclared for an adapter that cannot parse it', () => {
     const components = {
       headers: { Meta: { content: { 'application/json': { schema: { type: 'object' } } } } },
