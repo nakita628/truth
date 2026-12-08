@@ -482,3 +482,22 @@ describe('effectWrap container default with 64-bit integers', () => {
     expect(effectWrap('X', schema)).toBe(expected)
   })
 })
+
+// #404: `x-prefault` and `x-catch` are read as a default is.
+describe('zodWrap x-prefault and x-catch values', () => {
+  it.each<[JSONSchema, string]>([
+    [{ type: 'integer', 'x-catch': '7' }, 'X.catch(7)'],
+    [{ type: 'integer', format: 'int64', 'x-catch': '7' }, 'X.catch(7n)'],
+    [
+      { type: 'integer', format: 'int64', 'x-prefault': '9223372036854775807' },
+      'X.prefault(9223372036854775807n)',
+    ],
+    // Past the int64 range, and a value the node does not take: left out.
+    [{ type: 'integer', format: 'int64', 'x-catch': '9223372036854775808' }, 'X'],
+    [{ type: 'string', enum: ['a', 'b'], 'x-catch': 'c' }, 'X'],
+    [{ type: 'boolean', 'x-prefault': 'true', 'x-catch': 'no' }, 'X.prefault(true)'],
+    [{ type: 'string', default: 'a', 'x-catch': 'b' }, 'X.default("a").catch("b")'],
+  ])('zodWrap(X, %j) → %s', (schema, expected) => {
+    expect(zodWrap('X', schema)).toBe(expected)
+  })
+})

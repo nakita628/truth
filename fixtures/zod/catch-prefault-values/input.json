@@ -1,0 +1,27 @@
+{
+  "title": "Fallbacks",
+  "type": "object",
+  "properties": {
+    "count": {
+      "type": "integer",
+      "format": "int64",
+      "x-catch": "7"
+    },
+    "level": {
+      "type": "integer",
+      "x-prefault": "3"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "a",
+        "b"
+      ],
+      "x-catch": "c"
+    }
+  },
+  "required": [
+    "count",
+    "level"
+  ]
+}

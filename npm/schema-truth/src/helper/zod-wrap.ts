@@ -61,46 +61,50 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
     }
     return jsonLiteral(value)
   }
-  const defaultResult =
-    schema.default !== undefined
-      ? coerceDefault(schema, schema.default, options?.definitions)
-      : undefined
+  /**
+   * A value of the schema (`default`, `x-prefault`, `x-catch`) as its literal, read through
+   * `coerceDefault`: `undefined` when there is none, or when the node does not take it.
+   */
+  const valueLiteral = (written: unknown) => {
+    if (written === undefined) return undefined
+    const result = coerceDefault(schema, written, options?.definitions)
+    if (!result.keep || isUnwritableDigits(result, schema, options?.definitions)) return undefined
+    // A value holding 64-bit integers (an array's items, an object's fields) is written
+    // with bigint literals; `null` when one of them is a fraction.
+    const container = bigintDefaultLiteral(
+      schema,
+      result.value,
+      options?.definitions,
+      formatLiteral,
+    )
+    if (container === null) return undefined
+    if (
+      typeof result.value === 'number' &&
+      !isWritableBigintDefault(result.value, bigintFormat())
+    ) {
+      return undefined
+    }
+    // Digits an integer read kept are written as a bigint of that read's format (#312).
+    const digits =
+      result.digits === undefined ? undefined : bigintDigitsLiteral(result.digits, result.value)
+    return container ?? digits ?? formatLiteral(result.value)
+  }
   // `.nullable()` must precede `.default()` so a `default: null` is valid against
   // the nullable type; for non-null defaults the order is behaviourally identical.
   const withNullable =
     isNullable(schema) && options?.nullSchema !== true ? `${zodStr}.nullable()` : zodStr
-  // A default holding 64-bit integers (an array's items, an object's fields) is written with
-  // bigint literals.
-  const bigintLiteralDefault =
-    defaultResult?.keep === true
-      ? bigintDefaultLiteral(schema, defaultResult.value, options?.definitions, formatLiteral)
-      : undefined
-  // Digits an integer read kept are written as a bigint of that read's format, or dropped
-  // where an `allOf` member reads them as text or a number (#312).
-  const digitsLiteral =
-    defaultResult?.digits === undefined
-      ? undefined
-      : bigintDigitsLiteral(defaultResult.digits, defaultResult.value)
+  const defaultLiteral = valueLiteral(schema.default)
   const withDefault =
-    defaultResult?.keep === true &&
-    !isUnwritableDigits(defaultResult, schema, options?.definitions) &&
-    bigintLiteralDefault !== null &&
-    (typeof defaultResult.value !== 'number' ||
-      isWritableBigintDefault(defaultResult.value, bigintFormat()))
-      ? `${withNullable}.default(${bigintLiteralDefault ?? digitsLiteral ?? formatLiteral(defaultResult.value)})`
-      : withNullable
+    defaultLiteral === undefined ? withNullable : `${withNullable}.default(${defaultLiteral})`
   const withReadonly = schema['x-readonly'] === true ? `${withDefault}.readonly()` : withDefault
-  // `x-prefault` and `x-catch` are values of the schema too, written as a default is.
-  const valueLiteral = (value: unknown) =>
-    bigintDefaultLiteral(schema, value, options?.definitions, formatLiteral) ?? formatLiteral(value)
+  // `x-prefault` and `x-catch` are values of the schema too, read and written as a default
+  // is: one the node does not take is left out (#404).
+  const prefaultLiteral = valueLiteral(schema['x-prefault'])
   const withPrefault =
-    schema['x-prefault'] !== undefined
-      ? `${withReadonly}.prefault(${valueLiteral(schema['x-prefault'])})`
-      : withReadonly
+    prefaultLiteral === undefined ? withReadonly : `${withReadonly}.prefault(${prefaultLiteral})`
+  const catchLiteral = valueLiteral(schema['x-catch'])
   const withCatch =
-    schema['x-catch'] !== undefined
-      ? `${withPrefault}.catch(${valueLiteral(schema['x-catch'])})`
-      : withPrefault
+    catchLiteral === undefined ? withPrefault : `${withPrefault}.catch(${catchLiteral})`
   const brand = schema['x-brand']
   const withBrand = typeof brand === 'string' ? `${withCatch}.brand<"${brand}">()` : withCatch
 
