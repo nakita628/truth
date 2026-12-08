@@ -23,7 +23,6 @@ import {
   isNullTextRead,
   isPrimitiveUnion,
   itemsSchemaOf,
-  jsLiteral,
   isBigintFormat,
   notPredicate,
   valueListLiteral,
@@ -590,13 +589,11 @@ function node(
     const allOfMessage = schema['x-allOf-message']
     const messaged = allOfMessage ? wholeValueMessage(intersected, allOfMessage) : intersected
     const baseResult = objectKeysCheck(messaged, schema, rootName, isEffect, options)
+    // A default in a member of its own is the node's default (it wins over one beside the
+    // `allOf`, as in Zod and Valibot), so it is wrapped as any default is: with the
+    // annotations beside the `allOf`, read for the type the members give (#438).
     if (defaultValue !== undefined) {
-      // `Schema.NullOr` wraps a schema, so it stays inside the decoding default.
-      const withNullable = nullable ? `Schema.NullOr(${baseResult})` : baseResult
-      const decodingDefault = isWireCoerced
-        ? 'Schema.withDecodingDefaultType'
-        : 'Schema.withDecodingDefault'
-      return `${withNullable}.pipe(${decodingDefault}(Effect.succeed(${jsLiteral(defaultValue)})))`
+      return effectWrap(baseResult, { ...schema, nullable, default: defaultValue })
     }
     return effectWrap(baseResult, { ...schema, nullable })
   }

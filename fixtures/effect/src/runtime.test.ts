@@ -34,6 +34,7 @@ import { Beside as AllOfSiblings } from '../allof-siblings/output.ts'
 import { Conditional } from '../conditional-beside/output.ts'
 import { Counter as BigintNumberCounter } from '../bigint-number-type/output.ts'
 import { Amounts } from '../allof-int64-integer/output.ts'
+import { Settings as AllOfMemberDefault } from '../allof-member-default/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema_ as SimpleSchema } from '../simple/output.ts'
@@ -1420,6 +1421,21 @@ describe('allof-int64-integer: a plain integer member beside a 64-bit one reads 
     [{ inline: 1, plain: -7 }, { inline: 1n, plain: -7n }],
   ])('reads %j', (input, expected) => {
     expect(read(input)).toStrictEqual(expected)
+  })
+})
+
+describe('allof-member-default: a default in an allOf member of its own (#438)', () => {
+  const decode = Schema.decodeUnknownSync(AllOfMemberDefault)
+
+  it('fills a missing property with the default read against the node', () => {
+    expect(decode({})).toStrictEqual({ retries: 3, label: 'none' })
+  })
+
+  it('leaves a property whose default the node refuses optional', () => {
+    expect(decode({ mode: 'strict' })).toStrictEqual({ retries: 3, mode: 'strict', label: 'none' })
+    expect(Result.isSuccess(Schema.decodeUnknownResult(AllOfMemberDefault)({ mode: 'fast' }))).toBe(
+      false,
+    )
   })
 })
 
