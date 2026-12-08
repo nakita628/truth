@@ -26,6 +26,8 @@ downstreams
 elysia
 familiaris
 felis
+freee
+Fulu
 hekireki
 honojs
 iage
