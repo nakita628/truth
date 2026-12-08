@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.13.12
+
+### Patch Changes
+
+- [#458](https://github.com/nakita628/truth/pull/458) [`08619de`](https://github.com/nakita628/truth/commit/08619de645ddf68fffaa7112853f6423ed4958eb) Thanks [@nakita628](https://github.com/nakita628)! - Valibot: the input type of a recursive component spells an `integer` with `format: int64`, `uint64` or `bigint` as `bigint | number | string`, which is what the schema reads a bigint from. The annotated declaration of such a component now type-checks.
+
 ## 0.13.11
 
 ### Patch Changes
