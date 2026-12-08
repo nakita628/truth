@@ -47,6 +47,7 @@ import { Lists } from '../items-list/output.ts'
 import { Beside as AllOfSiblings } from '../allof-siblings/output.ts'
 import { Conditional } from '../conditional-beside/output.ts'
 import { Counter as BigintNumberCounter } from '../bigint-number-type/output.ts'
+import { Amounts } from '../allof-int64-integer/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
@@ -1545,6 +1546,23 @@ describe('conditional-beside: if / then / else beside a combinator, or with no t
 describe('bigint-number-type: an integer-or-number default is a number (#401)', () => {
   it('fills in a number where the schema reads a number, and a bigint where it reads one', () => {
     expect(BigintNumberCounter.parse({})).toStrictEqual({ mixed: 5, text: 7, big: 5n })
+  })
+})
+
+describe('allof-int64-integer: a plain integer member beside a 64-bit one reads the same bigint (#402)', () => {
+  const read = ((input: unknown) => { const r = Amounts.safeParse(input); return r.success ? r.data : null })
+
+  it.each([
+    [{}, { inline: 3n }],
+    [{ inline: 5 }, { inline: 5n }],
+    [{ inline: -1 }, null],
+    [{ inline: 1.5 }, null],
+    [{ inline: 1, ref: 5 }, { inline: 1n, ref: 5n }],
+    [{ inline: 1, ref: -1 }, null],
+    [{ inline: 1, ref: 'x' }, null],
+    [{ inline: 1, plain: -7 }, { inline: 1n, plain: -7n }],
+  ])('reads %j', (input, expected) => {
+    expect(read(input)).toStrictEqual(expected)
   })
 })
 

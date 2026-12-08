@@ -10,7 +10,7 @@ import {
   isUntypedObjectCheck,
   isRecord,
 } from '../../guard/index.js'
-import { bigintValueLiteral } from '../../helper/bigint.js'
+import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../helper/bigint.js'
 import {
   enumWithoutWrappedNull,
   constraintChecks,
@@ -568,6 +568,7 @@ function node(
     const members = foldAllOfMembers(
       schema.allOf.filter((s) => !isShapelessMember(s)),
       isWireCoerced,
+      (member) => bigintFormatOf(member, options?.definitions, isBigintSchema) !== undefined,
     )
     const schemas = members.map((s) =>
       isKeywordOnlyMember(s) ? keywordConstraint(s) : effect(s, rootName, isEffect, options),

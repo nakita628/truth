@@ -8,7 +8,7 @@ import {
   isStringWireLocation,
   isUntypedObjectCheck,
 } from '../../guard/index.js'
-import { bigintValueLiteral } from '../../helper/bigint.js'
+import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../helper/bigint.js'
 import {
   additionalBesideCombinator,
   objectBesideCombinator,
@@ -151,11 +151,14 @@ export function zod(
 }
 
 /** A keyword-only `allOf` member: the keywords apply when the value has their type. */
+function keywordRefines(schema: JSONSchema) {
+  return constraintChecks(schema, 'val')
+    .map(({ predicate, message }) => `.refine((val) => ${predicate}${zodErrorPart(message)})`)
+    .join('')
+}
+
 function keywordConstraint(schema: JSONSchema) {
-  const refines = constraintChecks(schema, 'val').map(
-    ({ predicate, message }) => `.refine((val) => ${predicate}${zodErrorPart(message)})`,
-  )
-  return `z.any()${refines.join('')}`
+  return `z.any()${keywordRefines(schema)}`
 }
 
 /** Push a key's issues (`result`, for the value `v` under key `k`) under that key. */
@@ -342,10 +345,28 @@ function node(
     if (schema.allOf.length === 0) return zodWrap('z.any()', schema)
     const nullable = isNullable(schema) || schema.allOf.some(isNullTypeMember)
     const defaultValue = schema.allOf.find(isDefaultOnlyMember)?.default
-    const schemas = foldAllOfMembers(
+    const holdsBigint = (member: JSONSchema) =>
+      bigintFormatOf(member, options?.definitions, isBigintSchema) !== undefined
+    const members = foldAllOfMembers(
       schema.allOf.filter((s) => !isShapelessMember(s)),
       isWireCoerced,
-    ).map((s) => (isKeywordOnlyMember(s) ? keywordConstraint(s) : zod(s, rootName, isZod, options)))
+      holdsBigint,
+    )
+    const readers = members.filter((member) => !isKeywordOnlyMember(member))
+    const [reader] = readers
+    // A 64-bit member gives a bigint, and an intersection cannot merge it with the number a
+    // keyword-only member passes through, so the keywords are checked on what it gives (#402).
+    const schemas =
+      reader !== undefined && readers.length === 1 && members.length > 1 && holdsBigint(reader)
+        ? [
+            `${zod(reader, rootName, isZod, options)}${members
+              .filter(isKeywordOnlyMember)
+              .map((member) => keywordRefines(member))
+              .join('')}`,
+          ]
+        : members.map((s) =>
+            isKeywordOnlyMember(s) ? keywordConstraint(s) : zod(s, rootName, isZod, options),
+          )
     if (schemas.length === 0) return zodWrap('z.any()', { ...schema, nullable })
     const intersected =
       schemas.length === 1 && schemas[0] !== undefined

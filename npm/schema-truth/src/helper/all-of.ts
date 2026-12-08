@@ -179,9 +179,15 @@ type Bound = { readonly value: number; readonly exclusive: boolean }
  * `{ type: 'integer' }` beside `{ minimum: 5 }` is one integer of at least 5. A keyword
  * with no such sibling stays keyword-only, so the caller emits a type-guarded check. On
  * the string wire a leftover is given the type its keywords imply, and one coercion
- * reads the text.
+ * reads the text. `holdsBigint` names a member a target reads as a bigint: a plain
+ * `integer` member beside it is read as its keywords (see {@link besideBigint}).
  */
-export function foldAllOfMembers(members: readonly JSONSchema[], isWire: boolean) {
+export function foldAllOfMembers(
+  written: readonly JSONSchema[],
+  isWire: boolean,
+  holdsBigint?: (member: JSONSchema) => boolean,
+) {
+  const members = holdsBigint === undefined ? written : besideBigint(written, holdsBigint)
   let numericAt = -1
   let stringAt = -1
   for (const [index, member] of members.entries()) {
@@ -219,6 +225,35 @@ export function foldAllOfMembers(members: readonly JSONSchema[], isWire: boolean
     ...collapse(numericLeftovers, 'number', isWire),
     ...collapse(stringLeftovers, 'string', isWire),
   ]
+}
+
+/**
+ * The members beside a 64-bit one, with a plain `integer` member read as its keywords.
+ *
+ * `allOf: [{ type: 'integer', format: 'int64' }, { type: 'integer', minimum: 0 }]` names one
+ * integer twice. Emitted member by member it is a bigint schema intersected with a number
+ * schema, which no value meets (#402). The second member's `type` states nothing the first
+ * does not, so its keywords are read as a keyword-only member's are: folded into the
+ * 64-bit member, or checked against the bigint beside a `$ref`. A member left with no
+ * keyword is left out.
+ */
+function besideBigint(
+  members: readonly JSONSchema[],
+  holdsBigint: (member: JSONSchema) => boolean,
+) {
+  const hostAt = members.findIndex(holdsBigint)
+  if (hostAt === -1) return members
+  return members.flatMap((member, index) => {
+    if (index === hostAt || !isPlainIntegerMember(member)) return [member]
+    const { type: _type, ...keywords } = member
+    return hasNumericKeyword(keywords) ? [keywords] : []
+  })
+}
+
+/** Whether an `allOf` member is `type: 'integer'` with nothing but keywords and annotations. */
+export function isPlainIntegerMember(member: JSONSchema) {
+  if (member.type !== 'integer') return false
+  return Object.keys(member).every((key) => key === 'type' || KEYWORD_ONLY_KEYS.has(key))
 }
 
 function isNumericHost(schema: JSONSchema) {
