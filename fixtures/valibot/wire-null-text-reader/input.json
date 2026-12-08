@@ -1,0 +1,26 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "count": {
+      "$ref": "#/$defs/Text",
+      "nullable": true,
+      "x-coerce": false
+    },
+    "ids": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "integer"
+      },
+      "x-coerce": false
+    }
+  },
+  "$defs": {
+    "Text": {
+      "type": "integer"
+    }
+  }
+}
