@@ -37,6 +37,17 @@ export function object(
     schema.properties === undefined &&
     schema.patternProperties === undefined
   ) {
+    // A record has no keys of its own, and `Value.Check` ignores a `required` option on it
+    // (#262). So a required key is declared as a property holding what every key holds, and
+    // the rest stay under `additionalProperties`: the same schema, written so that TypeBox
+    // reads `required` from the properties. `{ additionalProperties: string, required: ['a'] }`
+    // no longer takes `{}`.
+    const required = schema.required ?? []
+    if (required.length > 0) {
+      const { additionalProperties } = schema
+      const properties = Object.fromEntries(required.map((key) => [key, additionalProperties]))
+      return object({ ...schema, properties }, rootName, isTypebox, options)
+    }
     const value = typebox(schema.additionalProperties, rootName, isTypebox, childOptions)
     const recordOpts = [
       ...typeboxRefOpt(options?.ref),

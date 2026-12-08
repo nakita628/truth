@@ -11,6 +11,7 @@ import { Lists } from '../items-list/output.ts'
 import { Beside as AllOfSiblings } from '../allof-siblings/output.ts'
 import { Conditional } from '../conditional-beside/output.ts'
 import { Batch } from '../ref-array-items/output.ts'
+import { Labels as RecordRequired } from '../record-required/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Defaults } from '../default-emitted/output.ts'
@@ -1337,6 +1338,19 @@ describe('ref-array-items: an array beside a $ref applies with the reference (#4
 
   it('fills a missing property with the node\'s own default', () => {
     expect(Value.Default(Batch, {})).toStrictEqual({ ids: [1] })
+  })
+})
+
+describe('record-required: required beside a record (#262)', () => {
+  it.each([
+    [{ name: 'a' }, true],
+    [{ name: 'a', other: 'b' }, true],
+    [{}, false],
+    [{ other: 'b' }, false],
+    [{ name: 1 }, false],
+    [{ name: 'a', other: 1 }, false],
+  ])('%j is accepted: %s', (value, accepted) => {
+    expect(Value.Check(RecordRequired, value)).toBe(accepted)
   })
 })
 
