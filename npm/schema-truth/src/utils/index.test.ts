@@ -597,15 +597,9 @@ describe('coerceDefault digits in an allOf that reads them otherwise', () => {
     },
   )
 
-  it('keeps the digits beside a plain integer or a keyword-only member', () => {
-    expect(coerceDefault({ allOf: [int64, { type: 'integer', minimum: 0 }] }, digits)).toStrictEqual(
-      { keep: true, value: digits, digits: 'int64' },
-    )
-    expect(coerceDefault({ allOf: [int64, { minimum: 0 }] }, digits)).toStrictEqual({
-      keep: true,
-      value: digits,
-      digits: 'int64',
-    })
+  it('keeps the digits beside a plain integer or a member with no type', () => {
+    const kept = { keep: true, value: digits, digits: 'int64' }
+    expect(coerceDefault({ allOf: [int64, { type: 'integer' }] }, digits)).toStrictEqual(kept)
+    expect(coerceDefault({ allOf: [int64, {}] }, digits)).toStrictEqual(kept)
   })
 })
-

@@ -2202,4 +2202,3 @@ describe('a digits default an allOf member reads as a number', () => {
     expect(output).not.toContain('v.optional(')
   })
 })
-

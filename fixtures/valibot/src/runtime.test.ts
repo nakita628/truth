@@ -33,6 +33,7 @@ import { Beside as AllOfSiblings } from '../allof-siblings/output.ts'
 import { Conditional } from '../conditional-beside/output.ts'
 import { Counter as BigintNumberCounter } from '../bigint-number-type/output.ts'
 import { Amounts } from '../allof-int64-integer/output.ts'
+import { Digits as DigitDefaults } from '../int64-digit-default/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
@@ -2164,6 +2165,15 @@ describe('allof-int64-integer: a plain integer member beside a 64-bit one reads 
     [{ inline: 1, plain: -7 }, { inline: 1n, plain: -7n }],
   ])('reads %j', (input, expected) => {
     expect(read(input)).toStrictEqual(expected)
+  })
+})
+
+describe('int64-digit-default: a 64-bit default written as digits keeps them (#312)', () => {
+  it('fills in the exact bigint, and leaves out a default past the int64 range', () => {
+    expect(v.parse(DigitDefaults, {})).toStrictEqual({
+      max: 9223372036854775807n,
+      ids: [9223372036854775807n, 1n],
+    })
   })
 })
 
