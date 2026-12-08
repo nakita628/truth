@@ -5,6 +5,7 @@ import {
   bigintDefaultLiteral,
   bigintDigitsLiteral,
   bigintFormatOf,
+  defaultBigintFormat,
   bigintValueLiteral,
   isBigintSchema,
   isUnwritableDigits,
@@ -51,7 +52,8 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
       : undefined
     if (digits !== undefined) return digits
     if (typeof value === 'number') {
-      const format = bigintFormat()
+      // In a union, the bigint of the member the value is for (#424).
+      const format = defaultBigintFormat(schema, value, options?.definitions)
       if (format === 'int64' || format === 'uint64') return bigintValueLiteral(value)
       if (format === 'bigint') return `globalThis.BigInt(${value})`
       return `${value}`
@@ -80,7 +82,10 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
     if (container === null) return undefined
     if (
       typeof result.value === 'number' &&
-      !isWritableBigintDefault(result.value, bigintFormat())
+      !isWritableBigintDefault(
+        result.value,
+        defaultBigintFormat(schema, result.value, options?.definitions),
+      )
     ) {
       return undefined
     }

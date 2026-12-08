@@ -3,10 +3,9 @@ import type { JSONSchema } from '../parser/index.js'
 import { coerceDefault } from '../utils/index.js'
 import {
   bigintDefaultLiteral,
-  bigintFormatOf,
+  defaultBigintFormat,
   bigintDigitsLiteral,
   bigintValueLiteral,
-  isBigintSchema,
   isUnwritableDigits,
   isWritableBigintDefault,
 } from './bigint.js'
@@ -112,7 +111,7 @@ export function effectWrap(effectStr: string, schema: JSONSchema, options?: Effe
   const defaultFormat =
     defaultResult?.digits ??
     (typeof defaultResult?.value === 'number'
-      ? bigintFormatOf(schema, options?.definitions, isBigintSchema)
+      ? defaultBigintFormat(schema, defaultResult.value, options?.definitions)
       : undefined)
   // A default holding 64-bit integers (an array's items, an object's fields) is written with
   // bigint literals, as Zod and Valibot write it: the encoded side of `Schema.BigInt` is a
