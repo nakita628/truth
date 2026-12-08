@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.13.7
+
+### Patch Changes
+
+- [#447](https://github.com/nakita628/truth/pull/447) [`0251faa`](https://github.com/nakita628/truth/commit/0251faa72d1f08f7c79392630f715c11e8c988c1) Thanks [@nakita628](https://github.com/nakita628)! - `parseOpenAPI` reads an OpenAPI 3.2 document. It used to stop with `Unsupported OpenAPI version: 3.2.0`, because swagger-parser's list of versions ends at 3.1.2.
+
 ## 0.13.6
 
 ### Patch Changes
