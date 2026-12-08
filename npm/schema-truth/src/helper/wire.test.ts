@@ -8,7 +8,7 @@ import {
   mixedWireTexts,
   shadowedWireMemberComments,
   stringboolPatternText,
-  wireArrayDefault,
+  wireContainerDefault,
   wireInputOf,
 } from './wire.js'
 
@@ -632,16 +632,16 @@ describe('isShadowedWireDefault for a union with other members (#423)', () => {
   })
 })
 
-describe('wireArrayDefault: each element for the reader at its position (#422, #431)', () => {
+describe('wireContainerDefault: each scalar for the reader at its place (#413, #422, #431)', () => {
   const definitions = {
     Ids: { type: 'array', items: { type: 'integer' } },
   } satisfies { [name: string]: JSONSchema }
-  const spelled = (schema: JSONSchema, value: readonly unknown[]) => {
-    const result = wireArrayDefault(schema, value, definitions)
+  const spelled = (schema: JSONSchema, value: unknown) => {
+    const result = wireContainerDefault([schema], value, definitions)
     return result === undefined ? undefined : [result.value, [...result.kinds].sort()]
   }
 
-  it.each<[JSONSchema, readonly unknown[], unknown]>([
+  it.each<[JSONSchema, unknown, unknown]>([
     // A text reader takes the text, a value reader the value.
     [{ type: 'array', items: { type: 'integer' } }, [1, 2], [['1', '2'], ['text']]],
     [{ type: 'array', items: { type: 'integer', 'x-coerce': false } }, [1], [[1], ['value']]],
@@ -699,11 +699,47 @@ describe('wireArrayDefault: each element for the reader at its position (#422, #
     expect(spelled(schema, value)).toStrictEqual(expected)
   })
 
+  it.each<[JSONSchema, unknown, unknown]>([
+    // An object's fields by the property that reads each.
+    [
+      {
+        type: 'object',
+        properties: { a: { type: 'integer' }, b: { type: 'boolean', 'x-coerce': false } },
+      },
+      { a: 1, b: true, c: 2 },
+      [{ a: '1', b: true, c: 2 }, ['text', 'value']],
+    ],
+    [
+      { type: 'object', additionalProperties: { type: 'integer' } },
+      { a: 1 },
+      [{ a: '1' }, ['text']],
+    ],
+    // An `allOf` member reads the field too, and containers nest.
+    [
+      { allOf: [{ type: 'object', properties: { a: { type: 'integer' } } }, { default: {} }] },
+      { a: 1 },
+      [{ a: '1' }, ['text']],
+    ],
+    [
+      {
+        type: 'object',
+        properties: { ids: { $ref: '#/$defs/Ids' }, at: { type: 'object', properties: {} } },
+      },
+      { ids: [1], at: { x: 1 } },
+      [{ ids: ['1'], at: { x: 1 } }, ['text', 'value']],
+    ],
+    // A name `properties` only inherits reads nothing.
+    [{ type: 'object', properties: {} }, { constructor: 1 }, [{ constructor: 1 }, ['value']]],
+    // Nothing reads the elements of a node that is no array.
+    [{ type: 'integer' }, [1], [[1], ['value']]],
+  ])('%o with %j', (schema, value, expected) => {
+    expect(spelled(schema, value)).toStrictEqual(expected)
+  })
+
   it.each<[JSONSchema]>([
-    [{ type: 'integer' }],
     [{ anyOf: [{ type: 'array', items: { type: 'integer' } }] }],
     [{ $ref: '#/$defs/Missing' }],
-  ])('%o is not an array read by its items', (schema) => {
+  ])('%o: what reads the default is not known', (schema) => {
     expect(spelled(schema, [1])).toBeUndefined()
   })
 })

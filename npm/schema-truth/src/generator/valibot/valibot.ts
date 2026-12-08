@@ -42,7 +42,7 @@ import {
   isShadowedWireDefault,
   shadowedWireMembers,
   textShadowedMemberValues,
-  wireArrayDefault,
+  wireContainerDefault,
   wireInputOf,
   withoutParameterSerialization,
   evaluatedProperties,
@@ -276,14 +276,13 @@ function node(
     // The default as `valibotWrap` writes it: a union reads it through the member it is for.
     const value =
       s.default === undefined ? undefined : coerceDefault(s, s.default, options.definitions).value
-    // An array default is spelled element by element, each for the reader at its position
-    // (#431), with an element whose text another member would take given as itself (#422).
-    const [arrayReader] = readers ?? []
+    // An array or object default is spelled scalar by scalar, each for the reader at its
+    // place: an element by position (#431), a field by property (#413), and one whose text
+    // another member would take as itself (#422).
     const elements =
-      Array.isArray(value) && arrayReader !== undefined && readers?.length === 1
-        ? wireArrayDefault(arrayReader, value, options.definitions)
+      typeof value === 'object' && value !== null
+        ? wireContainerDefault(readers ?? [s], value, options.definitions)
         : undefined
-    const isMixed = elements?.kinds.size === 2
     const isTextDefault =
       elements !== undefined && elements.kinds.size > 0
         ? elements.kinds.has('text')
@@ -302,7 +301,7 @@ function node(
     return {
       ...(isTextDefault && { stringWire: true }),
       ...(isNullText && { nullText: true }),
-      ...(isMixed && { spelledDefault: elements.value }),
+      ...(elements?.kinds.has('text') === true && { spelledDefault: elements.value }),
     }
   }
   const valibotWrap = (
