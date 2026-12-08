@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.13.14
+
+### Patch Changes
+
+- [#463](https://github.com/nakita628/truth/pull/463) [`37d7973`](https://github.com/nakita628/truth/commit/37d7973146bf18c10af7ca779660a6220a283a8d) Thanks [@nakita628](https://github.com/nakita628)! - The schemas builder writes one declaration for a component that carries its own `definitions` or `$defs`, and no longer reads a `$ref` inside an `x-` extension, an `example` or a `default` as a reference between components. Both used to give `export const AccountSchema=type _AccountSchema = …` or `export const NodeSchema=const ChildSchema = …`, which does not parse.
+
 ## 0.13.13
 
 ### Patch Changes
