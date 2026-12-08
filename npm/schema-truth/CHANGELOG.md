@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.62
+
+### Patch Changes
+
+- [#487](https://github.com/nakita628/truth/pull/487) [`a206939`](https://github.com/nakita628/truth/commit/a206939e329a5c358d0b69739f5d5f14ea62c0be) Thanks [@nakita628](https://github.com/nakita628)! - Effect wraps a default written in an `allOf` member of its own as it wraps one beside the `allOf`: the annotations, `x-brand` and code extensions beside the `allOf` are kept, the default is read for the type the members give (`'3'` on an integer is `3`), and one the members cannot take is dropped. `{ allOf: [{ type: 'integer' }, { default: '3' }] }` did not compile.
+
 ## 0.15.61
 
 ### Patch Changes
