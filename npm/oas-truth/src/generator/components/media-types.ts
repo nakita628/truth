@@ -1,5 +1,9 @@
 import type { ComponentAdapter } from '../../adapter/index.js'
-import { prepareInlineSchema, schemaIdentifiersOf } from '../../helper/discriminator.js'
+import {
+  prepareInlineSchema,
+  definitionsOption,
+  schemaIdentifiersOf,
+} from '../../helper/discriminator.js'
 import type { Components } from '../../openapi/index.js'
 import { declarationFileName, isRecord, toIdentifierPascalCase } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
@@ -27,6 +31,8 @@ export function makeMediaTypesDeclarations(
         identifiers,
         `components.mediaTypes.${name}`,
       ),
+      undefined,
+      definitionsOption(components.schemas, identifiers),
     )
     const expr = adapter.wrapSchema ? adapter.wrapSchema(raw, 'media-type') : raw
     const typeExport =

@@ -1,6 +1,7 @@
-import type { ComponentAdapter } from '../../adapter/index.js'
+import type { ComponentAdapter, ToExpressionOptions } from '../../adapter/index.js'
 import { assertAcyclicSchema } from '../../helper/cycle.js'
 import {
+  definitionsOption,
   isSchema,
   mapSchema,
   mappingTargetKey,
@@ -197,7 +198,10 @@ function makeCyclicContainer(
   return expressionParts(
     adapter,
     { title: varName, $defs },
-    ref === undefined ? undefined : { ref },
+    {
+      ...(ref !== undefined && { ref }),
+      ...definitionsOption(schemas, identifiers),
+    },
   )
 }
 
@@ -205,7 +209,7 @@ function makeCyclicContainer(
 function expressionParts(
   adapter: ComponentAdapter,
   schema: Schema,
-  options: { readonly ref: string } | undefined,
+  options: ToExpressionOptions | undefined,
 ) {
   return (
     adapter.toExpressionParts?.(schema, undefined, options) ?? {
@@ -328,7 +332,11 @@ export function makeSchemaDeclarations(
         ? expressionParts(
             adapter,
             { ...schema, title: varName },
-            adapter.withRef === undefined && hostRef !== undefined ? { ref: hostRef } : undefined,
+            {
+              ...(adapter.withRef === undefined && hostRef !== undefined && { ref: hostRef }),
+              // A value beside a `$ref` is read against the component it names (#216).
+              ...definitionsOption(schemas, identifiers),
+            },
           )
         : undefined
     const expression = member ?? parts?.expression ?? ''
