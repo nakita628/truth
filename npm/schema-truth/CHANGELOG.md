@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.67
+
+### Patch Changes
+
+- [#497](https://github.com/nakita628/truth/pull/497) [`90f792a`](https://github.com/nakita628/truth/commit/90f792abd66cf36e3f5312bf1e7bf4eb8eb465af) Thanks [@nakita628](https://github.com/nakita628)! - Generation no longer takes time exponential in depth when a `default` sits on a node whose definitions name the next one more than once (`anyOf: [{ $ref: D1 }, { $ref: D1 }]`, eighteen deep, took seconds). Reading a default, finding its 64-bit format and reading how it arrives on the wire now go through each definition once.
+
 ## 0.15.66
 
 ### Patch Changes
