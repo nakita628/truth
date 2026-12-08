@@ -1,5 +1,13 @@
 # schema-truth
 
+## 0.15.69
+
+### Patch Changes
+
+- [#501](https://github.com/nakita628/truth/pull/501) [`4996489`](https://github.com/nakita628/truth/commit/4996489bfb875a83691ad6bf74ee95fb418daad4) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, ArkType reads an `allOf` member that carries `x-coerce: false` as the number there, as Zod, Valibot and Effect do. Numeric members were merged into one reader of text whatever a member said, so `allOf: [{ type: 'integer', 'x-coerce': false }]` refused `20` and took `'20'`.
+
+- [#499](https://github.com/nakita628/truth/pull/499) [`fd849ee`](https://github.com/nakita628/truth/commit/fd849eeb6fa442e0ee00b1701ec06f8060cb6e26) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, Zod reads a `type: 'boolean'` node with `x-coerce: false` as the value there (`z.boolean()`), as its number and integer branches do and as Valibot, Effect and ArkType read it. It emitted `z.stringbool()`, so the text `"true"` was read as `true`.
+
 ## 0.15.68
 
 ### Patch Changes
