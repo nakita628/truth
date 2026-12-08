@@ -1,0 +1,30 @@
+import * as v from 'valibot'
+
+export const Beside = v.object({
+  union: v.optional(
+    v.intersect([
+      v.union([v.pipe(v.number(), v.integer()), v.string()]),
+      v.pipe(
+        v.any(),
+        v.check((input) => (typeof input !== 'number' && typeof input !== 'bigint') || input >= 5),
+      ),
+    ]),
+  ),
+  filled: v.optional(v.union([v.pipe(v.number(), v.integer()), v.string()]), 1),
+  text: v.optional(v.pipe(v.string(), v.minCodePoints(1))),
+  list: v.optional(
+    v.intersect([
+      v.array(v.pipe(v.number(), v.integer())),
+      v.pipe(
+        v.any(),
+        v.check(
+          (input) =>
+            !globalThis.Array.isArray(input) ||
+            v.safeParse(v.pipe(v.array(v.any()), v.minLength(1)), input).success,
+        ),
+      ),
+    ]),
+  ),
+})
+
+export type BesideOutput = v.InferOutput<typeof Beside>

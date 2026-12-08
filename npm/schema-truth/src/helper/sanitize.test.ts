@@ -226,3 +226,64 @@ describe('sanitizeSchema items list', () => {
     })
   })
 })
+
+// #441, #443: every keyword of a node applies, so what stands beside an `allOf` is a member.
+describe('sanitizeSchema keywords beside an allOf', () => {
+  it('reads an anyOf beside an allOf as a member of it', () => {
+    expect(
+      sanitizeSchema({
+        anyOf: [{ type: 'integer' }, { type: 'string' }],
+        allOf: [{ minimum: 5 }],
+        description: 'kept',
+      }),
+    ).toStrictEqual({
+      description: 'kept',
+      allOf: [{ anyOf: [{ type: 'integer' }, { type: 'string' }] }, { minimum: 5 }],
+    })
+  })
+
+  it('takes the discriminator and the message with the oneOf', () => {
+    expect(
+      sanitizeSchema(
+        wild({
+          oneOf: [{ $ref: '#/$defs/A' }, { $ref: '#/$defs/B' }],
+          discriminator: { propertyName: 'kind' },
+          'x-oneOf-message': 'one of them',
+          allOf: [{ required: ['kind'] }],
+        }),
+      ),
+    ).toStrictEqual({
+      allOf: [
+        {
+          oneOf: [{ $ref: '#/$defs/A' }, { $ref: '#/$defs/B' }],
+          discriminator: { propertyName: 'kind' },
+          'x-oneOf-message': 'one of them',
+        },
+        { required: ['kind'] },
+      ],
+    })
+  })
+
+  it('reads a type and the keywords of its type as a member', () => {
+    expect(
+      sanitizeSchema({
+        type: 'array',
+        items: { type: 'integer' },
+        default: [1],
+        allOf: [{ minItems: 1 }],
+      }),
+    ).toStrictEqual({
+      default: [1],
+      allOf: [{ type: 'array', items: { type: 'integer' } }, { minItems: 1 }],
+    })
+  })
+
+  it.each([
+    [{ type: 'object', properties: { a: {} }, allOf: [{ required: ['a'] }] }],
+    [{ type: ['string', 'null'], allOf: [{ minLength: 1 }] }],
+    [{ minLength: 1, allOf: [{ type: 'string' }] }],
+    [{ description: 'd', nullable: true, allOf: [{ type: 'string' }] }],
+  ])('leaves %j as it is', (schema) => {
+    expect(sanitizeSchema(wild(schema))).toStrictEqual(schema)
+  })
+})

@@ -222,7 +222,83 @@ function sanitizeObject(schema: { readonly [k: string]: unknown }) {
     const conformed = conform(shape, value)
     if (conformed !== undefined) out[key] = conformed
   }
-  return withRefSiblings(withPrefixItems(out))
+  return withAllOfSiblings(withRefSiblings(withPrefixItems(out)))
+}
+
+/** The keywords that hold a value of one type, which go with a `type` written beside an `allOf`. */
+const TYPE_KEYWORDS: ReadonlySet<string> = new Set([
+  'type',
+  'format',
+  'minLength',
+  'maxLength',
+  'pattern',
+  'contentMediaType',
+  'contentEncoding',
+  'contentSchema',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+  'items',
+  'prefixItems',
+  'unevaluatedItems',
+  'contains',
+  'minContains',
+  'maxContains',
+  'minItems',
+  'maxItems',
+  'uniqueItems',
+])
+
+/** The types whose keywords the generators already read beside a combinator, or not as a member. */
+function isOwnType(type: unknown) {
+  if (type === undefined) return false
+  return [type].flat().every((member) => member !== 'object' && member !== 'null')
+}
+
+/**
+ * What is written beside an `allOf` and applies with it, read as members of it.
+ *
+ * - A `oneOf` or an `anyOf` (with the `discriminator` that goes with it) is one more member:
+ *   every generator read the union and never the `allOf`, so `{ anyOf: [integer, string],
+ *   allOf: [{ minimum: 5 }] }` took `1` (#443).
+ * - A `type` that is not `object`, with the keywords of its type, is one more member too:
+ *   the `allOf` branch read the members only, so `{ type: 'string', allOf: [{ minLength: 1 }] }`
+ *   took `42` (#441). Object keywords beside a combinator have their own reading
+ *   (`objectBesideCombinator`), and are left where they are.
+ *
+ * JSON Schema applies every keyword of a node to the value (Core 2020-12 §7.5, §10.2.1.1).
+ * A keyword's `x-<keyword>-message` goes with it; what describes or wraps the node stays.
+ */
+function withAllOfSiblings(schema: { [k: string]: unknown }) {
+  const allOf: unknown = schema.allOf
+  if (!Array.isArray(allOf)) return schema
+  const written: readonly unknown[] = allOf
+  const isUnionKey = (key: string) =>
+    key === 'oneOf' || key === 'anyOf' || (key === 'discriminator' && schema.oneOf !== undefined)
+  const isTyped = isOwnType(schema.type)
+  const withMessage = (isKeyword: (key: string) => boolean) => (key: string) => {
+    if (isKeyword(key)) return true
+    const keyword = /^x-(.+)-message$/u.exec(key)?.[1]
+    return keyword !== undefined && isKeyword(keyword) && Object.hasOwn(schema, keyword)
+  }
+  const isUnion = withMessage(isUnionKey)
+  const isType = withMessage((key) => isTyped && TYPE_KEYWORDS.has(key))
+  const keys = Object.keys(schema)
+  const member = (isMember: (key: string) => boolean) => {
+    const own = keys.filter((key) => isMember(key) && !(isMember === isType && isUnion(key)))
+    return own.some((key) => !key.startsWith('x-'))
+      ? [Object.fromEntries(own.map((key) => [key, schema[key]]))]
+      : []
+  }
+  const members = [...member(isType), ...member(isUnion)]
+  if (members.length === 0) return schema
+  const moved = new Set(members.flatMap((item) => Object.keys(item)))
+  return {
+    ...Object.fromEntries(keys.filter((key) => !moved.has(key)).map((key) => [key, schema[key]])),
+    allOf: [...members, ...written],
+  }
 }
 
 /**

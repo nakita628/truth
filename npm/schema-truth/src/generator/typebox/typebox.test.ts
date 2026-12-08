@@ -916,7 +916,12 @@ describe('typebox', () => {
 describe('allOf keyword members', () => {
   it.concurrent.each<[JSONSchema, EmitOptions | undefined, string]>([
     [{ allOf: [{ type: 'integer' }, { minimum: 5 }] }, undefined, 'Type.Integer({minimum:5})'],
-    [{ allOf: [{ minimum: 5 }] }, undefined, 'Type.Number({minimum:5})'],
+    // A keyword with no typed member beside it holds a number and lets any other value through.
+    [
+      { allOf: [{ minimum: 5 }] },
+      undefined,
+      'Type.Unsafe<any>(Type.Union([Type.Array(Type.Unknown()),Type.String(),Type.Number({minimum:5}),Type.Boolean(),Type.Null(),Type.Object({})]))',
+    ],
     [
       { type: 'integer' },
       { paramIn: 'query' },

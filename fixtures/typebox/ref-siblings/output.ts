@@ -11,7 +11,16 @@ export const RefSiblings = Type.Object({
   code: Type.Optional(
     Type.Intersect([
       Code,
-      Type.String({ maxLength: 3, errorMessage: { maxLength: 'At most 3 characters' } }),
+      Type.Unsafe<any>(
+        Type.Union([
+          Type.Array(Type.Unknown()),
+          Type.String({ maxLength: 3, errorMessage: { maxLength: 'At most 3 characters' } }),
+          Type.Number(),
+          Type.Boolean(),
+          Type.Null(),
+          Type.Object({}),
+        ]),
+      ),
     ]),
   ),
   owner: Type.Optional(Type.Intersect([Person, Type.Object({ email: Type.String() })])),
