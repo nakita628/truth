@@ -265,17 +265,19 @@ function conformDefault(
     // Digits a member keeps as a bigint (#312) are the node's when every member keeps the
     // value: as written (`{ minimum: 0 }`), as those digits, or as the number they round to
     // (`{ type: 'integer', minimum: 0 }`), in whatever order the members come.
-    if (isBigintDigits(value)) {
-      const results = shaped.map((member) => conform(member, value))
+    // Padded or signed digits are read as the digits they spell (#403).
+    const text = integerDigits(value)
+    if (text !== undefined) {
+      const results = shaped.map((member) => conform(member, text))
       const digits = results.find((result) => result.keep && result.digits !== undefined)
       if (
         digits !== undefined &&
         results.every(
           (result) =>
             result.keep &&
-            (result.value === value ||
+            (result.value === text ||
               result.value === digits.value ||
-              result.value === Number(value)),
+              result.value === Number(text)),
         )
       ) {
         // A member that reads the digits as text or a number leaves no bigint to write, so
@@ -708,18 +710,31 @@ export function jsonLiteral(value: unknown): string {
 }
 
 /**
- * A digit-string default of a bigint-format integer that a number cannot hold exactly, as
- * its canonical digits (#312): `null` when it is outside the format's range, `undefined`
- * when the value is not such a string (a safe integer reads as a number, as before).
+ * Text that spells an integer, as its digits (`-?\d+`): the text may be padded, carry a
+ * leading `+` and end in an integral `.0` (#403). `undefined` for anything else.
+ */
+export function integerDigits(value: unknown) {
+  if (typeof value !== 'string') return undefined
+  const match = /^([+-]?)(\d+)(?:\.0+)?$/u.exec(value.trim())
+  if (match === null) return undefined
+  return `${match[1] === '-' ? '-' : ''}${match[2] ?? ''}`
+}
+
+/**
+ * A default of a bigint-format integer read for its digits (#312): its canonical digits
+ * when it is text a number cannot hold exactly, `null` when the value is outside the
+ * format's range, whether it is written as text or as a number (#403), and `undefined`
+ * when the value is read as a number, as before (a safe integer, or anything else).
  */
 export function bigintDigits(
   format: string | undefined,
   value: unknown,
 ): string | null | undefined {
   if (format !== 'int64' && format !== 'uint64' && format !== 'bigint') return undefined
-  if (typeof value !== 'string' || !/^-?\d+$/u.test(value)) return undefined
-  if (Number.isSafeInteger(Number(value))) return undefined
-  const n = BigInt(value)
+  const text = integerDigits(value)
+  const written = typeof value === 'number' && Number.isInteger(value) ? value : undefined
+  if (text === undefined && written === undefined) return undefined
+  const n = BigInt(text ?? written ?? 0)
   // The 64-bit range `NUMBER_RANGES` holds as literals; `bigint` has none.
   const range = format === 'bigint' ? undefined : NUMBER_RANGES[format]
   if (
@@ -728,6 +743,8 @@ export function bigintDigits(
   ) {
     return null
   }
+  // A number has rounded already, and a safe integer is read as the number it is.
+  if (text === undefined || Number.isSafeInteger(Number(text))) return undefined
   return n.toString()
 }
 

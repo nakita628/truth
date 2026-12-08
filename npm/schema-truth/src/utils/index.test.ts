@@ -603,3 +603,55 @@ describe('coerceDefault digits in an allOf that reads them otherwise', () => {
     expect(coerceDefault({ allOf: [int64, {}] }, digits)).toStrictEqual(kept)
   })
 })
+
+// #403: other spellings of a 64-bit default keep their digits, and its range is checked
+// however the value is written.
+describe('coerceDefault 64-bit spellings', () => {
+  const int64 = { type: 'integer', format: 'int64' } as const
+  const uint64 = { type: 'integer', format: 'uint64' } as const
+
+  it.each([
+    [' 9223372036854775807'],
+    ['+9223372036854775807'],
+    ['9223372036854775807.0'],
+    ['\t9223372036854775807\n'],
+  ])('keeps the digits of %j', (value) => {
+    expect(coerceDefault(int64, value)).toStrictEqual({
+      keep: true,
+      value: '9223372036854775807',
+      digits: 'int64',
+    })
+  })
+
+  it.each([
+    [int64, ' 9223372036854775808'],
+    [int64, 1e19],
+    [int64, -1e19],
+    [uint64, '-1'],
+    [uint64, -1],
+    [uint64, '+18446744073709551616'],
+  ])('drops %j with %j, outside its range', (schema, value) => {
+    expect(coerceDefault(schema, value).keep).toBe(false)
+  })
+
+  it('reads a safe integer as the number it is', () => {
+    expect(coerceDefault(int64, ' +7 ')).toStrictEqual({ keep: true, value: 7 })
+    expect(coerceDefault(uint64, 0)).toStrictEqual({ keep: true, value: 0 })
+    expect(coerceDefault({ type: 'integer', format: 'bigint' }, -1e21)).toStrictEqual({
+      keep: true,
+      value: -1e21,
+    })
+  })
+
+  it('keeps padded digits through an allOf', () => {
+    expect(
+      coerceDefault({ allOf: [int64, { type: 'integer' }] }, ' 9223372036854775807'),
+    ).toStrictEqual({ keep: true, value: '9223372036854775807', digits: 'int64' })
+  })
+
+  it('does not read text that is no integer', () => {
+    expect(coerceDefault(int64, '1.5').keep).toBe(false)
+    expect(coerceDefault(int64, '1e3')).toStrictEqual({ keep: true, value: 1000 })
+    expect(coerceDefault(int64, '--1').keep).toBe(false)
+  })
+})
