@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.55
+
+### Patch Changes
+
+- [#474](https://github.com/nakita628/truth/pull/474) [`7fc3666`](https://github.com/nakita628/truth/commit/7fc3666ceb3769eae13e225fb11e97d62a04e12f) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect and TypeBox read `prefixItems` as JSON Schema 2020-12 does, as ArkType already did. A position `minItems` does not reach may be left out, the elements after the prefix meet `items` (or `unevaluatedItems`) and are open without it, and `minItems` / `maxItems` are checked. `{ prefixItems: [string, integer] }` used to be a closed tuple of exactly two elements that dropped an `items` schema beside it; write `minItems: 2` and `items: false` for that tuple.
+
 ## 0.15.54
 
 ### Patch Changes
