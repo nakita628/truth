@@ -2,6 +2,7 @@ import { runInNewContext } from 'node:vm'
 
 import { describe, expect, it } from 'vite-plus/test'
 
+import type { JSONSchema } from '../parser/index.js'
 import {
   coerceDefault,
   effectError,
@@ -494,5 +495,111 @@ describe('coerceDefault at every depth (#166)', () => {
     ],
   ])('%s', (_, schema, value) => {
     expect(coerceDefault(schema, value).keep).toBe(false)
+  })
+})
+
+describe('a 64-bit digit-string default (#312)', () => {
+  it('keeps the digits of an int64, uint64 or bigint past 2^53, with that format', () => {
+    expect(
+      coerceDefault({ type: 'integer', format: 'int64' }, '9223372036854775807'),
+    ).toStrictEqual({ keep: true, value: '9223372036854775807', digits: 'int64' })
+    expect(
+      coerceDefault({ type: 'integer', format: 'uint64' }, '18446744073709551615'),
+    ).toStrictEqual({ keep: true, value: '18446744073709551615', digits: 'uint64' })
+    expect(
+      coerceDefault({ type: 'integer', format: 'bigint' }, '123456789012345678901'),
+    ).toStrictEqual({ keep: true, value: '123456789012345678901', digits: 'bigint' })
+  })
+
+  it('drops digits outside the format range', () => {
+    expect(coerceDefault({ type: 'integer', format: 'int64' }, '9223372036854775808').keep).toBe(
+      false,
+    )
+    expect(coerceDefault({ type: 'integer', format: 'uint64' }, '-9007199254740993').keep).toBe(
+      false,
+    )
+  })
+
+  it('reads a safe integer as a number, as before', () => {
+    expect(coerceDefault({ type: 'integer', format: 'int64' }, '7')).toStrictEqual({
+      keep: true,
+      value: 7,
+    })
+  })
+
+  const int64: JSONSchema = { type: 'integer', format: 'int64' }
+  const kept = { keep: true, value: '9223372036854775807', digits: 'int64' }
+
+  it('keeps the mark through an allOf member that keeps the digits (#336 review)', () => {
+    const minimum: JSONSchema = { minimum: 0 }
+    for (const allOf of [
+      [int64, minimum],
+      [minimum, int64],
+    ]) {
+      expect(coerceDefault({ allOf }, '9223372036854775807')).toStrictEqual(kept)
+    }
+  })
+
+  it('keeps the digits beside an allOf member that reads their number (#336 review)', () => {
+    const natural: JSONSchema = { type: 'integer', minimum: 0 }
+    for (const allOf of [
+      [int64, natural],
+      [natural, int64],
+    ]) {
+      expect(coerceDefault({ allOf }, '9223372036854775807')).toStrictEqual(kept)
+    }
+  })
+
+  it('reads a union through the member that keeps the digits, not one that rounds them (#336 review)', () => {
+    const int32: JSONSchema = { type: 'integer', format: 'int32' }
+    for (const anyOf of [
+      [int64, int32],
+      [int32, int64],
+    ]) {
+      expect(coerceDefault({ anyOf }, '9223372036854775807')).toStrictEqual(kept)
+    }
+    // A member that keeps the text as written still comes first.
+    expect(
+      coerceDefault({ anyOf: [int64, { type: 'string' }] }, '9223372036854775807'),
+    ).toStrictEqual({ keep: true, value: '9223372036854775807' })
+    // The format is the one of the member whose range holds the digits.
+    expect(
+      coerceDefault(
+        { oneOf: [int64, { type: 'integer', format: 'uint64' }] },
+        '18446744073709551615',
+      ),
+    ).toStrictEqual({ keep: true, value: '18446744073709551615', digits: 'uint64' })
+  })
+
+  it('reads digits beside a number type as a number, in either order (#336 review)', () => {
+    for (const type of [
+      ['integer', 'number'],
+      ['number', 'integer'],
+    ]) {
+      expect(coerceDefault({ type, format: 'int64' }, '9223372036854775807')).toStrictEqual({
+        keep: true,
+        value: Number('9223372036854775807'),
+      })
+    }
+  })
+})
+
+// #336 review: digits an `allOf` member reads as text or a number have no bigint to write.
+describe('coerceDefault digits in an allOf that reads them otherwise', () => {
+  const digits = '9223372036854775807'
+  const int64 = { type: 'integer', format: 'int64' } as const
+
+  it.each([[{ type: 'number' } as const], [{ type: 'string' } as const]])(
+    'drops the default beside %j',
+    (member) => {
+      expect(coerceDefault({ allOf: [int64, member] }, digits).keep).toBe(false)
+      expect(coerceDefault({ allOf: [member, int64] }, digits).keep).toBe(false)
+    },
+  )
+
+  it('keeps the digits beside a plain integer or a member with no type', () => {
+    const kept = { keep: true, value: digits, digits: 'int64' }
+    expect(coerceDefault({ allOf: [int64, { type: 'integer' }] }, digits)).toStrictEqual(kept)
+    expect(coerceDefault({ allOf: [int64, {}] }, digits)).toStrictEqual(kept)
   })
 })

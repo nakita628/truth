@@ -4,8 +4,10 @@ import { coerceDefault } from '../utils/index.js'
 import {
   bigintDefaultLiteral,
   bigintFormatOf,
+  bigintDigitsLiteral,
   bigintValueLiteral,
   isBigintSchema,
+  isUnwritableDigits,
   isWritableBigintDefault,
 } from './bigint.js'
 import { readCodeExtension } from './code-extensions.js'
@@ -219,6 +221,8 @@ export function wireDocument(
 /** A default as the Valibot literal of the schema's input: a bigint for a 64-bit integer. */
 function defaultLiteral(format: string | undefined, value: unknown, stringWire: boolean) {
   if (stringWire) return jsLiteral(wireDefaultValue(value))
+  const digits = bigintDigitsLiteral(format, value)
+  if (digits !== undefined) return digits
   if (typeof value === 'number') {
     if (format === 'int64' || format === 'uint64') return bigintValueLiteral(value)
     if (format === 'bigint') return `globalThis.BigInt(${value})`
@@ -270,10 +274,12 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
   // On the string wire a default is spelled as its text, unless the schema takes the value.
   const isTextDefault = options?.stringWire === true && options.typedDefault !== true
   // A `default` beside a `$ref` is the bigint its target holds; a fraction there is dropped.
+  // Digits an integer read kept are a bigint of that read's format (#312).
   const defaultFormat =
-    typeof defaultResult?.value === 'number'
+    defaultResult?.digits ??
+    (typeof defaultResult?.value === 'number'
       ? bigintFormatOf(schema, options?.definitions, isBigintSchema)
-      : undefined
+      : undefined)
   // A default holding 64-bit integers (an array's items, an object's fields) is written with
   // bigint literals; on
   // the string wire a default is the text, as it is.
@@ -283,6 +289,8 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
       : undefined
   const hasDefault =
     defaultResult?.keep === true &&
+    (options?.stringWire === true ||
+      !isUnwritableDigits(defaultResult, schema, options?.definitions)) &&
     bigintLiteralDefault !== null &&
     isWritableBigintDefault(defaultResult.value, defaultFormat)
   const withDefault = hasDefault

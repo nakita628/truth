@@ -4,6 +4,7 @@ import type { JSONSchema } from '../parser/index.js'
 import {
   coerceDefault,
   definitionOf,
+  isBigintDigits,
   jsonLiteral,
   makeOwnKey,
   normalizeTypes,
@@ -72,7 +73,7 @@ export function typeboxDefaultOpt(
   // bigint default is not JSON, so the schema would no longer go through `JSON.stringify`
   // (OpenAPI emission, Fastify route schemas, Ajv). Leaving it out keeps both right.
   if (
-    typeof value === 'number' &&
+    (typeof value === 'number' || (!stringWire && isBigintDigits(value))) &&
     bigintFormatOf(emitted, definitions, isTypeboxBigint) === 'bigint'
   ) {
     return []
@@ -151,6 +152,12 @@ function typeboxEmitted(
       (member) => bigintFormatOf(member, definitions, isTypeboxBigint) !== 'bigint',
     )
     return { ...rest, [key]: takers.length === 0 ? members : takers }
+  }
+  // `Type.Integer` holds an `int64` / `uint64` as a number, so its default is read as one,
+  // not kept as the digits a bigint target writes (#312), with an `allOf` beside it too.
+  if (schema.format === 'int64' || schema.format === 'uint64') {
+    const { format: _format, ...numeric } = schema
+    return typeboxEmitted(numeric, definitions, reading, isNested)
   }
   if (schema.allOf !== undefined) return { ...schema, allOf: schema.allOf.map(emitted) }
   if (schema.enum !== undefined || schema.const !== undefined) return schema

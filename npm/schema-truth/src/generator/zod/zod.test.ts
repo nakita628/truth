@@ -2471,6 +2471,159 @@ describe('#217: an enum of strings and numbers on the wire', () => {
   })
 })
 
+describe('a 64-bit digit-string default (#312)', () => {
+  it('writes the bigint literal from the digits', () => {
+    expect(zod({ type: 'integer', format: 'int64', default: '9223372036854775807' })).toMatch(
+      /\.default\(9223372036854775807n\)$/u,
+    )
+    expect(
+      zod({
+        type: 'array',
+        items: { type: 'integer', format: 'int64' },
+        default: ['9223372036854775807'],
+      }),
+    ).toMatch(/\.default\(\[9223372036854775807n\]\)$/u)
+    expect(zod({ type: 'integer', format: 'bigint', default: '123456789012345678901' })).toMatch(
+      /\.default\(globalThis\.BigInt\("123456789012345678901"\)\)$/u,
+    )
+  })
+
+  it('writes canonical digits, so a leading zero still parses (#336 review)', () => {
+    expect(zod({ type: 'integer', format: 'int64', default: '09223372036854775807' })).toMatch(
+      /\.default\(9223372036854775807n\)$/u,
+    )
+  })
+
+  it('keeps a string default a string member or an enum kept (#336 review)', () => {
+    expect(
+      zod({ type: ['integer', 'string'], format: 'int64', default: '9223372036854775807' }),
+    ).toContain('.default("9223372036854775807")')
+    expect(
+      zod({
+        type: 'integer',
+        format: 'int64',
+        enum: ['9223372036854775807'],
+        default: '9223372036854775807',
+      }),
+    ).not.toContain('.default(9223372036854775807n)')
+  })
+
+  it('writes digits through the union member that reads them, in either order (#336 review)', () => {
+    const int32: JSONSchema = { type: 'integer', format: 'int32' }
+    const int64: JSONSchema = { type: 'integer', format: 'int64' }
+    for (const anyOf of [
+      [int64, int32],
+      [int32, int64],
+    ]) {
+      expect(zod({ anyOf, default: '9223372036854775807' })).toMatch(
+        /\.default\(9223372036854775807n\)$/u,
+      )
+      expect(zod({ type: 'array', items: { anyOf }, default: ['9223372036854775807'] })).toMatch(
+        /\.default\(\[9223372036854775807n\]\)$/u,
+      )
+    }
+  })
+
+  it('judges digits by the union member that reads them, not the others (#336 review)', () => {
+    const int64: JSONSchema = { type: 'integer', format: 'int64' }
+    const uint64: JSONSchema = { type: 'integer', format: 'uint64' }
+    expect(zod({ anyOf: [int64, { type: 'boolean' }], default: '9223372036854775807' })).toMatch(
+      /\.default\(9223372036854775807n\)$/u,
+    )
+    expect(
+      zod({ anyOf: [int64, { type: 'string', enum: ['a'] }], default: '9223372036854775807' }),
+    ).toMatch(/\.default\(9223372036854775807n\)$/u)
+    // Only the uint64 member's range holds the value.
+    expect(zod({ oneOf: [int64, uint64], default: '18446744073709551615' })).toMatch(
+      /\.default\(18446744073709551615n\)$/u,
+    )
+  })
+
+  it('keeps the digits beside an allOf member that reads the number (#336 review)', () => {
+    const int64: JSONSchema = { type: 'integer', format: 'int64' }
+    const natural: JSONSchema = { type: 'integer', minimum: 0 }
+    for (const allOf of [
+      [int64, natural],
+      [natural, int64],
+    ]) {
+      expect(zod({ allOf, default: '9223372036854775807' })).toMatch(
+        /\.default\(9223372036854775807n\)$/u,
+      )
+    }
+  })
+
+  it('drops a default outside the int64 range', () => {
+    expect(zod({ type: 'integer', format: 'int64', default: '9223372036854775808' })).not.toContain(
+      '.default(',
+    )
+  })
+
+  const int64: JSONSchema = { type: 'integer', format: 'int64' }
+  const definitions = { Big: int64 }
+  const big = '#/components/schemas/Big'
+
+  it.each<[string, JSONSchema]>([
+    ['beside a $ref', { $ref: big, default: '9223372036854775807' }],
+    ['behind an allOf', { allOf: [int64], default: '9223372036854775807' }],
+    [
+      'in a nullable anyOf',
+      { anyOf: [{ $ref: big }, { type: 'null' }], default: '9223372036854775807' },
+    ],
+    [
+      'in a oneOf of 64-bit integers',
+      { oneOf: [int64, { type: 'integer', format: 'uint64' }], default: '9223372036854775807' },
+    ],
+  ])('writes digits %s from the node it resolves to (#336 review)', (_, schema) => {
+    expect(zod(schema, 'Schema', false, { definitions })).toMatch(
+      /\.default\(9223372036854775807n\)$/u,
+    )
+  })
+
+  it('keeps the digits mark through every allOf member, in any order (#336 review)', () => {
+    for (const allOf of [
+      [int64, { minimum: 0 }],
+      [{ minimum: 0 }, int64],
+    ]) {
+      expect(zod({ allOf, default: '9223372036854775807' })).toMatch(
+        /\.default\(9223372036854775807n\)$/u,
+      )
+    }
+  })
+
+  it('writes the digits of an item or a field behind an allOf as a bigint (#336 review)', () => {
+    expect(
+      zod({
+        type: 'array',
+        items: { allOf: [{ type: 'integer', format: 'bigint' }] },
+        default: ['123456789012345678901'],
+      }),
+    ).toMatch(/\.default\(\[globalThis\.BigInt\("123456789012345678901"\)\]\)$/u)
+    expect(
+      zod({
+        type: 'object',
+        properties: { a: { allOf: [int64] } },
+        default: { a: '9223372036854775807' },
+      }),
+    ).toMatch(/\.default\(\{"a":9223372036854775807n\}\)$/u)
+  })
+
+  it('keeps an item text when the union member that keeps it reads text (#336 review)', () => {
+    expect(
+      zod({
+        type: 'array',
+        items: { anyOf: [int64, { type: 'string' }] },
+        default: ['9223372036854775807'],
+      }),
+    ).toMatch(/\.default\(\["9223372036854775807"\]\)$/u)
+  })
+
+  it('reads digits beside a number type as a number, in either order (#336 review)', () => {
+    const read = (type: JSONSchema['type']) =>
+      zod({ type, format: 'int64', default: '9223372036854775807' })
+    expect(read(['integer', 'number'])).toBe(read(['number', 'integer']))
+  })
+})
+
 describe('#407: a 64-bit enum of strings and numbers on the wire', () => {
   it.each<[JSONSchema, string]>([
     // Each number text reads as the bigint its literal holds.

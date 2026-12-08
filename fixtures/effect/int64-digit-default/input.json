@@ -1,0 +1,27 @@
+{
+  "title": "Digits",
+  "type": "object",
+  "properties": {
+    "max": {
+      "type": "integer",
+      "format": "int64",
+      "default": "9223372036854775807"
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "format": "int64"
+      },
+      "default": [
+        "9223372036854775807",
+        1
+      ]
+    },
+    "over": {
+      "type": "integer",
+      "format": "int64",
+      "default": "9223372036854775808"
+    }
+  }
+}

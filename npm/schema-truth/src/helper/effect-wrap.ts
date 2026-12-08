@@ -4,8 +4,10 @@ import { coerceDefault } from '../utils/index.js'
 import {
   bigintDefaultLiteral,
   bigintFormatOf,
+  bigintDigitsLiteral,
   bigintValueLiteral,
   isBigintSchema,
+  isUnwritableDigits,
   isWritableBigintDefault,
 } from './bigint.js'
 import { readCodeExtension } from './code-extensions.js'
@@ -50,6 +52,8 @@ export function effectPreprocess(readers: readonly string[], inner: string) {
 
 /** A default as the Effect literal of the schema's decoded type: a bigint for a 64-bit integer. */
 function defaultLiteral(format: string | undefined, value: unknown) {
+  const digits = bigintDigitsLiteral(format, value)
+  if (digits !== undefined) return digits
   if (typeof value === 'number') {
     if (format === 'int64' || format === 'uint64') return bigintValueLiteral(value)
     if (format === 'bigint') return `globalThis.BigInt(${value})`
@@ -104,20 +108,25 @@ export function effectWrap(effectStr: string, schema: JSONSchema, options?: Effe
   const decodingDefault =
     options?.stringWire === true ? 'Schema.withDecodingDefaultType' : 'Schema.withDecodingDefault'
   // A `default` beside a `$ref` is the bigint its target holds; a fraction there is dropped.
+  // Digits an integer read kept are a bigint of that read's format (#312).
   const defaultFormat =
-    typeof defaultResult?.value === 'number'
+    defaultResult?.digits ??
+    (typeof defaultResult?.value === 'number'
       ? bigintFormatOf(schema, options?.definitions, isBigintSchema)
-      : undefined
+      : undefined)
   // A default holding 64-bit integers (an array's items, an object's fields) is written with
   // bigint literals, as Zod and Valibot write it: the encoded side of `Schema.BigInt` is a
   // bigint, so digit text there does not type-check (#400). `null` when one is a fraction.
   const containerDefault =
-    defaultResult?.keep === true && typeof defaultResult.value !== 'number'
+    defaultResult?.keep === true &&
+    typeof defaultResult.value === 'object' &&
+    defaultResult.value !== null
       ? bigintDefaultLiteral(schema, defaultResult.value, options?.definitions, jsLiteral)
       : undefined
   const withDefault =
     defaultResult?.keep === true &&
     containerDefault !== null &&
+    !isUnwritableDigits(defaultResult, schema, options?.definitions) &&
     isWritableBigintDefault(defaultResult.value, defaultFormat)
       ? `${withCodeExts}.pipe(${decodingDefault}(Effect.succeed(${containerDefault ?? defaultLiteral(defaultFormat, defaultResult.value)})))`
       : withCodeExts

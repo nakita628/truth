@@ -36,6 +36,7 @@ import { Counter as BigintNumberCounter } from '../bigint-number-type/output.ts'
 import { Amounts } from '../allof-int64-integer/output.ts'
 import { Settings as AllOfMemberDefault } from '../allof-member-default/output.ts'
 import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
+import { Digits as DigitDefaults } from '../int64-digit-default/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema_ as SimpleSchema } from '../simple/output.ts'
@@ -1448,6 +1449,15 @@ describe('int64-array-default: bigint literals inside an array or object default
       rows: [{ id: 1n }],
       wide: [8n, 9n],
       row: { id: 2n, name: 'x' },
+    })
+  })
+})
+
+describe('int64-digit-default: a 64-bit default written as digits keeps them (#312)', () => {
+  it('fills in the exact bigint, and leaves out a default past the int64 range', () => {
+    expect(Schema.decodeUnknownSync(DigitDefaults)({})).toStrictEqual({
+      max: 9223372036854775807n,
+      ids: [9223372036854775807n, 1n],
     })
   })
 })

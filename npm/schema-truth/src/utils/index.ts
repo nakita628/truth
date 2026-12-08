@@ -2,6 +2,7 @@ import {
   DEFAULT_ROOT_NAME,
   DEFINITION_REF_PREFIXES,
   NON_IDENTIFIER_CHARACTER_PATTERN,
+  NUMBER_RANGES,
   OPENAPI_COMPONENT_SUFFIX_MAP,
 } from '../constants/index.js'
 import { isArrowExpression, isValidIdentifier } from '../guard/index.js'
@@ -111,7 +112,26 @@ export type DefaultSchema = {
   readonly anyOf?: readonly DefaultSchema[]
 }
 
-type DefaultResult = { readonly keep: boolean; readonly value: unknown }
+/**
+ * `digits` marks the digits of a bigint past 2^53 kept from an integer read (#312) with the
+ * format of that read (`int64`, `uint64` or `bigint`), which the writers spell as a bigint
+ * literal of that format.
+ */
+type DefaultResult = { readonly keep: boolean; readonly value: unknown; readonly digits?: string }
+
+/**
+ * Of the results the members of a union read a default as, the index of the one the union
+ * keeps: a member that keeps the value as written, else one that kept the digits of a bigint
+ * (#312) rather than round them, else the first that keeps it; `-1` when none does.
+ */
+export function keptMemberIndex(results: readonly DefaultResult[], value: unknown) {
+  const asWritten = results.findIndex(
+    (result) => result.keep && result.value === value && result.digits === undefined,
+  )
+  if (asWritten !== -1) return asWritten
+  const digits = results.findIndex((result) => result.keep && result.digits !== undefined)
+  return digits === -1 ? results.findIndex((result) => result.keep) : digits
+}
 
 /**
  * Reconcile a schema's `default` value with the type the schema actually emits
@@ -159,6 +179,41 @@ export function coerceDefault(
   return conformDefault(schema, value, definitions, new Set())
 }
 
+/**
+ * How a node reads the digits of a bigint (#312): `true` as a bigint (an `integer` with no
+ * `number` or `string` type beside it and no `enum` / `const`), `false` as something else
+ * (text, or a number that rounds them), `undefined` when it reads nothing (`{ minimum: 0 }`).
+ * A `$ref` is read as its definition, a union through a member that reads the digits, and
+ * an `allOf` with no type of its own through its members: none may read them otherwise.
+ */
+export function readsBigintDigits(
+  node: DefaultSchema,
+  definitions?: { readonly [name: string]: DefaultSchema },
+) {
+  /** `true` when `current` reads the digits as a bigint, `false` when as something else. */
+  const reads = (current: DefaultSchema, reading: ReadonlySet<string>): boolean | undefined => {
+    if (current.$ref !== undefined) {
+      const target = reading.has(current.$ref) ? undefined : definitionOf(current.$ref, definitions)
+      if (target === undefined) return undefined
+      const { $ref, ...beside } = current
+      return reads({ ...target, ...beside }, new Set([...reading, $ref]))
+    }
+    const members = current.oneOf ?? current.anyOf
+    if (members !== undefined && members.length > 0) {
+      return members.some((member) => reads(member, reading) === true)
+    }
+    if (current.enum !== undefined || current.const !== undefined) return false
+    const types = normalizeTypes(current.type).filter((type) => type !== 'null')
+    if (types.length > 0) {
+      return types.includes('integer') && !types.includes('number') && !types.includes('string')
+    }
+    const found = new Set((current.allOf ?? []).map((member) => reads(member, reading)))
+    if (found.has(false)) return false
+    return found.has(true) ? true : undefined
+  }
+  return reads(node, new Set())
+}
+
 function conformDefault(
   schema: DefaultSchema,
   value: unknown,
@@ -193,11 +248,7 @@ function conformDefault(
   const members = schema.oneOf ?? schema.anyOf
   if (members !== undefined && members.length > 0) {
     const results = members.map((member) => conform(member, value))
-    return (
-      results.find((result) => result.keep && result.value === value) ??
-      results.find((result) => result.keep) ??
-      drop
-    )
+    return results[keptMemberIndex(results, value)] ?? drop
   }
   if (schema.enum !== undefined) {
     return schema.enum.some((member) => member === value) ? asIs : drop
@@ -211,6 +262,29 @@ function conformDefault(
       const memberTypes = normalizeTypes(member.type)
       return memberTypes.length === 0 || memberTypes.some((memberType) => memberType !== 'null')
     })
+    // Digits a member keeps as a bigint (#312) are the node's when every member keeps the
+    // value: as written (`{ minimum: 0 }`), as those digits, or as the number they round to
+    // (`{ type: 'integer', minimum: 0 }`), in whatever order the members come.
+    if (isBigintDigits(value)) {
+      const results = shaped.map((member) => conform(member, value))
+      const digits = results.find((result) => result.keep && result.digits !== undefined)
+      if (
+        digits !== undefined &&
+        results.every(
+          (result) =>
+            result.keep &&
+            (result.value === value ||
+              result.value === digits.value ||
+              result.value === Number(value)),
+        )
+      ) {
+        // A member that reads the digits as text or a number leaves no bigint to write, so
+        // the default is dropped here, where the object reads whether one is kept (#336).
+        return shaped.some((member) => readsBigintDigits(member, definitions) === false)
+          ? drop
+          : digits
+      }
+    }
     return shaped.reduce<DefaultResult>(
       (result, member) => (result.keep ? conform(member, result.value) : result),
       asIs,
@@ -229,6 +303,19 @@ function conformDefault(
       return undefined
     }
     if (type === 'number' || type === 'integer') {
+      // A 64-bit integer past 2^53 written as digits keeps its digits, which `Number` would
+      // round (#312), on a node with no `number` or `string` type beside its `integer`, as
+      // `isBigintWire` reads one. Digits outside the format's range are dropped.
+      const { format } = schema
+      const digits =
+        type === 'integer' && !valueTypes.includes('number') && !valueTypes.includes('string')
+          ? bigintDigits(format, value)
+          : undefined
+      if (digits !== undefined) {
+        return digits === null || format === undefined
+          ? undefined
+          : { keep: true, value: digits, digits: format }
+      }
       const number =
         typeof value === 'number'
           ? value
@@ -618,4 +705,36 @@ export function jsonLiteral(value: unknown): string {
     isUnwritable(item) ? [] : [`${quotedOwnKey(key)}:${jsonLiteral(item)}`],
   )
   return `{${members.join(',')}}`
+}
+
+/**
+ * A digit-string default of a bigint-format integer that a number cannot hold exactly, as
+ * its canonical digits (#312): `null` when it is outside the format's range, `undefined`
+ * when the value is not such a string (a safe integer reads as a number, as before).
+ */
+export function bigintDigits(
+  format: string | undefined,
+  value: unknown,
+): string | null | undefined {
+  if (format !== 'int64' && format !== 'uint64' && format !== 'bigint') return undefined
+  if (typeof value !== 'string' || !/^-?\d+$/u.test(value)) return undefined
+  if (Number.isSafeInteger(Number(value))) return undefined
+  const n = BigInt(value)
+  // The 64-bit range `NUMBER_RANGES` holds as literals; `bigint` has none.
+  const range = format === 'bigint' ? undefined : NUMBER_RANGES[format]
+  if (
+    range !== undefined &&
+    (n < BigInt(range.minimum.slice(0, -1)) || n > BigInt(range.maximum.slice(0, -1)))
+  ) {
+    return null
+  }
+  return n.toString()
+}
+
+/**
+ * Whether `value` is digit text, `-?\d+`: the spelling {@link bigintDigits} reads. It need not
+ * be canonical (`"07"`, `"-0"`) or past 2^53 (`"7"`), which the callers check.
+ */
+export function isBigintDigits(value: unknown): value is string {
+  return typeof value === 'string' && /^-?\d+$/u.test(value)
 }

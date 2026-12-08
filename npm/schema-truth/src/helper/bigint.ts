@@ -2,10 +2,14 @@ import type { JSONSchema } from '../parser/index.js'
 import {
   coerceDefault,
   definitionOf,
+  bigintDigits,
   firstSchemaOf,
+  isBigintDigits,
   isDefaultSchemaList,
   isDefaultSchemaObject,
   isPatternMatch,
+  keptMemberIndex,
+  readsBigintDigits,
   normalizeTypes,
 } from '../utils/index.js'
 import type { DefaultSchema } from '../utils/index.js'
@@ -16,6 +20,54 @@ import type { DefaultSchema } from '../utils/index.js'
  */
 export type BigintSchema = Omit<JSONSchema, 'multipleOf'> & {
   readonly multipleOf?: number | bigint
+}
+
+/**
+ * Digits for a bigint past 2^53 (#312) as the literal of a node of `format`, written from
+ * their canonical form (`9223372036854775807n`, or `globalThis.BigInt("...")` for
+ * `format: bigint`).
+ * `undefined` for any other value or format, or for digits outside an `int64` / `uint64`
+ * range.
+ */
+export function bigintDigitsLiteral(format: string | undefined, value: unknown) {
+  if (!isBigintDigits(value) || Number.isSafeInteger(Number(value))) return undefined
+  if (format !== 'int64' && format !== 'uint64' && format !== 'bigint') return undefined
+  const digits = bigintDigits(format, value)
+  if (typeof digits !== 'string') return undefined
+  return format === 'bigint' ? `globalThis.BigInt(${JSON.stringify(digits)})` : `${digits}n`
+}
+
+/**
+ * Whether digits written for `node` are its bigint (#312): an `integer` with no `number` or
+ * `string` type beside it and no `enum` / `const`, which would keep the digits as text. The
+ * node is read as {@link coerceDefault} reads it: a `$ref` as its definition, a union through
+ * a member that reads the digits (the one `coerceDefault` keeps them through), and an `allOf`
+ * with no type of its own through its members, one of which reads the digits and none of
+ * which reads them otherwise (`{ minimum: 0 }` reads nothing).
+ */
+export function isBigintDigitsReader(
+  node: DefaultSchema,
+  definitions?: { readonly [name: string]: DefaultSchema },
+) {
+  return readsBigintDigits(node, definitions) === true
+}
+
+/**
+ * Whether a default `coerceDefault` kept as the digits of a bigint (#312) has no bigint
+ * spelling on `node` (an `allOf` member reads them as text or a number), so it is dropped
+ * rather than written as text. The digits are written in the format of the member that read
+ * them, which also checked their range: `uint64` in a `oneOf` of an `int64` and a `uint64`.
+ */
+export function isUnwritableDigits(
+  result: { readonly value: unknown; readonly digits?: string } | undefined,
+  node: DefaultSchema,
+  definitions?: { readonly [name: string]: DefaultSchema },
+) {
+  return (
+    result?.digits !== undefined &&
+    (!isBigintDigitsReader(node, definitions) ||
+      bigintDigitsLiteral(result.digits, result.value) === undefined)
+  )
 }
 
 /** A bigint literal, `5n`, spelled in digits however the number prints. */
@@ -265,12 +317,15 @@ export function bigintDefaultLiteral(
     }
     const members = node.oneOf ?? node.anyOf
     if (members !== undefined && members.length > 0) {
-      // The member that keeps the value as it is, else the first that keeps it.
-      const kept = members.filter((member) => coerceDefault(member, item, definitions).keep)
-      const member =
-        kept.find((candidate) => coerceDefault(candidate, item, definitions).value === item) ??
-        kept[0]
-      return write(member, item, reading)
+      // The member `coerceDefault` reads the item through: one that keeps it as it is, else
+      // one that kept the digits of a bigint (#312), else the first that keeps it.
+      const results = members.map((member) => coerceDefault(member, item, definitions))
+      return write(members[keptMemberIndex(results, item)], item, reading)
+    }
+    // Digits `coerceDefault` kept for a bigint past 2^53 are written from the string (#312).
+    if (isBigintDigits(item) && isBigintDigitsReader(node, definitions)) {
+      const text = bigintDigitsLiteral(bigintFormatOf(node, definitions, isBigintSchema), item)
+      if (text !== undefined) return { text, bigint: true, dropped: false }
     }
     if (typeof item === 'number') {
       const format = bigintFormatOf(node, definitions, isBigintSchema)

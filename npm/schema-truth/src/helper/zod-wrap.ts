@@ -3,10 +3,13 @@ import type { JSONSchema } from '../parser/index.js'
 import { coerceDefault, jsonLiteral } from '../utils/index.js'
 import {
   bigintDefaultLiteral,
+  bigintDigitsLiteral,
   bigintFormatOf,
   bigintValueLiteral,
   isBigintSchema,
+  isUnwritableDigits,
   isWritableBigintDefault,
+  isBigintDigitsReader,
 } from './bigint.js'
 import { readCodeExtension } from './code-extensions.js'
 import type { CodeExtensionOptions } from './code-extensions.js'
@@ -42,6 +45,11 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
   const bigintFormat = () => bigintFormatOf(schema, options?.definitions, isBigintSchema)
   const formatLiteral = (value: unknown) => {
     if (typeof value === 'boolean') return `${value}`
+    // Digits past 2^53 on an integer node are its bigint (#312); a string node keeps text.
+    const digits = isBigintDigitsReader(schema, options?.definitions)
+      ? bigintDigitsLiteral(bigintFormat(), value)
+      : undefined
+    if (digits !== undefined) return digits
     if (typeof value === 'number') {
       const format = bigintFormat()
       if (format === 'int64' || format === 'uint64') return bigintValueLiteral(value)
@@ -67,12 +75,19 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
     defaultResult?.keep === true
       ? bigintDefaultLiteral(schema, defaultResult.value, options?.definitions, formatLiteral)
       : undefined
+  // Digits an integer read kept are written as a bigint of that read's format, or dropped
+  // where an `allOf` member reads them as text or a number (#312).
+  const digitsLiteral =
+    defaultResult?.digits === undefined
+      ? undefined
+      : bigintDigitsLiteral(defaultResult.digits, defaultResult.value)
   const withDefault =
     defaultResult?.keep === true &&
+    !isUnwritableDigits(defaultResult, schema, options?.definitions) &&
     bigintLiteralDefault !== null &&
     (typeof defaultResult.value !== 'number' ||
       isWritableBigintDefault(defaultResult.value, bigintFormat()))
-      ? `${withNullable}.default(${bigintLiteralDefault ?? formatLiteral(defaultResult.value)})`
+      ? `${withNullable}.default(${bigintLiteralDefault ?? digitsLiteral ?? formatLiteral(defaultResult.value)})`
       : withNullable
   const withReadonly = schema['x-readonly'] === true ? `${withDefault}.readonly()` : withDefault
   // `x-prefault` and `x-catch` are values of the schema too, written as a default is.

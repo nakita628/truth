@@ -1647,6 +1647,40 @@ describe('#217: an enum of strings and numbers on the wire', () => {
   })
 })
 
+describe('a 64-bit digit-string default (#312)', () => {
+  it('writes the bigint literal from the digits', () => {
+    expect(valibot({ type: 'integer', format: 'int64', default: '9223372036854775807' })).toMatch(
+      /,9223372036854775807n\)$/u,
+    )
+  })
+
+  const int64: JSONSchema = { type: 'integer', format: 'int64' }
+
+  it('writes digits beside a $ref and through every allOf member (#336 review)', () => {
+    expect(
+      valibot(
+        { $ref: '#/components/schemas/Big', default: '9223372036854775807' },
+        'Schema',
+        false,
+        { definitions: { Big: int64 } },
+      ),
+    ).toMatch(/,9223372036854775807n\)$/u)
+    expect(valibot({ allOf: [int64, { minimum: 0 }], default: '9223372036854775807' })).toMatch(
+      /,9223372036854775807n\)$/u,
+    )
+  })
+
+  it('writes the digits of an item behind an allOf as a bigint (#336 review)', () => {
+    expect(
+      valibot({
+        type: 'array',
+        items: { allOf: [{ type: 'integer', format: 'bigint' }] },
+        default: ['123456789012345678901'],
+      }),
+    ).toMatch(/,\[globalThis\.BigInt\("123456789012345678901"\)\]\)$/u)
+  })
+})
+
 describe('#407: a 64-bit enum of strings and numbers on the wire', () => {
   it.each<[JSONSchema, string]>([
     // Each number text reads as the bigint its literal holds, the text default included.
@@ -2148,5 +2182,23 @@ describe('#423: a default on a union member whose text an earlier member of any 
     ],
   ])('valibot(%o) -> %s', (schema, expected) => {
     expect(valibot(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
+  })
+})
+
+// #336 review: a dropped digits default leaves the property optional, with no default.
+describe('a digits default an allOf member reads as a number', () => {
+  it('keeps the property optional', () => {
+    const output = valibot({
+      type: 'object',
+      properties: {
+        a: {
+          allOf: [{ type: 'integer', format: 'int64' }, { type: 'number' }],
+          default: '9223372036854775807',
+        },
+      },
+    })
+    // Every property is optional, which Valibot writes as `v.partial`.
+    expect(output).toMatch(/^v\.partial\(v\.object\(\{a:v\.intersect\(/u)
+    expect(output).not.toContain('v.optional(')
   })
 })
