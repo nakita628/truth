@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.13.11
+
+### Patch Changes
+
+- [#212](https://github.com/nakita628/truth/pull/212) [`46c6adc`](https://github.com/nakita628/truth/commit/46c6adcf094c76e936eb4db796f957cc5574fd47) Thanks [@Cynnamoroll](https://github.com/Cynnamoroll)! - Keep the input and output types of referenced schemas separate in recursive Valibot declarations, so callers can omit fields supplied by defaults.
+
 ## 0.13.10
 
 ### Patch Changes
