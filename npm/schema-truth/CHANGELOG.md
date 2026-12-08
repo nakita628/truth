@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.79
+
+### Patch Changes
+
+- [#521](https://github.com/nakita628/truth/pull/521) [`1691905`](https://github.com/nakita628/truth/commit/16919052146dcfc600b719e84209c154d17c0edf) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, ArkType reads a union in member order when a member is a `$ref` whose definition reads the text through a morph. The alias does not show the morph, so the union was written unordered (`"'1' | Num"`), and ArkType refused it as the scope was built: importing the generated module threw `An unordered union of a type including a morph and a type with overlapping input is indeterminate`.
+
 ## 0.15.78
 
 ### Patch Changes
