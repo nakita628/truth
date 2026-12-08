@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.70
+
+### Patch Changes
+
+- [#504](https://github.com/nakita628/truth/pull/504) [`85d3673`](https://github.com/nakita628/truth/commit/85d367329546b05a5989650aae3f8562fec47cd9) Thanks [@nakita628](https://github.com/nakita628)! - A `default` written beside a `$ref` to a component (`{ $ref: '#/components/schemas/Direction', default: 'right' }` where the enum is `Left | Right`) is read against that component, in component schemas, parameters, headers, media types and inline schemas, for every target. One the component does not take is left out: it was written as it stood, and the generated module did not type-check (`TS2769` in Zod). `oas-truth` hands the components to `schema-truth` as `definitions`, which reads them as it reads a document's own.
+
 ## 0.15.69
 
 ### Patch Changes
