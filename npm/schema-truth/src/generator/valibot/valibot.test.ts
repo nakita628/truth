@@ -2002,11 +2002,11 @@ describe('#415: a default beside a $ref, a combinator or an array on the wire', 
     // A union reads as its members: the value when one takes it.
     [
       { anyOf: [{ type: 'integer', 'x-coerce': false }, { type: 'null' }], default: 1 },
-      `v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{type:"integer"},{type:"null"}]}),v.transform((input)=>(input==='null'?null:input)),v.nullable(v.union([v.pipe(v.number(),v.integer()),${nullReader}]))),1)`,
+      `v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{type:"integer"},{type:"null"}]}),v.union([v.pipe(v.number(),v.integer()),${nullReader}])),1)`,
     ],
     [
       { anyOf: [{ type: 'integer' }, { type: 'null' }], 'x-coerce': false, default: 1 },
-      `v.pipe(v.optional(v.union([${integerReader},${nullReader}]),"1"),v.metadata({default:1}))`,
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{type:"integer"},{type:"null"}]}),v.transform((input)=>(input==='null'?null:input)),v.nullable(v.union([${integerReader},${nullReader}]))),"1"),v.metadata({default:1}))`,
     ],
     [
       {
@@ -2205,5 +2205,32 @@ describe('a digits default an allOf member reads as a number', () => {
     // Every property is optional, which Valibot writes as `v.partial`.
     expect(output).toMatch(/^v\.partial\(v\.object\(\{a:v\.intersect\(/u)
     expect(output).not.toContain('v.optional(')
+  })
+})
+
+// #436: the text `null` is read ahead of a `$ref`, a combinator or an array by what it
+// holds, as its default is spelled, not by the `x-coerce` beside it.
+describe('the text null ahead of a $ref, a combinator or an array on the wire', () => {
+  const definitions = {
+    Text: { type: 'integer' },
+    Raw: { type: 'integer', 'x-coerce': false },
+  } satisfies { [name: string]: JSONSchema }
+  const emit = (schema: JSONSchema) =>
+    valibot(schema, 'Schema', false, { paramIn: 'query', definitions })
+  const nullRead = "v.transform((input)=>(input==='null'?null:input))"
+
+  it.each<[JSONSchema]>([
+    [{ $ref: '#/$defs/Text', nullable: true }],
+    [{ $ref: '#/$defs/Text', nullable: true, 'x-coerce': false }],
+    [{ type: ['array', 'null'], items: { type: 'integer' }, 'x-coerce': false }],
+  ])('%o reads it, as what it holds reads text', (schema) => {
+    expect(emit(schema)).toContain(nullRead)
+  })
+
+  it.each<[JSONSchema]>([
+    [{ $ref: '#/$defs/Raw', nullable: true }],
+    [{ type: ['integer', 'null'], 'x-coerce': false }],
+  ])('%o does not, as what it holds takes the value', (schema) => {
+    expect(emit(schema)).not.toContain(nullRead)
   })
 })

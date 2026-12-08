@@ -35,6 +35,7 @@ import { Counter as BigintNumberCounter } from '../bigint-number-type/output.ts'
 import { Amounts } from '../allof-int64-integer/output.ts'
 import { Digits as DigitDefaults } from '../int64-digit-default/output.ts'
 import { Batch } from '../ref-array-items/output.ts'
+import { Query as WireNullTextReader } from '../wire-null-text-reader/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
@@ -2195,6 +2196,21 @@ describe('ref-array-items: an array beside a $ref applies with the reference (#4
 
   it('fills a missing property with the node\'s own default', () => {
     expect(v.parse(Batch, {})).toStrictEqual({ ids: [1] })
+  })
+})
+
+describe('wire-null-text-reader: the text null ahead of a $ref or an array (#436)', () => {
+  it('reads the text null as null where what the node holds reads text', () => {
+    expect(v.parse(WireNullTextReader, { count: 'null', ids: 'null' })).toStrictEqual({
+      count: null,
+      ids: null,
+    })
+  })
+  it('still reads the text of a value', () => {
+    expect(v.parse(WireNullTextReader, { count: '2', ids: ['3'] })).toStrictEqual({
+      count: 2,
+      ids: [3],
+    })
   })
 })
 

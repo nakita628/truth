@@ -279,7 +279,15 @@ function node(
       readers === undefined
         ? s['x-coerce'] !== false
         : wireInputOf(readers, options.definitions, value) === 'text'
-    const isNullText = s['x-coerce'] !== false && isNullTextRead(s)
+    // The text `null` follows the same readers: where they read text, a text `null` would
+    // reach them as text and be refused, whatever `x-coerce` the node carries (#436). Where
+    // nothing is known of them (a definition not at hand), the node's own `x-coerce` decides.
+    const isCoerced = s['x-coerce'] !== false
+    const readsText = (input: ReturnType<typeof wireInputOf>) =>
+      input === 'text' || (input === 'any' && isCoerced)
+    const isNullText =
+      isNullTextRead(s) &&
+      (readers === undefined ? isCoerced : readsText(wireInputOf(readers, options.definitions)))
     return { ...(isTextDefault && { stringWire: true }), ...(isNullText && { nullText: true }) }
   }
   const valibotWrap = (
