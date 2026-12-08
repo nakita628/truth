@@ -16,6 +16,29 @@ describe('collectSchemaRefs', () => {
   })
 })
 
+describe('collectSchemaRefs data', () => {
+  // #214: a `$ref` written in an extension, an example or a default is data, not a subschema.
+  it('follows subschemas only', () => {
+    expect(
+      collectSchemaRefs({
+        type: 'object',
+        properties: {
+          hash: { type: 'integer', 'x-mapped-definition': ref('Extension') },
+          owner: ref('Owner'),
+        },
+        example: { owner: ref('Example') },
+        default: ref('Default'),
+        additionalProperties: ref('Extra'),
+      }),
+    ).toStrictEqual(['Owner', 'Extra'])
+  })
+
+  it('reads nothing from a value that is not a schema', () => {
+    expect(collectSchemaRefs([ref('A')])).toStrictEqual([])
+    expect(collectSchemaRefs('#/components/schemas/A')).toStrictEqual([])
+  })
+})
+
 describe('analyzeSchemas', () => {
   it('orders dependencies first and groups every cycle', () => {
     const { order, cycles } = analyzeSchemas({
@@ -63,6 +86,50 @@ describe('makeCyclicType', () => {
     )
   })
 
+  it.each([
+    ['int64', 'bigint'],
+    ['uint64', 'bigint'],
+    ['bigint', 'bigint'],
+    ['int32', 'number'],
+    [undefined, 'number'],
+  ])(
+    'reads an integer of format %s as %s, and a number of that format as number',
+    (format, expected) => {
+      expect(
+        makeCyclicType(
+          'Node',
+          'NodeType',
+          {
+            type: 'object',
+            properties: {
+              size: { type: 'integer', ...(format !== undefined && { format }) },
+              ratio: { type: 'number', ...(format !== undefined && { format }) },
+              sizes: { type: 'array', items: { type: ['integer', 'null'], format } },
+              child: ref('Node'),
+            },
+          } as never,
+          infer,
+          false,
+        ),
+      ).toBe(
+        `type NodeType={"size"?:${expected};"ratio"?:number;"sizes"?:((${expected}|null))[];"child"?:NodeType}`,
+      )
+    },
+  )
+
+  it('spells a 64-bit integer on the input side as what a bigint is read from', () => {
+    const node = {
+      type: 'object',
+      properties: { size: { type: 'integer', format: 'int64' }, child: ref('Node') },
+    } as never
+    expect(makeCyclicType('Node', 'NodeInput', node, infer, false, { defaultSide: 'input' })).toBe(
+      'type NodeInput={"size"?:(bigint|number|string);"child"?:NodeInput}',
+    )
+    expect(makeCyclicType('Node', 'NodeType', node, infer, false, { defaultSide: 'output' })).toBe(
+      'type NodeType={"size"?:bigint;"child"?:NodeType}',
+    )
+  })
+
   it('marks properties and arrays readonly', () => {
     expect(
       makeCyclicType(
@@ -76,6 +143,26 @@ describe('makeCyclicType', () => {
         true,
       ),
     ).toBe('type NodeType={readonly "children"?:readonly (NodeType)[]}')
+  })
+
+  it('keeps named fields precise without applying the rest value type to them', () => {
+    expect(
+      makeCyclicType(
+        'Node',
+        'NodeType',
+        {
+          type: 'object',
+          required: ['empty'],
+          properties: { empty: { type: 'boolean' }, parent: { $ref: '#/components/schemas/Node' } },
+          additionalProperties: { type: 'array', items: { type: 'string' } },
+        },
+        infer,
+        true,
+        { optionalUndefined: true },
+      ),
+    ).toBe(
+      'type NodeType={readonly "empty":boolean;readonly "parent"?:NodeType|undefined;readonly [key:string]:unknown}',
+    )
   })
 
   it('adds | undefined on optional fields when the library infers that', () => {

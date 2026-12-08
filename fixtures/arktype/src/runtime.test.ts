@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { User as DefsUser } from '../$defs/output.ts'
 import { Config as AdditionalConfig } from '../additional-properties/output.ts'
 import { Upload as BinaryFileUpload } from '../binary-file-def/output.ts'
+import { Upload as BinaryTextKeywordsUpload } from '../binary-text-keywords/output.ts'
 import { Closed as ClosedObjectMessages } from '../closed-object-messages/output.ts'
 import { B as ScopeWrappers } from '../scope-wrappers/output.ts'
 import { Both } from '../allof-morph-objects/output.ts'
@@ -37,6 +38,9 @@ import { PatternBag } from '../pattern-properties/output.ts'
 import { Tuple } from '../prefix-items-unevaluated/output.ts'
 import { Config as ReadonlyConfig } from '../readonly/output.ts'
 import { Organization as ScopeMetadataOrganization } from '../scope-metadata/output.ts'
+import { Patterns as PatternEngines } from '../pattern-engines/output.ts'
+import { RefSiblings } from '../ref-siblings/output.ts'
+import { TypedInherited } from '../required-inherited-typed/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
 import { Query as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
@@ -1545,6 +1549,26 @@ describe('binary-file-def (#356)', () => {
   })
 })
 
+describe('binary-text-keywords (#200)', () => {
+  const file = (content: string) => new globalThis.File([content], 'x.txt')
+
+  it.each([
+    [{ file: file('') }, true],
+    [{ file: file('longer than five characters') }, true],
+    [{ file: file('a'), named: file('not x'), attachment: file('longer than five') }, true],
+    [{ file: 'text' }, false],
+    [{ file: new globalThis.Blob(['a']) }, false],
+    [{ file: file('a'), attachment: 'text' }, false],
+  ])('checks a File and leaves the text keywords beside it out: %#', (value, accepted) => {
+    expect(BinaryTextKeywordsUpload.allows(value)).toBe(accepted)
+  })
+
+  it('reports x-error-message for a value that is not a File', () => {
+    const out = BinaryTextKeywordsUpload({ file: file('a'), named: ' x ' })
+    expect(out instanceof type.errors ? out.summary : out).toBe('named must be Upload a file (was string)')
+  })
+})
+
 describe('closed-object-messages (#361)', () => {
   const summary = (value: unknown) => {
     const out = ClosedObjectMessages(value)
@@ -1762,3 +1786,74 @@ describe('wire-const-union-mixed: a union of consts and other members reads in m
     expect(WireConstUnionMixed({ flag: '2' }) instanceof type.errors).toBe(true)
   })
 })
+
+describe('pattern-engines: a pattern written for another engine (#213)', () => {
+  it.each([
+    ['action', 'PAY', true],
+    ['action', 'refund', false],
+    ['text', 'a\nb', true],
+    ['text', 'a--b', false],
+    ['lines', 'x\nEND', true],
+    ['lines', 'ending', false],
+    ['mime', 'text/text', true],
+    ['mime', 'text/html', false],
+    ['name', 'Zoé', true],
+    ['name', 'a1', false],
+    ['script', 'é', true],
+    ['script', 'я', false],
+    ['printable', 'a ~', true],
+    ['printable', 'a\tb', false],
+    ['token', 'a_1-', true],
+    ['token', 'a b', false],
+    ['symbols', '+-', true],
+    ['symbols', '+a', false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(PatternEngines.allows({ [key]: value })).toBe(accepted)
+  })
+})
+
+describe('ref-siblings: the keywords beside a $ref apply with it (#289)', () => {
+  it.each([
+    ['tags', ['a'], true],
+    ['tags', [], false],
+    ['tags', ['a', 'b', 'c', 'd'], false],
+    ['code', 'abc', true],
+    ['code', 'abcd', false],
+    ['code', '', false],
+    ['owner', { name: 'n', email: 'e' }, true],
+    ['owner', { name: 'n' }, false],
+    ['owner', { email: 'e' }, false],
+    ['leaves', ['a', 'b'], true],
+    ['leaves', ['a', 'b', 'c'], false],
+    ['leaves', [''], false],
+    ['plain', 'x', true],
+    ['optionalOwner', null, true],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(RefSiblings.allows({ [key]: value })).toBe(accepted)
+  })
+})
+
+// #316: ArkType reads a declared key through the prototype chain, so a missing key named
+// like an `Object.prototype` member is refused for the inherited member's type.
+describe('required-inherited-typed: a missing required key named like a prototype member (#316)', () => {
+  it('accepts the key as an own key of its type', () => {
+    expect(TypedInherited.allows({ toString: 'a', count: 1 })).toBe(true)
+  })
+
+  it.each([{}, { count: 1 }, { toString: 1, count: 1 }])('rejects %j', (value) => {
+    expect(TypedInherited.allows(value)).toBe(false)
+  })
+
+  it('reports the missing key at its path, as the type of the inherited member', () => {
+    expect(issues(TypedInherited({ count: 1 }))).toStrictEqual([
+      { path: ['toString'], code: 'domain', message: 'toString must be a string (was an object)' },
+    ])
+  })
+
+  it('reports a missing key of any other name as missing', () => {
+    expect(issues(TypedInherited({ toString: 'a' }))).toStrictEqual([
+      { path: ['count'], code: 'required', message: 'count must be a number (was missing)' },
+    ])
+  })
+})
+

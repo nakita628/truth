@@ -5,8 +5,100 @@ const ASTRAL = /[\u{10000}-\u{10FFFF}]/u
 const ESCAPED_SURROGATE_PAIR =
   /(?<!\\)(?:\\\\)*\\u[Dd][89ABab][0-9A-Fa-f]{2}\\u[Dd][C-Fc-f][0-9A-Fa-f]{2}/u
 
+/** The ASCII characters of the POSIX classes Java names `\p{Print}`, as the body of a class. */
+const POSIX_CLASS: { readonly [name: string]: string } = {
+  Alnum: 'a-zA-Z0-9',
+  Blank: String.raw`\x20\t`,
+  Cntrl: String.raw`\x00-\x1F\x7F`,
+  Digit: '0-9',
+  Graph: String.raw`\x21-\x7E`,
+  Print: String.raw`\x20-\x7E`,
+  Punct: String.raw`\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E`,
+  Space: String.raw`\x20\t\n\x0B\f\r`,
+  XDigit: '0-9a-fA-F',
+}
+
+/** The Java binary properties (`\p{IsDigit}`) JavaScript knows under another name. */
+const IS_PROPERTY: { readonly [name: string]: string } = { Digit: 'Nd', Titlecase: 'Lt' }
+
 /**
- * The source and flags a JSON Schema `pattern` compiles with in JavaScript. A Perl hex
+ * A `\p{name}` or `\P{name}` escape as JavaScript reads it. A name JavaScript knows is kept.
+ * Java's `IsLetter` or `IsLatin` loses its `Is` and is tried as a property and as a script,
+ * and a POSIX class (`Print`, `Alnum`) is written as its ASCII characters: a class of its
+ * own outside one, its body inside one. A name still unknown, and a negated POSIX class
+ * inside a class, keep their text, which the engine and the type check then report.
+ */
+function propertyEscape(isNegated: boolean, name: string, isInClass: boolean) {
+  const escape = (known: string) => `\\${isNegated ? 'P' : 'p'}{${known}}`
+  if (compiles(`\\p{${name}}`, 'u')) return escape(name)
+  if (name.startsWith('Is')) {
+    const rest = name.slice(2)
+    const known = [rest, `Script=${rest}`, IS_PROPERTY[rest]].find(
+      (candidate) => candidate !== undefined && compiles(`\\p{${candidate}}`, 'u'),
+    )
+    return escape(known ?? name)
+  }
+  const posix = POSIX_CLASS[name]
+  if (posix === undefined || (isInClass && isNegated)) return escape(name)
+  return isInClass ? posix : `[${isNegated ? '^' : ''}${posix}]`
+}
+
+/**
+ * A pattern written for another engine, as the JavaScript pattern and flags that mean the
+ * same. Each of these is a syntax error in JavaScript, so a pattern that already compiles is
+ * not changed:
+ *
+ * - a leading inline flag group `(?i)`, `(?s)`, `(?m)` or a mix of them (Perl, Java, Python)
+ *   is the flag;
+ * - a Python named group `(?P<name>...)` is `(?<name>...)`, and its backreference
+ *   `(?P=name)` is `\k<name>`;
+ * - a property JavaScript does not know by that name is {@link propertyEscape}'s.
+ *
+ * An inline flag group anywhere else, and any other flag (`(?x)`), keep their text.
+ */
+function fromOtherEngines(pattern: string) {
+  const inline = /^\(\?([ims]+)\)/u.exec(pattern)
+  const letters = inline?.[1] ?? ''
+  const flags = 'ims'
+    .split('')
+    .filter((letter) => letters.includes(letter))
+    .join('')
+  const body = inline === null ? pattern : pattern.slice(inline[0].length)
+  let out = ''
+  let isInClass = false
+  for (let index = 0; index < body.length; index++) {
+    const char = body.charAt(index)
+    if (char === '\\') {
+      const property = /^\\([pP])\{([^}]*)\}/u.exec(body.slice(index))
+      if (property === null) {
+        out += body.slice(index, index + 2)
+        index += 1
+      } else {
+        out += propertyEscape(property[1] === 'P', property[2] ?? '', isInClass)
+        index += property[0].length - 1
+      }
+      continue
+    }
+    if (isInClass) {
+      if (char === ']') isInClass = false
+      out += char
+      continue
+    }
+    if (char === '[') isInClass = true
+    const group = char === '(' ? /^\(\?P(?:<|=([A-Za-z_]\w*)\))/u.exec(body.slice(index)) : null
+    if (group === null) out += char
+    else {
+      out += group[1] === undefined ? '(?<' : `\\k<${group[1]}>`
+      index += group[0].length - 1
+    }
+  }
+  return { pattern: out, flags }
+}
+
+/**
+ * The source and flags a JSON Schema `pattern` compiles with in JavaScript. A pattern written
+ * for another engine is first read by {@link fromOtherEngines}, which gives the `i`, `m` and
+ * `s` flags. A Perl hex
  * escape `\x{HHHH}` is rewritten to `\uHHHH` (or `\u{HHHHH}` above U+FFFF): TypeScript
  * rejects `\x{` (TS1125) and, without `u`, V8 reads it as an identity escape.
  *
@@ -18,17 +110,19 @@ const ESCAPED_SURROGATE_PAIR =
  * match the text `p{L}`), and drops it when only a literal astral character asked for it.
  */
 export function regexParts(pattern: string) {
-  const rewritten = rewriteBracedHex(pattern)
+  const read = fromOtherEngines(pattern)
+  const rewritten = rewriteBracedHex(read.pattern)
   const isUnicodeEscape = rewritten.unicode || hasUnicodeEscape(rewritten.pattern)
   const isAstral = ASTRAL.test(rewritten.pattern) || ESCAPED_SURROGATE_PAIR.test(rewritten.pattern)
   if (!isUnicodeEscape && !isAstral) {
-    return { source: rewritten.pattern, flags: '' }
+    return { source: rewritten.pattern, flags: read.flags }
   }
   const source = withoutIdentityEscapes(rewritten.pattern)
-  if (isUnicodeEscape || compiles(source, 'u') || !compiles(rewritten.pattern, '')) {
-    return { source, flags: 'u' }
+  const unicode = `${read.flags}u`
+  if (isUnicodeEscape || compiles(source, unicode) || !compiles(rewritten.pattern, read.flags)) {
+    return { source, flags: unicode }
   }
-  return { source: rewritten.pattern, flags: '' }
+  return { source: rewritten.pattern, flags: read.flags }
 }
 
 /** The escapes `u` accepts after a backslash, beside `-` inside a class. */
@@ -181,10 +275,13 @@ function compiles(pattern: string, flags: string) {
 /**
  * The pattern with braced hex escapes (`\x{hex}`) rewritten to JavaScript unicode
  * escapes. A code point above U+FFFF needs the `u` flag (`unicode`). An
- * already-escaped backslash (`\\x{FFFF}`) is left as text.
+ * already-escaped backslash (`\\x{FFFF}`) is left as text. A named group or a property
+ * written for another engine is read as {@link fromOtherEngines} reads it.
  */
 export function patternSource(pattern: string) {
-  return rewriteBracedHex(pattern).pattern
+  // A string holds no flags, so a pattern that asks for one keeps its text.
+  const read = fromOtherEngines(pattern)
+  return rewriteBracedHex(read.flags === '' ? read.pattern : pattern).pattern
 }
 
 function rewriteBracedHex(pattern: string) {

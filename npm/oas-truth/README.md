@@ -26,7 +26,13 @@ if (result.ok) {
 `parseOpenAPI` does the following:
 
 - OpenAPI documents (`.json` / `.yaml` / `.yml` files and `http://` / `https://` URLs) are bundled
-  with `@apidevtools/swagger-parser` to resolve external `$ref`s
+  with `@apidevtools/swagger-parser` to resolve external `$ref`s. OpenAPI 3.0, 3.1 and 3.2
+  are read; a 3.2 document comes back with its own `openapi` version
+- A `$ref` that names no component is resolved, so every `$ref` left in the document is
+  `#/components/<section>/<name>`: a pointer into `paths` (or anywhere else outside the
+  component sections) is replaced by the schema it names, and a schema pointed at inside a
+  component schema (`#/components/schemas/Account/definitions/status`) becomes a component of
+  its own (`AccountStatus`), as does one that reaches itself
 - TypeSpec files (`.tsp`) are compiled with `@typespec/compiler` and then bundled; the compiler is
   loaded only for a `.tsp` input
 - Returns `{ ok: true, value } | { ok: false, error }` and never throws: an
@@ -44,7 +50,8 @@ dependency order. `makeSchemaDeclarations` returns the same declarations one by 
 Recursive `$ref` cycles keep a helper type so the const can be annotated (`z.ZodType<NodeType>`,
 `v.GenericSchema<NodeType>`, `Schema.Codec<NodeType, unknown>`). The Effect annotation leaves the
 encoded side free and the services `never`, so the declaration still decodes and passes to
-`Schema.toStandardSchemaV1`. That helper matches what the library
+`Schema.toStandardSchemaV1`. Nullable enums, literals, references and schema combinations keep
+`null` in the helper type, including when they appear inside a recursive property. That helper matches what the library
 infers — `| undefined` on Valibot optionals, `readonly` arrays on Effect — so it
 type-checks under `exactOptionalPropertyTypes`. ArkType cycles become
 `scope({...}).export().Member`; that declaration's `importLine` is then
@@ -53,6 +60,10 @@ type-checks under `exactOptionalPropertyTypes`. ArkType cycles become
 int64 decode). A comment schema-truth puts above a declaration, such as TypeBox's marker for a
 `not` it cannot enforce, is written above `export const`. `schemaImportLine` is the same
 function `makeSchemasCode` uses when the declarations stay in one file.
+
+A recursive Valibot component that references another schema keeps separate input and output
+helpers. A field supplied by a default on the referenced schema can be omitted from the
+input and is present in the parsed output, also inside a recursive child.
 
 Every other component kind has the same split: `make<Kind>Declarations` returns `{ name,
 varName, fileName, code }` with no import line, and `make<Kind>Code` joins those bodies.
@@ -65,6 +76,11 @@ values are coerced, and the parameter's `style`, `explode` and `allowEmptyValue`
 text is split (`form` with `explode: false` reads `1,2,3`, `deepObject` gathers `filter[key]`).
 `toExpression(schema, paramIn, { style, explode, allowEmptyValue })` takes the same options, and
 `isParamStyle` narrows a free-form `style` to one it reads. TypeBox ignores the three options.
+
+A header or parameter given by `content` is declared from the `schema` of its media type. One
+whose media type gives OpenAPI 3.2's `itemSchema` instead is left undeclared: `itemSchema`
+describes each item of a sequential media type, and the specification does not say how a header
+or parameter's single text splits into items.
 
 A Valibot `integer` / `number` parameter is a pipe that checks the text, then reads it with
 `Number`. `@valibot/to-json-schema` documents the input side of a pipe only up to its

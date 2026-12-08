@@ -113,6 +113,8 @@ export const User = type({ name: 'string', email: 'string.email', 'age?': 'numbe
 
 ArkType reads a declared key through the prototype chain, so an optional property named like an `Object.prototype` member (`toString`, `valueOf`, `constructor`, ...) is declared `unknown` and checked in a narrow only when it is an own key. Its inferred type is `unknown`, and a transform on it (an int64 bigint, a default) does not run.
 
+A required property of such a name keeps its type and its transforms. When the key is missing, the object is refused, but for the inherited member's type (`toString must be a string (was an object)`) rather than as a missing key: declaring the key `unknown` to report it as missing would lose its inferred type and its transforms, which matter more than the wording of one message.
+
 ### [Ajv](https://ajv.js.org/)
 
 ```ts
@@ -158,6 +160,10 @@ These follow from how the target libraries work, and are left as they are on pur
   - beside an `allOf`, a `patternProperties` pattern that needs the `u` flag or a rewritten escape (ArkType compiles a regex key with no flags), and the `unevaluatedProperties` member when such a pattern is evaluated, or when two or more patterns are evaluated and one of them refers back to a group or names one. Such a narrow reports the first refused key against the value type, not the nested path (#268);
   - the elements after `prefixItems` beside `contains` when `contains` or the rest schema transforms its input, since ArkType refuses such a union: the tail is checked but not transformed, and is typed `unknown[]` (#154);
   - an optional property named like an `Object.prototype` member (see [ArkType](#arktype) above).
+
+## Keywords beside a `$ref`
+
+The keywords written beside a `$ref` apply together with the schema it names, as JSON Schema 2019-09 and later and OpenAPI 3.1 read them: `{ "$ref": "#/$defs/Tags", "type": "array", "minItems": 1 }` is `allOf: [{ "$ref": "#/$defs/Tags" }, { "type": "array", "minItems": 1 }]`. OpenAPI 3.0 and draft-07 ignore such keywords; a generator is not told the dialect, so the current reading is used for every document. A `type` written alone beside a `$ref` is not read this way, since it only repeats the type of the schema referred to.
 
 ## Discriminator values
 

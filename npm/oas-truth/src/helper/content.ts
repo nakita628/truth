@@ -38,6 +38,11 @@ function resolveMedia(
  * The schema of a header or parameter given by `content` (a map of one media type) instead
  * of `schema`, with that media type. A media type given by a `$ref` is read from
  * `components.mediaTypes`.
+ *
+ * A media type that gives OpenAPI 3.2's `itemSchema` and no `schema` has none (#299).
+ * `itemSchema` describes each item of a sequential media type (`application/jsonl`,
+ * `text/event-stream`), and the specification does not say how the one text a header or
+ * parameter holds splits into items, so nothing is checked rather than a split guessed.
  */
 export function contentSchema(content: unknown, mediaTypes?: Components['mediaTypes']) {
   const [mediaType, entry] = isRecord(content) ? (Object.entries(content)[0] ?? []) : []

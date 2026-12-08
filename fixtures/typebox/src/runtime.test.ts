@@ -6,6 +6,7 @@ import { Bounded } from '../allof-keyword/output.ts'
 import { Amount } from '../bigint-bounds/output.ts'
 import { Limits } from '../bigint-defaults/output.ts'
 import { Keys } from '../property-names/output.ts'
+import { RefSiblings } from '../ref-siblings/output.ts'
 import { Defaults } from '../default-emitted/output.ts'
 import { Sizes } from '../fixed-width-range/output.ts'
 import { Metadata } from '../pattern-hex/output.ts'
@@ -1167,5 +1168,26 @@ describe('allof-inner-default (#391)', () => {
 
   it('rejects a mistyped key', () => {
     expect(passes({ p: { b: 1 } })).toBe(false)
+  })
+})
+
+describe('ref-siblings: the keywords beside a $ref apply with it (#289)', () => {
+  it.each([
+    ['tags', ['a'], true],
+    ['tags', [], false],
+    ['tags', ['a', 'b', 'c', 'd'], false],
+    ['code', 'abc', true],
+    ['code', 'abcd', false],
+    ['code', '', false],
+    ['owner', { name: 'n', email: 'e' }, true],
+    ['owner', { name: 'n' }, false],
+    ['owner', { email: 'e' }, false],
+    ['leaves', ['a', 'b'], true],
+    ['leaves', ['a', 'b', 'c'], false],
+    ['leaves', [''], false],
+    ['plain', 'x', true],
+    ['optionalOwner', null, true],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Value.Check(RefSiblings, { [key]: value })).toBe(accepted)
   })
 })

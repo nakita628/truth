@@ -1,5 +1,23 @@
 # schema-truth
 
+## 0.15.52
+
+### Patch Changes
+
+- [#466](https://github.com/nakita628/truth/pull/466) [`d3a56dd`](https://github.com/nakita628/truth/commit/d3a56dddbf5b91a6fe766206b7dd3b4e2026d9a0) Thanks [@nakita628](https://github.com/nakita628)! - The keywords written beside a `$ref` apply together with the schema it names, in every target, as JSON Schema 2019-09 and later and OpenAPI 3.1 read them. `{ $ref, type: 'array', minItems: 1 }` took an empty list and `{ $ref, maxLength: 3 }` any text, since only the reference was read; each is now the `allOf` of the reference and the keywords. A `type` written alone beside a `$ref` is left as it was.
+
+## 0.15.51
+
+### Patch Changes
+
+- [#453](https://github.com/nakita628/truth/pull/453) [`863e319`](https://github.com/nakita628/truth/commit/863e319451166873b9695181098826596aba9a82) Thanks [@nakita628](https://github.com/nakita628)! - A `pattern` written for another regular-expression engine is read into the JavaScript one that means the same, where it used to be emitted as a literal that does not parse. A leading inline flag group (`(?i)`, `(?s)`, `(?m)`) becomes the flag, a Python named group `(?P<name>...)` becomes `(?<name>...)`, a Java property such as `\p{IsLetter}` becomes `\p{Letter}`, and a POSIX class such as `\p{Print}` becomes its ASCII characters. This applies to Zod, Valibot, Effect and ArkType; TypeBox's pattern string gets the group and the property, and keeps an inline flag as text.
+
+## 0.15.50
+
+### Patch Changes
+
+- [#448](https://github.com/nakita628/truth/pull/448) [`51d6522`](https://github.com/nakita628/truth/commit/51d6522ecbbc1f6b5d35fa5b5909ab57515e98e1) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: a `format: binary` string is a `File` without the text keywords beside it. `minLength`, `maxLength`, `pattern`, `x-trim` and the other string checks used to be stacked on the `File`, which did not type-check (`TS2488`) and threw or refused every value at runtime.
+
 ## 0.15.49
 
 ### Patch Changes
