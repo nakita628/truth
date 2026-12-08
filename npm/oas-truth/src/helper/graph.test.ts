@@ -16,6 +16,29 @@ describe('collectSchemaRefs', () => {
   })
 })
 
+describe('collectSchemaRefs data', () => {
+  // #214: a `$ref` written in an extension, an example or a default is data, not a subschema.
+  it('follows subschemas only', () => {
+    expect(
+      collectSchemaRefs({
+        type: 'object',
+        properties: {
+          hash: { type: 'integer', 'x-mapped-definition': ref('Extension') },
+          owner: ref('Owner'),
+        },
+        example: { owner: ref('Example') },
+        default: ref('Default'),
+        additionalProperties: ref('Extra'),
+      }),
+    ).toStrictEqual(['Owner', 'Extra'])
+  })
+
+  it('reads nothing from a value that is not a schema', () => {
+    expect(collectSchemaRefs([ref('A')])).toStrictEqual([])
+    expect(collectSchemaRefs('#/components/schemas/A')).toStrictEqual([])
+  })
+})
+
 describe('analyzeSchemas', () => {
   it('orders dependencies first and groups every cycle', () => {
     const { order, cycles } = analyzeSchemas({

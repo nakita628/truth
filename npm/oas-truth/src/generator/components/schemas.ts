@@ -76,6 +76,22 @@ function markReadonly(schema: Schema) {
 }
 
 /**
+ * A schema without the `definitions` and `$defs` it carries. They hold schemas for a `$ref`
+ * to name and say nothing of the value themselves (JSON Schema Core §8.2.4), and every
+ * `$ref` `parseOpenAPI` leaves names a component, so nothing reads them. Left in, a
+ * library generator declared each one beside the schema, and what came back was statements
+ * where one expression was asked for: `export const AccountSchema=type _AccountSchema = …`
+ * (#214).
+ */
+function withoutDefinitions(schema: Schema) {
+  if (!('definitions' in schema) && !('$defs' in schema)) return schema
+  const kept = Object.fromEntries(
+    Object.entries(schema).filter(([key]) => key !== 'definitions' && key !== '$defs'),
+  )
+  return isSchema(kept) ? kept : schema
+}
+
+/**
  * TypeBox and Arktype cannot express a cycle with standalone `const`s: the group
  * becomes one `Type.Cyclic(...)` / `scope(...)` container and each member selects
  * its entry. schema-truth builds the container from a `$defs` document.
@@ -252,7 +268,9 @@ export function makeSchemaDeclarations(
     Object.entries(schemas).map(([name, schema]) => [
       name,
       mapSchema(schema, (node) =>
-        pinRenamedMemberValues(pinOwnDiscriminatorValues(node, schemas), identifiers),
+        withoutDefinitions(
+          pinRenamedMemberValues(pinOwnDiscriminatorValues(node, schemas), identifiers),
+        ),
       ),
     ]),
   )
@@ -262,7 +280,7 @@ export function makeSchemaDeclarations(
       options?.readonly === true ? markReadonly(schema) : schema,
     ]),
   )
-  const { order, cycles } = analyzeSchemas(schemas)
+  const { order, cycles } = analyzeSchemas(pinned)
   const taken = new Set([
     ...identifiers.values(),
     ...[...identifiers.values()].map((ident) => `${ident}Schema`),
