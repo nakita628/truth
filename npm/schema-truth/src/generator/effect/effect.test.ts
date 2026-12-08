@@ -964,7 +964,7 @@ describe('effect', () => {
           'x-prefixItems-message': 'bad tuple',
         }),
       ).toBe(
-        'Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.Tuple([Schema.String,Schema.Number]))(input),{message:"bad tuple"})).pipe(Schema.decodeTo(Schema.Tuple([Schema.String,Schema.Number])))',
+        'Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.TupleWithRest(Schema.Tuple([Schema.optionalKey(Schema.String),Schema.optionalKey(Schema.Number)]),[Schema.Unknown]))(input),{message:"bad tuple"})).pipe(Schema.decodeTo(Schema.TupleWithRest(Schema.Tuple([Schema.optionalKey(Schema.String),Schema.optionalKey(Schema.Number)]),[Schema.Unknown])))',
       )
     })
   })
@@ -1054,7 +1054,7 @@ describe('effect', () => {
           prefixItems: [{ type: 'string' }, { type: 'boolean' }],
           unevaluatedItems: false,
         }),
-      ).toBe('Schema.Tuple([Schema.String,Schema.Boolean])')
+      ).toBe('Schema.Tuple([Schema.optionalKey(Schema.String),Schema.optionalKey(Schema.Boolean)])')
     })
 
     it('emits Schema.Tuple with rest when unevaluatedItems is a schema', () => {
@@ -1065,7 +1065,7 @@ describe('effect', () => {
           unevaluatedItems: { type: 'integer' },
         }),
       ).toBe(
-        'Schema.TupleWithRest(Schema.Tuple([Schema.String,Schema.Boolean]),[Schema.Number.check(Schema.isInt())])',
+        'Schema.TupleWithRest(Schema.Tuple([Schema.optionalKey(Schema.String),Schema.optionalKey(Schema.Boolean)]),[Schema.Number.check(Schema.isInt())])',
       )
     })
   })

@@ -10,6 +10,7 @@ import type { JSONSchema } from '../parser/index.js'
 import { makeSafeKey, normalizeTypes, toPascalCase } from '../utils/index.js'
 import { bigintValueLiteral } from './bigint.js'
 import { itemsSchemaOf } from './schema.js'
+import { tupleShape } from './tuple.js'
 import { jsLiteral } from './value.js'
 
 /** What differs between the generators in the TypeScript type they declare beside a schema. */
@@ -130,6 +131,18 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
   const [primitive] = primitives
   if (primitive !== undefined) return primitive
   if (types.includes('array')) {
+    if (schema.prefixItems !== undefined && schema.prefixItems.length > 0) {
+      const shape = tupleShape(schema)
+      // `| undefined`: Zod's optional element takes it, under `exactOptionalPropertyTypes` too.
+      const positions = shape.prefix.map((s, i) =>
+        i < shape.required ? type(s) : `(${type(s)} | undefined)?`,
+      )
+      const rest =
+        shape.rest === 'closed'
+          ? []
+          : [shape.rest === 'open' ? '...unknown[]' : `...(${type(shape.rest)})[]`]
+      return `${readonly}[${[...positions, ...rest].join(', ')}]`
+    }
     const items = itemsSchemaOf(schema.items)
     return items ? `${readonly}${type(items)}[]` : `${readonly}unknown[]`
   }

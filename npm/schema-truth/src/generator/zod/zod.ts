@@ -4,7 +4,6 @@ import {
   isNullTypeMember,
   isNullable,
   isPrimitive,
-  isSchemaObject,
   isShapelessMember,
   isStringWireLocation,
   isUntypedObjectCheck,
@@ -42,6 +41,7 @@ import {
   zodWrap as _zodWrap,
   regexScope,
   untypedObjectSchema,
+  tupleShape,
   untypedChecks,
   untypedGuard,
 } from '../../helper/index.js'
@@ -452,20 +452,31 @@ function node(
     const uniqueMessage = schema['x-uniqueItems-message']
     const uniqueError = zodErrorPart(uniqueMessage)
     if (schema.prefixItems !== undefined && schema.prefixItems.length > 0) {
-      const items = schema.prefixItems.map((s) => zod(s, rootName, isZod, options))
-      // JSON Schema 2020-12 §11.3: unevaluatedItems applies to elements beyond
-      // prefixItems. With `false` we keep the fixed tuple (default rejects extras);
-      // with a schema we emit a rest argument (`z.tuple([...], rest)`).
-      const unevaluatedItems = schema.unevaluatedItems
+      // A position `minItems` does not reach may be left out, and the elements after the
+      // prefix are the rest argument: `items`, `unevaluatedItems`, or any value (#328).
+      const shape = tupleShape(schema)
+      const items = shape.prefix.map((s, i) => {
+        const item = zod(s, rootName, isZod, options)
+        return i < shape.required ? item : `${item}.optional()`
+      })
       const unevaluatedItemsMessage = schema['x-unevaluatedItems-message']
       const unevaluatedItemsError = zodErrorPart(unevaluatedItemsMessage)
-      const rest = isSchemaObject(unevaluatedItems)
-        ? zod(unevaluatedItems, rootName, isZod, options)
-        : undefined
+      const rest =
+        shape.rest === 'closed'
+          ? undefined
+          : shape.rest === 'open'
+            ? 'z.unknown()'
+            : zod(shape.rest, rootName, isZod, options)
       const tupleArgs = rest ? `[${items.join(',')}],${rest}` : `[${items.join(',')}]`
       const tupleError =
-        unevaluatedItems === false && unevaluatedItemsMessage ? unevaluatedItemsError : baseError
-      const tupleExpr = `z.tuple(${tupleArgs}${tupleError})`
+        schema.unevaluatedItems === false && unevaluatedItemsMessage
+          ? unevaluatedItemsError
+          : baseError
+      const tupleLength = [
+        ...(shape.min === undefined ? [] : [`.refine((val)=>val.length>=${shape.min}${minError})`]),
+        ...(shape.max === undefined ? [] : [`.refine((val)=>val.length<=${shape.max}${maxError})`]),
+      ].join('')
+      const tupleExpr = `z.tuple(${tupleArgs}${tupleError})${tupleLength}`
       const prefixItemsMessage = schema['x-prefixItems-message']
       const wrapped = prefixItemsMessage
         ? elementMessageWrap(tupleExpr, prefixItemsMessage)

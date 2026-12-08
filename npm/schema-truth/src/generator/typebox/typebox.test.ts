@@ -636,7 +636,7 @@ describe('typebox', () => {
           'x-prefixItems-message': 'bad tuple',
         }),
       ).toBe(
-        'Type.Tuple([Type.String(),Type.Number()],{errorMessage:{prefixItems:"bad tuple",items:"bad tuple"}})',
+        'Type.Array(Type.Unknown(),{prefixItems:[Type.String(),Type.Number()],errorMessage:{prefixItems:"bad tuple",items:"bad tuple"}})',
       )
     })
   })

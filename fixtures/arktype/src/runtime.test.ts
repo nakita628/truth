@@ -40,6 +40,7 @@ import { Config as ReadonlyConfig } from '../readonly/output.ts'
 import { Organization as ScopeMetadataOrganization } from '../scope-metadata/output.ts'
 import { Patterns as PatternEngines } from '../pattern-engines/output.ts'
 import { Tree as ReadonlyTree } from '../readonly-recursive/output.ts'
+import { Tuples } from '../prefix-items-shape/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { TypedInherited } from '../required-inherited-typed/output.ts'
@@ -1908,6 +1909,32 @@ describe('readonly-recursive: the readonly option on a document with a recursive
     [{ label: { text: 1 } }],
   ])('rejects %j', (value) => {
     expect(ReadonlyTree.allows(value)).toBe(false)
+describe('prefix-items-shape: positions may be left out and the rest is open (#328)', () => {
+  it.each([
+    ['open', [], true],
+    ['open', ['a'], true],
+    ['open', ['a', 1], true],
+    ['open', ['a', 1, true], true],
+    ['open', [1], false],
+    ['open', ['a', 'b'], false],
+    ['rest', [], true],
+    ['rest', ['a', true, false], true],
+    ['rest', ['a', 1], false],
+    ['closed', [], true],
+    ['closed', ['a', 1], true],
+    ['closed', ['a', 1, 2], false],
+    ['pair', ['a', 1], true],
+    ['pair', ['a'], false],
+    ['pair', ['a', 1, 2], false],
+    ['atLeast', [], false],
+    ['atLeast', ['a'], true],
+    ['atLeast', ['a', 1, 'x'], true],
+    ['long', ['a'], false],
+    ['long', ['a', 1], true],
+    ['long', ['a', 1, 2], true],
+    ['long', ['a', 1, 2, 3], false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Tuples.allows({ [key]: value })).toBe(accepted)
   })
 })
 

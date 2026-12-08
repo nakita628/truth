@@ -5,7 +5,6 @@ import {
   isDefaultOnlyMember,
   isNullable,
   isNullTypeMember,
-  isSchemaObject,
   isShapelessMember,
   isStringWireLocation,
   isUntypedObjectCheck,
@@ -42,6 +41,7 @@ import {
   isEvaluatedKeyExpression,
   discriminatedMembers,
   untypedObjectSchema,
+  tupleShape,
   untypedChecks,
   untypedGuard,
   additionalBesideCombinator,
@@ -685,15 +685,33 @@ function node(
   if (types.includes('array')) {
     const elementMessageWrap = wholeValueMessage
     if (schema.prefixItems !== undefined && schema.prefixItems.length > 0) {
-      const items = schema.prefixItems.map((s) => effect(s, rootName, isEffect, options))
-      // JSON Schema 2020-12 §11.3: unevaluatedItems applies to elements beyond
-      // prefixItems. `false` → fixed tuple (the default already rejects
-      // extras); a schema → `Schema.TupleWithRest(tuple, [rest])`.
-      const unevaluatedItems = schema.unevaluatedItems
+      // A position `minItems` does not reach may be left out (`Schema.optionalKey`), and
+      // the elements after the prefix are the rest of a `Schema.TupleWithRest`: `items`,
+      // `unevaluatedItems`, or any value. A closed tuple is a `Schema.Tuple` (#328).
+      const shape = tupleShape(schema)
+      const items = shape.prefix.map((s, i) => {
+        const item = effect(s, rootName, isEffect, options)
+        return i < shape.required ? item : `Schema.optionalKey(${item})`
+      })
       const tuple = `Schema.Tuple([${items.join(',')}])`
-      const tupleExpr = isSchemaObject(unevaluatedItems)
-        ? `Schema.TupleWithRest(${tuple},[${effect(unevaluatedItems, rootName, isEffect, options)}])`
-        : tuple
+      const positions =
+        shape.rest === 'closed'
+          ? tuple
+          : `Schema.TupleWithRest(${tuple},[${shape.rest === 'open' ? 'Schema.Unknown' : effect(shape.rest, rootName, isEffect, options)}])`
+      const lengths = [
+        ...(shape.min === undefined
+          ? []
+          : [
+              `Schema.isMinLength(${shape.min}${effectErrorPart(schema['x-minItems-message'] ?? schema['x-length-message']).slice(1)})`,
+            ]),
+        ...(shape.max === undefined
+          ? []
+          : [
+              `Schema.isMaxLength(${shape.max}${effectErrorPart(schema['x-maxItems-message'] ?? schema['x-length-message']).slice(1)})`,
+            ]),
+      ]
+      const tupleExpr =
+        lengths.length === 0 ? positions : `${positions}.check(${lengths.join(',')})`
       const prefixItemsMessage = schema['x-prefixItems-message']
       const wrapped = prefixItemsMessage
         ? elementMessageWrap(tupleExpr, prefixItemsMessage)

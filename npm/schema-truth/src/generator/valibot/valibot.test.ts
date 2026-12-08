@@ -1054,14 +1054,16 @@ describe('valibot', () => {
           'x-prefixItems-message': 'bad tuple',
         }),
       ).toBe(
-        'v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const result=v.safeParse(v.tuple([v.string(),v.number()]),dataset.value);if(!result.success){for(const issue of result.issues){if(issue.path&&issue.path.length>0){addIssue({message:"bad tuple",path:issue.path})}else{addIssue({message:issue.message})}}}}),v.tuple([v.string(),v.number()]))',
+        'v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const result=v.safeParse(v.union([v.looseTuple([v.string(),v.number()]),v.strictTuple([v.string()]),v.strictTuple([])]),dataset.value);if(!result.success){for(const issue of result.issues){if(issue.path&&issue.path.length>0){addIssue({message:"bad tuple",path:issue.path})}else{addIssue({message:issue.message})}}}}),v.union([v.looseTuple([v.string(),v.number()]),v.strictTuple([v.string()]),v.strictTuple([])]))',
       )
     })
 
     it('falls through to plain tuple when message is absent', () => {
       expect(
         valibot({ type: 'array', prefixItems: [{ type: 'string' }, { type: 'number' }] }),
-      ).toBe('v.tuple([v.string(),v.number()])')
+      ).toBe(
+        'v.union([v.looseTuple([v.string(),v.number()]),v.strictTuple([v.string()]),v.strictTuple([])])',
+      )
     })
   })
 
@@ -1195,7 +1197,9 @@ describe('valibot', () => {
           unevaluatedItems: false,
           'x-unevaluatedItems-message': 'no extras',
         }),
-      ).toBe('v.strictTuple([v.string(),v.boolean()],"no extras")')
+      ).toBe(
+        'v.union([v.strictTuple([v.string(),v.boolean()],"no extras"),v.strictTuple([v.string()]),v.strictTuple([])])',
+      )
     })
 
     it('emits v.tupleWithRest when unevaluatedItems is a schema', () => {
@@ -1205,7 +1209,9 @@ describe('valibot', () => {
           prefixItems: [{ type: 'string' }, { type: 'boolean' }],
           unevaluatedItems: { type: 'integer' },
         }),
-      ).toBe('v.tupleWithRest([v.string(),v.boolean()],v.pipe(v.number(),v.integer()))')
+      ).toBe(
+        'v.union([v.tupleWithRest([v.string(),v.boolean()],v.pipe(v.number(),v.integer())),v.strictTuple([v.string()]),v.strictTuple([])])',
+      )
     })
   })
 })
@@ -2024,7 +2030,7 @@ describe('#415: a default beside a $ref, a combinator or an array on the wire', 
     ],
     [
       { type: 'array', prefixItems: [{ type: 'integer' }], 'x-coerce': false, default: [1] },
-      `v.pipe(v.optional(v.pipe(v.unknown(),${arrayOnce},v.tuple([${integerReader}])),["1"]),v.metadata({default:[1]}))`,
+      `v.pipe(v.optional(v.pipe(v.unknown(),${arrayOnce},v.union([v.looseTuple([${integerReader}]),v.strictTuple([])])),["1"]),v.metadata({default:[1]}))`,
     ],
     // A tuple reads its elements by its positions and an `unevaluatedItems` schema, not `items`.
     [
@@ -2034,7 +2040,7 @@ describe('#415: a default beside a $ref, a combinator or an array on the wire', 
         items: { type: 'integer', 'x-coerce': false },
         default: [1],
       },
-      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({type:"array",prefixItems:[{type:"integer"}],items:{type:"integer"}}),${arrayOnce},v.tuple([${integerReader}])),["1"]),v.metadata({default:[1]}))`,
+      `v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({type:"array",prefixItems:[{type:"integer"}],items:{type:"integer"}}),${arrayOnce},v.union([v.tupleWithRest([${integerReader}],v.pipe(v.number(),v.integer())),v.strictTuple([])])),["1"]),v.metadata({default:[1]}))`,
     ],
     [
       {
@@ -2043,7 +2049,7 @@ describe('#415: a default beside a $ref, a combinator or an array on the wire', 
         unevaluatedItems: { type: 'integer', 'x-coerce': false },
         default: ['a', 2],
       },
-      `v.optional(v.pipe(v.unknown(),v.metadata({type:"array",prefixItems:[{type:"string"}],unevaluatedItems:{type:"integer"}}),${arrayOnce},v.tupleWithRest([v.string()],v.pipe(v.number(),v.integer()))),["a",2])`,
+      `v.optional(v.pipe(v.unknown(),v.metadata({type:"array",prefixItems:[{type:"string"}],unevaluatedItems:{type:"integer"}}),${arrayOnce},v.union([v.tupleWithRest([v.string()],v.pipe(v.number(),v.integer())),v.strictTuple([])])),["a",2])`,
     ],
     [
       { type: 'array', items: { type: 'integer', 'x-coerce': false }, default: [1] },
