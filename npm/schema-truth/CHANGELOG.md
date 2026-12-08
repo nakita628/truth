@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.78
+
+### Patch Changes
+
+- [#519](https://github.com/nakita628/truth/pull/519) [`072a494`](https://github.com/nakita628/truth/commit/072a494f7af5b3149c68fff4ea859e0dbbb6e0cc) Thanks [@nakita628](https://github.com/nakita628)! - A number `default` of a union that mixes a 64-bit member with other kinds is written as the bigint of the member it is for, in Zod, Valibot and Effect. `anyOf: [{ const: '1' }, { const: 1, format: 'int64' }], default: 1` was `.default(1)` in Zod and `Effect.succeed(1)` on Effect's decoded side, a number the union never gives (and one Zod's types refuse); it is now `1n`. On the string wire, Valibot lets such a member take the bigint when an earlier member reads the default's text as another value.
+
 ## 0.15.77
 
 ### Patch Changes
