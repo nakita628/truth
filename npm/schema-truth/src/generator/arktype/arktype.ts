@@ -61,6 +61,8 @@ import {
   dslNeedsGroup,
   dslUnionMembers,
   untypedObjectSchema,
+  untypedChecks,
+  untypedGuard,
 } from '../../helper/index.js'
 import type { ArktypeWrapOptions } from '../../helper/index.js'
 import { literalBody, regexParts, regexScope, withRegex } from '../../helper/regex.js'
@@ -1108,6 +1110,26 @@ function node(
           : callbackReturn('(data, ctx)', `${check} || ctx.mustBe(${JSON.stringify(message)})`)
       })`,
       objectWrapSchema(schema),
+    )
+  }
+
+  // Keywords of one type, with no `type`, hold only when the value has that type (#465).
+  const untyped = untypedChecks(schema)
+  if (untyped.length > 0) {
+    const check = untyped
+      .map(
+        (item) =>
+          `(${untypedGuard(item.kind, 'data')} || ${callbackType(arktype(item.schema, rootName, isArktype, options), isArktype)}.allows(data))`,
+      )
+      .join(' && ')
+    const message = nonEmptyMessage(schema['x-error-message'])
+    return arktypeWrap(
+      `type("unknown").narrow(${
+        message === undefined
+          ? callbackReturn('(data)', check)
+          : callbackReturn('(data, ctx)', `${check} || ctx.mustBe(${JSON.stringify(message)})`)
+      })`,
+      schema,
     )
   }
 

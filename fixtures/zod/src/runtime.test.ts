@@ -43,6 +43,7 @@ import { Config as ReadonlyConfig } from '../readonly/output.ts'
 import { Schema as SelfRefSchema } from '../self-reference/output.ts'
 import { Patterns as PatternEngines } from '../pattern-engines/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
+import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
 import { Order as SplitNestedOrder } from '../split-nested/output.ts'
 import { User as SplitRefsUser } from '../split-refs/output.ts'
@@ -1408,3 +1409,35 @@ describe('ref-siblings: the keywords beside a $ref apply with it (#289)', () => 
     expect(RefSiblings.safeParse({ [key]: value }).success).toBe(accepted)
   })
 })
+
+describe('untyped-keywords: keywords of one type hold a value of that type only (#465)', () => {
+  it.each([
+    ['sized', ['a'], true],
+    ['sized', [], false],
+    ['sized', ['a', 'b', 'c'], false],
+    ['sized', ['a', 'a'], false],
+    ['sized', 'not a list', true],
+    ['listed', ['a'], true],
+    ['listed', [1], false],
+    ['listed', 1, true],
+    ['short', 'abc', true],
+    ['short', 'abcd', false],
+    ['short', 12345, true],
+    ['positive', 1, true],
+    ['positive', 0, false],
+    ['positive', 'zero', true],
+    ['mixed', ['a'], true],
+    ['mixed', [], false],
+    ['mixed', 'ab', true],
+    ['mixed', 'a', false],
+    ['mixed', 0, true],
+    ['refSized', ['a'], true],
+    ['refSized', [], false],
+    ['refSized', [1], false],
+    ['bounded', ['a'], true],
+    ['bounded', ['a', 'b'], false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Untyped.safeParse({ [key]: value }).success).toBe(accepted)
+  })
+})
+

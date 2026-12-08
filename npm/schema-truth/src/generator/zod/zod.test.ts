@@ -2014,7 +2014,11 @@ describe('zod string wire', () => {
       "z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(val)?globalThis.Number(val):val,z.number().min(1))",
     ],
     [{ maxLength: 3 }, 'z.string().max(3)'],
-    [{ minimum: 1, maxLength: 3 }, 'z.any()'],
+    // Keywords of two types: on the wire the value is text, so the string's apply (#465).
+    [
+      { minimum: 1, maxLength: 3 },
+      String.raw`z.any().refine((val)=>(typeof val!=='string'||z.string().max(3).safeParse(val).success)&&(typeof val!=='number'||z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(val)?globalThis.Number(val):val,z.number().min(1)).safeParse(val).success))`,
+    ],
     // `not` keeps the declared type.
     [
       { type: 'integer', not: { const: 0 } },
@@ -2061,7 +2065,10 @@ describe('zod string wire', () => {
     [{ type: 'array', items: { type: 'string' } }, 'z.array(z.string())'],
     [{ type: 'integer', enum: [1, 2] }, 'z.union([z.literal(1),z.literal(2)])'],
     [{ type: ['integer', 'null'] }, 'z.int().nullable()'],
-    [{ minimum: 1 }, 'z.any()'],
+    [
+      { minimum: 1 },
+      "z.any().refine((val)=>(typeof val!=='number'||z.number().min(1).safeParse(val).success))",
+    ],
     [
       { type: 'object', properties: Object.fromEntries([['constructor', { type: 'integer' }]]) },
       'z.object({constructor:z.int().exactOptional()})',

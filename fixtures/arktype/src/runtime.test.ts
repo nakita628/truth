@@ -40,6 +40,7 @@ import { Config as ReadonlyConfig } from '../readonly/output.ts'
 import { Organization as ScopeMetadataOrganization } from '../scope-metadata/output.ts'
 import { Patterns as PatternEngines } from '../pattern-engines/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
+import { Untyped } from '../untyped-keywords/output.ts'
 import { TypedInherited } from '../required-inherited-typed/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
 import { Query as WireQuery } from '../wire-query/output.ts'
@@ -1854,6 +1855,37 @@ describe('required-inherited-typed: a missing required key named like a prototyp
     expect(issues(TypedInherited({ toString: 'a' }))).toStrictEqual([
       { path: ['count'], code: 'required', message: 'count must be a number (was missing)' },
     ])
+  })
+})
+
+describe('untyped-keywords: keywords of one type hold a value of that type only (#465)', () => {
+  it.each([
+    ['sized', ['a'], true],
+    ['sized', [], false],
+    ['sized', ['a', 'b', 'c'], false],
+    ['sized', ['a', 'a'], false],
+    ['sized', 'not a list', true],
+    ['listed', ['a'], true],
+    ['listed', [1], false],
+    ['listed', 1, true],
+    ['short', 'abc', true],
+    ['short', 'abcd', false],
+    ['short', 12345, true],
+    ['positive', 1, true],
+    ['positive', 0, false],
+    ['positive', 'zero', true],
+    ['mixed', ['a'], true],
+    ['mixed', [], false],
+    ['mixed', 'ab', true],
+    ['mixed', 'a', false],
+    ['mixed', 0, true],
+    ['refSized', ['a'], true],
+    ['refSized', [], false],
+    ['refSized', [1], false],
+    ['bounded', ['a'], true],
+    ['bounded', ['a', 'b'], false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Untyped.allows({ [key]: value })).toBe(accepted)
   })
 })
 
