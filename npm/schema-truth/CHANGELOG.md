@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.72
+
+### Patch Changes
+
+- [#507](https://github.com/nakita628/truth/pull/507) [`86162f4`](https://github.com/nakita628/truth/commit/86162f475dea29ec819f4be0703815bcd751c813) Thanks [@nakita628](https://github.com/nakita628)! - TypeBox holds `required` beside a record. `{ additionalProperties: { type: 'string' }, required: ['a'] }` was `Type.Record(...)` with a `required` option, which `Value.Check` ignores, so `{}` was accepted. A required key is now declared as a property holding what every key holds: `Type.Object({ a: Type.String() }, { additionalProperties: Type.String() })`.
+
 ## 0.15.71
 
 ### Patch Changes
