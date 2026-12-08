@@ -4,12 +4,7 @@ const types = scope({
   Count: 'number.integer',
   Query: {
     'count?': 'Count',
-    'limit?': type('string').pipe((data, ctx) => {
-      const value = /^-?(?:0|[1-9]\d*)$/.test(data)
-        ? globalThis.Number(data)
-        : globalThis.Number.NaN
-      return globalThis.Number.isSafeInteger(value) ? value : ctx.error('an integer')
-    }),
+    'limit?': 'number.integer',
     'page?': type('string').pipe((data, ctx) => {
       const value = /^-?(?:0|[1-9]\d*)$/.test(data)
         ? globalThis.Number(data)

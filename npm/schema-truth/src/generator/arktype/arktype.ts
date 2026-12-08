@@ -692,7 +692,10 @@ function node(
     // ArkType refuses an intersection of two morphs, so numeric wire members share one
     // morph: `morph.to("number >= 1 & number <= 5")`. Keyword-only members are folded
     // into that member first, so `{ minimum: 5 }` is not a second morph.
-    if (isWireCoerced && members.length > 0 && members.every(isNumericMember)) {
+    // A member with `x-coerce: false` reads the number there, not its text, so it is
+    // emitted by its own branch, as the other targets emit it (#428).
+    const readsValue = members.some((member) => member['x-coerce'] === false)
+    if (isWireCoerced && !readsValue && members.length > 0 && members.every(isNumericMember)) {
       const definitions = members.map((s) => (s.type === 'integer' ? integer(s) : number(s)))
       const isInteger = members.some((s) => s.type === 'integer')
       const morph = isInteger
