@@ -5,7 +5,6 @@ import {
   isNullable,
   isNullTypeMember,
   isPrimitive,
-  isSchemaObject,
   isShapelessMember,
   isStringWireLocation,
   isUntypedObjectCheck,
@@ -54,6 +53,7 @@ import {
   wireDocument,
   leadingStringSchema,
   untypedObjectSchema,
+  tupleShape,
   untypedChecks,
   untypedGuard,
 } from '../../helper/index.js'
@@ -579,18 +579,40 @@ function node(
 
   if (types.includes('array')) {
     if (schema.prefixItems !== undefined && schema.prefixItems.length > 0) {
-      const items = schema.prefixItems.map((s) => valibot(s, rootName, isValibot, options))
-      // JSON Schema 2020-12 §11.3: unevaluatedItems applies beyond prefixItems.
-      // `v.tuple` accepts extras by default; `v.strictTuple` rejects them.
-      // `unevaluatedItems: schema` → `v.tupleWithRest(...)`.
-      const unevaluatedItems = schema.unevaluatedItems
+      // The elements after the prefix are the rest (`items`, `unevaluatedItems`, or any
+      // value): `v.strictTuple` allows none, `v.looseTuple` any, `v.tupleWithRest` a schema.
+      // Valibot fills a position left out with `undefined`, so an array shorter than the
+      // prefix is a tuple of its own, down to the length `minItems` asks for (#328).
+      const shape = tupleShape(schema)
+      const items = shape.prefix.map((s) => valibot(s, rootName, isValibot, options))
       const unevaluatedItemsMessage = schema['x-unevaluatedItems-message']
       const unevaluatedItemsArg = valibotErrorPart(unevaluatedItemsMessage)
-      const tupleExpr = isSchemaObject(unevaluatedItems)
-        ? `v.tupleWithRest([${items.join(',')}],${valibot(unevaluatedItems, rootName, isValibot, options)})`
-        : unevaluatedItems === false
-          ? `v.strictTuple([${items.join(',')}]${unevaluatedItemsArg})`
-          : `v.tuple([${items.join(',')}])`
+      const full =
+        shape.rest === 'closed'
+          ? `v.strictTuple([${items.join(',')}]${schema.unevaluatedItems === false ? unevaluatedItemsArg : ''})`
+          : shape.rest === 'open'
+            ? `v.looseTuple([${items.join(',')}])`
+            : `v.tupleWithRest([${items.join(',')}],${valibot(shape.rest, rootName, isValibot, options)})`
+      const shorter = items
+        .map((_, length) => length)
+        .filter((length) => length >= shape.required)
+        .toReversed()
+        .map((length) => `v.strictTuple([${items.slice(0, length).join(',')}])`)
+      const positions = shorter.length === 0 ? full : `v.union([${[full, ...shorter].join(',')}])`
+      const lengths = [
+        ...(shape.min === undefined
+          ? []
+          : [
+              `v.minLength(${shape.min}${valibotErrorPart(schema['x-minItems-message'] ?? schema['x-length-message'])})`,
+            ]),
+        ...(shape.max === undefined
+          ? []
+          : [
+              `v.maxLength(${shape.max}${valibotErrorPart(schema['x-maxItems-message'] ?? schema['x-length-message'])})`,
+            ]),
+      ]
+      const tupleExpr =
+        lengths.length === 0 ? positions : `v.pipe(${positions},${lengths.join(',')})`
       const prefixItemsMessage = schema['x-prefixItems-message']
       const wrapped = prefixItemsMessage
         ? elementMessageWrap(tupleExpr, prefixItemsMessage)
