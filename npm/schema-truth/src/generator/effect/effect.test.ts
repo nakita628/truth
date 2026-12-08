@@ -1640,3 +1640,28 @@ describe('a 64-bit digit-string default (#312)', () => {
     )
   })
 })
+
+// #427: on the wire, a default lands on the decoded side whenever what the node holds reads
+// text, whatever `x-coerce` the node itself carries.
+describe('a wire default beside a $ref, a combinator or an array with x-coerce: false', () => {
+  const definitions = { Text: { type: 'integer' } } satisfies { [name: string]: JSONSchema }
+  const emit = (schema: JSONSchema) =>
+    effect(schema, 'Schema', false, { paramIn: 'query', definitions })
+
+  it.each<[JSONSchema]>([
+    [{ $ref: '#/$defs/Text', 'x-coerce': false, default: 1 }],
+    [{ allOf: [{ type: 'integer' }], 'x-coerce': false, default: 1 }],
+    [{ anyOf: [{ type: 'integer' }, { type: 'null' }], 'x-coerce': false, default: 1 }],
+    [{ type: 'array', items: { type: 'integer' }, 'x-coerce': false, default: [1, 2] }],
+    [{ type: 'integer', default: 1 }],
+  ])('%o is given as the decoded value', (schema) => {
+    expect(emit(schema)).toContain('Schema.withDecodingDefaultType(Effect.succeed(')
+  })
+
+  it.each<[JSONSchema]>([
+    [{ type: 'integer', 'x-coerce': false, default: 1 }],
+    [{ allOf: [{ type: 'integer', 'x-coerce': false }], default: 10 }],
+  ])('%o is given to a reader that takes the value', (schema) => {
+    expect(emit(schema)).toContain('Schema.withDecodingDefault(Effect.succeed(')
+  })
+})

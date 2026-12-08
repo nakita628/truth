@@ -50,6 +50,7 @@ import {
   keepsUnevaluated,
   transformsValues,
   sanitizeSchema,
+  wireInputOf,
 } from '../../helper/index.js'
 import type { EffectWrapOptions, SchemaDefinitions } from '../../helper/index.js'
 import { regexScope, withRegex } from '../../helper/regex.js'
@@ -61,6 +62,7 @@ import {
   effectErrorPart,
   makeOwnKey,
   normalizeTypes,
+  coerceDefault,
 } from '../../utils/index.js'
 import { _enum, deepEqualSchema } from './enum.js'
 import { int64Input, integer, isInt64 } from './integer.js'
@@ -367,9 +369,21 @@ function node(
     options?.unsafeCodeExtensions === true ? { unsafeCodeExtensions: true } : {}
   // On the wire every node's encoded side is text, so its default lands on the decoded
   // side, and the text `null` is read ahead of a node that takes `null` but no string.
+  // A `$ref`, a combinator and an array read through what they hold (the definition, the
+  // members, the items), so their default lands on the decoded side whenever those read
+  // text, whatever `x-coerce` the node itself carries: `withDecodingDefault` would decode
+  // the value through a reader of text (#427).
   const wireOptions = (s: JSONSchema) => {
-    if (!isStringWireParam || s['x-coerce'] === false) return {}
-    return { stringWire: true, ...(isNullTextRead(s) && { nullText: true }) }
+    if (!isStringWireParam) return {}
+    const isCoerced = s['x-coerce'] !== false
+    const value =
+      s.default === undefined ? undefined : coerceDefault(s, s.default, options.definitions).value
+    const input = wireInputOf([s], options.definitions, value)
+    const isDecodedDefault = input === 'text' || (input === 'any' && isCoerced)
+    return {
+      ...(isDecodedDefault && { stringWire: true }),
+      ...(isCoerced && isNullTextRead(s) && { nullText: true }),
+    }
   }
   const effectWrap = (
     effectStr: string,
