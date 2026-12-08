@@ -6,6 +6,7 @@ import {
   isShadowedWireDefault,
   mixedWireRead,
   mixedWireTexts,
+  shadowedDefaultMember,
   shadowedWireMemberComments,
   stringboolPatternText,
   wireContainerDefault,
@@ -622,10 +623,16 @@ describe('isShadowedWireDefault for a union with other members (#423)', () => {
     [{ anyOf: [{ const: 'true' }, { type: 'boolean' }], default: false }, false],
     [{ anyOf: [{ type: 'integer' }, { const: 1 }], default: 1 }, false],
     [{ anyOf: [{ type: 'number' }, { type: 'integer' }], default: 1 }, false],
-    // A type member's text another type member takes first is left out, and a member the
-    // walk can't work out keeps the text.
-    [{ anyOf: [{ type: 'boolean' }, { type: 'integer' }], default: 1 }, false],
-    [{ anyOf: [{ type: 'string' }, { type: 'boolean' }], default: false }, false],
+    // The union's own default for a type member whose text another type member takes first
+    // is given as the value (#435, #439); a member the walk can't work out keeps the text.
+    [{ anyOf: [{ type: 'boolean' }, { type: 'integer' }], default: 1 }, true],
+    [{ anyOf: [{ type: 'string' }, { type: 'boolean' }], default: false }, true],
+    [{ anyOf: [{ type: 'string' }, { type: 'integer' }], default: 5 }, true],
+    [{ oneOf: [{ type: 'string', 'x-coerce': false }, { type: 'integer' }], default: 5 }, true],
+    [{ anyOf: [{ type: 'string' }, { type: 'integer', minimum: 1 }], default: 5 }, true],
+    [{ anyOf: [{ type: 'integer' }, { type: 'string' }], default: 5 }, false],
+    [{ anyOf: [{ type: 'boolean' }, { type: 'integer' }], default: 5 }, false],
+    [{ anyOf: [{ type: 'string' }, { type: 'integer', format: 'int64' }], default: 5 }, false],
     [{ anyOf: [{ type: 'integer', minimum: 5 }, { const: 1 }], default: 1 }, false],
   ])('%j → %j', (schema, expected) => {
     expect(isShadowedWireDefault(schema, definitions)).toBe(expected)
@@ -741,5 +748,30 @@ describe('wireContainerDefault: each scalar for the reader at its place (#413, #
     [{ $ref: '#/$defs/Missing' }],
   ])('%o: what reads the default is not known', (schema) => {
     expect(spelled(schema, [1])).toBeUndefined()
+  })
+})
+
+describe('shadowedDefaultMember: the member a union default is for (#435, #439)', () => {
+  const text: JSONSchema = { type: 'string' }
+  const flag: JSONSchema = { type: 'boolean' }
+  const count: JSONSchema = { type: 'integer' }
+  const bounded: JSONSchema = { type: 'integer', minimum: 1 }
+
+  it.each<[readonly JSONSchema[], unknown, JSONSchema | undefined]>([
+    [[flag, count], 1, count],
+    [[text, count], 5, count],
+    [[text, flag], false, flag],
+    [[text, bounded], 5, bounded],
+    // The default's own member reads its text first.
+    [[count, text], 5, undefined],
+    [[flag, count], 5, undefined],
+    // No member takes the default, or it is no number or boolean.
+    [[text, count], 1.5, undefined],
+    [[text, count], '5', undefined],
+    [[text, count], [5], undefined],
+    // A 64-bit member gives a bigint.
+    [[text, { type: 'integer', format: 'int64' }], 5, undefined],
+  ])('%j with %j', (members, value, member) => {
+    expect(shadowedDefaultMember(members, value, undefined)?.member).toBe(member)
   })
 })

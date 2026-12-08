@@ -38,6 +38,7 @@ import { Batch } from '../ref-array-items/output.ts'
 import { Query as WireNullTextReader } from '../wire-null-text-reader/output.ts'
 import { Query as WireArrayDefaultElements } from '../wire-array-default-elements/output.ts'
 import { Query as WireObjectDefaultFields } from '../wire-object-default-fields/output.ts'
+import { Query as WireUnionTypeDefault } from '../wire-union-type-default/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
@@ -2245,6 +2246,23 @@ describe('wire-object-default-fields: an object default, field by field (#413)',
     expect(v.parse(WireObjectDefaultFields, { filter: { a: '3' } })).toMatchObject({
       filter: { a: 3 },
     })
+  })
+})
+
+describe('wire-union-type-default: a default for a member an earlier one takes the text of (#435, #439)', () => {
+  it('fills a missing parameter with the default, not what its text reads as', () => {
+    expect(v.parse(WireUnionTypeDefault, {})).toStrictEqual({
+      level: 1,
+      size: 5,
+      flag: false,
+      page: 5,
+      plain: 5,
+    })
+  })
+  it('still reads the wire text in member order', () => {
+    expect(
+      v.parse(WireUnionTypeDefault, { level: '1', size: '5', flag: 'false', page: '5', plain: '5' }),
+    ).toStrictEqual({ level: true, size: '5', flag: 'false', page: '5', plain: 5 })
   })
 })
 

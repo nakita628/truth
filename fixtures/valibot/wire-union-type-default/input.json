@@ -1,0 +1,63 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "level": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "default": 1
+    },
+    "size": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "default": 5
+    },
+    "flag": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "boolean"
+        }
+      ],
+      "default": false
+    },
+    "page": {
+      "oneOf": [
+        {
+          "type": "string",
+          "x-coerce": false
+        },
+        {
+          "type": "integer",
+          "minimum": 1
+        }
+      ],
+      "default": 5
+    },
+    "plain": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": 5
+    }
+  }
+}
