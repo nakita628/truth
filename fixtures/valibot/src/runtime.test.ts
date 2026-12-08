@@ -36,6 +36,7 @@ import { Amounts } from '../allof-int64-integer/output.ts'
 import { Digits as DigitDefaults } from '../int64-digit-default/output.ts'
 import { Batch } from '../ref-array-items/output.ts'
 import { Query as WireNullTextReader } from '../wire-null-text-reader/output.ts'
+import { Query as WireArrayDefaultElements } from '../wire-array-default-elements/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
@@ -2211,6 +2212,23 @@ describe('wire-null-text-reader: the text null ahead of a $ref or an array (#436
       count: 2,
       ids: [3],
     })
+  })
+})
+
+describe('wire-array-default-elements: an array default, element by element (#422, #431)', () => {
+  it('fills a missing parameter with the default, each element as its reader takes it', () => {
+    expect(v.parse(WireArrayDefaultElements, {})).toStrictEqual({
+      pair: [1, 2],
+      mixed: [1, true],
+      members: [1],
+      listed: [1, 2],
+      ids: [1, 2],
+    })
+  })
+  it('still reads the wire text', () => {
+    expect(
+      v.parse(WireArrayDefaultElements, { mixed: ['true'], members: ['1'], listed: ['1', '2'], ids: ['3'] }),
+    ).toMatchObject({ mixed: [true], members: ['1'], listed: ['1', 2], ids: [3] })
   })
 })
 

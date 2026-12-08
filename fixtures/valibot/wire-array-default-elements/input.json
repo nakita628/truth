@@ -1,0 +1,80 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "pair": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer",
+          "x-coerce": false
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "default": [
+        1,
+        2
+      ]
+    },
+    "mixed": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "x-coerce": false
+          },
+          {
+            "type": "boolean"
+          }
+        ]
+      },
+      "default": [
+        1,
+        true
+      ]
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "const": "1"
+          },
+          {
+            "const": 1
+          }
+        ]
+      },
+      "default": [
+        1
+      ]
+    },
+    "listed": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "1",
+          1,
+          2
+        ]
+      },
+      "default": [
+        1,
+        2
+      ]
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "default": [
+        1,
+        2
+      ]
+    }
+  }
+}
