@@ -8,6 +8,7 @@ import { Limits } from '../bigint-defaults/output.ts'
 import { Keys } from '../property-names/output.ts'
 import { Tuples } from '../prefix-items-shape/output.ts'
 import { Lists } from '../items-list/output.ts'
+import { Beside as AllOfSiblings } from '../allof-siblings/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Defaults } from '../default-emitted/output.ts'
@@ -1276,6 +1277,31 @@ describe('items-list: a draft 2019-09 items list is read position by position (#
     ['filled', [2, 'b'], false],
   ])('%s: %j is accepted: %s', (key, value, accepted) => {
     expect(Value.Check(Lists, { [key]: value })).toBe(accepted)
+  })
+})
+
+describe('allof-siblings: a union or a type beside an allOf applies with it (#441, #443)', () => {
+  it.each([
+    ['union', 5, true],
+    ['union', 1, false],
+    ['union', 'x', true],
+    ['union', true, false],
+    ['filled', 2, true],
+    ['filled', 'x', true],
+    ['filled', true, false],
+    ['text', 'a', true],
+    ['text', '', false],
+    ['text', 42, false],
+    ['list', [1], true],
+    ['list', [], false],
+    ['list', ['a'], false],
+    ['list', 'x', false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Value.Check(AllOfSiblings, { [key]: value })).toBe(accepted)
+  })
+
+  it('accepts an object that leaves every property out', () => {
+    expect(Value.Check(AllOfSiblings, {})).toBe(true)
   })
 })
 

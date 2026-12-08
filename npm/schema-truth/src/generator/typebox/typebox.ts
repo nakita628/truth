@@ -609,7 +609,12 @@ export function typebox(
         schema.allOf.filter((s) => !isShapelessMember(s)),
         isStringWireParam,
       ).map((s) =>
-        isKeywordOnlyMember(s) ? keywordSchema(s) : typebox(s, rootName, isTypebox, childOptions),
+        // Off the wire a keyword-only member is read as any untyped node is: its keywords
+        // hold a value of their type and let any other through, so a union beside it keeps
+        // its other members. On the wire the value is text, and the keyword says its type.
+        isKeywordOnlyMember(s) && isStringWireParam
+          ? keywordSchema(s)
+          : typebox(s, rootName, isTypebox, childOptions),
       ),
       ...ownProperties,
     ]

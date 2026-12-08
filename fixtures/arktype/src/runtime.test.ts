@@ -41,6 +41,7 @@ import { Organization as ScopeMetadataOrganization } from '../scope-metadata/out
 import { Patterns as PatternEngines } from '../pattern-engines/output.ts'
 import { Tree as ReadonlyTree } from '../readonly-recursive/output.ts'
 import { Tuples } from '../prefix-items-shape/output.ts'
+import { Beside as AllOfSiblings } from '../allof-siblings/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { TypedInherited } from '../required-inherited-typed/output.ts'
@@ -1938,6 +1939,31 @@ describe('prefix-items-shape: positions may be left out and the rest is open (#3
     ['long', ['a', 1, 2, 3], false],
   ])('%s: %j is accepted: %s', (key, value, accepted) => {
     expect(Tuples.allows({ [key]: value })).toBe(accepted)
+  })
+})
+
+describe('allof-siblings: a union or a type beside an allOf applies with it (#441, #443)', () => {
+  it.each([
+    ['union', 5, true],
+    ['union', 1, false],
+    ['union', 'x', true],
+    ['union', true, false],
+    ['filled', 2, true],
+    ['filled', 'x', true],
+    ['filled', true, false],
+    ['text', 'a', true],
+    ['text', '', false],
+    ['text', 42, false],
+    ['list', [1], true],
+    ['list', [], false],
+    ['list', ['a'], false],
+    ['list', 'x', false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(AllOfSiblings.allows({ [key]: value })).toBe(accepted)
+  })
+
+  it('accepts an object that leaves every property out', () => {
+    expect(AllOfSiblings.allows({})).toBe(true)
   })
 })
 
