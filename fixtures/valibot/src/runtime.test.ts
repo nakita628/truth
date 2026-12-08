@@ -27,6 +27,7 @@ import { Config as ReadonlyConfig } from '../readonly/output.ts'
 import { Schema as SelfSchema } from '../self-reference/output.ts'
 import { Schema as DateTimeSchema } from '../date-time/output.ts'
 import { Patterns as PatternEngines } from '../pattern-engines/output.ts'
+import { RefSiblings } from '../ref-siblings/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
 import { Order as SplitNestedOrder } from '../split-nested/output.ts'
 import { User as SplitRefsUser } from '../split-refs/output.ts'
@@ -1985,5 +1986,26 @@ describe('pattern-engines: a pattern written for another engine (#213)', () => {
     ['symbols', '+a', false],
   ])('%s: %j is accepted: %s', (key, value, accepted) => {
     expect(v.safeParse(PatternEngines, { [key]: value }).success).toBe(accepted)
+  })
+})
+
+describe('ref-siblings: the keywords beside a $ref apply with it (#289)', () => {
+  it.each([
+    ['tags', ['a'], true],
+    ['tags', [], false],
+    ['tags', ['a', 'b', 'c', 'd'], false],
+    ['code', 'abc', true],
+    ['code', 'abcd', false],
+    ['code', '', false],
+    ['owner', { name: 'n', email: 'e' }, true],
+    ['owner', { name: 'n' }, false],
+    ['owner', { email: 'e' }, false],
+    ['leaves', ['a', 'b'], true],
+    ['leaves', ['a', 'b', 'c'], false],
+    ['leaves', [''], false],
+    ['plain', 'x', true],
+    ['optionalOwner', null, true],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(v.safeParse(RefSiblings, { [key]: value }).success).toBe(accepted)
   })
 })
