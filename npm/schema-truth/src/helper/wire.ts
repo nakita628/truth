@@ -519,6 +519,32 @@ export function textShadowedMemberValues(
 }
 
 /**
+ * Whether a wire node takes its text as it is, with nothing that reads it into another value:
+ * a string, a `const` or `enum` of strings, or a `$ref` or combinator of such nodes. Any
+ * other node may read the text through a transform, as may a definition `definitions` lacks
+ * or a reference already being followed. ArkType asks this of a `$ref` union member, whose
+ * alias does not show a morph the definition holds (#430).
+ */
+export function isWireTextNode(schema: JSONSchema, definitions?: SchemaDefinitions) {
+  const isText = (node: JSONSchema, reading: ReadonlySet<string>): boolean => {
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
+    if (typeof node !== 'object' || node === null) return false
+    const ref = node.$ref
+    if (ref !== undefined) {
+      const target = reading.has(ref) ? undefined : definitionOf(ref, definitions)
+      return target !== undefined && isText(target, new Set([...reading, ref]))
+    }
+    const members = [...(node.allOf ?? []), ...(node.anyOf ?? []), ...(node.oneOf ?? [])]
+    if (members.length > 0) return members.every((member) => isText(member, reading))
+    if (node.const !== undefined) return typeof node.const === 'string'
+    if (node.enum !== undefined) return node.enum.every((member) => typeof member === 'string')
+    const types = normalizeTypes(node.type)
+    return types.length === 1 && types[0] === 'string' && !isNullable(node)
+  }
+  return isText(schema, new Set())
+}
+
+/**
  * The member of a union a number or boolean `default` is for, when an earlier member reads the
  * default's text as another value (#435, #439): a boolean ahead of an integer reads `"1"` as
  * `true`, and a string ahead of anything reads every text as itself. The member is the first

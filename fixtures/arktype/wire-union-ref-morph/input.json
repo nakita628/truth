@@ -1,0 +1,54 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "level": {
+      "anyOf": [
+        {
+          "const": "1"
+        },
+        {
+          "$ref": "#/$defs/Num"
+        }
+      ]
+    },
+    "rank": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/One"
+        },
+        {
+          "$ref": "#/$defs/Num"
+        },
+        {
+          "$ref": "#/$defs/Two"
+        }
+      ]
+    },
+    "name": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/One"
+        },
+        {
+          "$ref": "#/$defs/Word"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "Num": {
+      "const": 1
+    },
+    "Two": {
+      "const": 2
+    },
+    "One": {
+      "const": "1"
+    },
+    "Word": {
+      "type": "string",
+      "minLength": 3
+    }
+  }
+}

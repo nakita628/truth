@@ -33,6 +33,7 @@ import {
   impliedWireType,
   isKeywordOnlyMember,
   isNullMatchedFirst,
+  isWireTextNode,
   isNullTextRead,
   isPrimitiveUnion,
   itemsSchemaOf,
@@ -587,8 +588,20 @@ function node(
   /** The union of `schemas`, wrapped for this node: a nullable wire union takes `null` itself. */
   // `guard` (a node typed `object` with untyped members, #320) joins the union before the
   // node's own description and extensions wrap it.
-  const unionOf = (schemas: string[], message: string | undefined, guard?: string) => {
-    if (!isWireCoerced || !schemas.some(isMorph)) {
+  // A `$ref` member is written as its alias, which does not show a morph its definition
+  // reads the text through; unordered beside a member with overlapping input, ArkType refuses
+  // the union as the scope is built. So such a member (`members`) counts as a morph too, unless
+  // its definition takes the text as it is (#430).
+  const unionOf = (
+    schemas: string[],
+    message: string | undefined,
+    guard?: string,
+    members: readonly JSONSchema[] = [],
+  ) => {
+    const hidesMorph = members.some(
+      (member) => member.$ref !== undefined && !isWireTextNode(member, options?.definitions),
+    )
+    if (!isWireCoerced || !(schemas.some(isMorph) || hidesMorph)) {
       const union = unionStr(schemas, isArktype)
       const guarded = guard === undefined ? union : intersectionStr([union, guard], isArktype)
       return arktypeWrap(describeWithMessage(guarded, message), schema)
@@ -664,6 +677,7 @@ function node(
       schemas,
       nonEmptyMessage(schema['x-oneOf-message']) ?? nonEmptyMessage(schema['x-error-message']),
       unionGuard(schema, schema.oneOf, rootName, isArktype, options),
+      schema.oneOf,
     )
   }
 
@@ -678,6 +692,7 @@ function node(
       schemas,
       anyOfMessage,
       unionGuard(schema, schema.anyOf, rootName, isArktype, options),
+      schema.anyOf,
     )
   }
 
