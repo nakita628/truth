@@ -483,7 +483,7 @@ function node(
         : tupleExpr
       return readonly(zodWrap(wireArray(wrapped), schema))
     }
-    // Draft-04 spelled a tuple as `items: [schema, ...]`; its first member stands for all.
+    // An `items` list is `prefixItems` by now (`sanitizeSchema`, #297); see `itemsSchemaOf`.
     const itemSchema = itemsSchemaOf(schema.items)
     const item = itemSchema ? zod(itemSchema, rootName, isZod, options) : 'z.any()'
     const itemsMessage = schema['x-items-message']

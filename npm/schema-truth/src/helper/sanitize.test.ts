@@ -179,3 +179,50 @@ describe('sanitizeSchema keywords beside a $ref', () => {
     expect(sanitizeSchema(wild(schema))).toStrictEqual(schema)
   })
 })
+
+// #297: a draft 2019-09 `items` list is what 2020-12 writes as `prefixItems`.
+describe('sanitizeSchema items list', () => {
+  it('writes the list as prefixItems and additionalItems as items', () => {
+    expect(
+      sanitizeSchema(
+        wild({
+          type: 'array',
+          items: [{ type: 'string' }, { type: 'integer' }],
+          additionalItems: { type: 'boolean' },
+        }),
+      ),
+    ).toStrictEqual({
+      type: 'array',
+      prefixItems: [{ type: 'string' }, { type: 'integer' }],
+      items: { type: 'boolean' },
+    })
+  })
+
+  it('leaves the rest open without additionalItems, for unevaluatedItems to hold', () => {
+    expect(
+      sanitizeSchema(wild({ items: [{ type: 'string' }], unevaluatedItems: false })),
+    ).toStrictEqual({ prefixItems: [{ type: 'string' }], unevaluatedItems: false })
+  })
+
+  it('keeps the place of a member that is not a schema', () => {
+    expect(
+      sanitizeSchema(wild({ items: [{ type: 'string' }, 'oops', { type: 'integer' }] })),
+    ).toStrictEqual({ prefixItems: [{ type: 'string' }, {}, { type: 'integer' }] })
+    expect(sanitizeSchema(wild({ prefixItems: [1, { type: 'integer' }] }))).toStrictEqual({
+      prefixItems: [{}, { type: 'integer' }],
+    })
+  })
+
+  it('leaves out additionalItems beside an items schema, where it states nothing', () => {
+    expect(
+      sanitizeSchema(wild({ items: { type: 'string' }, additionalItems: false })),
+    ).toStrictEqual({ items: { type: 'string' } })
+  })
+
+  it('leaves an items schema as it is', () => {
+    expect(sanitizeSchema({ type: 'array', items: { type: 'string' } })).toStrictEqual({
+      type: 'array',
+      items: { type: 'string' },
+    })
+  })
+})
