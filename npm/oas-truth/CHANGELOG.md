@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.13.10
+
+### Patch Changes
+
+- [#228](https://github.com/nakita628/truth/pull/228) [`66fbf4d`](https://github.com/nakita628/truth/commit/66fbf4dc958dd45ab8f3ec56fd6c96e5dfb23d3e) Thanks [@Cynnamoroll](https://github.com/Cynnamoroll)! - Match recursive object annotations to the generated validators when a schema has both named properties and schema-valued additional properties. Named fields keep their types, and the validator still checks additional values at runtime.
+
 ## 0.13.9
 
 ### Patch Changes
