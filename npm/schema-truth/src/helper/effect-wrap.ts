@@ -2,6 +2,7 @@ import { isNullable } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { coerceDefault } from '../utils/index.js'
 import {
+  bigintDefaultLiteral,
   bigintFormatOf,
   bigintValueLiteral,
   isBigintSchema,
@@ -107,9 +108,18 @@ export function effectWrap(effectStr: string, schema: JSONSchema, options?: Effe
     typeof defaultResult?.value === 'number'
       ? bigintFormatOf(schema, options?.definitions, isBigintSchema)
       : undefined
+  // A default holding 64-bit integers (an array's items, an object's fields) is written with
+  // bigint literals, as Zod and Valibot write it: the encoded side of `Schema.BigInt` is a
+  // bigint, so digit text there does not type-check (#400). `null` when one is a fraction.
+  const containerDefault =
+    defaultResult?.keep === true && typeof defaultResult.value !== 'number'
+      ? bigintDefaultLiteral(schema, defaultResult.value, options?.definitions, jsLiteral)
+      : undefined
   const withDefault =
-    defaultResult?.keep === true && isWritableBigintDefault(defaultResult.value, defaultFormat)
-      ? `${withCodeExts}.pipe(${decodingDefault}(Effect.succeed(${defaultLiteral(defaultFormat, defaultResult.value)})))`
+    defaultResult?.keep === true &&
+    containerDefault !== null &&
+    isWritableBigintDefault(defaultResult.value, defaultFormat)
+      ? `${withCodeExts}.pipe(${decodingDefault}(Effect.succeed(${containerDefault ?? defaultLiteral(defaultFormat, defaultResult.value)})))`
       : withCodeExts
 
   const examples = examplesOf(schema)

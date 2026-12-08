@@ -452,3 +452,33 @@ describe('typeboxDefaultOpt reads a default as TypeBox emits it at every depth (
     ])
   })
 })
+
+// #400: a container default holds bigints wherever a 64-bit integer node does.
+describe('effectWrap container default with 64-bit integers', () => {
+  it.each<[JSONSchema, string]>([
+    [
+      { type: 'array', items: { type: 'integer', format: 'bigint' }, default: [8] },
+      'X.pipe(Schema.withDecodingDefault(Effect.succeed([globalThis.BigInt(8)])))',
+    ],
+    [
+      { type: 'array', items: { type: 'integer', format: 'int64' }, default: ['4', 5] },
+      'X.pipe(Schema.withDecodingDefault(Effect.succeed([4n,5n])))',
+    ],
+    [
+      {
+        type: 'object',
+        properties: { id: { type: 'integer', format: 'int64' }, name: { type: 'string' } },
+        default: { id: 1, name: 'x' },
+      },
+      'X.pipe(Schema.withDecodingDefault(Effect.succeed({"id":1n,"name":"x"})))',
+    ],
+    // A fraction has no bigint spelling, so the default is dropped.
+    [{ type: 'array', items: { type: 'integer', format: 'int64' }, default: [1.5] }, 'X'],
+    [
+      { type: 'array', items: { type: 'string' }, default: ['a'] },
+      'X.pipe(Schema.withDecodingDefault(Effect.succeed(["a"])))',
+    ],
+  ])('effectWrap(X, %j) → %s', (schema, expected) => {
+    expect(effectWrap('X', schema)).toBe(expected)
+  })
+})
