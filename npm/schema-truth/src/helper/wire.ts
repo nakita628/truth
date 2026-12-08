@@ -21,7 +21,7 @@ import {
 import type { EmitOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { coerceDefault, definitionOf, normalizeTypes, walkOnce } from '../utils/index.js'
-import { bigintValueLiteral, bigintWireText } from './bigint.js'
+import { bigintValueLiteral, bigintWireText, defaultBigintFormat } from './bigint.js'
 import { regexSource } from './format.js'
 import { withoutParameterSerialization } from './parameter.js'
 import { itemsSchemaOf } from './schema.js'
@@ -525,8 +525,8 @@ export function textShadowedMemberValues(
  * one that reads the text as the default and takes the default as it is written. Valibot lets
  * it take the default as itself, as a `const` member does (#409), so the default given as the
  * value arrives. `undefined` when the text reaches the default's own member first, when no
- * member reads it as the default, when that member is a 64-bit one, or when a reader the walk
- * can't work out may take the text first.
+ * member reads it as the default, or when a reader the walk can't work out may
+ * take the text first.
  */
 export function shadowedDefaultMember(
   members: readonly JSONSchema[],
@@ -541,27 +541,28 @@ export function shadowedDefaultMember(
     text,
   )
   if (first === undefined || first.value === value) return undefined
-  // A 64-bit member gives a bigint, which this default is not written as (#424). A type member
-  // that checks more than its kind (a bound, a `multipleOf`) has no reader the walk works out,
-  // but still reads a default it takes from that default's text.
+  // A type member that checks more than its kind (a bound, a `multipleOf`, a 64-bit format)
+  // has no reader the walk works out, but still reads a default it takes from that default's
+  // text. `format: 'bigint'` is left out: its literal is not one a `const` can be spelled as.
   const isOwn = (member: JSONSchema, reader: WireReader | undefined) => {
-    if (reader !== undefined) {
-      const isBigint = reader.reads === 'const' && reader.kind === 'int64'
-      return !isBigint && readText(reader, text)?.value === value
-    }
+    if (reader !== undefined) return readText(reader, text)?.value === value
     const [type, ...others] = normalizeTypes(member.type)
     const isOfKind =
       typeof value === 'boolean' ? type === 'boolean' : type === 'integer' || type === 'number'
-    const isBigint =
-      member.format === 'int64' || member.format === 'uint64' || member.format === 'bigint'
-    return isOfKind && others.length === 0 && !isBigint && member['x-coerce'] !== false
+    return (
+      isOfKind && others.length === 0 && member.format !== 'bigint' && member['x-coerce'] !== false
+    )
   }
   const own = readers.find(({ index, reader }) => {
     const member = members[index]
     return member !== undefined && isOwn(member, reader) && isTakenAsIs(member, value, definitions)
   })
   const member = own === undefined ? undefined : members[own.index]
-  return member === undefined ? undefined : { member, value }
+  if (member === undefined) return undefined
+  // A 64-bit member gives a bigint, so it takes the default as one, and so it is written (#424).
+  const isBigint =
+    typeof value === 'number' && defaultBigintFormat(member, value, definitions) !== undefined
+  return { member, value, isBigint }
 }
 
 /**

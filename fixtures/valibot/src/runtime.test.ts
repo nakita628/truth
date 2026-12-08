@@ -39,6 +39,7 @@ import { Query as WireNullTextReader } from '../wire-null-text-reader/output.ts'
 import { Query as WireArrayDefaultElements } from '../wire-array-default-elements/output.ts'
 import { Query as WireObjectDefaultFields } from '../wire-object-default-fields/output.ts'
 import { Query as WireUnionTypeDefault } from '../wire-union-type-default/output.ts'
+import { Query as WireUnionBigintDefault } from '../wire-union-bigint-default/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
@@ -2263,6 +2264,22 @@ describe('wire-union-type-default: a default for a member an earlier one takes t
     expect(
       v.parse(WireUnionTypeDefault, { level: '1', size: '5', flag: 'false', page: '5', plain: '5' }),
     ).toStrictEqual({ level: true, size: '5', flag: 'false', page: '5', plain: 5 })
+  })
+})
+
+describe('wire-union-bigint-default: a default for a 64-bit union member (#424)', () => {
+  const read = (value: unknown) => v.parse(WireUnionBigintDefault, value)
+
+  it('fills a missing parameter with the bigint the member gives', () => {
+    expect(read({})).toStrictEqual({ rank: 1n, level: 1n, size: 5n })
+  })
+
+  it('still reads the wire text in member order', () => {
+    expect(read({ rank: '1', level: '1', size: '5' })).toStrictEqual({
+      rank: '1',
+      level: 1n,
+      size: '5',
+    })
   })
 })
 

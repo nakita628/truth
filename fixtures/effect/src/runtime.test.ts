@@ -39,6 +39,7 @@ import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { Digits as DigitDefaults } from '../int64-digit-default/output.ts'
 import { Batch } from '../ref-array-items/output.ts'
 import { Query as WireDefaultReader } from '../wire-default-reader/output.ts'
+import { Query as WireUnionBigintDefault } from '../wire-union-bigint-default/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Schema_ as SimpleSchema } from '../simple/output.ts'
@@ -1497,6 +1498,22 @@ describe('wire-default-reader: a default beside a $ref, an allOf or an array (#4
       limit: 20,
       page: 2,
       ids: [3],
+    })
+  })
+})
+
+describe('wire-union-bigint-default: a default for a 64-bit union member (#424)', () => {
+  const read = Schema.decodeUnknownSync(WireUnionBigintDefault)
+
+  it('fills a missing parameter with the bigint the member gives', () => {
+    expect(read({})).toStrictEqual({ rank: 1n, level: 1n, size: 5n })
+  })
+
+  it('still reads the wire text in member order', () => {
+    expect(read({ rank: '1', level: '1', size: '5' })).toStrictEqual({
+      rank: '1',
+      level: 1n,
+      size: '5',
     })
   })
 })

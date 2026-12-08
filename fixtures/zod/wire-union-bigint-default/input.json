@@ -1,0 +1,42 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "rank": {
+      "anyOf": [
+        {
+          "const": "1"
+        },
+        {
+          "const": 1,
+          "format": "int64"
+        }
+      ],
+      "default": 1
+    },
+    "level": {
+      "anyOf": [
+        {
+          "const": 2
+        },
+        {
+          "const": 1,
+          "format": "int64"
+        }
+      ],
+      "default": 1
+    },
+    "size": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer",
+          "format": "int64"
+        }
+      ],
+      "default": 5
+    }
+  }
+}

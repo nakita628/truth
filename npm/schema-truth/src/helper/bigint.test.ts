@@ -7,6 +7,7 @@ import {
   bigintDivisor,
   bigintFormatOf,
   bigintValueLiteral,
+  defaultBigintFormat,
   isBigintSchema,
   isWritableBigintDefault,
 } from './bigint.js'
@@ -202,5 +203,32 @@ describe('isBigintSchema', () => {
     [{ type: 'number', format: 'int64' }, false],
   ])('%j → %s', (schema, expected) => {
     expect(isBigintSchema(schema)).toBe(expected)
+  })
+})
+
+describe('defaultBigintFormat: the bigint a number default is written as (#424)', () => {
+  const definitions = {
+    Id: { type: 'integer', format: 'int64' },
+    Rank: { anyOf: [{ const: 'none' }, { const: 1, format: 'uint64' }] },
+  } satisfies { [name: string]: JSONSchema }
+
+  it.each<[JSONSchema, unknown, string | undefined]>([
+    // The node's own format, as `bigintFormatOf` finds it.
+    [{ type: 'integer', format: 'int64' }, 1, 'int64'],
+    [{ $ref: '#/$defs/Id' }, 1, 'int64'],
+    // In a mixed union, the member the default is for: the first that takes it as written.
+    [{ anyOf: [{ const: '1' }, { const: 1, format: 'int64' }] }, 1, 'int64'],
+    [{ anyOf: [{ const: 2 }, { const: 1, format: 'int64' }] }, 1, 'int64'],
+    [{ oneOf: [{ type: 'string' }, { type: 'integer', format: 'int64' }] }, 5, 'int64'],
+    [{ $ref: '#/$defs/Rank' }, 1, 'uint64'],
+    [{ allOf: [{ $ref: '#/$defs/Rank' }] }, 1, 'uint64'],
+    [{ anyOf: [{ type: 'number' }, { type: 'integer', format: 'int64' }] }, 5, undefined],
+    [{ anyOf: [{ const: 1 }, { const: 1, format: 'int64' }] }, 1, undefined],
+    [{ anyOf: [{ const: '1' }, { const: 2, format: 'int64' }] }, 1, undefined],
+    // Only a number is written as a bigint.
+    [{ anyOf: [{ const: '1' }, { const: 1, format: 'int64' }] }, '1', undefined],
+    [{ type: 'integer' }, 1, undefined],
+  ])('%j with %j → %j', (schema, value, expected) => {
+    expect(defaultBigintFormat(schema, value, definitions)).toBe(expected)
   })
 })

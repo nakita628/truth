@@ -431,11 +431,13 @@ describe('isShadowedWireDefault for a union of consts (#409)', () => {
     [{ $ref: '#/$defs/Union', default: 1 }, true],
     [{ anyOf: [{ const: '1' }, { const: null, type: 'null' }, { const: 1 }], default: 1 }, true],
     // A string is the text it is read from, and a text that reads back as the default needs
-    // nothing; a 64-bit member is left to its text.
+    // nothing.
     [{ anyOf: [{ const: 1 }, { const: '1' }], default: '1' }, false],
     [{ anyOf: [{ const: '2' }, { const: 1 }], default: 1 }, false],
     [{ anyOf: [{ const: 1 }, { const: 1 }], default: 1 }, false],
-    [{ anyOf: [{ const: '1' }, { const: 1, format: 'int64' }], default: 1 }, false],
+    // A hidden 64-bit member takes the default as its bigint (#424).
+    [{ anyOf: [{ const: '1' }, { const: 1, format: 'int64' }], default: 1 }, true],
+    [{ anyOf: [{ const: 2 }, { const: 1, format: 'int64' }], default: 1 }, false],
   ])('%j → %j', (schema, expected) => {
     expect(isShadowedWireDefault(schema, definitions)).toBe(expected)
   })
@@ -632,7 +634,7 @@ describe('isShadowedWireDefault for a union with other members (#423)', () => {
     [{ anyOf: [{ type: 'string' }, { type: 'integer', minimum: 1 }], default: 5 }, true],
     [{ anyOf: [{ type: 'integer' }, { type: 'string' }], default: 5 }, false],
     [{ anyOf: [{ type: 'boolean' }, { type: 'integer' }], default: 5 }, false],
-    [{ anyOf: [{ type: 'string' }, { type: 'integer', format: 'int64' }], default: 5 }, false],
+    [{ anyOf: [{ type: 'string' }, { type: 'integer', format: 'int64' }], default: 5 }, true],
     [{ anyOf: [{ type: 'integer', minimum: 5 }, { const: 1 }], default: 1 }, false],
   ])('%j → %j', (schema, expected) => {
     expect(isShadowedWireDefault(schema, definitions)).toBe(expected)
@@ -769,9 +771,20 @@ describe('shadowedDefaultMember: the member a union default is for (#435, #439)'
     [[text, count], 1.5, undefined],
     [[text, count], '5', undefined],
     [[text, count], [5], undefined],
-    // A 64-bit member gives a bigint.
-    [[text, { type: 'integer', format: 'int64' }], 5, undefined],
   ])('%j with %j', (members, value, member) => {
     expect(shadowedDefaultMember(members, value, undefined)?.member).toBe(member)
+  })
+
+  // #424: a 64-bit member gives a bigint, so it takes the default as one.
+  it.each<[JSONSchema, boolean]>([
+    [{ type: 'integer', format: 'int64' }, true],
+    [{ const: 5, format: 'uint64' }, true],
+    [count, false],
+  ])('after a string, %j is a bigint member: %j', (member, isBigint) => {
+    expect(shadowedDefaultMember([text, member], 5, undefined)).toStrictEqual({
+      member,
+      value: 5,
+      isBigint,
+    })
   })
 })

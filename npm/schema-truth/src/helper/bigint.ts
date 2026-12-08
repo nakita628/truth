@@ -240,6 +240,39 @@ export function bigintFormatOf(
 }
 
 /**
+ * The bigint `format` a number `default` of `schema` is written with: the node's own
+ * ({@link bigintFormatOf}), or, in a union that also holds other kinds of member, the one of
+ * the member the default is for (#424): the first that takes it as it is written, as a union
+ * reads it. `anyOf: [{ const: '1' }, { const: 1, format: 'int64' }]` gives a bigint for `1`, so
+ * its default is `1n`, not a number the union never gives. A `$ref` is followed to what it
+ * names and an `allOf` to its members.
+ */
+export function defaultBigintFormat(
+  schema: DefaultSchema,
+  value: unknown,
+  definitions: { readonly [name: string]: DefaultSchema } | undefined,
+) {
+  const search = (node: DefaultSchema, reading: ReadonlySet<string>): string | undefined => {
+    const whole = bigintFormatOf(node, definitions, isBigintSchema)
+    if (whole !== undefined) return whole
+    const ref = node.$ref
+    const target =
+      ref === undefined || reading.has(ref) ? undefined : definitionOf(ref, definitions)
+    const followed = ref === undefined ? reading : new Set([...reading, ref])
+    for (const held of [...(target === undefined ? [] : [target]), ...(node.allOf ?? [])]) {
+      const found = search(held, followed)
+      if (found !== undefined) return found
+    }
+    const taker = (node.anyOf ?? node.oneOf ?? []).find((member) => {
+      const read = coerceDefault(member, value, definitions)
+      return read.keep && read.value === value
+    })
+    return taker === undefined ? undefined : search(taker, followed)
+  }
+  return typeof value === 'number' ? search(schema, new Set()) : undefined
+}
+
+/**
  * Whether a node read from text is decoded with `BigInt`: an `int64`, `uint64` or `bigint`
  * integer whose `type` names no `string` or `number`, which a generator reads first.
  */

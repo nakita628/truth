@@ -381,12 +381,20 @@ function node(
   }
   const unionMember = (
     s: JSONSchema,
-    shadowed: readonly { readonly member: JSONSchema; readonly value: unknown }[],
+    shadowed: readonly {
+      readonly member: JSONSchema
+      readonly value: unknown
+      readonly isBigint?: boolean
+    }[],
   ) => {
     const member = valibot(s, rootName, isValibot, options)
     const literals = shadowed
       .filter((each) => each.member === s)
-      .map(({ value }) => `v.literal(${JSON.stringify(value)})`)
+      .map(({ value, isBigint }) =>
+        isBigint === true && typeof value === 'number'
+          ? `v.literal(${bigintValueLiteral(value)})`
+          : `v.literal(${JSON.stringify(value)})`,
+      )
     return literals.length === 0 ? member : `v.union([${[member, ...literals].join(',')}])`
   }
 
