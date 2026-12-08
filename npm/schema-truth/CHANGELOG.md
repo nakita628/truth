@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.77
+
+### Patch Changes
+
+- [#517](https://github.com/nakita628/truth/pull/517) [`d2661b2`](https://github.com/nakita628/truth/commit/d2661b21d6302181595b7e67ee434c2d24580bcb) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, Valibot gives a union's number or boolean default as the value when an earlier member reads the default's text as another value, and lets the member the default is for take it. `anyOf: [{ type: 'string' }, { type: 'integer' }], default: 5` filled a missing parameter with `'5'`, and `anyOf: [{ type: 'boolean' }, { type: 'integer' }], default: 1` with `true`; both now give the default as written, as Zod and Effect do.
+
 ## 0.15.76
 
 ### Patch Changes
