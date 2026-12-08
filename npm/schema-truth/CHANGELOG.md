@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.71
+
+### Patch Changes
+
+- [#506](https://github.com/nakita628/truth/pull/506) [`228019d`](https://github.com/nakita628/truth/commit/228019dffeaabac3b7ecc87af471b782f9167206) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, Effect gives a default beside a `$ref`, a combinator or an array as the decoded value whenever what the node holds reads text, whatever `x-coerce` the node itself carries. With `x-coerce: false` on such a node the default was decoded through the text reader: the output did not compile, and a missing parameter failed with `Expected string`.
+
 ## 0.15.70
 
 ### Patch Changes
