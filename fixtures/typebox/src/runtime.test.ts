@@ -7,6 +7,7 @@ import { Amount } from '../bigint-bounds/output.ts'
 import { Limits } from '../bigint-defaults/output.ts'
 import { Keys } from '../property-names/output.ts'
 import { Tuples } from '../prefix-items-shape/output.ts'
+import { Lists } from '../items-list/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Untyped } from '../untyped-keywords/output.ts'
 import { Defaults } from '../default-emitted/output.ts'
@@ -1254,6 +1255,27 @@ describe('prefix-items-shape: positions may be left out and the rest is open (#3
     ['tree', ['a', [1]], false],
   ])('%s: %j is accepted: %s', (key, value, accepted) => {
     expect(Value.Check(Tuples, { [key]: value })).toBe(accepted)
+  })
+})
+
+describe('items-list: a draft 2019-09 items list is read position by position (#297)', () => {
+  it.each([
+    ['pair', [], true],
+    ['pair', ['a', 1, true, false], true],
+    ['pair', [1], false],
+    ['pair', ['a', 'b'], false],
+    ['pair', ['a', 1, 'c'], false],
+    ['open', ['a'], true],
+    ['open', ['a', 1, 'anything'], true],
+    ['open', ['a', 'b'], false],
+    ['closed', ['a', 1], true],
+    ['closed', ['a', 1, 2], false],
+    ['rest', ['a', 1, 2], true],
+    ['rest', ['a', 'b'], false],
+    ['filled', ['b', 2], true],
+    ['filled', [2, 'b'], false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Value.Check(Lists, { [key]: value })).toBe(accepted)
   })
 })
 

@@ -23,6 +23,7 @@ type Shape =
   | 'schema'
   | 'schemaOrList'
   | 'schemaList'
+  | 'positions'
   | 'schemaMap'
   | 'dependentRequired'
   | 'dependencies'
@@ -73,7 +74,7 @@ const SHAPES: { readonly [keyword: string]: Shape } = {
   unevaluatedProperties: 'schema',
   items: 'schemaOrList',
   additionalItems: 'schema',
-  prefixItems: 'schemaList',
+  prefixItems: 'positions',
   contains: 'schema',
   minItems: 'count',
   maxItems: 'count',
@@ -151,7 +152,13 @@ function conform(shape: Shape, value: unknown): unknown {
     case 'schema':
       return isSchemaValue(value) ? sanitizeNode(value) : undefined
     case 'schemaOrList':
-      return Array.isArray(value) ? conform('schemaList', value) : conform('schema', value)
+      return Array.isArray(value) ? conform('positions', value) : conform('schema', value)
+    case 'positions':
+      // A member that is not a schema says nothing about its position: any value. It is
+      // kept, so the positions after it stay where they are.
+      return Array.isArray(value)
+        ? value.map((member) => (isSchemaValue(member) ? sanitizeNode(member) : {}))
+        : undefined
     case 'schemaList':
       return Array.isArray(value) ? value.filter(isSchemaValue).map(sanitizeNode) : undefined
     case 'schemaMap':
@@ -215,7 +222,29 @@ function sanitizeObject(schema: { readonly [k: string]: unknown }) {
     const conformed = conform(shape, value)
     if (conformed !== undefined) out[key] = conformed
   }
-  return withRefSiblings(out)
+  return withRefSiblings(withPrefixItems(out))
+}
+
+/**
+ * A draft 2019-09 `items` list, written as 2020-12 writes it: the list is `prefixItems`, and
+ * `additionalItems`, which held the elements after it, is `items` (Core 2020-12 §10.3.1.1,
+ * §10.3.1.2). Every generator then reads the list position by position, as it reads
+ * `prefixItems`; the list used to be an array of its first schema (#297). `additionalItems`
+ * beside an `items` schema states nothing in either draft and is left out.
+ */
+function withPrefixItems(schema: { [k: string]: unknown }) {
+  const { items, additionalItems, ...rest } = schema
+  if (!Array.isArray(items)) {
+    return additionalItems === undefined
+      ? schema
+      : { ...rest, ...(items !== undefined && { items }) }
+  }
+  if (schema.prefixItems !== undefined) return { ...rest, items: additionalItems ?? true }
+  return {
+    ...rest,
+    prefixItems: items,
+    ...(additionalItems !== undefined && { items: additionalItems }),
+  }
 }
 
 /**

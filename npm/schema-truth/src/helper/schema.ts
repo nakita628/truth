@@ -17,8 +17,12 @@ export function collectDefinitions(schema: JSONSchema) {
 }
 
 /**
- * The schema every array element is validated against: `items` itself, or the first
- * member of a Draft-04 tuple. `undefined` for a boolean `items`, or none.
+ * The schema every array element is validated against: `items` itself. `undefined` for a
+ * boolean `items`, or none.
+ *
+ * A document never reaches a generator with an `items` list: `sanitizeSchema` writes it as
+ * `prefixItems`, read position by position (#297). A node handed to an emitter directly
+ * may still hold one, and its first member stands for all.
  */
 export function itemsSchemaOf(items: JSONSchema['items']) {
   if (isSchemaObject(items)) return items
