@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.59
+
+### Patch Changes
+
+- [#482](https://github.com/nakita628/truth/pull/482) [`034af8a`](https://github.com/nakita628/truth/commit/034af8a1bb806da14d7c29bdc3cb35dbf0a6469f) Thanks [@nakita628](https://github.com/nakita628)! - An `if` / `then` / `else` beside an `allOf`, `anyOf` or `oneOf`, or on a schema with no `type`, is checked in every target. It was dropped: `{ oneOf: [{ type: 'object' }], if: { required: ['a'] }, then: { required: ['b'] } }` took `{ a: 1 }`.
+
 ## 0.15.58
 
 ### Patch Changes
