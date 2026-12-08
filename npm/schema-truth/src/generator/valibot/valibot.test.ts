@@ -2199,7 +2199,7 @@ describe('a digits default an allOf member reads as a number', () => {
     })
     // Every property is optional, which Valibot writes as `v.partial`.
     expect(output).toMatch(/^v\.partial\(v\.object\(\{a:v\.intersect\(/u)
-    expect(output).not.toContain('9223372036854775807n)')
+    expect(output).not.toContain('v.optional(')
   })
 })
 
