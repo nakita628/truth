@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.75
+
+### Patch Changes
+
+- [#513](https://github.com/nakita628/truth/pull/513) [`5ec44ad`](https://github.com/nakita628/truth/commit/5ec44adc410bc86c36fcef74cf0dcfcf22ea4a43) Thanks [@nakita628](https://github.com/nakita628)! - On the string wire, Valibot spells an array default element by element, each for the reader at its position: as its text where that reader reads text, and as itself where the reader takes the value (`x-coerce: false`) or where the text would read as another member of a union or enum. A tuple whose positions read the wire differently could not fill in its default, and `items: { anyOf: [{ const: '1' }, { const: 1 }] }` with `default: [1]` read as `['1']`.
+
 ## 0.15.74
 
 ### Patch Changes
