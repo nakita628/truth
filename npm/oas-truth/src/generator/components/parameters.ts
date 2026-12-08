@@ -4,6 +4,7 @@ import { contentSchema } from '../../helper/content.js'
 import {
   prepareInlineSchema,
   definitionsOption,
+  inlineWireReferences,
   schemaIdentifiersOf,
 } from '../../helper/discriminator.js'
 import type { Components } from '../../openapi/index.js'
@@ -34,7 +35,14 @@ export function makeParametersDeclarations(
     const varName = `${ident}ParamsSchema`
     const { expression: raw, leading } = declarationParts(
       adapter,
-      prepareInlineSchema(schema, components.schemas, identifiers, `components.parameters.${name}`),
+      prepareInlineSchema(
+        // A parameter given by `schema` is text on the wire, so a component it refers to is
+        // read as text too; one given by `content` is parsed first, and stays a reference.
+        content === undefined ? inlineWireReferences(schema, components.schemas) : schema,
+        components.schemas,
+        identifiers,
+        `components.parameters.${name}`,
+      ),
       param.in,
       {
         // `style` and `explode` do not apply to a parameter given by `content`.

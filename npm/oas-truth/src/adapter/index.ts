@@ -411,9 +411,13 @@ function makeTypeboxAdapter(): ComponentAdapter {
       }),
     ),
     renderImport(options) {
-      return options?.exportTypes === true
-        ? "import { Type, type Static } from 'typebox'"
-        : "import { Type } from 'typebox'"
+      // `Codec` only when the code calls it: a wire parameter read from its text.
+      const names = [
+        ...(options?.code?.includes('Codec(') === true ? ['Codec'] : []),
+        'Type',
+        ...(options?.exportTypes === true ? ['type Static'] : []),
+      ]
+      return `import { ${names.join(', ')} } from 'typebox'`
     },
     renderTypeInfer(constName) {
       return `export type ${constName}=Static<typeof ${constName}>`

@@ -243,6 +243,74 @@ export function prepareInlineSchema(
   return mapSchema(pinned, (node) => rewriteCollisionRef(node, names))
 }
 
+/**
+ * Whether a schema takes its wire text as it is, so the component's own declaration reads a
+ * parameter as well as a wire reader would: a string, a `const` or `enum` of strings, or a
+ * reference or combinator of such schemas. A reference already being followed, or one to
+ * nothing in `schemas`, is not known to.
+ */
+function isWireText(
+  schema: Schema,
+  schemas: { readonly [k: string]: Schema },
+  following: ReadonlySet<string>,
+): boolean {
+  const key = typeof schema.$ref === 'string' ? componentSchemaKey(schema.$ref) : undefined
+  if (schema.$ref !== undefined) {
+    const target = key === undefined || following.has(key) ? undefined : ownSchema(schemas, key)
+    return (
+      key !== undefined &&
+      target !== undefined &&
+      isWireText(target, schemas, new Set([...following, key]))
+    )
+  }
+  const members = [schema.allOf, schema.anyOf, schema.oneOf].flatMap((list) =>
+    listOf(list).filter(isSchema),
+  )
+  if (members.length > 0) return members.every((member) => isWireText(member, schemas, following))
+  if (schema.const !== undefined) return typeof schema.const === 'string'
+  if (schema.enum !== undefined) return schema.enum.every((member) => typeof member === 'string')
+  return schema.type === 'string' && schema.nullable !== true
+}
+
+/** The schema `schemas` holds under `key` itself: never a name it inherits. */
+function ownSchema(schemas: { readonly [k: string]: Schema }, key: string) {
+  const schema: unknown = Object.hasOwn(schemas, key) ? schemas[key] : undefined
+  return isSchema(schema) ? schema : undefined
+}
+
+/**
+ * A parameter schema read off the string wire, with each `$ref` to a component replaced by
+ * the component's schema (#408). A reference is the schema it names (JSON Schema Core
+ * 2020-12 §8.2.3.1), and a parameter's value is text, so `{ $ref: Count }` reads `?count=5`
+ * as an inline `{ type: 'integer' }` does. The component's own declaration is emitted for a
+ * JSON value and would check the text against it. Keywords beside the reference stay beside
+ * an `allOf` of the component. Left as a reference: a component that takes its text as it is
+ * (a string or a string enum, which its declaration reads as well), a reference already being
+ * followed (a recursive component), and anything in a schema that holds a `discriminator`,
+ * whose mapping names its members by reference.
+ */
+export function inlineWireReferences(
+  schema: Schema,
+  schemas: { readonly [k: string]: Schema } | undefined,
+) {
+  if (schemas === undefined) return schema
+  const state = { hasDiscriminator: false }
+  const inline = (node: Schema, following: ReadonlySet<string>): Schema =>
+    mapSchema(node, (each) => {
+      if (each.discriminator !== undefined) state.hasDiscriminator = true
+      const key = typeof each.$ref === 'string' ? componentSchemaKey(each.$ref) : undefined
+      const target = key === undefined || following.has(key) ? undefined : ownSchema(schemas, key)
+      if (key === undefined || target === undefined) return each
+      if (isWireText(target, schemas, new Set([key]))) return each
+      const { $ref: _ref, ...beside } = each
+      const held = inline(target, new Set([...following, key]))
+      if (Object.keys(beside).length === 0) return held
+      return { ...beside, allOf: [held, ...listOf(beside.allOf).filter(isSchema)] }
+    })
+  const inlined = inline(schema, new Set())
+  return state.hasDiscriminator ? schema : inlined
+}
+
 const referenceDefinitionMaps = new WeakMap<object, { readonly [name: string]: Schema }>()
 
 /**
