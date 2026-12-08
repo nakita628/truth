@@ -287,3 +287,32 @@ describe('sanitizeSchema keywords beside an allOf', () => {
     expect(sanitizeSchema(wild(schema))).toStrictEqual(schema)
   })
 })
+
+// #377: a conditional beside a combinator is one more allOf member.
+describe('sanitizeSchema conditional beside a combinator', () => {
+  const conditional = Object.fromEntries([
+    ['if', { required: ['a'] }],
+    // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
+    ['then', { required: ['b'] }],
+  ])
+
+  it('reads it as a member beside a oneOf, which becomes a member too', () => {
+    expect(sanitizeSchema(wild({ oneOf: [{ type: 'object' }], ...conditional }))).toStrictEqual({
+      allOf: [{ oneOf: [{ type: 'object' }] }, conditional],
+    })
+  })
+
+  it('adds it to an allOf already written', () => {
+    expect(
+      sanitizeSchema(wild({ allOf: [{ type: 'object' }], ...conditional, else: false })),
+    ).toStrictEqual({ allOf: [{ type: 'object' }, { ...conditional, else: false }] })
+  })
+
+  it.each([
+    [{ type: 'object', ...conditional }],
+    [{ oneOf: [{ type: 'object' }], if: { required: ['a'] } }],
+    [{ oneOf: [{ type: 'object' }], ...conditional, unevaluatedProperties: false }],
+  ])('leaves %j as it is', (schema) => {
+    expect(sanitizeSchema(wild(schema))).toStrictEqual(schema)
+  })
+})

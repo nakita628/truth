@@ -225,21 +225,15 @@ export function readsRecordKeys(schema: JSONSchema) {
 
 /**
  * Whether a node with no `type` (and no `properties`) is only keywords that read an object's
- * keys (`required`, `minProperties`, ...): they hold when the value is an object, and any
- * other value passes, as JSON Schema reads them (#170).
+ * keys (`required`, `minProperties`, ..., or an `if` with a `then` or an `else`): they hold
+ * when the value is an object, and any other value passes, as JSON Schema reads them (#170).
+ * A conditional with no `type` used to be read as any value (#377).
  */
 export function isUntypedObjectCheck(schema: JSONSchema) {
   if (schema.type !== undefined || schema.properties !== undefined) return false
   // A bare `additionalProperties` / `unevaluatedProperties` member is left as it was: an
   // `allOf` closed that way sees no sibling's `properties`, and would refuse every key.
-  const {
-    if: _if,
-    then: _then,
-    else: _else,
-    additionalProperties: _additional,
-    unevaluatedProperties: _unevaluated,
-    ...keys
-  } = schema
+  const { additionalProperties: _additional, unevaluatedProperties: _unevaluated, ...keys } = schema
   return readsObjectKeys(keys)
 }
 
