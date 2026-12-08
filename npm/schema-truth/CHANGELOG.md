@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.73
+
+### Patch Changes
+
+- [#509](https://github.com/nakita628/truth/pull/509) [`d59b0e0`](https://github.com/nakita628/truth/commit/d59b0e078b8deb8ede00f64325d581bd10491cb5) Thanks [@nakita628](https://github.com/nakita628)! - TypeBox holds `additionalProperties` beside `allOf` / `anyOf` / `oneOf`, as the other targets do. The keyword was dropped there, so `{ allOf: [...], additionalProperties: false }` accepted any extra key. The node is now intersected with an object closed over its own `properties` and `patternProperties` (or one of the other JSON types, which `additionalProperties` does not read).
+
 ## 0.15.72
 
 ### Patch Changes
