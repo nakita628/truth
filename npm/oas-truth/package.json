@@ -1,6 +1,6 @@
 {
   "name": "oas-truth",
-  "version": "0.13.17",
+  "version": "0.13.18",
   "description": "oas-truth is a parser from OpenAPI and TypeSpec to a typed OpenAPI document",
   "keywords": [
     "openapi",

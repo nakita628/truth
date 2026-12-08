@@ -1,5 +1,13 @@
 # oas-truth
 
+## 0.13.18
+
+### Patch Changes
+
+- [#525](https://github.com/nakita628/truth/pull/525) [`952bfe9`](https://github.com/nakita628/truth/commit/952bfe98107abe9e4b5bdcfa6248dfb0cd1ab1d6) Thanks [@nakita628](https://github.com/nakita628)! - A parameter whose schema refers to a component is read from wire text as the same schema written inline is. `{ $ref: '#/components/schemas/Count' }` with `Count: { type: 'integer' }` was the component's own declaration (`CountSchema`), which is emitted for a JSON value, so `?count=5` was checked as the text `"5"` against an integer and refused. The component's schema is now read in the parameter's place. A reference to a string or string enum, a recursive reference and a schema holding a `discriminator` stay references.
+
+  The TypeBox import line of a parameters filenames `Codec` when the code calls it.
+
 ## 0.13.17
 
 ### Patch Changes
