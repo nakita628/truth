@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.89
+
+### Patch Changes
+
+- [#549](https://github.com/nakita628/truth/pull/549) [`291e0c8`](https://github.com/nakita628/truth/commit/291e0c850da160e3bece358e71a01588c022dc9e) Thanks [@nakita628](https://github.com/nakita628)! - Zod: a `format: binary` string is `z.file()` alone. `minLength` / `maxLength`, `pattern`, the transforms (`x-trim`, ...) and `x-startsWith` / `x-endsWith` / `x-includes` beside it are left out, as in Valibot, Effect and ArkType. They used to be chained on the file: `.startsWith()` and `.regex()` do not exist on `z.file()`, a length check threw on a `File`, and a `.trim()` pipe refused every file.
+
 ## 0.15.88
 
 ### Patch Changes
