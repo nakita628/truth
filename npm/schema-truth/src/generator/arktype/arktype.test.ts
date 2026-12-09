@@ -2154,3 +2154,24 @@ describe('x-properties-message beside a combinator (#368)', () => {
     expect(out.endsWith('.describe("D")')).toBe(false)
   })
 })
+
+describe('per-keyword messages on an untyped object-key check (#375)', () => {
+  it("checks each keyword on its own, under its own message or the node's", () => {
+    expect(
+      arktype({
+        minProperties: 1,
+        maxProperties: 2,
+        'x-minProperties-message': 'need one',
+        'x-error-message': 'bad',
+      }),
+    ).toBe(
+      `type("unknown").narrow((data, ctx) => typeof data !== 'object' || data === null || globalThis.Array.isArray(data) || type({}).narrow((data) => globalThis.Object.keys(data).length >= 1).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).allows(data) || ctx.mustBe("need one")).narrow((data, ctx) => typeof data !== 'object' || data === null || globalThis.Array.isArray(data) || type({}).narrow((data) => globalThis.Object.keys(data).length <= 2).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).allows(data) || ctx.mustBe("bad"))`,
+    )
+  })
+
+  it('stays one check with no per-keyword message', () => {
+    expect(arktype({ minProperties: 1, maxProperties: 2, 'x-error-message': 'bad' })).toBe(
+      `type("unknown").narrow((data, ctx) => typeof data !== 'object' || data === null || globalThis.Array.isArray(data) || type({}).narrow((data) => globalThis.Object.keys(data).length >= 1).narrow((data) => globalThis.Object.keys(data).length <= 2).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).allows(data) || ctx.mustBe("bad"))`,
+    )
+  })
+})

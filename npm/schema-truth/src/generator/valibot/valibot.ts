@@ -54,7 +54,7 @@ import {
   serializeJSValue,
   wireDocument,
   leadingStringSchema,
-  untypedObjectSchema,
+  untypedObjectChecks,
   tupleShape,
   untypedChecks,
   untypedGuard,
@@ -771,11 +771,11 @@ function node(
   }
   // Keywords that read an object's keys, with no `type`, hold only when the value is one.
   if (isUntypedObjectCheck(schema)) {
-    const objectSchema = valibot(untypedObjectSchema(schema), rootName, isValibot, options)
-    return valibotWrap(
-      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(${objectSchema},input).success${valibotErrorPart(schema['x-error-message'])}))`,
-      schema,
+    const checks = untypedObjectChecks(schema).map(
+      (check) =>
+        `v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(${valibot(check.schema, rootName, isValibot, options)},input).success${valibotErrorPart(check.message)})`,
     )
+    return valibotWrap(`v.pipe(v.any(),${checks.join(',')})`, schema)
   }
 
   // Keywords of one type, with no `type`, hold only when the value has that type (#465).

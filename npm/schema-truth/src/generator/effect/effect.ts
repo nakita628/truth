@@ -39,7 +39,7 @@ import {
   evaluatedProperties,
   isEvaluatedKeyExpression,
   discriminatedMembers,
-  untypedObjectSchema,
+  untypedObjectChecks,
   tupleShape,
   untypedChecks,
   untypedGuard,
@@ -821,11 +821,11 @@ function node(
   }
   // Keywords that read an object's keys, with no `type`, hold only when the value is one.
   if (isUntypedObjectCheck(schema)) {
-    const objectSchema = effect(untypedObjectSchema(schema), rootName, isEffect, options)
-    return effectWrap(
-      `Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||Schema.is(${objectSchema})(input)${effectErrorPart(schema['x-error-message'])}))`,
-      schema,
+    const filters = untypedObjectChecks(schema).map(
+      (check) =>
+        `Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||Schema.is(${effect(check.schema, rootName, isEffect, options)})(input)${effectErrorPart(check.message)})`,
     )
+    return effectWrap(`Schema.Unknown.check(${filters.join(',')})`, schema)
   }
 
   // Keywords of one type, with no `type`, hold only when the value has that type (#465).

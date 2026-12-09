@@ -1231,3 +1231,24 @@ describe('additionalProperties beside a combinator', () => {
     ).not.toContain('Type.Union(')
   })
 })
+
+describe('per-keyword messages on an untyped object-key check (#375)', () => {
+  it("checks each keyword on its own, under its own message or the node's", () => {
+    expect(
+      typebox({
+        minProperties: 1,
+        maxProperties: 2,
+        'x-minProperties-message': 'need one',
+        'x-error-message': 'bad',
+      }),
+    ).toBe(
+      `Type.Unsafe<any>(Type.Union([Type.Object({},{minProperties:1,maxProperties:2,errorMessage:{minProperties:"need one"}}),Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Unknown())],{errorMessage:"bad"}))`,
+    )
+  })
+
+  it('stays one check with no per-keyword message', () => {
+    expect(typebox({ minProperties: 1, maxProperties: 2, 'x-error-message': 'bad' })).toBe(
+      `Type.Unsafe<any>(Type.Union([Type.Object({},{minProperties:1,maxProperties:2}),Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Unknown())],{errorMessage:"bad"}))`,
+    )
+  })
+})

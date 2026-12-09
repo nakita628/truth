@@ -94,6 +94,8 @@ export function object(
           ? `additionalProperties:${typebox(schema.additionalProperties, rootName, isTypebox, childOptions)}`
           : undefined,
       ...buildAdvancedOpts(schema, rootName, isTypebox, childOptions),
+      // The keywords report their messages with no `properties` beside them too (#375).
+      objectErrorMessageOpt(schema),
       ...typeboxMetaOpts(schema),
       ...typeboxDefaultOpt(schema, false, options?.definitions),
     ].filter((v) => v !== undefined)
@@ -121,8 +123,27 @@ export function object(
     ...undeclaredRequired,
   ]
 
-  // v3.0: aggregate all v3.0 object-related x-*-message extensions
-  // into a single ajv-errors–compatible `errorMessage` annotation.
+  const optParts = [
+    ...typeboxRefOpt(options?.ref),
+    schema.additionalProperties === false
+      ? 'additionalProperties:false'
+      : typeof schema.additionalProperties === 'object'
+        ? `additionalProperties:${typebox(schema.additionalProperties, rootName, isTypebox, childOptions)}`
+        : undefined,
+    ...buildAdvancedOpts(schema, rootName, isTypebox, childOptions),
+    objectErrorMessageOpt(schema),
+    ...typeboxMetaOpts(schema),
+    ...typeboxDefaultOpt(schema, false, options?.definitions),
+  ].filter((v) => v !== undefined)
+  const opts = optParts.length > 0 ? `,{${optParts.join(',')}}` : ''
+  return `Type.Object({${props.join(',')}}${opts})`
+}
+
+/**
+ * The object's `x-*-message` extensions as one ajv-errors–compatible `errorMessage`
+ * annotation, or `undefined` with none.
+ */
+function objectErrorMessageOpt(schema: JSONSchema) {
   const objectErrorMessageEntries: string[] = []
   const objectErrorMessage = schema['x-error-message']
   if (objectErrorMessage) {
@@ -183,24 +204,9 @@ export function object(
       `unevaluatedProperties:${JSON.stringify(objectUnevaluatedPropertiesMessage)}`,
     )
   }
-  const objectErrorMessageField =
-    objectErrorMessageEntries.length > 0
-      ? `errorMessage:{${objectErrorMessageEntries.join(',')}}`
-      : undefined
-  const optParts = [
-    ...typeboxRefOpt(options?.ref),
-    schema.additionalProperties === false
-      ? 'additionalProperties:false'
-      : typeof schema.additionalProperties === 'object'
-        ? `additionalProperties:${typebox(schema.additionalProperties, rootName, isTypebox, childOptions)}`
-        : undefined,
-    ...buildAdvancedOpts(schema, rootName, isTypebox, childOptions),
-    objectErrorMessageField,
-    ...typeboxMetaOpts(schema),
-    ...typeboxDefaultOpt(schema, false, options?.definitions),
-  ].filter((v) => v !== undefined)
-  const opts = optParts.length > 0 ? `,{${optParts.join(',')}}` : ''
-  return `Type.Object({${props.join(',')}}${opts})`
+  return objectErrorMessageEntries.length > 0
+    ? `errorMessage:{${objectErrorMessageEntries.join(',')}}`
+    : undefined
 }
 
 /**

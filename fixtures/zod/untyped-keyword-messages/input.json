@@ -1,0 +1,36 @@
+{
+  "title": "Keys",
+  "type": "object",
+  "properties": {
+    "bounded": {
+      "minProperties": 1,
+      "maxProperties": 2,
+      "x-minProperties-message": "need one",
+      "x-error-message": "bad keys"
+    },
+    "dependent": {
+      "minProperties": 1,
+      "dependentRequired": {
+        "a": ["b"]
+      },
+      "x-dependentRequired-message": "b goes with a"
+    },
+    "conditional": {
+      "if": {
+        "required": ["kind"]
+      },
+      "then": {
+        "required": ["name"]
+      },
+      "else": {
+        "maxProperties": 0
+      },
+      "x-then-message": "a kind needs a name",
+      "x-error-message": "bad keys"
+    },
+    "plain": {
+      "minProperties": 1,
+      "x-error-message": "bad keys"
+    }
+  }
+}
