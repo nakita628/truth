@@ -48,7 +48,20 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
     // `.readonly()` changes the inferred type only; what the schema accepts is the same (#323).
     const cyclic = cyclicDefinitionNames(schema)
     const mutableOptions = { ...emitOptions, readonly: false }
-    const defEntries = plan.orderedNames.map((name) => {
+    // A union its own members reach again is written ahead of the other entries. ArkType
+    // resolves a scope's entries in the order they are written, and when it comes to such a
+    // cycle through a member first, it does not check what the later members hold the union
+    // to: `{ K0: { children: "Node[]" }, K1: { children: "Node[]" }, Node: "K0 | K1" }` takes
+    // `children: [5]` in a `K1` (arktype 2.2.10). Coming to it through the union, it checks
+    // every member. The order of the entries means nothing else.
+    const isCyclicUnion = (name: string) => {
+      const def = plan.definitions[name]
+      return cyclic.has(name) && (def?.oneOf !== undefined || def?.anyOf !== undefined)
+    }
+    const defEntries = [
+      ...plan.orderedNames.filter(isCyclicUnion),
+      ...plan.orderedNames.filter((name) => !isCyclicUnion(name)),
+    ].map((name) => {
       const def = plan.definitions[name]
       if (!def) return missingDefinitionComment(name)
       const pc = toName(name)

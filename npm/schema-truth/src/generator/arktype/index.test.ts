@@ -818,3 +818,34 @@ describe('#421: a union member no wire text reads as, past a $ref member', () =>
     ])
   })
 })
+
+describe('a cyclic union is written ahead of the other scope entries (#559)', () => {
+  it('moves the union its members reach again to the front, and nothing else', () => {
+    const result = schemaToArktype({
+      title: 'Tree',
+      type: 'object',
+      properties: { root: { $ref: '#/$defs/Node' } },
+      $defs: {
+        Leaf: { type: 'object', properties: { kind: { const: 'leaf' } }, required: ['kind'] },
+        Branch: {
+          type: 'object',
+          properties: {
+            kind: { const: 'branch' },
+            children: { type: 'array', items: { $ref: '#/$defs/Node' } },
+          },
+          required: ['kind', 'children'],
+        },
+        Node: { oneOf: [{ $ref: '#/$defs/Leaf' }, { $ref: '#/$defs/Branch' }] },
+        // A union nothing reaches again stays where it is written.
+        Names: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      },
+    })
+    expect(result).toBe(`import { scope } from "arktype"
+
+const types = scope({Node:"Leaf | Branch",Leaf:{kind:"'leaf'"},Branch:{kind:"'branch'",children:"Node[]"},Names:"string | null",Tree:[{"root?":"Node"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export()
+
+export const Tree = types.Tree
+
+export type Tree = typeof Tree.infer`)
+  })
+})
