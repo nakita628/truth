@@ -1,5 +1,13 @@
 # oas-truth
 
+## 0.13.19
+
+### Patch Changes
+
+- [#532](https://github.com/nakita628/truth/pull/532) [`a307508`](https://github.com/nakita628/truth/commit/a3075086ca69a03e881b3e7efe9c3de60eca1e94) Thanks [@nakita628](https://github.com/nakita628)! - - **Inline parameters:** a parameter given by `schema` in a path item or callback now reads its text with its `in`, `style`, `explode` and `allowEmptyValue`, as the same parameter under `components.parameters` does. `?ids=1,2` with `style: form, explode: false` is read as `[1, 2]`.
+  - **TypeBox, `content` headers and parameters:** an inline header or parameter given by `content` stays plain data, its `$ref`s included, as it is left undeclared under `components`, instead of a schema that checks the raw text.
+  - An example's value or a Link Object is left as data whatever its keys are named, and a header or callback named `example`, `examples` or `links` is read as any other.
+
 ## 0.13.18
 
 ### Patch Changes
