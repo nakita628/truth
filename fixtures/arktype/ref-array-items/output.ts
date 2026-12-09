@@ -4,7 +4,7 @@ const types = scope({
   Count: 'number.integer >= 1',
   List: ['number.integer[]', '&', 'unknown[] <= 3'],
   Batch: [
-    { ids: [['List & Count[]', '@', 'The ids to read'], '=', () => [1]] },
+    { 'ids?': ['List & Count[]', '@', 'The ids to read'] },
     '&',
     [
       'object',

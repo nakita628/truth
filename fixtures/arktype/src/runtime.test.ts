@@ -1,7 +1,6 @@
 import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
-import { Settings as PropertyDefaults } from '../property-defaults/output.ts'
-import { Query as WirePropertyDefaults } from '../wire-property-defaults/output.ts'
+import { Request as DefaultInUnion } from '../default-in-union/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { Messages as NullableAndTupleMessages } from '../nullable-and-tuple-messages/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
@@ -113,67 +112,18 @@ const issues = (result: unknown) => {
   return [...result].map((e) => ({ path: [...e.path], code: e.code, message: e.message }))
 }
 
-describe('property-defaults: a missing property is filled with its default (#414)', () => {
-  const filled = {
-    page: 1,
-    size: 20,
-    name: 'guest',
-    active: false,
-    mode: 'fast',
-    tags: ['a'],
-    limits: { max: 9 },
-    note: null,
-    total: 5n,
-  }
-
-  it('fills every key whose default is known to be a value of it', () => {
-    // A default its own node refuses (`tooSmall`, `tooShort`) and one behind a keyword that
-    // is not worked out (`matched`, `mail`, `either`) are left out.
-    expect(PropertyDefaults({})).toStrictEqual(filled)
+describe('default-in-union: a default is left out, so a union of its objects still builds (#414)', () => {
+  // ArkType fills a default with a morph, and refuses a union of a morph with a member whose
+  // input overlaps where the type is defined: with the defaults written, this module would
+  // not load.
+  it('reads a member of the union', () => {
+    expect(DefaultInUnion({ shape: { radius: 3 } })).toStrictEqual({ shape: { radius: 3 } })
+    expect(DefaultInUnion({ shape: { side: 4 } })).toStrictEqual({ shape: { side: 4 } })
   })
 
-  it('keeps what is sent', () => {
-    const sent = { page: 3, name: 'me', tags: [], limits: { max: 1 }, note: 'n', total: 7 }
-    expect(PropertyDefaults(sent)).toStrictEqual({ ...filled, ...sent, total: 7n })
-  })
-
-  it('makes a new array and object each time', () => {
-    const first = PropertyDefaults.assert({})
-    first.tags.push('b')
-    first.limits.max = 0
-    expect(PropertyDefaults({})).toStrictEqual(filled)
-  })
-
-  it('still checks a sent value', () => {
-    const result = PropertyDefaults({ page: 0, tooSmall: 1 })
-    expect(result instanceof type.errors ? result.summary : 'ok').toBe(
-      'page must be at least 1 (was 0)\ntooSmall must be at least 5 (was 1)',
-    )
-  })
-
-  it('infers a filled key as present', () => {
-    const read: { page: number; mode: 'fast' | 'safe'; tooSmall?: number } =
-      PropertyDefaults.assert({})
-    expect(read.page).toBe(1)
-  })
-})
-
-describe('wire-property-defaults: a default on the string wire is the text its reader takes (#414)', () => {
-  it('fills a key of one kind', () => {
-    // `level` and `mixed` read a text two ways, and `tags` is a list: no default.
-    expect(WirePropertyDefaults({})).toStrictEqual({
-      page: 1,
-      ratio: 0.5,
-      active: true,
-      sort: 'asc',
-      total: 5n,
-    })
-  })
-
-  it('reads what is sent', () => {
-    expect(
-      WirePropertyDefaults({ page: '2', ratio: '1.5', active: 'false', sort: 'desc', total: '9' }),
-    ).toStrictEqual({ page: 2, ratio: 1.5, active: false, sort: 'desc', total: 9n })
+  it('leaves a missing key missing', () => {
+    expect(DefaultInUnion({ shape: {} })).toStrictEqual({ shape: {} })
+    expect(DefaultInUnion({})).toStrictEqual({})
   })
 })
 
@@ -1910,10 +1860,6 @@ describe('wire-allof-default: a default in an allOf member of its own (#406)', (
   it('reads the text', () => {
     expect(WireAllOfDefault({ page: '2', level: '2' })).toStrictEqual({ page: 2, level: 2 })
   })
-  it('fills a missing key with the default its reader takes as text (#414)', () => {
-    // `level` is read two ways (the text `1` is its string member), so it has no default.
-    expect(WireAllOfDefault({})).toStrictEqual({ page: 1 })
-  })
 })
 
 describe('wire-enum-int64: a 64-bit enum of strings and numbers (#407)', () => {
@@ -2192,7 +2138,7 @@ describe('allof-int64-integer: a plain integer member beside a 64-bit one reads 
   const read = ((input: unknown) => { const r = Amounts(input); return r instanceof type.errors ? null : r })
 
   it.each([
-    [{}, { inline: 3n }],
+    [{}, {}],
     [{ inline: 5 }, { inline: 5n }],
     [{ inline: -1 }, null],
     [{ inline: 1.5 }, null],

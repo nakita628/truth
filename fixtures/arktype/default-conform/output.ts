@@ -5,10 +5,10 @@ const types = scope({
   Precision: 'number',
   Settings: [
     {
-      precision: ['Precision', '=', 7],
+      'precision?': 'Precision',
       'mode?': 'Mode',
-      fallbackMode: ['Mode', '=', 'coerce'],
-      ratio: ['number', '=', 0.5],
+      'fallbackMode?': 'Mode',
+      'ratio?': 'number',
       'count?': 'number.integer | null',
       'attachments?': "'cover' | boolean",
     },
