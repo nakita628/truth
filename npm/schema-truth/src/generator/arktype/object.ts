@@ -7,7 +7,6 @@ import {
   readsRecordKeys,
 } from '../../guard/index.js'
 import {
-  arktypeDefault,
   arktypePreprocess,
   callbackReturn,
   callbackType,
@@ -305,14 +304,6 @@ function objectBody(
           inheritedOptionalTypes.set(key, parsed)
           return `${safeKey}:"unknown"`
         }
-        // A default makes the key optional and fills it in, in ArkType's own syntax (#414).
-        const propOptions = propertyEmitOptions(key, propSchema, options) ?? options
-        const defaultValue = arktypeDefault(
-          propSchema,
-          propOptions?.definitions,
-          isStringWireLocation(propOptions?.paramIn),
-        )
-        if (defaultValue !== undefined) return `${baseSafeKey}:[${parsed},"=",${defaultValue}]`
         return `${safeKey}:${parsed}`
       })
       .filter((p) => p !== null),

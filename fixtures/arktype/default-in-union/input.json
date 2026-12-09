@@ -1,0 +1,18 @@
+{
+  "title": "Request",
+  "type": "object",
+  "properties": {
+    "page": { "type": "integer", "minimum": 1, "default": 1 },
+    "shape": { "anyOf": [{ "$ref": "#/$defs/Circle" }, { "$ref": "#/$defs/Square" }] }
+  },
+  "$defs": {
+    "Circle": {
+      "type": "object",
+      "properties": { "radius": { "type": "number", "default": 1 } }
+    },
+    "Square": {
+      "type": "object",
+      "properties": { "side": { "type": "number", "default": 2 } }
+    }
+  }
+}
