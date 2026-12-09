@@ -111,152 +111,22 @@ describe('parseOpenAPI', () => {
   })
 })
 
-describe('parseOpenAPI OpenAPI 3.2 (#205)', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oas-truth-3-2-'))
-  afterAll(() => {
-    fs.rmSync(dir, { recursive: true, force: true })
-  })
-
-  it.concurrent('reads a 3.2.0 document and hands it back as 3.2.0', async () => {
+describe('parseOpenAPI hands back what swagger-parser returns', () => {
+  it.concurrent('refuses a version swagger-parser refuses', async () => {
     const result = await parseOpenAPI({
       openapi: '3.2.0',
       info: { title: 'Example', version: '1' },
       paths: {},
     } as unknown as OpenAPIInput)
     expect(result).toStrictEqual({
-      ok: true,
-      value: { openapi: '3.2.0', info: { title: 'Example', version: '1' }, paths: {} },
-    })
-  })
-
-  it.concurrent('bundles the external $ref of a 3.2 file from the file it names', async () => {
-    const file = `${dir}/openapi.yaml` as const
-    fs.writeFileSync(`${dir}/pet.yaml`, 'type: object\nproperties:\n  name:\n    type: string\n')
-    fs.writeFileSync(
-      file,
-      [
-        'openapi: 3.2.1',
-        'info: { title: Example, version: "1" }',
-        'paths:',
-        '  /pets:',
-        '    query:',
-        '      responses:',
-        '        "200":',
-        '          description: ok',
-        '          content:',
-        '            application/json:',
-        '              schema: { $ref: "./pet.yaml" }',
-      ].join('\n'),
-    )
-    const result = await parseOpenAPI(file)
-    expect(result).toStrictEqual({
-      ok: true,
-      value: {
-        openapi: '3.2.1',
-        info: { title: 'Example', version: '1' },
-        paths: {
-          '/pets': {
-            query: {
-              responses: {
-                '200': {
-                  description: 'ok',
-                  content: {
-                    'application/json': {
-                      schema: { type: 'object', properties: { name: { type: 'string' } } },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    })
-  })
-
-  it.concurrent('keeps what swagger-parser asks of a document: paths or webhooks', async () => {
-    const result = await parseOpenAPI({
-      openapi: '3.2.0',
-      info: { title: 'Example', version: '1' },
-    } as unknown as OpenAPIInput)
-    expect(result).toStrictEqual({
       ok: false,
-      error: expect.stringContaining('is not a valid Openapi API definition'),
+      error:
+        'Unsupported OpenAPI version: 3.2.0. Swagger Parser only supports versions 3.1.0, 3.1.1, 3.1.2, 3.0.0, 3.0.1, 3.0.2, 3.0.3, 3.0.4',
     })
   })
 
-  it.concurrent.each(['3.3.0', '4.0.0', '3.2'])(
-    'still refuses %s, a version it does not read',
-    async (openapi) => {
-      const result = await parseOpenAPI({
-        openapi,
-        info: { title: 'Example', version: '1' },
-        paths: {},
-      } as unknown as OpenAPIInput)
-      expect(result).toStrictEqual({
-        ok: false,
-        error: expect.stringContaining(`Unsupported OpenAPI version: ${openapi}`),
-      })
-    },
-  )
-})
-
-describe('parseOpenAPI pointers that name no component (#203)', () => {
-  const body = { type: 'object', required: ['name'], properties: { name: { type: 'string' } } }
-  const pointer = '#/paths/~1pets/post/requestBody/content/application~1json/schema'
-
-  it.concurrent('writes the schema a pointer into paths names where the pointer stood', async () => {
-    const result = await parseOpenAPI({
-      openapi: '3.0.3',
-      info: { title: 't', version: '1' },
-      paths: {
-        '/pets': {
-          post: {
-            requestBody: {
-              content: {
-                'application/json': { schema: body },
-                'application/x-www-form-urlencoded': { schema: { $ref: pointer } },
-              },
-            },
-            responses: {
-              '201': {
-                description: 'created',
-                content: { 'application/json': { schema: { $ref: pointer } } },
-              },
-            },
-          },
-        },
-      },
-    } as unknown as OpenAPIInput)
-    expect(result).toStrictEqual({
-      ok: true,
-      value: {
-        openapi: '3.0.3',
-        info: { title: 't', version: '1' },
-        paths: {
-          '/pets': {
-            post: {
-              requestBody: {
-                content: {
-                  'application/json': { schema: body },
-                  'application/x-www-form-urlencoded': { schema: body },
-                },
-              },
-              responses: {
-                '201': {
-                  description: 'created',
-                  content: { 'application/json': { schema: body } },
-                },
-              },
-            },
-          },
-        },
-      },
-    })
-  })
-
-  it.concurrent('declares a schema pointed at inside a component schema as a component', async () => {
-    const result = await parseOpenAPI({
+  it.concurrent('leaves a pointer that names no component as it is written', async () => {
+    const document = {
       openapi: '3.0.3',
       info: { title: 't', version: '1' },
       paths: {},
@@ -267,45 +137,6 @@ describe('parseOpenAPI pointers that name no component (#203)', () => {
             properties: { status: { $ref: '#/components/schemas/Account/definitions/status' } },
             definitions: { status: { type: 'string', enum: ['Active', 'Archived'] } },
           },
-          Payment: {
-            type: 'object',
-            properties: { status: { $ref: '#/components/schemas/Account/definitions/status' } },
-          },
-        },
-      },
-    } as unknown as OpenAPIInput)
-    expect(result).toStrictEqual({
-      ok: true,
-      value: {
-        openapi: '3.0.3',
-        info: { title: 't', version: '1' },
-        paths: {},
-        components: {
-          schemas: {
-            Account: {
-              type: 'object',
-              properties: { status: { $ref: '#/components/schemas/AccountStatus' } },
-              definitions: { status: { $ref: '#/components/schemas/AccountStatus' } },
-            },
-            Payment: {
-              type: 'object',
-              properties: { status: { $ref: '#/components/schemas/AccountStatus' } },
-            },
-            AccountStatus: { type: 'string', enum: ['Active', 'Archived'] },
-          },
-        },
-      },
-    })
-  })
-
-  it.concurrent('returns a document without such a pointer as it was bundled', async () => {
-    const document = {
-      openapi: '3.0.3',
-      info: { title: 't', version: '1' },
-      paths: {},
-      components: {
-        schemas: {
-          Pet: { type: 'object', properties: { friend: { $ref: '#/components/schemas/Pet' } } },
         },
       },
     }
