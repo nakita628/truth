@@ -1,0 +1,21 @@
+{
+  "title": "Held",
+  "type": "object",
+  "properties": {
+    "oneOf": {
+      "oneOf": [
+        { "type": "object", "properties": { "a": { "type": "string" } }, "required": ["a"] },
+        { "type": "object", "properties": { "d": { "type": "number" } }, "required": ["d"] }
+      ],
+      "unevaluatedProperties": { "type": "string" }
+    },
+    "patterned": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "object", "properties": { "a": { "type": "string" } } }
+      ],
+      "patternProperties": { "^x-": { "type": "boolean" } },
+      "unevaluatedProperties": { "type": "integer" }
+    }
+  }
+}

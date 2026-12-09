@@ -213,3 +213,29 @@ describe('key keywords beside a union (#388)', () => {
     ).toContain('Type.Object({b:Type.Number()})')
   })
 })
+
+describe('typebox: unevaluatedProperties holding a schema beside a union (#392)', () => {
+  it.each<[string, JSONSchema, string]>([
+    [
+      'puts it on an intersection around the union',
+      { oneOf: members, unevaluatedProperties: { type: 'string' } },
+      'Type.Intersect([Type.Union([Type.Object({a:Type.Optional(Type.String())}),Type.Object({d:Type.Optional(Type.Number())})])],{unevaluatedProperties:Type.String()})',
+    ],
+    [
+      'holds the patterns beside it in the same intersection',
+      {
+        anyOf: members,
+        patternProperties: { '^x-': { type: 'boolean' } },
+        unevaluatedProperties: { type: 'string' },
+      },
+      'Type.Intersect([Type.Union([Type.Object({a:Type.Optional(Type.String())}),Type.Object({d:Type.Optional(Type.Number())})]),Type.Object({},{patternProperties:{"^x-":Type.Boolean()}})],{unevaluatedProperties:Type.String()})',
+    ],
+    [
+      'leaves an empty schema out',
+      { anyOf: members, unevaluatedProperties: {} },
+      'Type.Union([Type.Object({a:Type.Optional(Type.String())}),Type.Object({d:Type.Optional(Type.Number())})])',
+    ],
+  ])('%s', (_, schema, expected) => {
+    expect(typebox(schema)).toBe(expected)
+  })
+})
