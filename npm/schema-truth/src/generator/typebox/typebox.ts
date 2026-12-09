@@ -182,11 +182,11 @@ function bigintWire(schema: JSONSchema, ref?: string) {
 }
 
 /**
- * A union with `unevaluatedProperties: false` beside it, refined to refuse an object key no
- * member evaluates (#381): TypeBox reads that keyword on objects and intersections, not on a
- * union. A key any branch names counts as evaluated, so a valid value is never refused. An
- * `unevaluatedProperties` that holds a schema is not read here, as the refinement has no
- * checker to hold a value to it. `union` as given otherwise.
+ * A union with `unevaluatedProperties` beside it. TypeBox reads that keyword on objects and
+ * intersections, not on a union. `false` is a refinement that refuses an object key no member
+ * evaluates (#381): a key any branch names counts as evaluated, so a valid value is never
+ * refused. A schema is put on an intersection around the union, which TypeBox reads through
+ * it (#392). `union` as given otherwise.
  */
 function unevaluatedRefine(
   union: string,
@@ -195,7 +195,8 @@ function unevaluatedRefine(
   emit: (value: JSONSchema) => string,
   isWire: boolean,
 ) {
-  if (schema.unevaluatedProperties !== false) return union
+  const held = schema.unevaluatedProperties
+  if (held === undefined || held === true) return union
   // A key a pattern names counts as evaluated, so its value is held to the pattern's schema
   // here (#388): an open object with the patterns, beside members that take other values
   // joined with those values.
@@ -203,18 +204,27 @@ function unevaluatedRefine(
   // an intersection decodes, so the patterns are not held there (#388 review).
   const patterns = isWire ? [] : Object.entries(schema.patternProperties ?? {})
   const members = schema.anyOf ?? schema.oneOf ?? []
-  const patterned =
+  const guard =
     patterns.length === 0
-      ? union
+      ? undefined
       : (() => {
           const patternObject = `Type.Object({},{patternProperties:{${patterns
             .map(([pattern, value]) => `${quotedOwnKey(pattern)}:${emit(value)}`)
             .join(',')}}})`
-          const guard = combinatorTakesObjectsOnly({ anyOf: members }, definitions)
+          return combinatorTakesObjectsOnly({ anyOf: members }, definitions)
             ? patternObject
             : `Type.Union([${patternObject},Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Unknown()),Type.BigInt()])`
-          return `Type.Intersect([${union},${guard}])`
         })()
+  const intersected = guard === undefined ? [union] : [union, guard]
+  // A schema is held by TypeBox itself: an intersection reads `unevaluatedProperties` through
+  // the union in it, and counts the keys of the members the value meets (#392).
+  const patterned = guard === undefined ? union : `Type.Intersect([${intersected.join(',')}])`
+  if (held !== false) {
+    // An empty schema takes every value, so only the patterns are held.
+    return Object.keys(held).length === 0
+      ? patterned
+      : `Type.Intersect([${intersected.join(',')}],{unevaluatedProperties:${emit(held)}})`
+  }
   const evaluated = evaluatedProperties(schema, definitions)
   if (evaluated === undefined) return patterned
   const isEvaluated = isEvaluatedKeyInline(evaluated, 'key')

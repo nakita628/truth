@@ -1,5 +1,6 @@
 import { Value } from 'typebox/value'
 import { describe, expect, it } from 'vite-plus/test'
+import { Held as UnevaluatedUnionSchema } from '../unevaluated-union-schema/output.ts'
 import { User as DefsUser } from '../$defs/output.ts'
 import { Config as AdditionalConfig } from '../additional-properties/output.ts'
 import { Bounded } from '../allof-keyword/output.ts'
@@ -48,6 +49,24 @@ import { Unevaluated } from '../unevaluated-union/output.ts'
 import { UnionKeys } from '../unevaluated-union-keys/output.ts'
 import { InnerDefault } from '../allof-inner-default/output.ts'
 import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
+
+describe('unevaluated-union-schema: unevaluatedProperties holding a schema beside a union (#392)', () => {
+  it.each<[unknown, boolean]>([
+    [{ oneOf: { a: 's' } }, true],
+    [{ oneOf: { a: 's', extra: 't' } }, true],
+    [{ oneOf: { a: 's', extra: 1 } }, false],
+    [{ oneOf: { d: 1, extra: 't' } }, true],
+    // `a` is evaluated only by the member the value meets, so here it is held to the schema.
+    [{ oneOf: { d: 1, a: 5 } }, false],
+    [{ patterned: 'text' }, true],
+    [{ patterned: { a: 's', n: 1 } }, true],
+    [{ patterned: { a: 's', n: 's' } }, false],
+    [{ patterned: { 'x-flag': true } }, true],
+    [{ patterned: { 'x-flag': 1 } }, false],
+  ])('checks %j', (value, expected) => {
+    expect(Value.Check(UnevaluatedUnionSchema, value)).toBe(expected)
+  })
+})
 
 describe('simple', () => {
   it('valid', () => {
