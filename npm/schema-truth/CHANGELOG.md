@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.81
+
+### Patch Changes
+
+- [#530](https://github.com/nakita628/truth/pull/530) [`9bac661`](https://github.com/nakita628/truth/commit/9bac661ed27bb0ded05e7a6138d8826815a60614) Thanks [@nakita628](https://github.com/nakita628)! - A node with no `type` whose keywords read an object's keys (`minProperties`, `dependentRequired`, `if` / `then`, ...) reports a keyword's own `x-<keyword>-message` in every target, and its `x-error-message` for a keyword with none. Before, only `x-error-message` was reported, and TypeBox left the per-keyword messages out of an object with no `properties`.
+
 ## 0.15.80
 
 ### Patch Changes
