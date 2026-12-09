@@ -64,6 +64,17 @@ export type SchemaDeclaration = {
    */
   readonly importLine: string
   readonly code: string
+  /**
+   * For a member of a cycle whose container the members can share (Arktype): the
+   * container, declared once as `name`, and this declaration selecting its member from it.
+   * `code` builds the whole container for this member alone, which a file of its own needs;
+   * a module holding every member would build it once per member (#561).
+   */
+  readonly shared?: {
+    readonly name: string
+    readonly container: string
+    readonly code: string
+  }
 }
 
 /**
@@ -290,7 +301,9 @@ export function makeSchemaDeclarations(
     adapter.renderTypeInfer(varName).replace(`export type ${varName}=`, '')
   const style = options?.cyclicTypeStyle === 'literal' ? {} : (adapter.cyclicTypeStyle ?? {})
   const declarationRef = options?.ref === true
-  return order.map((name) => {
+  // The shared container of each cycle, by its first member in declaration order.
+  const sharedContainers = new Map<string, { readonly name: string; readonly expression: string }>()
+  return order.map((name): SchemaDeclaration => {
     const original = prepared[name] ?? {}
     // The cyclic type reads each `$ref` by its component key (a self reference against
     // `name`, a peer through `identifiers`), so it takes the schema before the rename (#149).
@@ -312,17 +325,37 @@ export function makeSchemaDeclarations(
           )
         : undefined
     const peers = group ?? []
+    const externals =
+      container === undefined
+        ? []
+        : [...new Set(peers.flatMap((peer) => collectSchemaRefs(schemas[peer])))].flatMap((ref) =>
+            peers.includes(ref) || !identifiers.has(ref) ? [] : [`${identifiers.get(ref)}Schema`],
+          )
     const rendered =
       container === undefined
         ? undefined
-        : (adapter.renderCyclic?.(
-            varName,
-            container.expression,
-            [...new Set(peers.flatMap((peer) => collectSchemaRefs(schemas[peer])))].flatMap((ref) =>
-              peers.includes(ref) || !identifiers.has(ref) ? [] : [`${identifiers.get(ref)}Schema`],
-            ),
-          ) ?? container.expression)
+        : (adapter.renderCyclic?.(varName, container.expression, externals) ?? container.expression)
     const member = rendered && arktypeReadonly ? `${rendered}.readonly()` : rendered
+    // Every member of a cycle builds the same container, so in one module the members
+    // select theirs from one declared once. A member whose container differs keeps its own.
+    const groupKey = peers.toSorted().join('\n')
+    // A cycle of one member has nothing to share.
+    const ownContainer =
+      container === undefined || peers.length < 2
+        ? undefined
+        : adapter.renderCyclicContainer?.(container.expression, externals)
+    const sharedContainer =
+      ownContainer === undefined
+        ? undefined
+        : (sharedContainers.get(groupKey) ??
+          sharedContainers
+            .set(groupKey, { name: claimName(`${ident}Cycle`, taken), expression: ownContainer })
+            .get(groupKey))
+    if (sharedContainer !== undefined) taken.add(sharedContainer.name)
+    const sharedMember =
+      sharedContainer === undefined || sharedContainer.expression !== ownContainer
+        ? undefined
+        : `${sharedContainer.name}.${varName}${arktypeReadonly ? '.readonly()' : ''}`
     const parts =
       container === undefined
         ? expressionParts(
@@ -338,18 +371,21 @@ export function makeSchemaDeclarations(
     const expression = member ?? parts?.expression ?? ''
     const comments = container?.comments ?? parts?.comments
     const leading = comments && comments.length > 0 ? `${comments.join('\n')}\n` : ''
-    const body = adapter.wrapLazy
-      ? wrapReferences(
-          expression,
-          new Set((group ?? []).map((peer) => `${identifiers.get(peer)}Schema`)),
-          adapter.wrapLazy,
-        )
-      : expression
-    const value = options?.wrapDeclaration
-      ? options.wrapDeclaration(body, name)
-      : hostRef !== undefined && adapter.withRef
-        ? adapter.withRef(body, name)
-        : body
+    const valueOf = (written: string) => {
+      const body = adapter.wrapLazy
+        ? wrapReferences(
+            written,
+            new Set((group ?? []).map((peer) => `${identifiers.get(peer)}Schema`)),
+            adapter.wrapLazy,
+          )
+        : written
+      return options?.wrapDeclaration
+        ? options.wrapDeclaration(body, name)
+        : hostRef !== undefined && adapter.withRef
+          ? adapter.withRef(body, name)
+          : body
+    }
+    const value = valueOf(expression)
     const helper = group && adapter.cyclicAnnotation ? claimName(`${ident}Type`, taken) : undefined
     const inputInfer = adapter.cyclicInputInfer
     const renderHelper = (
@@ -379,14 +415,20 @@ export function makeSchemaDeclarations(
         ? `\n\nexport type ${exportedTypeName(ident, varName, adapter, options)}=${infer(varName)}`
         : ''
     const containerCycle = group !== undefined && adapter.wrapLazy === undefined
-    const code = `${typeDef}${leading}export const ${varName}${annotation}=${value}${typeExport}`
-    return {
-      name,
-      varName,
-      fileName: declarationFileName(ident),
-      importLine: schemaImportLine(adapter, options, containerCycle, code),
-      code,
+    const codeOf = (written: string) =>
+      `${typeDef}${leading}export const ${varName}${annotation}=${written}${typeExport}`
+    const code = codeOf(value)
+    const fileName = declarationFileName(ident)
+    const importLine = schemaImportLine(adapter, options, containerCycle, code)
+    if (sharedContainer === undefined || sharedMember === undefined) {
+      return { name, varName, fileName, importLine, code }
     }
+    const shared = {
+      name: sharedContainer.name,
+      container: `const ${sharedContainer.name}=${sharedContainer.expression}`,
+      code: codeOf(valueOf(sharedMember)),
+    }
+    return { name, varName, fileName, importLine, code, shared }
   })
 }
 
@@ -407,7 +449,16 @@ export function makeSchemasCode(
     (declaration) =>
       declaration.importLine !== schemaImportLine(adapter, options, false, declaration.code),
   )
-  const code = declarations.map((declaration) => declaration.code).join(';')
+  // The members of a cycle select theirs from one container, declared ahead of the first.
+  const declared = new Set<string>()
+  const code = declarations
+    .flatMap(({ code: own, shared }) => {
+      if (shared === undefined) return [own]
+      if (declared.has(shared.name)) return [shared.code]
+      declared.add(shared.name)
+      return [shared.container, shared.code]
+    })
+    .join(';')
   const imports = schemaImportLine(adapter, options, cyclic, code)
   return imports === '' ? `${code}\n` : `${imports}\n\n${code}\n`
 }

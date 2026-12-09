@@ -167,6 +167,15 @@ export type ComponentAdapter = {
     containerExpr: string,
     externals: readonly string[],
   ) => string
+  /**
+   * The container of a cycle with every member exported, when the members of one module
+   * can select theirs from a shared one (`Container.Member`). `undefined` when the
+   * container has no such form.
+   */
+  readonly renderCyclicContainer?: (
+    containerExpr: string,
+    externals: readonly string[],
+  ) => string | undefined
   readonly reservedTypeNames?: readonly string[]
   /**
    * The library reads `contentType` (a header or parameter given by `content`): with a JSON
@@ -299,6 +308,22 @@ function renderArktypeCyclic(varName: string, containerExpr: string, externals: 
   return `scope({${[...aliases, body].join(',')}}).export().${varName}`
 }
 
+/**
+ * The scope of a cycle with every member exported, for the members to share (#561): the
+ * expression {@link renderArktypeCyclic} selects one member from, without the selection.
+ */
+function renderArktypeCyclicContainer(containerExpr: string, externals: readonly string[]) {
+  const aliases = externals.map((ref) => `${ref}:${ref}`)
+  const named = /const \$ = scope\(\{([\s\S]*)\}\)\s*const types = \$\.export\(\)/u.exec(
+    containerExpr,
+  )?.[1]
+  if (named !== undefined) {
+    return `(()=>{const $=scope({${[...aliases, named].join(',')}});return $.export()})()`
+  }
+  const body = /scope\(\{([\s\S]*)\}\)\.export\(\)/u.exec(containerExpr)?.[1]
+  return body === undefined ? undefined : `scope({${[...aliases, body].join(',')}}).export()`
+}
+
 function makeZodAdapter(): ComponentAdapter {
   return {
     readsContentType: true,
@@ -391,6 +416,7 @@ function makeArktypeAdapter(): ComponentAdapter {
       return `export type ${constName}=typeof ${constName}.infer`
     },
     renderCyclic: renderArktypeCyclic,
+    renderCyclicContainer: renderArktypeCyclicContainer,
     reservedTypeNames: ['type', 'scope'],
     readsContentType: true,
     withRef(expr, ref) {
