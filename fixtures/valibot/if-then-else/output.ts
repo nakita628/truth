@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 
 export const Address = v.pipe(
-  v.looseObject({ country: v.string(), postalCode: v.optional(v.string()) }),
+  v.looseObject({ country: v.string(), postalCode: v.exactOptional(v.string()) }),
   v.check(
     (input) =>
       !v.safeParse(v.object({ country: v.literal('JP') }), input).success ||

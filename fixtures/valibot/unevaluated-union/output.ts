@@ -1,8 +1,8 @@
 import * as v from 'valibot'
 
-export const Unevaluated = v.partial(
-  v.object({
-    either: v.pipe(
+export const Unevaluated = v.object({
+  either: v.exactOptional(
+    v.pipe(
       v.unknown(),
       v.rawCheck(({ dataset, addIssue }) => {
         if (!dataset.typed) return
@@ -27,7 +27,9 @@ export const Unevaluated = v.partial(
       }),
       v.union([v.object({ a: v.string() }), v.object({ d: v.number() })]),
     ),
-    mixed: v.pipe(
+  ),
+  mixed: v.exactOptional(
+    v.pipe(
       v.unknown(),
       v.rawCheck(({ dataset, addIssue }) => {
         if (!dataset.typed) return
@@ -50,9 +52,11 @@ export const Unevaluated = v.partial(
           }
         }
       }),
-      v.union([v.string(), v.partial(v.object({ a: v.string() }))]),
+      v.union([v.string(), v.object({ a: v.exactOptional(v.string()) })]),
     ),
-    beside: v.intersect([
+  ),
+  beside: v.exactOptional(
+    v.intersect([
       v.union([
         v.string(),
         v.number(),
@@ -88,7 +92,7 @@ export const Unevaluated = v.partial(
         v.union([v.object({ a: v.string() }), v.object({ c: v.string() })]),
       ),
     ]),
-  }),
-)
+  ),
+})
 
 export type UnevaluatedOutput = v.InferOutput<typeof Unevaluated>

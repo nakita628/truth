@@ -54,7 +54,7 @@ export const Query = v.object({
     ),
     true,
   ),
-  mode: v.optional(
+  mode: v.exactOptional(
     v.pipe(
       v.unknown(),
       v.metadata({ anyOf: [{ const: 1 }, { const: '1' }] }),

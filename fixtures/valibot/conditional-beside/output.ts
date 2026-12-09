@@ -1,8 +1,8 @@
 import * as v from 'valibot'
 
-export const Conditional = v.partial(
-  v.object({
-    one: v.intersect([
+export const Conditional = v.object({
+  one: v.exactOptional(
+    v.intersect([
       v.union([v.object({})]),
       v.pipe(
         v.any(),
@@ -13,7 +13,7 @@ export const Conditional = v.partial(
             globalThis.Array.isArray(input) ||
             v.safeParse(
               v.pipe(
-                v.partial(v.looseObject({})),
+                v.looseObject({}),
                 v.check(
                   (input) =>
                     !v.safeParse(
@@ -65,14 +65,14 @@ export const Conditional = v.partial(
         ),
       ),
     ]),
-    all: v.intersect([
-      v.partial(
-        v.object({
-          a: v.string(),
-          b: v.pipe(v.number(), v.integer()),
-          c: v.pipe(v.number(), v.integer()),
-        }),
-      ),
+  ),
+  all: v.exactOptional(
+    v.intersect([
+      v.object({
+        a: v.exactOptional(v.string()),
+        b: v.exactOptional(v.pipe(v.number(), v.integer())),
+        c: v.exactOptional(v.pipe(v.number(), v.integer())),
+      }),
       v.pipe(
         v.any(),
         v.check(
@@ -82,7 +82,7 @@ export const Conditional = v.partial(
             globalThis.Array.isArray(input) ||
             v.safeParse(
               v.pipe(
-                v.partial(v.looseObject({})),
+                v.looseObject({}),
                 v.check(
                   (input) =>
                     !v.safeParse(
@@ -179,7 +179,9 @@ export const Conditional = v.partial(
         ),
       ),
     ]),
-    bare: v.pipe(
+  ),
+  bare: v.exactOptional(
+    v.pipe(
       v.any(),
       v.check(
         (input) =>
@@ -188,7 +190,7 @@ export const Conditional = v.partial(
           globalThis.Array.isArray(input) ||
           v.safeParse(
             v.pipe(
-              v.partial(v.looseObject({})),
+              v.looseObject({}),
               v.check(
                 (input) =>
                   !v.safeParse(
@@ -239,7 +241,7 @@ export const Conditional = v.partial(
           ).success,
       ),
     ),
-  }),
-)
+  ),
+})
 
 export type ConditionalOutput = v.InferOutput<typeof Conditional>

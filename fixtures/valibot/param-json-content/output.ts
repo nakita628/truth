@@ -16,7 +16,7 @@ export const Payload = v.pipe(
       return input
     }
   }),
-  v.object({ id: v.pipe(v.number(), v.integer()), tags: v.optional(v.array(v.string())) }),
+  v.object({ id: v.pipe(v.number(), v.integer()), tags: v.exactOptional(v.array(v.string())) }),
 )
 
 export type PayloadOutput = v.InferOutput<typeof Payload>

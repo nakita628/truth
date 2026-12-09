@@ -140,7 +140,7 @@ describe('toExpression for a complex object schema (per library)', () => {
   })
   it('valibot', () => {
     expect(makeAdapter('valibot').toExpression(schema)).toBe(
-      'v.object({id:v.pipe(v.number(),v.integer()),name:v.optional(v.string())})',
+      'v.object({id:v.pipe(v.number(),v.integer()),name:v.exactOptional(v.string())})',
     )
   })
   it('arktype', () => {

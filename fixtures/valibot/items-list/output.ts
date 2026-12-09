@@ -1,28 +1,28 @@
 import * as v from 'valibot'
 
 export const Lists = v.object({
-  pair: v.optional(
+  pair: v.exactOptional(
     v.union([
       v.tupleWithRest([v.string(), v.pipe(v.number(), v.integer())], v.boolean()),
       v.strictTuple([v.string()]),
       v.strictTuple([]),
     ]),
   ),
-  open: v.optional(
+  open: v.exactOptional(
     v.union([
       v.looseTuple([v.string(), v.pipe(v.number(), v.integer())]),
       v.strictTuple([v.string()]),
       v.strictTuple([]),
     ]),
   ),
-  closed: v.optional(
+  closed: v.exactOptional(
     v.union([
       v.strictTuple([v.string(), v.pipe(v.number(), v.integer())]),
       v.strictTuple([v.string()]),
       v.strictTuple([]),
     ]),
   ),
-  rest: v.optional(
+  rest: v.exactOptional(
     v.union([v.tupleWithRest([v.string()], v.pipe(v.number(), v.integer())), v.strictTuple([])]),
   ),
   filled: v.optional(

@@ -1,8 +1,8 @@
 import * as v from 'valibot'
 
-export const UnionKeys = v.partial(
-  v.object({
-    mixed: v.intersect([
+export const UnionKeys = v.object({
+  mixed: v.exactOptional(
+    v.intersect([
       v.union([
         v.string(),
         v.number(),
@@ -35,10 +35,12 @@ export const UnionKeys = v.partial(
             }
           }
         }),
-        v.union([v.string(), v.partial(v.object({ a: v.string() }))]),
+        v.union([v.string(), v.object({ a: v.exactOptional(v.string()) })]),
       ),
     ]),
-    patterned: v.pipe(
+  ),
+  patterned: v.exactOptional(
+    v.pipe(
       v.unknown(),
       v.rawCheck(({ dataset, addIssue }) => {
         if (!dataset.typed) return
@@ -84,7 +86,7 @@ export const UnionKeys = v.partial(
       }),
       v.union([v.object({ a: v.string() }), v.object({ d: v.number() })]),
     ),
-  }),
-)
+  ),
+})
 
 export type UnionKeysOutput = v.InferOutput<typeof UnionKeys>

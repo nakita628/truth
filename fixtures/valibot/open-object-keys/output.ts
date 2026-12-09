@@ -1,15 +1,19 @@
 import * as v from 'valibot'
 
-export const Open = v.partial(
-  v.object({
-    open: v.partial(v.looseObject({ a: v.string() })),
-    counted: v.pipe(
-      v.partial(v.looseObject({})),
+export const Open = v.object({
+  open: v.exactOptional(v.looseObject({ a: v.exactOptional(v.string()) })),
+  counted: v.exactOptional(
+    v.pipe(
+      v.looseObject({}),
       v.check((input) => globalThis.Object.keys(input).length >= 2),
     ),
-    merged: v.intersect([v.object({ a: v.string() }), v.looseObject({ b: v.string() })]),
-    cond: v.pipe(
-      v.partial(v.looseObject({ a: v.string(), b: v.string() })),
+  ),
+  merged: v.exactOptional(
+    v.intersect([v.object({ a: v.string() }), v.looseObject({ b: v.string() })]),
+  ),
+  cond: v.exactOptional(
+    v.pipe(
+      v.looseObject({ a: v.exactOptional(v.string()), b: v.exactOptional(v.string()) }),
       v.check(
         (input) =>
           !v.safeParse(v.object({ a: v.literal('x') }), input).success ||
@@ -36,7 +40,7 @@ export const Open = v.partial(
           ).success,
       ),
     ),
-  }),
-)
+  ),
+})
 
 export type OpenOutput = v.InferOutput<typeof Open>

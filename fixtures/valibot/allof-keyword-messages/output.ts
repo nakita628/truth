@@ -1,8 +1,8 @@
 import * as v from 'valibot'
 
-export const Messaged = v.partial(
-  v.object({
-    n: v.pipe(
+export const Messaged = v.object({
+  n: v.exactOptional(
+    v.pipe(
       v.any(),
       v.check(
         (input) => (typeof input !== 'number' && typeof input !== 'bigint') || input >= 5,
@@ -13,7 +13,9 @@ export const Messaged = v.partial(
         'high',
       ),
     ),
-    s: v.pipe(
+  ),
+  s: v.exactOptional(
+    v.pipe(
       v.any(),
       v.check(
         (input) =>
@@ -22,7 +24,7 @@ export const Messaged = v.partial(
         'bad',
       ),
     ),
-  }),
-)
+  ),
+})
 
 export type MessagedOutput = v.InferOutput<typeof Messaged>

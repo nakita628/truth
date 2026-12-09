@@ -35,6 +35,8 @@ The pins live in `fixtures/zod/package.json` and its siblings — those are what
 - **Zod 4** exposes formats at the top level — `z.email()`, `z.uuid()`, `z.iso.datetime()`
   — not `z.string().email()`. Optional properties are emitted as `.exactOptional()`.
 - **Valibot** composes with `v.pipe(base, ...actions)`; a base validator never chains.
+  Optional properties are emitted as `v.exactOptional()`, never through `v.partial()`,
+  which wraps each entry in `v.optional()`.
 - **Effect v4** attaches constraints with `.check(...)` and messages with
   `.annotate({ message })`; brands go through `.pipe(Schema.brand('X'))`.
 - **TypeBox** has no lazy combinator: a cycle becomes one `Type.Cyclic` map. A

@@ -22,13 +22,13 @@ export const Settings: v.GenericSchema<unknown, _Settings> = v.object({
     v.lazy(() => Precision),
     7,
   ),
-  mode: v.optional(v.lazy(() => Mode)),
+  mode: v.exactOptional(v.lazy(() => Mode)),
   fallbackMode: v.optional(
     v.lazy(() => Mode),
     'coerce',
   ),
   ratio: v.optional(v.number(), 0.5),
-  count: v.optional(v.nullable(v.pipe(v.number(), v.integer()))),
+  count: v.exactOptional(v.nullable(v.pipe(v.number(), v.integer()))),
   attachments: v.optional(v.union([v.literal('cover'), v.boolean()]), false),
 })
 

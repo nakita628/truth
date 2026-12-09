@@ -4,9 +4,9 @@ export const Transformed = v.pipe(
   v.any(),
   v.check((input) => v.safeParse(v.looseObject({ a: v.string() }), input).success),
   v.union([
-    v.partial(
-      v.object({
-        id: v.pipe(
+    v.object({
+      id: v.exactOptional(
+        v.pipe(
           v.union([
             v.bigint(),
             v.pipe(v.number(), v.integer()),
@@ -16,8 +16,8 @@ export const Transformed = v.pipe(
           v.minValue(-9223372036854775808n),
           v.maxValue(9223372036854775807n),
         ),
-      }),
-    ),
+      ),
+    }),
   ]),
 )
 

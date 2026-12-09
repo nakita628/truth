@@ -41,7 +41,7 @@ export const Query = v.pipe(
       ),
       v.metadata({ default: 1 }),
     ),
-    ids: v.optional(
+    ids: v.exactOptional(
       v.pipe(
         v.unknown(),
         v.metadata({ type: 'array', items: { type: 'integer' } }),
@@ -60,7 +60,7 @@ export const Query = v.pipe(
         ),
       ),
     ),
-    sort: v.optional(
+    sort: v.exactOptional(
       v.pipe(
         v.string(),
         v.regex(/^-?(?:0|[1-9]\d*)$/),
@@ -69,7 +69,7 @@ export const Query = v.pipe(
         v.union([v.literal(1), v.literal(-1)]),
       ),
     ),
-    level: v.optional(
+    level: v.exactOptional(
       v.pipe(
         v.string(),
         v.metadata({ type: 'string', enum: ['none', 1, 2, 'latest', '3'] }),
@@ -86,7 +86,7 @@ export const Query = v.pipe(
         ),
       ),
     ),
-    active: v.optional(
+    active: v.exactOptional(
       v.pipe(
         v.string(),
         v.metadata({ type: 'boolean', enum: [true] }),
@@ -98,7 +98,7 @@ export const Query = v.pipe(
         ),
       ),
     ),
-    limit: v.optional(
+    limit: v.exactOptional(
       v.pipe(
         v.unknown(),
         v.metadata({ type: ['integer', 'null'] }),
@@ -115,7 +115,7 @@ export const Query = v.pipe(
         ),
       ),
     ),
-    cursor: v.optional(
+    cursor: v.exactOptional(
       v.pipe(
         v.string(),
         v.metadata({ type: 'integer', format: 'uint64' }),
@@ -128,7 +128,7 @@ export const Query = v.pipe(
         ),
       ),
     ),
-    offset: v.optional(
+    offset: v.exactOptional(
       v.pipe(
         v.string(),
         v.regex(/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/),
@@ -139,7 +139,7 @@ export const Query = v.pipe(
         v.minValue(0),
       ),
     ),
-    skip: v.optional(
+    skip: v.exactOptional(
       v.pipe(
         v.string(),
         v.regex(/^-?(?:0|[1-9]\d*)$/),
@@ -150,7 +150,7 @@ export const Query = v.pipe(
         v.check((input) => input !== 0),
       ),
     ),
-    flag: v.optional(
+    flag: v.exactOptional(
       v.pipe(
         v.unknown(),
         v.metadata({ oneOf: [{ type: 'integer' }, { type: 'boolean' }] }),
@@ -175,7 +175,7 @@ export const Query = v.pipe(
         ]),
       ),
     ),
-    constructor: v.optional(
+    constructor: v.exactOptional(
       v.pipe(
         v.string(),
         v.regex(/^-?(?:0|[1-9]\d*)$/),
@@ -185,7 +185,7 @@ export const Query = v.pipe(
         v.safeInteger(),
       ),
     ),
-    email: v.optional(v.pipe(v.string(), v.trim(), v.email())),
+    email: v.exactOptional(v.pipe(v.string(), v.trim(), v.email())),
   }),
 )
 

@@ -1,41 +1,53 @@
 import * as v from 'valibot'
 
-export const Schema = v.partial(
-  v.object({
-    none: v.pipe(
-      v.partial(v.looseObject({ a: v.string() })),
+export const Schema = v.object({
+  none: v.exactOptional(
+    v.pipe(
+      v.looseObject({ a: v.exactOptional(v.string()) }),
       v.check((input) => globalThis.Object.keys(input).length === 0),
     ),
-    mixed: v.pipe(
-      v.partial(v.looseObject({ a: v.string() })),
+  ),
+  mixed: v.exactOptional(
+    v.pipe(
+      v.looseObject({ a: v.exactOptional(v.string()) }),
       v.check((input) => globalThis.Object.keys(input).every((key) => ['a'].includes(key))),
     ),
-    record: v.pipe(
+  ),
+  record: v.exactOptional(
+    v.pipe(
       v.record(v.string(), v.string()),
       v.check((input) => globalThis.Object.keys(input).length === 0),
     ),
-    bare: v.pipe(
-      v.partial(v.looseObject({})),
+  ),
+  bare: v.exactOptional(
+    v.pipe(
+      v.looseObject({}),
       v.check((input) => globalThis.Object.keys(input).length === 0),
     ),
-    pattern: v.pipe(
-      v.partial(v.looseObject({})),
+  ),
+  pattern: v.exactOptional(
+    v.pipe(
+      v.looseObject({}),
       v.check((input) =>
         ((re) => globalThis.Object.keys(input).every((key) => re.test(key)))(
           new globalThis.RegExp('^a'),
         ),
       ),
     ),
-    open: v.pipe(
-      v.partial(v.looseObject({})),
+  ),
+  open: v.exactOptional(
+    v.pipe(
+      v.looseObject({}),
       v.check((input) =>
         ((re) => globalThis.Object.keys(input).every((key) => re.test(key)))(
           new globalThis.RegExp('^a'),
         ),
       ),
     ),
-    both: v.pipe(
-      v.partial(v.looseObject({})),
+  ),
+  both: v.exactOptional(
+    v.pipe(
+      v.looseObject({}),
       v.check(
         (input) =>
           ((re) => globalThis.Object.keys(input).every((key) => re.test(key)))(
@@ -43,31 +55,39 @@ export const Schema = v.partial(
           ) && globalThis.Object.keys(input).every((key) => ['a', 'B'].includes(key)),
       ),
     ),
-    closed: v.pipe(
-      v.partial(v.looseObject({})),
+  ),
+  closed: v.exactOptional(
+    v.pipe(
+      v.looseObject({}),
       v.check((input) => globalThis.Object.keys(input).length === 0),
     ),
-    single: v.pipe(
-      v.partial(v.looseObject({})),
+  ),
+  single: v.exactOptional(
+    v.pipe(
+      v.looseObject({}),
       v.check((input) => globalThis.Object.keys(input).every((key) => ['a'].includes(key))),
     ),
-    letters: v.pipe(
-      v.partial(v.looseObject({})),
+  ),
+  letters: v.exactOptional(
+    v.pipe(
+      v.looseObject({}),
       v.check((input) =>
         ((re) => globalThis.Object.keys(input).every((key) => re.test(key)))(
           new globalThis.RegExp('^\\p{L}+$', 'u'),
         ),
       ),
     ),
-    short: v.pipe(
-      v.partial(v.looseObject({})),
+  ),
+  short: v.exactOptional(
+    v.pipe(
+      v.looseObject({}),
       v.check(
         (input) =>
           globalThis.Object.keys(input).every((key) => globalThis.Array.from(key).length >= 1) &&
           globalThis.Object.keys(input).every((key) => globalThis.Array.from(key).length <= 2),
       ),
     ),
-  }),
-)
+  ),
+})
 
 export type SchemaOutput = v.InferOutput<typeof Schema>

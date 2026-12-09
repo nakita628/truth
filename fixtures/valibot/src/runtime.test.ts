@@ -2470,3 +2470,13 @@ describe('wire-union-bigint-default: a default for a 64-bit union member (#424)'
   })
 })
 
+
+describe('an optional property is left out, not set to undefined', () => {
+  it('takes the object without the key', () => {
+    expect(v.safeParse(SelfSchema, { name: 'root' }).success).toBe(true)
+  })
+
+  it('refuses the key set to undefined', () => {
+    expect(v.safeParse(SelfSchema, { name: 'root', children: undefined }).success).toBe(false)
+  })
+})

@@ -28,7 +28,7 @@ export const Filter = v.pipe(
       v.number(),
       v.safeInteger(),
     ),
-    name: v.optional(v.string()),
+    name: v.exactOptional(v.string()),
   }),
 )
 

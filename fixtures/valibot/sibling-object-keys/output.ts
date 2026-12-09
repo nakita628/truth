@@ -1,8 +1,8 @@
 import * as v from 'valibot'
 
-export const Siblings = v.partial(
-  v.object({
-    bare: v.intersect([
+export const Siblings = v.object({
+  bare: v.exactOptional(
+    v.intersect([
       v.union([
         v.string(),
         v.number(),
@@ -10,12 +10,14 @@ export const Siblings = v.partial(
         v.null(),
         v.array(v.any()),
         v.bigint(),
-        v.partial(v.looseObject({ a: v.string() })),
+        v.looseObject({ a: v.exactOptional(v.string()) }),
       ]),
       v.object({}),
     ]),
-    required: v.intersect([v.looseObject({ a: v.string() }), v.object({})]),
-    numberOrObject: v.intersect([
+  ),
+  required: v.exactOptional(v.intersect([v.looseObject({ a: v.string() }), v.object({})])),
+  numberOrObject: v.exactOptional(
+    v.intersect([
       v.union([
         v.string(),
         v.number(),
@@ -23,11 +25,13 @@ export const Siblings = v.partial(
         v.null(),
         v.array(v.any()),
         v.bigint(),
-        v.partial(v.looseObject({ a: v.string() })),
+        v.looseObject({ a: v.exactOptional(v.string()) }),
       ]),
       v.union([v.number(), v.object({})]),
     ]),
-    stringOrObject: v.intersect([
+  ),
+  stringOrObject: v.exactOptional(
+    v.intersect([
       v.union([
         v.string(),
         v.number(),
@@ -35,18 +39,20 @@ export const Siblings = v.partial(
         v.null(),
         v.array(v.any()),
         v.bigint(),
-        v.partial(v.looseObject({ a: v.string() })),
+        v.looseObject({ a: v.exactOptional(v.string()) }),
       ]),
       v.union([v.string(), v.object({})]),
     ]),
-    either: v.intersect([
+  ),
+  either: v.exactOptional(
+    v.intersect([
       v.pipe(
         v.looseObject({}),
         v.check((input) => ['kind'].every((key) => globalThis.Object.hasOwn(input, key))),
       ),
       v.union([v.object({ a: v.string() }), v.object({ b: v.string() })]),
     ]),
-  }),
-)
+  ),
+})
 
 export type SiblingsOutput = v.InferOutput<typeof Siblings>

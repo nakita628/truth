@@ -204,7 +204,7 @@ describe('valibot', () => {
             },
           ],
         },
-        'v.pipe(v.intersect([GeoJsonObjectSchema,v.object({geometry:v.nullable(GeometrySchema),properties:v.nullable(v.object({})),id:v.optional(v.union([v.number(),v.string()]))})]),v.description("GeoJSon \'Feature\' object"),v.metadata({externalDocs:{url:"https://tools.ietf.org/html/rfc7946#section-3.2"}}))',
+        'v.pipe(v.intersect([GeoJsonObjectSchema,v.object({geometry:v.nullable(GeometrySchema),properties:v.nullable(v.object({})),id:v.exactOptional(v.union([v.number(),v.string()]))})]),v.description("GeoJSon \'Feature\' object"),v.metadata({externalDocs:{url:"https://tools.ietf.org/html/rfc7946#section-3.2"}}))',
       ],
       [
         {
@@ -835,7 +835,7 @@ describe('valibot', () => {
           required: ['pet'],
         }
         expect(valibot(schema, 'Schema', false, { openapi: true })).toBe(
-          'v.object({pet:PetSchema,owner:v.optional(UserProfileSchema)})',
+          'v.object({pet:PetSchema,owner:v.exactOptional(UserProfileSchema)})',
         )
       })
     })
@@ -1442,7 +1442,7 @@ describe('valibot contains / minContains / maxContains', () => {
         // A `constructor` key in an object literal is checked against Object's own member.
         { type: 'object', properties: Object.fromEntries([['constructor', { type: 'integer' }]]) },
         { paramIn: 'query' },
-        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{constructor:{type:"integer"}}}),v.transform((input)=>(typeof input==="object"&&input!==null&&!globalThis.Array.isArray(input)?globalThis.Object.assign(globalThis.Object.create(null),input):input)),v.partial(v.object({constructor:v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())})))',
+        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{constructor:{type:"integer"}}}),v.transform((input)=>(typeof input==="object"&&input!==null&&!globalThis.Array.isArray(input)?globalThis.Object.assign(globalThis.Object.create(null),input):input)),v.object({constructor:v.exactOptional(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger()))}))',
       ],
       [
         { type: 'object', properties: { int_def: { type: 'integer', default: 20 } } },
@@ -1455,7 +1455,7 @@ describe('valibot contains / minContains / maxContains', () => {
           properties: { a: { type: 'string', default: 'x' }, b: { type: 'string' } },
         },
         undefined,
-        'v.object({a:v.optional(v.string(),"x"),b:v.optional(v.string())})',
+        'v.object({a:v.optional(v.string(),"x"),b:v.exactOptional(v.string())})',
       ],
       [
         { type: 'number' },
@@ -1515,12 +1515,12 @@ describe('valibot contains / minContains / maxContains', () => {
       [
         { type: 'object', properties: { age: { type: 'integer' } } },
         { paramIn: 'query', style: 'deepObject' },
-        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{age:{type:"integer"}}}),v.transform((input)=>{if(typeof input!==\'object\'||input===null||globalThis.Array.isArray(input))return input;const out=globalThis.Object.entries(input).reduce<{[k:string]:unknown}>((acc,[key,value])=>{const name=/^[^[\\]]+\\[([^\\]]+)\\]$/u.exec(key)?.[1];return name===undefined?acc:{...acc,[name]:value}},{});return globalThis.Object.keys(out).length>0?out:input}),v.partial(v.object({age:v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())})))',
+        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{age:{type:"integer"}}}),v.transform((input)=>{if(typeof input!==\'object\'||input===null||globalThis.Array.isArray(input))return input;const out=globalThis.Object.entries(input).reduce<{[k:string]:unknown}>((acc,[key,value])=>{const name=/^[^[\\]]+\\[([^\\]]+)\\]$/u.exec(key)?.[1];return name===undefined?acc:{...acc,[name]:value}},{});return globalThis.Object.keys(out).length>0?out:input}),v.object({age:v.exactOptional(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger()))}))',
       ],
       [
         { type: 'object', properties: { id: { type: 'integer' } } },
         { paramIn: 'query', contentType: 'application/json' },
-        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{id:{type:"integer"}}}),v.transform((input)=>{if(typeof input!==\'string\')return input;try{return globalThis.JSON.parse(input)}catch{return input}}),v.partial(v.object({id:v.pipe(v.number(),v.integer())})))',
+        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{id:{type:"integer"}}}),v.transform((input)=>{if(typeof input!==\'string\')return input;try{return globalThis.JSON.parse(input)}catch{return input}}),v.object({id:v.exactOptional(v.pipe(v.number(),v.integer()))}))',
       ],
       [
         { type: 'string' },
@@ -1853,7 +1853,7 @@ describe('#412: a default in an allOf member of its own is wrapped as the node d
     // the `allOf` is dropped does.
     [
       { type: 'object', properties: { a: { allOf: [{ type: 'integer' }, { default: 'abc' }] } } },
-      `v.partial(v.object({a:${integer}}))`,
+      `v.object({a:v.exactOptional(${integer})})`,
     ],
     [
       {
@@ -1887,7 +1887,7 @@ describe('#412: a default in an allOf member of its own is wrapped as the node d
         then: { properties: { b: { type: 'string' } } },
         unevaluatedProperties: false,
       },
-      `v.pipe(v.partial(v.looseObject({a:${integer}})),v.check((input)=>(($ifPassed)=>globalThis.Object.keys(input).every((key)=>["a"].includes(key)||($ifPassed&&(["b"].includes(key)))))(v.safeParse(v.partial(v.object({a:v.literal(1)})),input).success)),v.check((input)=>!v.safeParse(v.partial(v.object({a:v.literal(1)})),input).success||v.safeParse(v.partial(v.object({b:v.string()})),input).success))`,
+      `v.pipe(v.looseObject({a:v.exactOptional(${integer})}),v.check((input)=>(($ifPassed)=>globalThis.Object.keys(input).every((key)=>["a"].includes(key)||($ifPassed&&(["b"].includes(key)))))(v.safeParse(v.object({a:v.exactOptional(v.literal(1))}),input).success)),v.check((input)=>!v.safeParse(v.object({a:v.exactOptional(v.literal(1))}),input).success||v.safeParse(v.object({b:v.exactOptional(v.string())}),input).success))`,
     ],
   ])('valibot(%o) -> %s', (schema, expected) => {
     expect(valibot(schema)).toBe(expected)
@@ -2202,8 +2202,8 @@ describe('a digits default an allOf member reads as a number', () => {
         },
       },
     })
-    // Every property is optional, which Valibot writes as `v.partial`.
-    expect(output).toMatch(/^v\.partial\(v\.object\(\{a:v\.intersect\(/u)
+    // The property is left to the object's wrapper: it may be left out, with no default.
+    expect(output).toMatch(/^v\.object\(\{a:v\.exactOptional\(v\.intersect\(/u)
     expect(output).not.toContain('v.optional(')
   })
 })
@@ -2245,13 +2245,13 @@ describe('per-keyword messages on an untyped object-key check (#375)', () => {
         'x-error-message': 'bad',
       }),
     ).toBe(
-      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.partial(v.looseObject({})),v.check((input)=>globalThis.Object.keys(input).length>=1)),input).success,"need one"),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.partial(v.looseObject({})),v.check((input)=>globalThis.Object.keys(input).length<=2)),input).success,"bad"))`,
+      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.looseObject({}),v.check((input)=>globalThis.Object.keys(input).length>=1)),input).success,"need one"),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.looseObject({}),v.check((input)=>globalThis.Object.keys(input).length<=2)),input).success,"bad"))`,
     )
   })
 
   it('stays one check with no per-keyword message', () => {
     expect(valibot({ minProperties: 1, maxProperties: 2, 'x-error-message': 'bad' })).toBe(
-      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.partial(v.looseObject({})),v.check((input)=>globalThis.Object.keys(input).length>=1),v.check((input)=>globalThis.Object.keys(input).length<=2)),input).success,"bad"))`,
+      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.looseObject({}),v.check((input)=>globalThis.Object.keys(input).length>=1),v.check((input)=>globalThis.Object.keys(input).length<=2)),input).success,"bad"))`,
     )
   })
 })

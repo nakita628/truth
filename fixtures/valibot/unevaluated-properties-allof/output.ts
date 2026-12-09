@@ -4,7 +4,7 @@ type _Bucket = _Base & { doc_count: number }
 
 type _Base = { meta?: string }
 
-const Base: v.GenericSchema<unknown, _Base> = v.partial(v.object({ meta: v.string() }))
+const Base: v.GenericSchema<unknown, _Base> = v.object({ meta: v.exactOptional(v.string()) })
 
 export const Bucket: v.GenericSchema<unknown, _Bucket> = v.pipe(
   v.unknown(),

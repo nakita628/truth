@@ -44,7 +44,7 @@ export const Extended = v.pipe(
       }
     }
   }),
-  v.partial(v.object({ a: v.string() })),
+  v.object({ a: v.exactOptional(v.string()) }),
 )
 
 export type ExtendedOutput = v.InferOutput<typeof Extended>

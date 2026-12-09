@@ -12,7 +12,7 @@ export const User = v.pipe(
       v.description('email address'),
       v.metadata({ examples: ['a@b.com', 'c@d.com'] }),
     ),
-    role: v.optional(
+    role: v.exactOptional(
       v.pipe(v.string(), v.description('legacy role'), v.metadata({ deprecated: true })),
     ),
   }),

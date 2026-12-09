@@ -14,9 +14,9 @@ type _Tags = string[]
 
 const Tags: v.GenericSchema<unknown, _Tags> = v.array(v.string())
 
-export const Untyped: v.GenericSchema<unknown, _Untyped> = v.partial(
-  v.object({
-    sized: v.pipe(
+export const Untyped: v.GenericSchema<unknown, _Untyped> = v.object({
+  sized: v.exactOptional(
+    v.pipe(
       v.any(),
       v.check(
         (input) =>
@@ -32,14 +32,18 @@ export const Untyped: v.GenericSchema<unknown, _Untyped> = v.partial(
           ).success,
       ),
     ),
-    listed: v.pipe(
+  ),
+  listed: v.exactOptional(
+    v.pipe(
       v.any(),
       v.check(
         (input) =>
           !globalThis.Array.isArray(input) || v.safeParse(v.array(v.string()), input).success,
       ),
     ),
-    short: v.pipe(
+  ),
+  short: v.exactOptional(
+    v.pipe(
       v.any(),
       v.check(
         (input) =>
@@ -47,14 +51,18 @@ export const Untyped: v.GenericSchema<unknown, _Untyped> = v.partial(
           v.safeParse(v.pipe(v.string(), v.maxCodePoints(3)), input).success,
       ),
     ),
-    positive: v.pipe(
+  ),
+  positive: v.exactOptional(
+    v.pipe(
       v.any(),
       v.check(
         (input) =>
           typeof input !== 'number' || v.safeParse(v.pipe(v.number(), v.gtValue(0)), input).success,
       ),
     ),
-    mixed: v.pipe(
+  ),
+  mixed: v.exactOptional(
+    v.pipe(
       v.any(),
       v.check(
         (input) =>
@@ -65,7 +73,9 @@ export const Untyped: v.GenericSchema<unknown, _Untyped> = v.partial(
         'Too small',
       ),
     ),
-    refSized: v.intersect([
+  ),
+  refSized: v.exactOptional(
+    v.intersect([
       v.lazy(() => Tags),
       v.pipe(
         v.any(),
@@ -76,7 +86,9 @@ export const Untyped: v.GenericSchema<unknown, _Untyped> = v.partial(
         ),
       ),
     ]),
-    bounded: v.intersect([
+  ),
+  bounded: v.exactOptional(
+    v.intersect([
       v.array(v.string()),
       v.pipe(
         v.any(),
@@ -87,7 +99,7 @@ export const Untyped: v.GenericSchema<unknown, _Untyped> = v.partial(
         ),
       ),
     ]),
-  }),
-)
+  ),
+})
 
 export type UntypedOutput = v.InferOutput<typeof Untyped>

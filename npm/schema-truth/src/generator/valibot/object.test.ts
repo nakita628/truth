@@ -16,14 +16,14 @@ describe('object', () => {
         properties: { foo: { type: 'string' }, bar: { type: 'number' } },
         required: ['foo'],
       },
-      'v.object({foo:v.string(),bar:v.optional(v.number())})',
+      'v.object({foo:v.string(),bar:v.exactOptional(v.number())})',
     ],
     [
       {
         type: 'object',
         properties: { foo: { type: 'string' } },
       },
-      'v.partial(v.object({foo:v.string()}))',
+      'v.object({foo:v.exactOptional(v.string())})',
     ],
     [
       {
@@ -97,19 +97,19 @@ describe('object', () => {
     it.each<[JSONSchema, string]>([
       [
         { type: 'object', propertyNames: { enum: [] } },
-        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>globalThis.Object.keys(input).length===0))',
+        'v.pipe(v.looseObject({}),v.check((input)=>globalThis.Object.keys(input).length===0))',
       ],
       [
         { type: 'object', propertyNames: { pattern: '^a' } },
-        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("^a"))))',
+        'v.pipe(v.looseObject({}),v.check((input)=>((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("^a"))))',
       ],
       [
         { type: 'object', additionalProperties: true, propertyNames: { pattern: '^a' } },
-        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("^a"))))',
+        'v.pipe(v.looseObject({}),v.check((input)=>((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("^a"))))',
       ],
       [
         { type: 'object', propertyNames: { pattern: '^a' }, minProperties: 1 },
-        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>globalThis.Object.keys(input).length>=1),v.check((input)=>((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("^a"))))',
+        'v.pipe(v.looseObject({}),v.check((input)=>globalThis.Object.keys(input).length>=1),v.check((input)=>((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("^a"))))',
       ],
     ])(
       'checks the keys of an object with no properties or additionalProperties schema (#88): %o → %s',
@@ -201,7 +201,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(input).every(([key,value])=>!($re0??=new globalThis.RegExp("^id_")).test(key)||v.safeParse(v.number(),value).success))(undefined)),v.check((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(input).every(([key,value])=>($re0??=new globalThis.RegExp("^id_")).test(key)||v.safeParse(v.string(),value).success))(undefined)))',
+        'v.pipe(v.looseObject({}),v.check((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(input).every(([key,value])=>!($re0??=new globalThis.RegExp("^id_")).test(key)||v.safeParse(v.number(),value).success))(undefined)),v.check((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(input).every(([key,value])=>($re0??=new globalThis.RegExp("^id_")).test(key)||v.safeParse(v.string(),value).success))(undefined)))',
       )
     })
   })
@@ -223,7 +223,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'v.pipe(v.looseObject({card:v.string(),billing:v.optional(v.string())}),v.check((input)=>!globalThis.Object.hasOwn(input,"card")||(globalThis.Object.hasOwn(input,"billing"))))',
+        'v.pipe(v.looseObject({card:v.string(),billing:v.exactOptional(v.string())}),v.check((input)=>!globalThis.Object.hasOwn(input,"card")||(globalThis.Object.hasOwn(input,"billing"))))',
       )
     })
 
@@ -244,7 +244,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        'v.pipe(v.partial(v.looseObject({a:v.string(),b:v.string(),c:v.string()})),v.check((input)=>!globalThis.Object.hasOwn(input,"a")||(globalThis.Object.hasOwn(input,"b")&&globalThis.Object.hasOwn(input,"c")),"a needs b and c"))',
+        'v.pipe(v.looseObject({a:v.exactOptional(v.string()),b:v.exactOptional(v.string()),c:v.exactOptional(v.string())}),v.check((input)=>!globalThis.Object.hasOwn(input,"a")||(globalThis.Object.hasOwn(input,"b")&&globalThis.Object.hasOwn(input,"c")),"a needs b and c"))',
       )
     })
   })
@@ -289,11 +289,11 @@ describe('object', () => {
     it.each<[JSONSchema, string]>([
       [
         { type: 'object', patternProperties: {}, additionalProperties: false },
-        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>globalThis.Object.keys(input).length===0))',
+        'v.pipe(v.looseObject({}),v.check((input)=>globalThis.Object.keys(input).length===0))',
       ],
       [
         { type: 'object', properties: {}, additionalProperties: { type: 'string' } },
-        'v.pipe(v.partial(v.looseObject({})),v.check((input)=>globalThis.Object.values(input).every((value)=>v.safeParse(v.string(),value).success)))',
+        'v.pipe(v.looseObject({}),v.check((input)=>globalThis.Object.values(input).every((value)=>v.safeParse(v.string(),value).success)))',
       ],
     ])('reads no key it does not need: %j', (schema, expected) => {
       expect(object(schema, 'Schema', false)).toBe(expected)
@@ -319,7 +319,7 @@ describe('own-key checks on names v.looseObject drops (#94, #130, #314)', () => 
         false,
       ),
     ).toBe(
-      `v.pipe(v.looseObject({a:v.optional(v.string()),constructor:v.optional(v.pipe(v.unknown(),${own})),prototype:v.optional(v.unknown())}),${strip},v.check((input)=>["constructor"].every((key)=>globalThis.Object.hasOwn(input,key))),v.check((input)=>!globalThis.Object.hasOwn(input,"a")||(globalThis.Object.hasOwn(input,"prototype"))))`,
+      `v.pipe(v.looseObject({a:v.exactOptional(v.string()),constructor:v.optional(v.pipe(v.unknown(),${own})),prototype:v.optional(v.unknown())}),${strip},v.check((input)=>["constructor"].every((key)=>globalThis.Object.hasOwn(input,key))),v.check((input)=>!globalThis.Object.hasOwn(input,"a")||(globalThis.Object.hasOwn(input,"prototype"))))`,
     )
   })
 
@@ -336,7 +336,7 @@ describe('own-key checks on names v.looseObject drops (#94, #130, #314)', () => 
         'Schema',
         false,
       ),
-    ).toBe('v.looseObject({a:v.optional(v.string())})')
+    ).toBe('v.looseObject({a:v.exactOptional(v.string())})')
   })
 })
 
@@ -355,7 +355,7 @@ describe('a property named like an Object.prototype member (#281)', () => {
         false,
       ),
     ).toBe(
-      `v.pipe(v.partial(v.object({constructor:v.pipe(v.unknown(),${own},v.optional(v.string()))})),v.transform((input)=>{if(input["constructor"]===undefined)delete input["constructor"];return input}))`,
+      `v.pipe(v.object({constructor:v.optional(v.pipe(v.unknown(),${own},v.optional(v.string())))}),v.transform((input)=>{if(input["constructor"]===undefined)delete input["constructor"];return input}))`,
     )
   })
 

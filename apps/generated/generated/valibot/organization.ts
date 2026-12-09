@@ -38,7 +38,7 @@ const Member: v.GenericSchema<unknown, _Member> = v.pipe(
       ),
       v.description('The timestamp when the user joined the organization.'),
     ),
-    invitedBy: v.optional(
+    invitedBy: v.exactOptional(
       v.pipe(
         v.lazy(() => Member),
         v.description('The member who invited this user (recursive reference).'),
@@ -63,13 +63,13 @@ export const Organization: v.GenericSchema<unknown, _Organization> = v.pipe(
       v.pipe(v.string(), v.minCodePoints(1)),
       v.description('The name of the organization.'),
     ),
-    members: v.optional(
+    members: v.exactOptional(
       v.pipe(
         v.array(v.lazy(() => Member)),
         v.description('A list of members belonging to the organization.'),
       ),
     ),
-    parent: v.optional(
+    parent: v.exactOptional(
       v.pipe(
         v.lazy(() => Organization),
         v.description('An optional reference to a parent organization (recursive).'),

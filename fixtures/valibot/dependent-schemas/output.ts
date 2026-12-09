@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 
 export const Toggle = v.pipe(
-  v.looseObject({ kind: v.string(), feature: v.optional(v.string()) }),
+  v.looseObject({ kind: v.string(), feature: v.exactOptional(v.string()) }),
   v.check(
     (input) =>
       !globalThis.Object.hasOwn(input, 'kind') || globalThis.Object.hasOwn(input, 'feature'),
