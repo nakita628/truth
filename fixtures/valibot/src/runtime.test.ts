@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { describe, expect, it } from 'vite-plus/test'
+import { Extras as AdditionalBesideIssues } from '../additional-beside-issues/output.ts'
 import { Named as InheritedNameKeys } from '../inherited-name-keys/output.ts'
 import { Shape as DiscriminatorProto } from '../discriminator-proto/output.ts'
 import { Keys as UntypedKeywordMessages } from '../untyped-keyword-messages/output.ts'
@@ -115,6 +116,34 @@ describe('untyped-keyword-messages', () => {
     expect(message({ conditional: { kind: 'x', name: 'n' } })).toBe('ok')
     expect(message({ conditional: {} })).toBe('ok')
     expect(message({ bounded: 5, dependent: 'x', conditional: [], plain: null })).toBe('ok')
+  })
+})
+
+describe('additional-beside-issues: a key refused beside a combinator is reported at its path (#333)', () => {
+  const first = (value: unknown) => {
+    const result = v.safeParse(AdditionalBesideIssues, value)
+    const issue = result.success ? undefined : result.issues[0]
+    return issue === undefined ? 'ok' : [issue.path?.map((item) => item.key), issue.message]
+  }
+
+  it.each<[unknown, unknown]>([
+    [{ held: { k: 'x', extra: 5 } }, 'ok'],
+    [{ held: { k: 'x', extra: 's' } }, [['held', 'extra'], 'an integer']],
+    [{ closed: { k: 'x' } }, 'ok'],
+    [{ closed: { k: 'x', extra: 5 } }, [['closed', 'extra'], 'not this shape']],
+    [{ named: { k: 'x', extra: 1 } }, 'ok'],
+    [{ named: { k: 'x', extra: 's' } }, [['named', 'extra'], 'extras are integers']],
+    [{ untyped: 'text' }, 'ok'],
+    [{ untyped: { k: 'x' } }, 'ok'],
+    [{ untyped: { k: 'x', extra: 1 } }, [['untyped', 'extra'], 'Unevaluated property: extra']],
+  ])('reads %j', (value, expected) => {
+    expect(first(value)).toStrictEqual(expected)
+  })
+
+  it('keeps the keys it checked', () => {
+    expect(v.parse(AdditionalBesideIssues, { held: { k: 'x', extra: 5 } })).toStrictEqual({
+      held: { k: 'x', extra: 5 },
+    })
   })
 })
 

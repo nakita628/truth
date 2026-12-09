@@ -2255,3 +2255,26 @@ describe('per-keyword messages on an untyped object-key check (#375)', () => {
     )
   })
 })
+
+describe('a key refused beside a combinator is reported at its path (#333)', () => {
+  const node: JSONSchema = {
+    type: 'object',
+    properties: { a: { type: 'string' } },
+    additionalProperties: { type: 'integer' },
+    anyOf: [{ required: ['a'] }, { required: ['b'] }],
+  }
+  const key =
+    "{type:'object' as const,origin:'value' as const,input:o as Record<string,unknown>,key:k,value:val}"
+
+  it('runs the key check on the input, and adds each issue under the key', () => {
+    expect(valibot(node)).toContain(
+      `v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;for(const [k,val] of globalThis.Object.entries(o)){if(!(["a"].includes(k))){const result=v.safeParse(v.pipe(v.number(),v.integer()),val);if(!result.success){for(const issue of result.issues){addIssue({message:issue.message,path:[${key},...(issue.path??[])]})}}}}}),v.union([v.custom<unknown>((input) => typeof input !== 'object' || input === null || globalThis.Array.isArray(input)),v.object({})]))`,
+    )
+  })
+
+  it('falls back to x-error-message for the refused key', () => {
+    expect(valibot({ ...node, additionalProperties: false, 'x-error-message': 'bad' })).toContain(
+      `if(!(["a"].includes(k))){addIssue({message:"bad",path:[${key}]})}`,
+    )
+  })
+})

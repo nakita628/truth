@@ -1498,7 +1498,7 @@ describe('a null member and a null enum value are emitted once (#16, #20)', () =
       expect(
         effect({ allOf: [{ type: 'object' }], unevaluatedProperties: false }, 'Schema', false),
       ).toBe(
-        "Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||globalThis.Object.keys(input).length===0)).pipe(Schema.decodeTo(Schema.Struct({})))",
+        `Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!=='object'||input===null||globalThis.Array.isArray(input))return true;for(const k of globalThis.Object.keys(input)){return {path:[k],issue:"Unexpected key"}}return true})).pipe(Schema.decodeTo(Schema.Struct({})))`,
       )
     })
   })
@@ -1567,7 +1567,7 @@ describe('#177: additionalProperties beside a combinator', () => {
         },
         'Schema',
       ),
-    ).toContain(`(input),{message:"no extra keys"})).pipe(Schema.decodeTo(`)
+    ).toContain(`{return {path:[k],issue:"no extra keys"}}return true})).pipe(Schema.decodeTo(`)
   })
   it('checks the keys the node leaves on the input, before its struct drops one', () => {
     expect(
@@ -1580,7 +1580,7 @@ describe('#177: additionalProperties beside a combinator', () => {
         'Schema',
       ),
     ).toBe(
-      "Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.toEncoded(Schema.Union([Schema.Unknown.check(Schema.makeFilter((input) => typeof input !== 'object' || input === null || globalThis.Array.isArray(input))),Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||globalThis.Object.keys(input).length===0)).pipe(Schema.decodeTo(Schema.Struct({})))])))(input))).pipe(Schema.decodeTo(Schema.Struct({a:Schema.optionalKey(Schema.String)})))",
+      `Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!=='object'||input===null||globalThis.Array.isArray(input))return true;for(const k of globalThis.Object.keys(input)){return {path:[k],issue:"Unexpected key"}}return true})).pipe(Schema.decodeTo(Schema.Struct({a:Schema.optionalKey(Schema.String)})))`,
     )
   })
 })
@@ -1595,12 +1595,19 @@ describe('additionalProperties beside a combinator: messages (#309)', () => {
 
   it('emits x-additionalProperties-message once, on the filter that reports it', () => {
     const out = effect({ ...base, 'x-additionalProperties-message': 'extra' })
-    expect(out.match(/message:"extra"/gu)).toHaveLength(1)
+    expect(out.match(/issue:"extra"/gu)).toHaveLength(1)
+    expect(out).not.toContain('message:"extra"')
   })
 
   it('falls back to x-error-message for a refused key', () => {
     const out = effect({ ...base, 'x-error-message': 'bad' })
-    expect(out).toContain('(input),{message:"bad"}))')
+    expect(out).toContain(`if(result._tag==='Failure')return {path:[k],issue:"bad"}`)
+  })
+
+  it('reports a refused key at its path, with the issue of the schema it was held to (#333)', () => {
+    expect(effect(base)).toBe(
+      `Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!=='object'||input===null||globalThis.Array.isArray(input))return true;for(const [k,v] of globalThis.Object.entries(input)){if(!(["b"].includes(k))){const result=Schema.decodeUnknownResult(Schema.toEncoded(Schema.Number.check(Schema.isInt())))(v);if(result._tag==='Failure')return {path:[k],issue:result.failure.issue}}}return true})).pipe(Schema.decodeTo(Schema.StructWithRest(Schema.Struct({...Schema.Struct({b:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({a:Schema.optionalKey(Schema.String)}).fields}),[Schema.Record(Schema.String,Schema.Unknown)])))`,
+    )
   })
 })
 

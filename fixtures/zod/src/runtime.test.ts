@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { Extras as AdditionalBesideIssues } from '../additional-beside-issues/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Named as InheritedNameKeys } from '../inherited-name-keys/output.ts'
 import { Keys as UntypedKeywordMessages } from '../untyped-keyword-messages/output.ts'
@@ -154,6 +155,34 @@ describe('string-length-code-points: a failure is the issue Zod raises (#296)', 
     expect(result.success ? [] : result.error.issues).toStrictEqual(
       z.object({ exact: z.string().length(2) }).safeParse({ exact: 'a' }).error?.issues,
     )
+  })
+})
+
+describe('additional-beside-issues: a key refused beside a combinator is reported at its path (#333)', () => {
+  const first = (value: unknown) => {
+    const result = AdditionalBesideIssues.safeParse(value)
+    const issue = result.success ? undefined : result.error.issues[0]
+    return issue === undefined ? 'ok' : [issue.path, issue.message]
+  }
+
+  it.each<[unknown, unknown]>([
+    [{ held: { k: 'x', extra: 5 } }, 'ok'],
+    [{ held: { k: 'x', extra: 's' } }, [['held', 'extra'], 'an integer']],
+    [{ closed: { k: 'x' } }, 'ok'],
+    [{ closed: { k: 'x', extra: 5 } }, [['closed', 'extra'], 'not this shape']],
+    [{ named: { k: 'x', extra: 1 } }, 'ok'],
+    [{ named: { k: 'x', extra: 's' } }, [['named', 'extra'], 'extras are integers']],
+    [{ untyped: 'text' }, 'ok'],
+    [{ untyped: { k: 'x' } }, 'ok'],
+    [{ untyped: { k: 'x', extra: 1 } }, [['untyped', 'extra'], 'Unrecognized key: "extra"']],
+  ])('reads %j', (value, expected) => {
+    expect(first(value)).toStrictEqual(expected)
+  })
+
+  it('keeps the keys it checked', () => {
+    expect(AdditionalBesideIssues.parse({ held: { k: 'x', extra: 5 } })).toStrictEqual({
+      held: { k: 'x', extra: 5 },
+    })
   })
 })
 

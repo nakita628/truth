@@ -20,7 +20,18 @@ export const UnionKeys = v.partial(
           if (typeof o !== 'object' || o === null || globalThis.Array.isArray(o)) return
           for (const [k, val] of globalThis.Object.entries(o)) {
             if (!['b', 'a'].includes(k)) {
-              addIssue({ message: 'Unevaluated property: ' + k })
+              addIssue({
+                message: 'Unevaluated property: ' + k,
+                path: [
+                  {
+                    type: 'object' as const,
+                    origin: 'value' as const,
+                    input: o as Record<string, unknown>,
+                    key: k,
+                    value: val,
+                  },
+                ],
+              })
             }
           }
         }),
@@ -39,12 +50,35 @@ export const UnionKeys = v.partial(
             const result = v.safeParse(v.string(), val)
             if (!result.success) {
               for (const issue of result.issues) {
-                addIssue({ message: issue.message })
+                addIssue({
+                  message: issue.message,
+                  path: [
+                    {
+                      type: 'object' as const,
+                      origin: 'value' as const,
+                      input: o as Record<string, unknown>,
+                      key: k,
+                      value: val,
+                    },
+                    ...(issue.path ?? []),
+                  ],
+                })
               }
             }
           }
           if (!(['a', 'd'].includes(k) || ($re0 ??= new globalThis.RegExp('^x')).test(k))) {
-            addIssue({ message: 'Unevaluated property: ' + k })
+            addIssue({
+              message: 'Unevaluated property: ' + k,
+              path: [
+                {
+                  type: 'object' as const,
+                  origin: 'value' as const,
+                  input: o as Record<string, unknown>,
+                  key: k,
+                  value: val,
+                },
+              ],
+            })
           }
         }
       }),

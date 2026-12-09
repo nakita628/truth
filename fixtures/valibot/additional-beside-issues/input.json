@@ -1,0 +1,38 @@
+{
+  "title": "Extras",
+  "type": "object",
+  "properties": {
+    "held": {
+      "type": "object",
+      "properties": { "k": { "type": "string" } },
+      "additionalProperties": { "type": "integer", "x-error-message": "an integer" },
+      "oneOf": [
+        { "properties": { "k": { "const": "x" } }, "required": ["k"] },
+        { "properties": { "k": { "const": "y" } }, "required": ["k"] }
+      ]
+    },
+    "closed": {
+      "type": "object",
+      "properties": { "k": { "type": "string" } },
+      "additionalProperties": false,
+      "x-error-message": "not this shape",
+      "oneOf": [
+        { "properties": { "k": { "const": "x" } }, "required": ["k"] },
+        { "properties": { "k": { "const": "y" } }, "required": ["k"] }
+      ]
+    },
+    "named": {
+      "type": "object",
+      "properties": { "k": { "type": "string" } },
+      "additionalProperties": { "type": "integer" },
+      "x-additionalProperties-message": "extras are integers",
+      "x-error-message": "not this shape",
+      "anyOf": [{ "required": ["k"] }, { "required": ["j"] }]
+    },
+    "untyped": {
+      "properties": { "k": { "type": "string" } },
+      "additionalProperties": false,
+      "anyOf": [{ "type": "string" }, { "type": "object" }]
+    }
+  }
+}

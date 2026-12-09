@@ -1,5 +1,6 @@
-import { Result, Schema } from 'effect'
+import { Result, Schema, SchemaIssue } from 'effect'
 import { describe, expect, it } from 'vite-plus/test'
+import { Extras as AdditionalBesideIssues } from '../additional-beside-issues/output.ts'
 import { Merged as AllOfMemberChecks } from '../allof-member-checks/output.ts'
 import { Query as WireAllOfMemberChecks } from '../wire-allof-member-checks/output.ts'
 import { Keys as UntypedKeywordMessages } from '../untyped-keyword-messages/output.ts'
@@ -81,6 +82,35 @@ import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownResult(schema)(value)
+
+describe('additional-beside-issues: a key refused beside a combinator is reported at its path (#333)', () => {
+  const first = (value: unknown) => {
+    const result = Schema.decodeUnknownResult(AdditionalBesideIssues)(value)
+    if (result._tag === 'Success') return 'ok'
+    const issue = SchemaIssue.makeFormatterStandardSchemaV1()(result.failure.issue).issues[0]
+    return [issue?.path, issue?.message]
+  }
+
+  it.each<[unknown, unknown]>([
+    [{ held: { k: 'x', extra: 5 } }, 'ok'],
+    [{ held: { k: 'x', extra: 's' } }, [['held', 'extra'], 'Expected number']],
+    [{ closed: { k: 'x' } }, 'ok'],
+    [{ closed: { k: 'x', extra: 5 } }, [['closed', 'extra'], 'not this shape']],
+    [{ named: { k: 'x', extra: 1 } }, 'ok'],
+    [{ named: { k: 'x', extra: 's' } }, [['named', 'extra'], 'extras are integers']],
+    [{ untyped: 'text' }, 'ok'],
+    [{ untyped: { k: 'x' } }, 'ok'],
+    [{ untyped: { k: 'x', extra: 1 } }, [['untyped', 'extra'], 'Unexpected key']],
+  ])('reads %j', (value, expected) => {
+    expect(first(value)).toStrictEqual(expected)
+  })
+
+  it('keeps the keys it checked', () => {
+    expect(Schema.decodeUnknownSync(AdditionalBesideIssues)({ held: { k: 'x', extra: 5 } })).toStrictEqual({
+      held: { k: 'x', extra: 5 },
+    })
+  })
+})
 
 describe('allof-member-checks: a struct merge keeps each member\'s checks (#384, #385, #395)', () => {
   const read = (value: unknown) => {

@@ -23,13 +23,16 @@ export const Beside = Schema.Struct({
     ).pipe(
       Schema.decodeTo(
         Schema.Unknown.check(
-          Schema.makeFilter(
-            (input) =>
-              typeof input !== 'object' ||
-              input === null ||
-              globalThis.Array.isArray(input) ||
-              globalThis.Object.keys(input).every((k) => ['b', 'a'].includes(k)),
-          ),
+          Schema.makeFilter((input) => {
+            if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
+              return true
+            for (const k of globalThis.Object.keys(input)) {
+              if (!['b', 'a'].includes(k)) {
+                return { path: [k], issue: 'Unexpected key' }
+              }
+            }
+            return true
+          }),
         ).pipe(
           Schema.decodeTo(
             Schema.Struct({

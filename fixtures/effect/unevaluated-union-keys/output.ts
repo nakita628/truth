@@ -3,13 +3,16 @@ import { Schema } from 'effect'
 export const UnionKeys = Schema.Struct({
   mixed: Schema.optionalKey(
     Schema.Unknown.check(
-      Schema.makeFilter(
-        (input) =>
-          typeof input !== 'object' ||
-          input === null ||
-          globalThis.Array.isArray(input) ||
-          globalThis.Object.keys(input).every((k) => ['b', 'a'].includes(k)),
-      ),
+      Schema.makeFilter((input) => {
+        if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
+          return true
+        for (const k of globalThis.Object.keys(input)) {
+          if (!['b', 'a'].includes(k)) {
+            return { path: [k], issue: 'Unexpected key' }
+          }
+        }
+        return true
+      }),
     ).pipe(
       Schema.decodeTo(
         Schema.Union([
@@ -37,28 +40,29 @@ export const UnionKeys = Schema.Struct({
   ),
   patterned: Schema.optionalKey(
     Schema.Unknown.check(
-      Schema.makeFilter(
-        (input) =>
-          typeof input !== 'object' ||
-          input === null ||
-          globalThis.Array.isArray(input) ||
-          (($re0: globalThis.RegExp | undefined) =>
-            globalThis.Object.entries(input).every(
-              ([k, v]) =>
-                !($re0 ??= new globalThis.RegExp('^x')).test(k) ||
-                Schema.is(Schema.toEncoded(Schema.String))(v),
-            ))(undefined),
-      ),
-      Schema.makeFilter(
-        (input) =>
-          typeof input !== 'object' ||
-          input === null ||
-          globalThis.Array.isArray(input) ||
-          (($re0: globalThis.RegExp | undefined) =>
-            globalThis.Object.keys(input).every(
-              (k) => ['a', 'd'].includes(k) || ($re0 ??= new globalThis.RegExp('^x')).test(k),
-            ))(undefined),
-      ),
+      Schema.makeFilter((input) => {
+        if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
+          return true
+        let $re0: globalThis.RegExp | undefined
+        for (const [k, v] of globalThis.Object.entries(input)) {
+          if (($re0 ??= new globalThis.RegExp('^x')).test(k)) {
+            const result = Schema.decodeUnknownResult(Schema.toEncoded(Schema.String))(v)
+            if (result._tag === 'Failure') return { path: [k], issue: result.failure.issue }
+          }
+        }
+        return true
+      }),
+      Schema.makeFilter((input) => {
+        if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
+          return true
+        let $re0: globalThis.RegExp | undefined
+        for (const k of globalThis.Object.keys(input)) {
+          if (!(['a', 'd'].includes(k) || ($re0 ??= new globalThis.RegExp('^x')).test(k))) {
+            return { path: [k], issue: 'Unexpected key' }
+          }
+        }
+        return true
+      }),
     ).pipe(
       Schema.decodeTo(
         Schema.Union([Schema.Struct({ a: Schema.String }), Schema.Struct({ d: Schema.Number })]),

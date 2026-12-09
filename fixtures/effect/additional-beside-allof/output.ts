@@ -3,29 +3,16 @@ import { Effect, Schema } from 'effect'
 export const Closed = Schema.Struct({
   box: Schema.optionalKey(
     Schema.Unknown.check(
-      Schema.makeFilter((input) =>
-        Schema.is(
-          Schema.toEncoded(
-            Schema.Union([
-              Schema.Unknown.check(
-                Schema.makeFilter(
-                  (input) =>
-                    typeof input !== 'object' || input === null || globalThis.Array.isArray(input),
-                ),
-              ),
-              Schema.Unknown.check(
-                Schema.makeFilter(
-                  (input) =>
-                    typeof input !== 'object' ||
-                    input === null ||
-                    globalThis.Array.isArray(input) ||
-                    globalThis.Object.keys(input).every((k) => ['a', 'b'].includes(k)),
-                ),
-              ).pipe(Schema.decodeTo(Schema.Struct({}))),
-            ]),
-          ),
-        )(input),
-      ),
+      Schema.makeFilter((input) => {
+        if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
+          return true
+        for (const k of globalThis.Object.keys(input)) {
+          if (!['a', 'b'].includes(k)) {
+            return { path: [k], issue: 'Unexpected key' }
+          }
+        }
+        return true
+      }),
     ).pipe(
       Schema.decodeTo(
         Schema.Union([
@@ -57,29 +44,16 @@ export const Closed = Schema.Struct({
   ),
   either: Schema.optionalKey(
     Schema.Unknown.check(
-      Schema.makeFilter((input) =>
-        Schema.is(
-          Schema.toEncoded(
-            Schema.Union([
-              Schema.Unknown.check(
-                Schema.makeFilter(
-                  (input) =>
-                    typeof input !== 'object' || input === null || globalThis.Array.isArray(input),
-                ),
-              ),
-              Schema.Unknown.check(
-                Schema.makeFilter(
-                  (input) =>
-                    typeof input !== 'object' ||
-                    input === null ||
-                    globalThis.Array.isArray(input) ||
-                    globalThis.Object.keys(input).every((k) => ['a'].includes(k)),
-                ),
-              ).pipe(Schema.decodeTo(Schema.Struct({}))),
-            ]),
-          ),
-        )(input),
-      ),
+      Schema.makeFilter((input) => {
+        if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
+          return true
+        for (const k of globalThis.Object.keys(input)) {
+          if (!['a'].includes(k)) {
+            return { path: [k], issue: 'Unexpected key' }
+          }
+        }
+        return true
+      }),
     ).pipe(
       Schema.decodeTo(
         Schema.Union([
@@ -106,61 +80,29 @@ export const Closed = Schema.Struct({
     ),
   ),
   filled: Schema.Unknown.check(
-    Schema.makeFilter((input) =>
-      Schema.is(
-        Schema.toEncoded(
-          Schema.Union([
-            Schema.Unknown.check(
-              Schema.makeFilter(
-                (input) =>
-                  typeof input !== 'object' || input === null || globalThis.Array.isArray(input),
-              ),
-            ),
-            Schema.Unknown.check(
-              Schema.makeFilter(
-                (input) =>
-                  typeof input !== 'object' ||
-                  input === null ||
-                  globalThis.Array.isArray(input) ||
-                  globalThis.Object.keys(input).length === 0,
-              ),
-            ).pipe(Schema.decodeTo(Schema.Struct({}))),
-          ]),
-        ),
-      )(input),
-    ),
+    Schema.makeFilter((input) => {
+      if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
+        return true
+      for (const k of globalThis.Object.keys(input)) {
+        return { path: [k], issue: 'Unexpected key' }
+      }
+      return true
+    }),
   )
     .pipe(Schema.decodeTo(Schema.Struct({})))
     .pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   messaged: Schema.optionalKey(
     Schema.Unknown.check(
-      Schema.makeFilter(
-        (input) =>
-          Schema.is(
-            Schema.toEncoded(
-              Schema.Union([
-                Schema.Unknown.check(
-                  Schema.makeFilter(
-                    (input) =>
-                      typeof input !== 'object' ||
-                      input === null ||
-                      globalThis.Array.isArray(input),
-                  ),
-                ),
-                Schema.Unknown.check(
-                  Schema.makeFilter(
-                    (input) =>
-                      typeof input !== 'object' ||
-                      input === null ||
-                      globalThis.Array.isArray(input) ||
-                      globalThis.Object.keys(input).every((k) => ['a'].includes(k)),
-                  ),
-                ).pipe(Schema.decodeTo(Schema.Struct({}))),
-              ]),
-            ),
-          )(input),
-        { message: 'no extra keys' },
-      ),
+      Schema.makeFilter((input) => {
+        if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
+          return true
+        for (const k of globalThis.Object.keys(input)) {
+          if (!['a'].includes(k)) {
+            return { path: [k], issue: 'no extra keys' }
+          }
+        }
+        return true
+      }),
     ).pipe(
       Schema.decodeTo(
         Schema.Union([
@@ -183,32 +125,17 @@ export const Closed = Schema.Struct({
   ),
   typed: Schema.optionalKey(
     Schema.Unknown.check(
-      Schema.makeFilter((input) =>
-        Schema.is(
-          Schema.toEncoded(
-            Schema.Union([
-              Schema.Unknown.check(
-                Schema.makeFilter(
-                  (input) =>
-                    typeof input !== 'object' || input === null || globalThis.Array.isArray(input),
-                ),
-              ),
-              Schema.Unknown.check(
-                Schema.makeFilter(
-                  (input) =>
-                    typeof input !== 'object' ||
-                    input === null ||
-                    globalThis.Array.isArray(input) ||
-                    globalThis.Object.entries(input).every(
-                      ([k, v]) =>
-                        ['a'].includes(k) || Schema.is(Schema.toEncoded(Schema.Number))(v),
-                    ),
-                ),
-              ).pipe(Schema.decodeTo(Schema.Struct({}))),
-            ]),
-          ),
-        )(input),
-      ),
+      Schema.makeFilter((input) => {
+        if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
+          return true
+        for (const [k, v] of globalThis.Object.entries(input)) {
+          if (!['a'].includes(k)) {
+            const result = Schema.decodeUnknownResult(Schema.toEncoded(Schema.Number))(v)
+            if (result._tag === 'Failure') return { path: [k], issue: result.failure.issue }
+          }
+        }
+        return true
+      }),
     ).pipe(
       Schema.decodeTo(
         Schema.Union([
@@ -232,31 +159,16 @@ export const Closed = Schema.Struct({
   maybe: Schema.optionalKey(
     Schema.NullOr(
       Schema.Unknown.check(
-        Schema.makeFilter((input) =>
-          Schema.is(
-            Schema.toEncoded(
-              Schema.Union([
-                Schema.Unknown.check(
-                  Schema.makeFilter(
-                    (input) =>
-                      typeof input !== 'object' ||
-                      input === null ||
-                      globalThis.Array.isArray(input),
-                  ),
-                ),
-                Schema.Unknown.check(
-                  Schema.makeFilter(
-                    (input) =>
-                      typeof input !== 'object' ||
-                      input === null ||
-                      globalThis.Array.isArray(input) ||
-                      globalThis.Object.keys(input).every((k) => ['a'].includes(k)),
-                  ),
-                ).pipe(Schema.decodeTo(Schema.Struct({}))),
-              ]),
-            ),
-          )(input),
-        ),
+        Schema.makeFilter((input) => {
+          if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
+            return true
+          for (const k of globalThis.Object.keys(input)) {
+            if (!['a'].includes(k)) {
+              return { path: [k], issue: 'Unexpected key' }
+            }
+          }
+          return true
+        }),
       ).pipe(
         Schema.decodeTo(
           Schema.NullOr(
