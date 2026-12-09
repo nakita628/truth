@@ -16,16 +16,18 @@ export function numberActions(
   schema: BigintSchema,
   lit: (n: number | bigint) => string = (n) => `${n}`,
 ) {
-  const minimumMessage = schema['x-minimum-message']
+  // A keyword with no message of its own reports the node's, as in the other targets (#358).
+  const nodeMessage = schema['x-error-message']
+  const minimumMessage = schema['x-minimum-message'] ?? nodeMessage
   const minErrorPart = valibotErrorPart(minimumMessage)
-  const maximumMessage = schema['x-maximum-message']
+  const maximumMessage = schema['x-maximum-message'] ?? nodeMessage
   const maxErrorPart = valibotErrorPart(maximumMessage)
   // v3.0: x-exclusiveMin/Max-message for valibot's gtValue / ltValue
-  const exMinMessage = schema['x-exclusiveMinimum-message']
+  const exMinMessage = schema['x-exclusiveMinimum-message'] ?? nodeMessage
   const exMinErrorPart = valibotErrorPart(exMinMessage)
-  const exMaxMessage = schema['x-exclusiveMaximum-message']
+  const exMaxMessage = schema['x-exclusiveMaximum-message'] ?? nodeMessage
   const exMaxErrorPart = valibotErrorPart(exMaxMessage)
-  const multipleOfMessage = schema['x-multipleOf-message']
+  const multipleOfMessage = schema['x-multipleOf-message'] ?? nodeMessage
   const multipleOfErrorPart = valibotErrorPart(multipleOfMessage)
   const minimum = (() => {
     if (schema.minimum !== undefined) {

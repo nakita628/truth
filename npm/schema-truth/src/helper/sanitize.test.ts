@@ -316,3 +316,33 @@ describe('sanitizeSchema conditional beside a combinator', () => {
     expect(sanitizeSchema(wild(schema))).toStrictEqual(schema)
   })
 })
+
+describe('sanitizeSchema: an empty message is no message (#358)', () => {
+  it('leaves out an empty x-*-message at every schema position', () => {
+    expect(
+      sanitizeSchema({
+        type: 'object',
+        'x-error-message': '',
+        properties: {
+          name: {
+            type: 'string',
+            minLength: 2,
+            'x-minLength-message': '',
+            'x-error-message': 'bad',
+          },
+        },
+      }),
+    ).toStrictEqual({
+      type: 'object',
+      properties: { name: { type: 'string', minLength: 2, 'x-error-message': 'bad' } },
+    })
+  })
+
+  it('keeps an empty string that is not a message', () => {
+    expect(sanitizeSchema({ const: '', default: '', 'x-startsWith': '' })).toStrictEqual({
+      const: '',
+      default: '',
+      'x-startsWith': '',
+    })
+  })
+})

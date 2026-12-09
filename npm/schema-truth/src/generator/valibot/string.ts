@@ -70,13 +70,15 @@ export function string(schema: JSONSchema) {
   const formatName = schema.format?.toLowerCase()
   // A `binary` string is a file, not text.
   if (formatName === 'binary') return errorMessage ? `v.file(${baseErrorArg})` : 'v.file()'
-  const patternMessage = schema['x-pattern-message']
+  // A keyword with no message of its own reports the node's, as in the other targets (#358).
+  const patternMessage = schema['x-pattern-message'] ?? errorMessage
   const patternErrorPart = valibotErrorPart(patternMessage)
-  const lengthMessage = schema['x-minLength-message'] ?? schema['x-maxLength-message']
+  const lengthMessage =
+    schema['x-minLength-message'] ?? schema['x-maxLength-message'] ?? errorMessage
   const lengthErrorPart = valibotErrorPart(lengthMessage)
-  const minimumMessage = schema['x-minLength-message']
+  const minimumMessage = schema['x-minLength-message'] ?? errorMessage
   const minErrorPart = valibotErrorPart(minimumMessage)
-  const maximumMessage = schema['x-maxLength-message']
+  const maximumMessage = schema['x-maxLength-message'] ?? errorMessage
   const maxErrorPart = valibotErrorPart(maximumMessage)
   const format =
     formatName === undefined

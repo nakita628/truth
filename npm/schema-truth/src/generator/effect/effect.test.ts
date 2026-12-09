@@ -1693,3 +1693,21 @@ describe('per-keyword messages on an untyped object-key check (#375)', () => {
     )
   })
 })
+
+describe('an array keyword with no message of its own reports x-error-message (#358)', () => {
+  it('falls back for minItems, maxItems and uniqueItems', () => {
+    expect(
+      effect({
+        type: 'array',
+        items: { type: 'string' },
+        minItems: 1,
+        maxItems: 3,
+        uniqueItems: true,
+        'x-maxItems-message': 'few',
+        'x-error-message': 'bad',
+      }),
+    ).toBe(
+      'Schema.Array(Schema.String).check(Schema.isMinLength(1,{message:"bad"}),Schema.isMaxLength(3,{message:"few"}),Schema.isUnique({message:"bad"}))',
+    )
+  })
+})

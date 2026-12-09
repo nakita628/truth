@@ -2278,3 +2278,46 @@ describe('a key refused beside a combinator is reported at its path (#333)', () 
     )
   })
 })
+
+describe('a keyword with no message of its own reports x-error-message (#358)', () => {
+  it.each<[JSONSchema, string]>([
+    [
+      {
+        type: 'array',
+        items: { type: 'string' },
+        minItems: 1,
+        maxItems: 3,
+        uniqueItems: true,
+        'x-error-message': 'bad',
+      },
+      'v.pipe(v.array(v.string(),"bad"),v.minLength(1,"bad"),v.maxLength(3,"bad"),v.check((input) => new globalThis.Set(input).size === input.length,"bad"))',
+    ],
+    [
+      {
+        type: 'array',
+        items: { type: 'string' },
+        minItems: 1,
+        'x-minItems-message': 'one',
+        'x-error-message': 'bad',
+      },
+      'v.pipe(v.array(v.string(),"bad"),v.minLength(1,"one"))',
+    ],
+    [
+      { type: 'string', minLength: 2, pattern: '^a', 'x-error-message': 'bad' },
+      'v.pipe(v.string("bad"),v.regex(/^a/,"bad"),v.minCodePoints(2,"bad"))',
+    ],
+    [
+      {
+        type: 'number',
+        minimum: 1,
+        multipleOf: 2,
+        'x-maximum-message': 'big',
+        maximum: 9,
+        'x-error-message': 'bad',
+      },
+      'v.pipe(v.number("bad"),v.minValue(1,"bad"),v.maxValue(9,"big"),v.multipleOf(2,"bad"))',
+    ],
+  ])('valibot(%j) → %s', (schema, expected) => {
+    expect(valibot(schema)).toBe(expected)
+  })
+})

@@ -807,15 +807,16 @@ function node(
     const arrayBase = `Schema.Array(${items})`
     const base = itemsMessage ? elementMessageWrap(arrayBase, itemsMessage) : arrayBase
     const isFixedLength = hasFixedItemCount(schema)
-    // Per-keyword array messages
+    // Per-keyword array messages; one with none of its own reports the node's (#358).
+    const nodeMessage = schema['x-error-message']
     const lengthMessage = schema['x-length-message']
-    const minItemsMessage = schema['x-minItems-message'] ?? lengthMessage
+    const minItemsMessage = schema['x-minItems-message'] ?? lengthMessage ?? nodeMessage
     const minArg = effectErrorPart(minItemsMessage)
-    const maxItemsMessage = schema['x-maxItems-message'] ?? lengthMessage
+    const maxItemsMessage = schema['x-maxItems-message'] ?? lengthMessage ?? nodeMessage
     const maxArg = effectErrorPart(maxItemsMessage)
     const tupleItemsMessage = minItemsMessage ?? maxItemsMessage
     const sizeArg = effectErrorPart(tupleItemsMessage)
-    const uniqueItemsMessage = schema['x-uniqueItems-message']
+    const uniqueItemsMessage = schema['x-uniqueItems-message'] ?? nodeMessage
     const uniqueArg = effectErrorPart(uniqueItemsMessage)
     // v3.0: contains / minContains / maxContains as separate filters
     const containsChecks = (() => {

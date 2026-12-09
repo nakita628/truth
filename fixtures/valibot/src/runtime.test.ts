@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { describe, expect, it } from 'vite-plus/test'
+import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { Extras as AdditionalBesideIssues } from '../additional-beside-issues/output.ts'
 import { Named as InheritedNameKeys } from '../inherited-name-keys/output.ts'
 import { Shape as DiscriminatorProto } from '../discriminator-proto/output.ts'
@@ -91,6 +92,30 @@ const UUID_REGEX =
 const IS_INTEGER = Number.isInteger
 // valibot 1.3 multipleOf check stores the divisor as the requirement.
 const MULTIPLE_OF_REQUIREMENT = 1
+
+describe('message-fallbacks: an empty message is none, and a keyword with none reports the node\'s (#358)', () => {
+  const message = (value: unknown) => {
+    const result = v.safeParse(MessageFallbacks, value)
+    return result.success ? 'ok' : result.issues[0]?.message
+  }
+
+  it.each<[unknown, string]>([
+    [{ tags: [] }, 'bad tags'],
+    [{ tags: ['a', 'a'] }, 'bad tags'],
+    [{ tags: ['a', 'b', 'c'] }, 'too many tags'],
+    [{ name: 'a' }, 'bad name'],
+  ])('reports %j', (value, expected) => {
+    expect(message(value)).toBe(expected)
+  })
+
+  it('reports the validator\'s own text where every message is empty', () => {
+    expect(message({ code: 'a' })).toBe('Invalid code points: Expected >=2 but received 1')
+  })
+
+  it('takes a value that meets them', () => {
+    expect(message({ tags: ['a', 'b'], name: 'ab', code: 'ab' })).toBe('ok')
+  })
+})
 
 describe('untyped-keyword-messages', () => {
   const message = (value: unknown) => {

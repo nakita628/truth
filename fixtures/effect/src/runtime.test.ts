@@ -1,5 +1,6 @@
 import { Result, Schema, SchemaIssue } from 'effect'
 import { describe, expect, it } from 'vite-plus/test'
+import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { Extras as AdditionalBesideIssues } from '../additional-beside-issues/output.ts'
 import { Merged as AllOfMemberChecks } from '../allof-member-checks/output.ts'
 import { Query as WireAllOfMemberChecks } from '../wire-allof-member-checks/output.ts'
@@ -82,6 +83,31 @@ import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownResult(schema)(value)
+
+describe('message-fallbacks: an empty message is none, and a keyword with none reports the node\'s (#358)', () => {
+  const message = (value: unknown) => {
+    const result = Schema.decodeUnknownResult(MessageFallbacks)(value)
+    if (result._tag === 'Success') return 'ok'
+    return SchemaIssue.makeFormatterStandardSchemaV1()(result.failure.issue).issues[0]?.message
+  }
+
+  it.each<[unknown, string]>([
+    [{ tags: [] }, 'bad tags'],
+    [{ tags: ['a', 'a'] }, 'bad tags'],
+    [{ tags: ['a', 'b', 'c'] }, 'too many tags'],
+    [{ name: 'a' }, 'bad name'],
+  ])('reports %j', (value, expected) => {
+    expect(message(value)).toBe(expected)
+  })
+
+  it('reports the validator\'s own text where every message is empty', () => {
+    expect(message({ code: 'a' })).toBe('Expected a string of at least 2 characters')
+  })
+
+  it('takes a value that meets them', () => {
+    expect(message({ tags: ['a', 'b'], name: 'ab', code: 'ab' })).toBe('ok')
+  })
+})
 
 describe('additional-beside-issues: a key refused beside a combinator is reported at its path (#333)', () => {
   const first = (value: unknown) => {

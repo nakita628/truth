@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { Extras as AdditionalBesideIssues } from '../additional-beside-issues/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Named as InheritedNameKeys } from '../inherited-name-keys/output.ts'
@@ -78,6 +79,30 @@ import { InnerDefault } from '../allof-inner-default/output.ts'
 import { Settings as AllOfMemberDefault } from '../allof-member-default/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
+
+describe('message-fallbacks: an empty message is none, and a keyword with none reports the node\'s (#358)', () => {
+  const message = (value: unknown) => {
+    const result = MessageFallbacks.safeParse(value)
+    return result.success ? 'ok' : result.error.issues[0]?.message
+  }
+
+  it.each<[unknown, string]>([
+    [{ tags: [] }, 'bad tags'],
+    [{ tags: ['a', 'a'] }, 'bad tags'],
+    [{ tags: ['a', 'b', 'c'] }, 'too many tags'],
+    [{ name: 'a' }, 'bad name'],
+  ])('reports %j', (value, expected) => {
+    expect(message(value)).toBe(expected)
+  })
+
+  it('reports the validator\'s own text where every message is empty', () => {
+    expect(message({ code: 'a' })).toBe('Too small: expected string to have >=2 characters')
+  })
+
+  it('takes a value that meets them', () => {
+    expect(message({ tags: ['a', 'b'], name: 'ab', code: 'ab' })).toBe('ok')
+  })
+})
 
 describe('untyped-keyword-messages', () => {
   const message = (value: unknown) => {
