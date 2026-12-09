@@ -12,6 +12,7 @@ import {
   schemaNamer,
   shadowedWireMemberComments,
   withPolymorphicBases,
+  withRootDefinition,
 } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
@@ -25,13 +26,16 @@ import { zod } from './zod.js'
 export function schemaToZod(input: JSONSchema, options?: GenerateOptions) {
   // Every schema a reference reaches is a top-level definition, and a polymorphic base
   // and its subtypes do not refer to each other in a loop.
-  const schema = withPolymorphicBases(hoistNestedRefs(sanitizeSchema(input)))
+  const prepared = withPolymorphicBases(hoistNestedRefs(sanitizeSchema(input)))
   const exportType = options?.exportType ?? true
   const baseOptions = emitOptionsOf(options)
   const codeExtensionsPresent =
-    baseOptions.unsafeCodeExtensions && findCodeExtensionKeysInSchema(schema).length > 0
+    baseOptions.unsafeCodeExtensions && findCodeExtensionKeysInSchema(prepared).length > 0
   const toName = schemaNamer(baseOptions.openapi)
-  const plan = planDocument(schema, rootNameOf(schema, toName))
+  const rootNameOfDocument = rootNameOf(prepared, toName)
+  // A definition that refers to the whole document names the root as a definition (#560).
+  const schema = baseOptions.openapi ? prepared : withRootDefinition(prepared, rootNameOfDocument)
+  const plan = planDocument(schema, rootNameOfDocument)
   const definitions = definitionsOf(baseOptions, plan.definitions)
   const emitOptions = definitions === undefined ? baseOptions : { ...baseOptions, definitions }
   const { rootName } = plan

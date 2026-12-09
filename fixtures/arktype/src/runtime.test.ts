@@ -1,5 +1,6 @@
 import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
+import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Document as ScopeUnionLarge } from '../scope-union-large/output.ts'
 import { Request as DefaultInUnion } from '../default-in-union/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
@@ -112,6 +113,22 @@ const issues = (result: unknown) => {
   }
   return [...result].map((e) => ({ path: [...e.path], code: e.code, message: e.message }))
 }
+
+describe('root-ref-in-definition: `#` in a definition names the document, not the definition (#560)', () => {
+  it.each<[unknown, boolean]>([
+    // A branch holds nodes of either kind, as the root reference says.
+    [{ kind: 'branch', children: [{ kind: 'leaf', value: 1 }] }, true],
+    [{ kind: 'branch', children: [{ kind: 'branch', children: [{ kind: 'leaf' }] }] }, true],
+    [{ kind: 'branch', children: [] }, true],
+    [{ kind: 'leaf' }, true],
+    [{ kind: 'branch', children: [5] }, false],
+    [{ kind: 'branch', children: [{ kind: 'leaf', value: 'x' }] }, false],
+    [{ kind: 'branch', children: [{ kind: 'branch' }] }, false],
+    [{ kind: 'twig' }, false],
+  ])('takes %j: %s', (value, expected) => {
+    expect(!(RootRefInDefinition(value) instanceof type.errors)).toBe(expected)
+  })
+})
 
 describe('scope-union-large: a cyclic union of 32 members type-checks and reads each member (#207)', () => {
   const summary = (value: unknown) => {

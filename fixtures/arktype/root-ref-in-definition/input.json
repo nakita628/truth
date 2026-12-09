@@ -1,0 +1,19 @@
+{
+  "title": "Node",
+  "oneOf": [{ "$ref": "#/$defs/Branch" }, { "$ref": "#/$defs/Leaf" }],
+  "$defs": {
+    "Branch": {
+      "type": "object",
+      "properties": {
+        "kind": { "const": "branch" },
+        "children": { "type": "array", "items": { "$ref": "#" } }
+      },
+      "required": ["kind", "children"]
+    },
+    "Leaf": {
+      "type": "object",
+      "properties": { "kind": { "const": "leaf" }, "value": { "type": "number" } },
+      "required": ["kind"]
+    }
+  }
+}

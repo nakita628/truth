@@ -3,7 +3,13 @@ import { isSchemaNode } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 
 /** Keywords whose values are data, not schemas: a `$ref` string there is not a reference. */
-const DATA_KEYWORDS = new Set(['const', 'default', 'enum', 'example', 'examples'])
+export const DATA_KEYWORDS: ReadonlySet<string> = new Set([
+  'const',
+  'default',
+  'enum',
+  'example',
+  'examples',
+])
 
 /** Whether a `$ref` already names a definition directly (`#/$defs/X`). */
 function isDefinitionRef(ref: string) {
@@ -44,7 +50,8 @@ function collectNestedPointers(node: unknown, found: Set<string>) {
   }
 }
 
-function rewriteRefs(node: unknown, refs: ReadonlyMap<string, string>): unknown {
+/** `node` with every `$ref` that `refs` names pointed at what it names instead. */
+export function rewriteRefs(node: unknown, refs: ReadonlyMap<string, string>): unknown {
   if (Array.isArray(node)) return node.map((item) => rewriteRefs(item, refs))
   if (typeof node !== 'object' || node === null) return node
   return Object.fromEntries(

@@ -1,5 +1,6 @@
 import { Value } from 'typebox/value'
 import { describe, expect, it } from 'vite-plus/test'
+import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { Held as UnevaluatedUnionSchema } from '../unevaluated-union-schema/output.ts'
 import { User as DefsUser } from '../$defs/output.ts'
@@ -50,6 +51,22 @@ import { Unevaluated } from '../unevaluated-union/output.ts'
 import { UnionKeys } from '../unevaluated-union-keys/output.ts'
 import { InnerDefault } from '../allof-inner-default/output.ts'
 import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
+
+describe('root-ref-in-definition: `#` in a definition names the document, not the definition (#560)', () => {
+  it.each<[unknown, boolean]>([
+    // A branch holds nodes of either kind, as the root reference says.
+    [{ kind: 'branch', children: [{ kind: 'leaf', value: 1 }] }, true],
+    [{ kind: 'branch', children: [{ kind: 'branch', children: [{ kind: 'leaf' }] }] }, true],
+    [{ kind: 'branch', children: [] }, true],
+    [{ kind: 'leaf' }, true],
+    [{ kind: 'branch', children: [5] }, false],
+    [{ kind: 'branch', children: [{ kind: 'leaf', value: 'x' }] }, false],
+    [{ kind: 'branch', children: [{ kind: 'branch' }] }, false],
+    [{ kind: 'twig' }, false],
+  ])('takes %j: %s', (value, expected) => {
+    expect(Value.Check(RootRefInDefinition, value)).toBe(expected)
+  })
+})
 
 describe('message-fallbacks: an empty message is none, and a keyword with none reports the node\'s (#358)', () => {
   it('writes the node message on each array keyword that has none of its own', () => {

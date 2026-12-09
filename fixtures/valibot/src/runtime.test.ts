@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { describe, expect, it } from 'vite-plus/test'
+import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { Extras as AdditionalBesideIssues } from '../additional-beside-issues/output.ts'
@@ -93,6 +94,22 @@ const UUID_REGEX =
 const IS_INTEGER = Number.isInteger
 // valibot 1.3 multipleOf check stores the divisor as the requirement.
 const MULTIPLE_OF_REQUIREMENT = 1
+
+describe('root-ref-in-definition: `#` in a definition names the document, not the definition (#560)', () => {
+  it.each<[unknown, boolean]>([
+    // A branch holds nodes of either kind, as the root reference says.
+    [{ kind: 'branch', children: [{ kind: 'leaf', value: 1 }] }, true],
+    [{ kind: 'branch', children: [{ kind: 'branch', children: [{ kind: 'leaf' }] }] }, true],
+    [{ kind: 'branch', children: [] }, true],
+    [{ kind: 'leaf' }, true],
+    [{ kind: 'branch', children: [5] }, false],
+    [{ kind: 'branch', children: [{ kind: 'leaf', value: 'x' }] }, false],
+    [{ kind: 'branch', children: [{ kind: 'branch' }] }, false],
+    [{ kind: 'twig' }, false],
+  ])('takes %j: %s', (value, expected) => {
+    expect(v.safeParse(RootRefInDefinition, value).success).toBe(expected)
+  })
+})
 
 describe('enum-int64-mixed-body: a JSON value is read into a mixed 64-bit enum (#418)', () => {
   const read = (value: unknown) => {
