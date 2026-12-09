@@ -733,7 +733,7 @@ describe('arktype', () => {
   })
 
   describe('x-unevaluatedItems-message (prefixItems tuple)', () => {
-    it('describes the tuple with the message when unevaluatedItems: false', () => {
+    it('reports the message for the length a closed tuple refuses', () => {
       expect(
         arktype({
           type: 'array',
@@ -741,10 +741,12 @@ describe('arktype', () => {
           unevaluatedItems: false,
           'x-unevaluatedItems-message': 'no extras',
         }),
-      ).toBe('type([["string","?"],["boolean","?"]]).describe("no extras")')
+      ).toBe(
+        'type([["string","?"],["boolean","?"]]).configure({problem:(ctx) => "must be " + (ctx.code === "maxLength" || ctx.code === "exactLength" ? "no extras" : ctx.expected) + (ctx.actual ? " (was " + ctx.actual + ")" : "")})',
+      )
     })
 
-    it('describes the tuple in definition syntax inside a scope', () => {
+    it('sets it in definition syntax inside a scope', () => {
       expect(
         arktype(
           {
@@ -756,7 +758,9 @@ describe('arktype', () => {
           'Schema',
           true,
         ),
-      ).toBe('[[["A","?"]],"@","no extras"]')
+      ).toBe(
+        '[[["A","?"]],"@",{problem:(ctx) => "must be " + (ctx.code === "maxLength" || ctx.code === "exactLength" ? "no extras" : ctx.expected) + (ctx.actual ? " (was " + ctx.actual + ")" : "")}]',
+      )
     })
 
     it('emits a variadic tuple when unevaluatedItems is a schema', () => {
@@ -2209,5 +2213,32 @@ describe('keyword-only allOf members beside a 64-bit member read the decoded val
     ).toBe(
       `["Name","&",type("unknown").narrow((data) => (typeof data !== 'string' || [...data].length <= 3))]`,
     )
+  })
+})
+
+describe('a nullable node reports x-error-message for a value of the wrong kind (#366)', () => {
+  const problem =
+    '{problem:(ctx) => "must be bad" + (ctx.actual ? " (was " + ctx.actual + ")" : "")}'
+
+  it.each<[JSONSchema, boolean, string]>([
+    [
+      { type: ['array', 'null'], items: { type: 'string' }, 'x-error-message': 'bad' },
+      false,
+      `type(type("string[]").describe("bad")).or("null").configure(${problem})`,
+    ],
+    [
+      { type: ['array', 'null'], items: { $ref: '#/$defs/A' }, 'x-error-message': 'bad' },
+      true,
+      `[[["A[]","@","bad"],"|","null"],"@",${problem}]`,
+    ],
+    [
+      { type: ['string', 'null'], 'x-error-message': 'bad' },
+      false,
+      `type(type("string").describe("bad")).or("null").configure(${problem})`,
+    ],
+    // With no message there is nothing to set.
+    [{ type: ['array', 'null'], items: { type: 'string' } }, false, '"string[] | null"'],
+  ])('arktype(%j, scope %s) → %s', (schema, inScope, expected) => {
+    expect(arktype(schema, 'Schema', inScope)).toBe(expected)
   })
 })

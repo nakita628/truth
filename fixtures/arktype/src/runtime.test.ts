@@ -1,5 +1,6 @@
 import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
+import { Messages as NullableAndTupleMessages } from '../nullable-and-tuple-messages/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { Keys as UntypedKeywordMessages } from '../untyped-keyword-messages/output.ts'
 import { User as DefsUser } from '../$defs/output.ts'
@@ -108,6 +109,35 @@ const issues = (result: unknown) => {
   }
   return [...result].map((e) => ({ path: [...e.path], code: e.code, message: e.message }))
 }
+
+describe('nullable-and-tuple-messages: a message reaches the value it is written for (#360, #366)', () => {
+  const summary = (value: unknown) => {
+    const result = NullableAndTupleMessages(value)
+    return result instanceof type.errors ? result.summary : 'ok'
+  }
+
+  it.each<[unknown, string]>([
+    // A nullable node reports its message for a value of the wrong kind.
+    [{ list: 5 }, 'list must be a list (was a number)'],
+    [{ list: null }, 'ok'],
+    [{ list: [1] }, 'list[0] must be a string (was a number)'],
+    [{ list: ['a', 'b'] }, 'list must be few (was ["a","b"])'],
+    [{ shape: 5 }, 'shape must be a shape (was a number)'],
+    [{ shape: null }, 'ok'],
+    [{ shape: { a: 1 } }, 'shape.a must be a string (was a number)'],
+    [{ text: 5 }, 'text must be text (was a number)'],
+    [{ text: null }, 'ok'],
+    // A closed tuple reports its unevaluatedItems message for its length only.
+    [{ pair: ['a', 'b'] }, 'pair must be no extras (was 2)'],
+    [{ pair: 5 }, 'pair must be a pair (was number)'],
+    [{ pair: [1] }, 'pair[0] must be a string (was a number)'],
+    [{ pair: ['a'] }, 'ok'],
+    [{ plainPair: ['a', 'b'] }, 'plainPair must be no extras (was 2)'],
+    [{ plainPair: 5 }, 'plainPair must be an array (was number)'],
+  ])('reads %j', (value, expected) => {
+    expect(summary(value)).toBe(expected)
+  })
+})
 
 describe('message-fallbacks: an empty message is none, and a keyword with none reports the node\'s (#358)', () => {
   const message = (value: unknown) => {

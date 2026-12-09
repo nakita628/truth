@@ -1147,9 +1147,14 @@ function node(
     // A tuple closed by `unevaluatedItems: false` reports its own message. An empty message
     // is no message. Without one, the array's description above (`x-items-message` or the
     // `x-error-message` fallback) covers its length (#350).
-    return isClosedTuple && isUnevaluatedRest && unevalItemsMessage
-      ? describeWithMessage(wrapped, unevalItemsMessage)
-      : wrapped
+    // It is set as the problem of a length the tuple refuses, not as a description, which
+    // ArkType would also report for a value that is no array (#360): that value keeps the
+    // message above, or ArkType's own.
+    if (!(isClosedTuple && isUnevaluatedRest && unevalItemsMessage)) return wrapped
+    const problem = `{problem:(ctx) => "must be " + (ctx.code === "maxLength" || ctx.code === "exactLength" ? ${JSON.stringify(unevalItemsMessage)} : ctx.expected) + (ctx.actual ? " (was " + ctx.actual + ")" : "")}`
+    return isArktype && isArktypeDefinition(wrapped)
+      ? `[${wrapped},"@",${problem}]`
+      : `${asRuntime(wrapped)}.configure(${problem})`
   }
 
   if (types.includes('object')) {
