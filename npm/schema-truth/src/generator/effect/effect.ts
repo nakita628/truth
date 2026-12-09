@@ -84,15 +84,6 @@ function stringbool() {
   )
 }
 
-/**
- * True when a generated expression is a `Schema.Struct({...})`, optionally
- * followed by `.check(...)` / `.annotate(...)` chains — the shapes whose
- * `.fields` property survives (v4 rebuilds a struct as a struct).
- */
-function isStructExpr(code: string) {
-  return code.startsWith('Schema.Struct({')
-}
-
 /** The rest an open object (`additionalProperties: true`) is emitted with. */
 const OPEN_REST = ',[Schema.Record(Schema.String,Schema.Unknown)])'
 const OPEN_PREFIX = 'Schema.StructWithRest('
@@ -116,18 +107,34 @@ function closingParen(code: string, start: number) {
   return -1
 }
 
+const STRUCT_PREFIX = 'Schema.Struct('
+const CHECK_PREFIX = '.check('
+
 /**
- * The struct of an open object's `Schema.StructWithRest(struct, [record])`, or undefined. A
- * wrap after it (`.annotate(...)`, a brand) is left behind, as merging a plain struct's
- * `.fields` leaves its own.
+ * The parts of a member an `allOf` merges by its fields: the `Schema.Struct({...})` (the one
+ * inside `Schema.StructWithRest(struct, [record])` for an open object), whether it is open,
+ * and the filters of the `.check(...)` calls right after it, which hold on the merged value
+ * as they held on the member (#384). Any other wrap after it (`.annotate(...)`, a brand) is
+ * left behind, as merging `.fields` leaves it. `undefined` for anything else.
  */
-function openStructOf(code: string) {
-  if (!code.startsWith(OPEN_PREFIX)) return undefined
-  const end = closingParen(code, OPEN_PREFIX.length - 1)
-  const call = end === -1 ? '' : code.slice(0, end + 1)
-  if (!call.endsWith(OPEN_REST)) return undefined
-  const struct = call.slice(OPEN_PREFIX.length, -OPEN_REST.length)
-  return isStructExpr(struct) ? struct : undefined
+function structMember(code: string) {
+  const isOpen = code.startsWith(OPEN_PREFIX)
+  if (!isOpen && !code.startsWith(`${STRUCT_PREFIX}{`)) return undefined
+  const end = closingParen(code, (isOpen ? OPEN_PREFIX : STRUCT_PREFIX).length - 1)
+  if (end === -1) return undefined
+  const call = code.slice(0, end + 1)
+  if (isOpen && !call.endsWith(OPEN_REST)) return undefined
+  const struct = isOpen ? call.slice(OPEN_PREFIX.length, -OPEN_REST.length) : call
+  if (!struct.startsWith(`${STRUCT_PREFIX}{`)) return undefined
+  return { struct, isOpen, checks: leadingChecks(code.slice(end + 1)) }
+}
+
+/** The arguments of each `.check(...)` call `chain` starts with, in order. */
+function leadingChecks(chain: string): readonly string[] {
+  if (!chain.startsWith(CHECK_PREFIX)) return []
+  const end = closingParen(chain, CHECK_PREFIX.length - 1)
+  if (end === -1) return []
+  return [chain.slice(CHECK_PREFIX.length, end), ...leadingChecks(chain.slice(end + 1))]
 }
 
 /**
@@ -139,17 +146,29 @@ function openStructOf(code: string) {
  * becomes the base and each remaining member is enforced as a filter, which
  * validates correctly but types the result as the base member alone.
  */
-function intersect(schemas: readonly string[], shadowChecks: readonly string[] = []) {
+function intersect(
+  schemas: readonly string[],
+  shadowChecks: readonly string[] = [],
+  shadowFields?: string,
+) {
   const [first, ...rest] = schemas
   if (first === undefined) return 'Schema.Unknown'
   // Structs merge their fields; when one member is open, the merged struct stays open.
-  const structs = schemas.map((s) => (isStructExpr(s) ? s : openStructOf(s)))
-  if (structs.every((s) => s !== undefined)) {
-    const merged = `Schema.Struct({${structs.map((s) => `...${s}.fields`).join(',')}})`
-    const open = schemas.every(isStructExpr) ? merged : `${OPEN_PREFIX}${merged}${OPEN_REST}`
-    // A merge keeps one field per key, the last member's, so a key a later member shadows is
+  const structs = schemas.flatMap((s) => structMember(s) ?? [])
+  if (structs.length === schemas.length) {
+    // A key more than one member declares with a conversion is one field that holds every
+    // declaration, after the fields it replaces (#385).
+    const spreads = [...structs.map((s) => s.struct), ...(shadowFields ? [shadowFields] : [])]
+    const merged = `Schema.Struct({${spreads.map((s) => `...${s}.fields`).join(',')}})`
+    const open = structs.some((s) => s.isOpen) ? `${OPEN_PREFIX}${merged}${OPEN_REST}` : merged
+    // A merge keeps the fields alone, so each member's own checks are carried onto the
+    // merged value (#384), which a merge this one is a member of carries up in turn. It
+    // also keeps one field per key, the last member's, so a key a later member shadows is
     // still checked on the merged value against the earlier member's schema (#378).
-    const checks = shadowChecks.map((s) => `Schema.makeFilter((input)=>Schema.is(${s})(input))`)
+    const checks = [
+      ...structs.flatMap((s) => s.checks),
+      ...shadowChecks.map((s) => `Schema.makeFilter((input)=>Schema.is(${s})(input))`),
+    ]
     return checks.length === 0 ? open : `${open}.check(${checks.join(',')})`
   }
   // A `Schema.suspend` takes no check, and a check on a decoded struct no longer sees the
@@ -216,6 +235,39 @@ function declaredProperties(
 /** Whether `schema` holds nothing: `{}`. */
 function isEmptySchema(schema: unknown) {
   return isRecord(schema) && Object.keys(schema).length === 0
+}
+
+/**
+ * The keys more than one `allOf` member declares where a declaration transforms the value (or
+ * every such key, `isWire`, where each field reads text), as one object schema whose property
+ * holds every declaration: the merged value holds one decoded field, which no check on it can
+ * hold to the other members' schemas, so the field itself is all of them (#385). A key is
+ * required when a member requires it. `undefined` with no such key.
+ */
+function transformedShadows(
+  members: readonly JSONSchema[],
+  definitions: SchemaDefinitions | undefined,
+  isWire: boolean,
+): JSONSchema | undefined {
+  const declared = members.map((member) => declaredProperties(member, definitions))
+  const names = [...new Set(declared.flatMap(({ properties }) => Object.keys(properties)))]
+  const entries = names.flatMap((name): readonly (readonly [string, JSONSchema])[] => {
+    const all = declared.flatMap(({ properties }) =>
+      Object.hasOwn(properties, name) ? [properties[name] ?? {}] : [],
+    )
+    const held = all.filter((schema) => !isEmptySchema(schema))
+    const [only] = held
+    if (all.length < 2 || only === undefined) return []
+    if (!isWire && !held.some((schema) => transformsValues(schema, definitions))) return []
+    return [[name, held.length > 1 ? { allOf: held } : only]]
+  })
+  if (entries.length === 0) return undefined
+  const required = new Set(declared.flatMap((each) => each.required))
+  return {
+    type: 'object',
+    properties: Object.fromEntries(entries),
+    required: entries.map(([name]) => name).filter((name) => required.has(name)),
+  }
 }
 
 /**
@@ -592,6 +644,14 @@ function node(
       isKeywordOnlyMember(s) ? keywordConstraint(s) : effect(s, rootName, isEffect, options),
     )
     if (schemas.length === 0) return effectWrap('Schema.Unknown', { ...schema, nullable })
+    const shadowFieldsOf = (all: readonly JSONSchema[]) => {
+      const shadows = transformedShadows(all, options?.definitions, isWireCoerced)
+      const emitted =
+        shadows === undefined
+          ? undefined
+          : structMember(object(shadows, rootName, isEffect, options))
+      return emitted?.struct
+    }
     const intersected =
       schemas.length === 1 && schemas[0] !== undefined
         ? schemas[0]
@@ -604,6 +664,7 @@ function node(
               : shadowedKeys(members, options?.definitions).flatMap((keys) =>
                   keys === undefined ? [] : [effect(keys, rootName, isEffect, options)],
                 ),
+            shadowFieldsOf(members),
           )
     const allOfMessage = schema['x-allOf-message']
     const messaged = allOfMessage ? wholeValueMessage(intersected, allOfMessage) : intersected

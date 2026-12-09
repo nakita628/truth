@@ -1,5 +1,7 @@
 import { Result, Schema } from 'effect'
 import { describe, expect, it } from 'vite-plus/test'
+import { Merged as AllOfMemberChecks } from '../allof-member-checks/output.ts'
+import { Query as WireAllOfMemberChecks } from '../wire-allof-member-checks/output.ts'
 import { Keys as UntypedKeywordMessages } from '../untyped-keyword-messages/output.ts'
 
 import { Config as AdditionalPropsConfig } from '../additional-properties/output.ts'
@@ -79,6 +81,54 @@ import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownResult(schema)(value)
+
+describe('allof-member-checks: a struct merge keeps each member\'s checks (#384, #385, #395)', () => {
+  const read = (value: unknown) => {
+    const result = decode(AllOfMemberChecks, value)
+    return Result.isFailure(result) ? result.failure.message : result.success
+  }
+
+  it('holds a member\'s object-level keyword, under its message', () => {
+    expect(read({ counted: { b: 'x' } })).toContain('two keys')
+    expect(read({ counted: { b: 'x', c: 1 } })).toStrictEqual({ counted: { b: 'x', c: 1 } })
+  })
+
+  it('holds a required key no property declares', () => {
+    expect(typeof read({ required: { a: 1 } })).toBe('string')
+    expect(read({ required: { a: 1, z: 0 } })).toStrictEqual({ required: { a: 1, z: 0 } })
+  })
+
+  it('holds a member\'s additionalProperties schema', () => {
+    expect(typeof read({ additional: { b: 1, z: 5 } })).toBe('string')
+    expect(read({ additional: { b: 1, z: 's' } })).toStrictEqual({ additional: { b: 1, z: 's' } })
+  })
+
+  it('carries a nested merge\'s shadowed key check up', () => {
+    expect(typeof read({ nested: { b: 1 } })).toBe('string')
+    expect(read({ nested: { b: 'x', c: 'y' } })).toStrictEqual({ nested: { b: 'x', c: 'y' } })
+  })
+
+  it('holds a key a later member converts to every declaration', () => {
+    expect(typeof read({ transformed: { b: -1 } })).toBe('string')
+    expect(read({ transformed: { b: 3 } })).toStrictEqual({ transformed: { b: 3n } })
+    expect(read({ transformed: { b: '7' } })).toStrictEqual({ transformed: { b: 7n } })
+    expect(read({ transformed: {} })).toStrictEqual({ transformed: {} })
+  })
+})
+
+describe('wire-allof-member-checks: the same on the string wire (#395)', () => {
+  const read = (value: unknown) => {
+    const result = decode(WireAllOfMemberChecks, value)
+    return Result.isFailure(result) ? 'refused' : result.success
+  }
+
+  it('holds every declaration of a key, and a member\'s key count', () => {
+    expect(read({ b: '3' })).toStrictEqual({ b: 3 })
+    expect(read({ b: '9' })).toBe('refused')
+    expect(read({ b: '-1' })).toBe('refused')
+    expect(read({})).toBe('refused')
+  })
+})
 
 describe('untyped-keyword-messages', () => {
   const message = (value: unknown) => {

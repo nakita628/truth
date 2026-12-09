@@ -1,0 +1,11 @@
+{
+  "title": "Query",
+  "allOf": [
+    {
+      "type": "object",
+      "properties": { "b": { "type": "integer", "minimum": 0 } },
+      "minProperties": 1
+    },
+    { "type": "object", "properties": { "b": { "type": "integer", "maximum": 5 } } }
+  ]
+}

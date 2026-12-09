@@ -1,0 +1,50 @@
+{
+  "title": "Merged",
+  "type": "object",
+  "properties": {
+    "counted": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": { "b": { "type": "string" } },
+          "minProperties": 2,
+          "x-minProperties-message": "two keys"
+        },
+        { "type": "object", "properties": { "c": {} } }
+      ]
+    },
+    "required": {
+      "allOf": [
+        { "type": "object", "properties": { "a": {} }, "required": ["z"] },
+        { "type": "object", "properties": { "c": {} } }
+      ]
+    },
+    "additional": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": { "b": {} },
+          "additionalProperties": { "type": "string" }
+        },
+        { "type": "object", "properties": { "c": {} } }
+      ]
+    },
+    "nested": {
+      "allOf": [
+        {
+          "allOf": [
+            { "type": "object", "properties": { "b": { "type": "string" } } },
+            { "type": "object", "properties": { "b": {} } }
+          ]
+        },
+        { "type": "object", "properties": { "c": { "type": "string" } } }
+      ]
+    },
+    "transformed": {
+      "allOf": [
+        { "type": "object", "properties": { "b": { "type": "integer", "minimum": 0 } } },
+        { "type": "object", "properties": { "b": { "type": "integer", "format": "int64" } } }
+      ]
+    }
+  }
+}
