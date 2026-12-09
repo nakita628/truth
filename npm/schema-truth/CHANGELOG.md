@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.80
+
+### Patch Changes
+
+- [#528](https://github.com/nakita628/truth/pull/528) [`8badbd9`](https://github.com/nakita628/truth/commit/8badbd965e118780589a01fa07fd36b815e1671b) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: an object's `x-properties-message` beside an `allOf` / `anyOf` / `oneOf` is no longer replaced by the node's OpenAPI `description`. The description now describes the combinator alone, so a value no branch takes still reports it.
+
 ## 0.15.79
 
 ### Patch Changes
