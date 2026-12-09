@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.86
+
+### Patch Changes
+
+- [#543](https://github.com/nakita628/truth/pull/543) [`63f0c48`](https://github.com/nakita628/truth/commit/63f0c48bbda25efdbc30283017e2d29274eea79a) Thanks [@nakita628](https://github.com/nakita628)! - TypeBox: an `unevaluatedProperties` that holds a schema beside `anyOf` / `oneOf` is read. `{ oneOf: [...], unevaluatedProperties: { type: 'string' } }` used to let an unevaluated key through whatever its value; it is now `Type.Intersect([Type.Union([...])], { unevaluatedProperties: Type.String() })`, which TypeBox checks itself. `patternProperties` beside it are held in the same intersection.
+
 ## 0.15.85
 
 ### Patch Changes
