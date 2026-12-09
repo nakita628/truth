@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.82
+
+### Patch Changes
+
+- [#534](https://github.com/nakita628/truth/pull/534) [`dde0a7a`](https://github.com/nakita628/truth/commit/dde0a7adf3bbc5b8e864c922b32332f598b93843) Thanks [@nakita628](https://github.com/nakita628)! - Effect: an `allOf` of object members keeps what each member checks beside its fields. The merged struct carries a member's `minProperties`, `maxProperties`, `propertyNames`, `patternProperties`, `dependentRequired`, `dependentSchemas`, `if` / `then` / `else`, a `required` key no property declares, and `additionalProperties` / `unevaluatedProperties`, each under its own message, also when the merge is itself an `allOf` member and on the string wire. A key that several members declare, where one converts the value (an `int64`, a default, a wire parameter), is one field that holds every declaration: `minimum: 0` beside an `int64` now refuses `-1`.
+
 ## 0.15.81
 
 ### Patch Changes
