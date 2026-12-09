@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { valueToCode } from './ref-resolver.js'
+import { valueToCode, valueToLiteral } from './ref-resolver.js'
 
 describe('valueToCode primitives', () => {
   it('renders null', () => {
@@ -140,5 +140,13 @@ describe('valueToCode codeReplacements', () => {
     const inline = { type: 'string' }
     const replacements = new Map<unknown, string>([[inline, 'z.string()']])
     expect(valueToCode({ type: 'string' }, replacements)).toBe('{type:"string"}')
+  })
+})
+
+describe('valueToLiteral', () => {
+  it('keeps a $ref as the reference object it is', () => {
+    const value = { items: { $ref: '#/components/schemas/A' }, 'x-y': [1, null] }
+    expect(valueToLiteral(value)).toBe('{items:{$ref:"#/components/schemas/A"},"x-y":[1,null]}')
+    expect(valueToCode(value)).toBe('{items:ASchema,"x-y":[1,null]}')
   })
 })

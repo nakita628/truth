@@ -5,7 +5,15 @@ export function valueToCode(
   codeReplacements?: ReadonlyMap<unknown, string>,
   identifiers?: ReadonlyMap<string, string>,
 ) {
-  return encodeValue(value, codeReplacements, identifiers, new Set())
+  return encodeValue(value, codeReplacements, identifiers, new Set(), true)
+}
+
+/**
+ * `value` as a literal, every `$ref` kept as the reference object it is: for a part of the
+ * document that is data to the module, not a schema it declares.
+ */
+export function valueToLiteral(value: unknown) {
+  return encodeValue(value, undefined, undefined, new Set(), false)
 }
 
 function encodeValue(
@@ -13,6 +21,7 @@ function encodeValue(
   codeReplacements: ReadonlyMap<unknown, string> | undefined,
   identifiers: ReadonlyMap<string, string> | undefined,
   seen: Set<object>,
+  namesReferences: boolean,
 ): string {
   const replacement = codeReplacements?.get(value)
   if (replacement !== undefined) return replacement
@@ -27,20 +36,20 @@ function encodeValue(
   if (Array.isArray(value)) {
     if (seen.has(value)) return 'null'
     seen.add(value)
-    const code = `[${value.map((v) => encodeValue(v, codeReplacements, identifiers, seen)).join(',')}]`
+    const code = `[${value.map((v) => encodeValue(v, codeReplacements, identifiers, seen, namesReferences)).join(',')}]`
     seen.delete(value)
     return code
   }
   if (isRecord(value)) {
     if (seen.has(value)) return 'null'
-    if ('$ref' in value && typeof value.$ref === 'string') {
+    if (namesReferences && '$ref' in value && typeof value.$ref === 'string') {
       const varName = makeSchemaVarName(value.$ref, identifiers)
       if (varName) return varName
     }
     seen.add(value)
     const entries = Object.entries(value).map(([k, v]) => {
       const key = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/u.test(k) ? k : JSON.stringify(k)
-      return `${key}:${encodeValue(v, codeReplacements, identifiers, seen)}`
+      return `${key}:${encodeValue(v, codeReplacements, identifiers, seen, namesReferences)}`
     })
     seen.delete(value)
     return `{${entries.join(',')}}`

@@ -21,6 +21,7 @@ export function makeCallbacksDeclarations(
     const replacements = makeSchemaReplacements(callback, adapter, {
       label: `components.callbacks.${name}`,
       slot: 'response-content',
+      isNamed: true,
       ...(options?.identifiers && { identifiers: options.identifiers }),
       ...(components.schemas && { schemas: components.schemas }),
       ...(components.mediaTypes && { mediaTypes: components.mediaTypes }),

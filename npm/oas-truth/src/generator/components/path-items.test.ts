@@ -337,3 +337,57 @@ describe('headers and parameters given by content in a path item (#300 second re
     expect(makePathItemsCode(components, zod, false)).not.toContain('JSON.parse')
   })
 })
+
+describe('inline parameters in a path item (#301)', () => {
+  const components = {
+    schemas: { Count: { type: 'integer' } },
+    pathItems: {
+      P: {
+        get: {
+          parameters: [
+            {
+              name: 'ids',
+              in: 'query',
+              style: 'form',
+              explode: false,
+              schema: { type: 'array', items: { type: 'integer' } },
+            },
+            {
+              name: 'filter',
+              in: 'query',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    properties: { count: { $ref: '#/components/schemas/Count' } },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
+    },
+  } as unknown as Components
+
+  it('reads the text of a parameter given by schema, as components.parameters does', () => {
+    const [declared] = makeParametersDeclarations(
+      {
+        ...components,
+        parameters: { Ids: components.pathItems?.P?.get?.parameters?.[0] },
+      } as Components,
+      zod,
+    )
+    const expression = declared?.code.replace('export const IdsParamsSchema=', '')
+    expect(expression).toContain('text.split(",")')
+    expect(makePathItemsCode(components, zod, false)).toContain(
+      `{name:"ids",in:"query",style:"form",explode:false,schema:${expression}}`,
+    )
+  })
+
+  it('leaves a content parameter TypeBox does not read as data, references included', () => {
+    expect(makePathItemsCode(components, makeAdapter('typebox'), false)).toContain(
+      'content:{"application/json":{schema:{type:"object",properties:{count:{$ref:"#/components/schemas/Count"}}}}}',
+    )
+  })
+})

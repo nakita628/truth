@@ -303,3 +303,136 @@ describe('makeSchemaReplacements discriminator values (#109)', () => {
     expect(map.get(ref)).toBe('FooBar2Schema')
   })
 })
+
+describe('makeSchemaReplacements inline parameters and unread content (#301)', () => {
+  const calls: unknown[][] = []
+  const adapter = {
+    renderImport: () => '',
+    toExpression: (...args: unknown[]) => {
+      calls.push(args)
+      return 'EXPR'
+    },
+    renderTypeInfer: () => '',
+  }
+
+  it('reads an inline parameter schema with its location, style, explode and allowEmptyValue', () => {
+    calls.length = 0
+    const schema = { type: 'array', items: { type: 'integer' } }
+    const parameter = {
+      name: 'ids',
+      in: 'query',
+      style: 'form',
+      explode: false,
+      allowEmptyValue: true,
+      schema,
+    }
+    const map = makeSchemaReplacements({ get: { parameters: [parameter] } }, adapter)
+    expect(map.get(parameter)).toBe(
+      '{name:"ids",in:"query",style:"form",explode:false,allowEmptyValue:true,schema:EXPR}',
+    )
+    expect(map.has(schema)).toBe(false)
+    expect(calls).toStrictEqual([
+      [schema, 'query', { style: 'form', explode: false, allowEmptyValue: true }],
+    ])
+  })
+
+  it('reads a component the parameter refers to as text, as components.parameters does', () => {
+    calls.length = 0
+    const schema = { $ref: '#/components/schemas/Count' }
+    const schemas = { Count: { type: 'integer' } } as const
+    makeSchemaReplacements({ parameters: [{ name: 'n', in: 'path', schema }] }, adapter, {
+      schemas,
+    })
+    expect(calls.map(([read, paramIn]) => [read, paramIn])).toStrictEqual([
+      [{ type: 'integer' }, 'path'],
+    ])
+  })
+
+  it('keys the replacement on the parameter, so a schema it shares with a body keeps its own', () => {
+    calls.length = 0
+    const schema = { type: 'array', items: { type: 'integer' } }
+    const parameter = { name: 'ids', in: 'query', explode: false, schema }
+    const map = makeSchemaReplacements(
+      { parameters: [parameter], requestBody: { content: { 'application/json': { schema } } } },
+      adapter,
+    )
+    expect(map.get(parameter)).toBe('{name:"ids",in:"query",explode:false,schema:EXPR}')
+    expect(map.get(schema)).toBe('EXPR')
+    expect(calls.map(([, paramIn]) => paramIn)).toStrictEqual(['query', undefined])
+  })
+
+  it('reads a typeless parameter schema too', () => {
+    calls.length = 0
+    const schema = { format: 'uuid' }
+    makeSchemaReplacements({ parameters: [{ name: 'id', in: 'path', schema }] }, adapter)
+    expect(calls).toStrictEqual([[schema, 'path', {}]])
+  })
+
+  it.each([
+    [{ $ref: '#/paths/~1x/get/parameters/0/schema' }],
+    [{ type: 'array', items: { $ref: '#/paths/~1x/get/parameters/0/schema' } }],
+  ])('leaves a parameter schema that refers outside components.schemas as it was: %o', (schema) => {
+    calls.length = 0
+    const parameter = { name: 'id', in: 'path', schema }
+    const map = makeSchemaReplacements({ parameters: [parameter] }, adapter)
+    expect(map.has(parameter)).toBe(false)
+    expect(calls.every(([, paramIn]) => paramIn === undefined)).toBe(true)
+  })
+
+  it('leaves a parameter inside an example or a link as data', () => {
+    calls.length = 0
+    const data = { parameters: [{ name: 'id', in: 'path', schema: { type: 'string' } }] }
+    const map = makeSchemaReplacements({ example: data, links: { next: data } }, adapter)
+    expect(map.size).toBe(0)
+  })
+
+  it('reads a slot under a header or callback named like a data keyword', () => {
+    calls.length = 0
+    const parameter = { name: 'id', in: 'query', schema: { type: 'integer' } }
+    const content = { 'application/json': { schema: { type: 'object' } } }
+    const header = { content }
+    const reads = { ...adapter, readsContentType: true }
+    const map = makeSchemaReplacements(
+      {
+        headers: { example: header },
+        callbacks: { links: { '{$url}': { get: { parameters: [parameter] } } } },
+      },
+      reads,
+    )
+    expect(map.has(header)).toBe(true)
+    expect(map.has(parameter)).toBe(true)
+    // A Callback Object's own keys are expressions.
+    const named = makeSchemaReplacements({ example: { get: { parameters: [parameter] } } }, reads, {
+      isNamed: true,
+    })
+    expect(named.has(parameter)).toBe(true)
+  })
+
+  it('leaves a content header or parameter as data for an adapter that does not read it', () => {
+    calls.length = 0
+    const header = { type: 'object', properties: { a: { $ref: '#/components/schemas/A' } } }
+    const param = { type: 'object' }
+    const map = makeSchemaReplacements(
+      {
+        headers: { X: { content: { 'application/json': { schema: header } } } },
+        parameters: [
+          { name: 'q', in: 'query', content: { 'application/json': { schema: param } } },
+        ],
+      },
+      adapter,
+    )
+    expect(calls).toStrictEqual([])
+    expect(map.get(header)).toBe('{type:"object",properties:{a:{$ref:"#/components/schemas/A"}}}')
+    expect(map.get(param)).toBe('{type:"object"}')
+  })
+
+  it('still reads a body schema under content', () => {
+    calls.length = 0
+    const body = { type: 'object' }
+    const map = makeSchemaReplacements(
+      { content: { 'application/json': { schema: body } } },
+      adapter,
+    )
+    expect(map.get(body)).toBe('EXPR')
+  })
+})
