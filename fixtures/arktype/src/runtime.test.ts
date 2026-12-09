@@ -1,5 +1,6 @@
 import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
+import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { Messages as NullableAndTupleMessages } from '../nullable-and-tuple-messages/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { Keys as UntypedKeywordMessages } from '../untyped-keyword-messages/output.ts'
@@ -109,6 +110,31 @@ const issues = (result: unknown) => {
   }
   return [...result].map((e) => ({ path: [...e.path], code: e.code, message: e.message }))
 }
+
+describe('enum-int64-mixed-body: a JSON value is read into a mixed 64-bit enum (#418)', () => {
+  const read = (value: unknown) => {
+    const result = EnumInt64MixedBody(value)
+    return result instanceof type.errors ? null : result
+  }
+
+  it.each<[unknown, unknown]>([
+    [{ rank: 2 }, { rank: 2n }],
+    [{ rank: -1 }, { rank: -1n }],
+    [{ rank: 2n }, { rank: 2n }],
+    // Digits no string member spells are the integer, as an all-number 64-bit enum reads them.
+    [{ rank: '2' }, { rank: 2n }],
+    [{ rank: '-1' }, { rank: -1n }],
+    // `"7"` is a string member, so the text stays text and the number is the integer.
+    [{ rank: '7' }, { rank: '7' }],
+    [{ rank: 7 }, { rank: 7n }],
+    [{ rank: 'none' }, { rank: 'none' }],
+    [{ rank: 3 }, null],
+    [{ rank: '3' }, null],
+    [{ rank: 2.5 }, null],
+  ])('reads %o', (value, expected) => {
+    expect(read(value)).toStrictEqual(expected)
+  })
+})
 
 describe('nullable-and-tuple-messages: a message reaches the value it is written for (#360, #366)', () => {
   const summary = (value: unknown) => {

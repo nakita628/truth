@@ -889,6 +889,34 @@ export function mixedWireRead(
   )
 }
 
+/** Whether a value is a number with no fraction. */
+function isIntegerValue(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value)
+}
+
+/**
+ * An expression that reads `param`, a JSON value, into the bigint a 64-bit mixed enum writes
+ * its integer members as (#418): the number itself, and its digits where no string member
+ * spells them, as the string wire reads them and as an all-number 64-bit enum takes both.
+ * Anything else is read as itself. `undefined` when the enum is of one kind or has no
+ * integer member, so there is nothing to read.
+ */
+export function mixedBigintRead(values: readonly unknown[], param: string) {
+  const texts = mixedWireTexts(values)
+  if (texts === undefined) return undefined
+  const integers = values.filter(isIntegerValue)
+  if (integers.length === 0) return undefined
+  const fromText = mixedWireRead(
+    texts.filter(([, value]) => isIntegerValue(value)),
+    param,
+    true,
+  )
+  return integers.reduceRight(
+    (rest, value) => `${param}===${String(value)}?${bigintValueLiteral(value)}:${rest}`,
+    fromText,
+  )
+}
+
 /** The regex literal of every spelling of a boolean on the wire. */
 export function stringboolPattern() {
   return regexSource(STRINGBOOL_PATTERN)

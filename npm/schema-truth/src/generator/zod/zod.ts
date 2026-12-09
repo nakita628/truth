@@ -38,6 +38,7 @@ import {
   wireNumericKind,
   mixedWireTexts,
   mixedWireRead,
+  mixedBigintRead,
   zodWrap as _zodWrap,
   regexScope,
   untypedObjectChecks,
@@ -261,6 +262,9 @@ function node(
     if (texts !== undefined && texts.length > 0) {
       return `z.preprocess((val)=>${mixedWireRead(texts, 'val', isInt64(schema))},${literal})`
     }
+    // Off the wire a JSON value is read into a 64-bit mixed enum's bigint members (#418).
+    const read = !isWireCoerced && isInt64(schema) ? mixedBigintRead(values, 'val') : undefined
+    if (read !== undefined) return `z.preprocess((val)=>${read},${literal})`
     return undefined
   }
   // The expression a `$ref` names, bare: the caller wraps it once with what the node

@@ -1,0 +1,12 @@
+{
+  "title": "Ranked",
+  "type": "object",
+  "properties": {
+    "rank": {
+      "type": ["string", "integer"],
+      "format": "int64",
+      "enum": ["none", "7", -1, 2, 7]
+    }
+  },
+  "required": ["rank"]
+}
