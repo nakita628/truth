@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.15.95
+
+### Patch Changes
+
+- [#564](https://github.com/nakita628/truth/pull/564) [`4e357ab`](https://github.com/nakita628/truth/commit/4e357ab1eef27be905c2b4b18b77acf5f5326bfb) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect, TypeBox and ArkType: `$ref: "#"` inside a definition names the document's root, as JSON Schema reads it. It was read as the definition itself, so with `$defs.Branch.properties.children.items = { $ref: "#" }` under a root `oneOf` of `Branch` and `Leaf`, a branch took only branches as children and refused a leaf. The root is now emitted as a declaration the definitions can name (`z.lazy(() => Node)`, `"Node[]"`, `Type.Ref('Node')`). A document whose definitions do not refer to the root is emitted as before.
+
 ## 0.15.94
 
 ### Patch Changes
