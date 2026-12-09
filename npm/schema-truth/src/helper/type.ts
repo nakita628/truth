@@ -20,6 +20,8 @@ export type TypeFlavour = {
   readonly inferRoot: (rootName: string) => string
   /** Whether arrays and properties are spelled `readonly`, as Effect's decoded types are. */
   readonly readonly: boolean
+  /** Whether the output has no `__proto__` property, as Valibot's objects leave it out (#304). */
+  readonly omitsProto?: boolean
 }
 
 /** Whether a node is a 64-bit integer, whose number is a bigint. */
@@ -111,7 +113,10 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
         : '{ [key: string]: unknown }'
     }
     const required = new Set(schema.required)
-    const properties = Object.entries(schema.properties).map(([key, propSchema]) => {
+    const read = Object.entries(schema.properties).filter(
+      ([key]) => !(flavour.omitsProto === true && key === '__proto__'),
+    )
+    const properties = read.map(([key, propSchema]) => {
       const safeKey = makeSafeKey(key)
       const marker = required.has(key) ? '' : '?'
       return `${readonly}${safeKey}${marker}: ${type(propSchema)}`

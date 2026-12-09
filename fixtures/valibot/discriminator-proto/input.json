@@ -1,0 +1,17 @@
+{
+  "title": "Shape",
+  "oneOf": [{ "$ref": "#/$defs/A" }, { "$ref": "#/$defs/B" }],
+  "discriminator": { "propertyName": "__proto__" },
+  "$defs": {
+    "A": {
+      "type": "object",
+      "properties": { "__proto__": { "const": "A" }, "x": { "type": "string" } },
+      "required": ["__proto__", "x"]
+    },
+    "B": {
+      "type": "object",
+      "properties": { "__proto__": { "const": "B" }, "y": { "type": "number" } },
+      "required": ["__proto__", "y"]
+    }
+  }
+}

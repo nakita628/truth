@@ -11,9 +11,12 @@ import { withRegex } from '../../helper/regex.js'
 import {
   hasBranchKeys,
   evaluatedObjectKeysCheck,
+  isInheritedName,
+  isReadKey,
   objectEvaluatedKeys,
   ownKeyCheck,
   propertyNamesKeyCheck,
+  readDependentRequired,
   requiredKeysCheck,
   withoutShadowedUnevaluated,
 } from '../../helper/unevaluated.js'
@@ -22,8 +25,12 @@ import type { JSONSchema } from '../../parser/index.js'
 import { makeOwnKey, zodError, zodErrorPart } from '../../utils/index.js'
 import { nestedIssueMessageWrap, zod } from './zod.js'
 
-/** The undeclared keys the object drops from its output before a check reads it (#130). */
-const STRIPPED_KEYS = ['__proto__']
+/**
+ * The value of a property named like an `Object.prototype` member, as an own key holds it:
+ * `z.object()` tests `key in input`, so an object that was not sent the key answers the
+ * inherited function, which no JSON value is. It is read as a key that is not there (#281).
+ */
+const OWN_VALUE = "(val)=>typeof val==='function'?undefined:val"
 
 /**
  * A parameter object answers an `Object.prototype` name it was not sent with the inherited
@@ -136,6 +143,21 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
           ? 'looseObject'
           : 'object'
   const required = new Set(schema.required)
+  // On the string wire the whole object is copied to its own keys instead (below).
+  const readsOwnValue = (key: string) =>
+    isInheritedName(key) && !isStringWireLocation(options?.paramIn)
+  // An optional one that was not sent is read as `undefined`, and taken out of the output
+  // again before a check counts the keys.
+  const absentKeys = Object.entries(properties)
+    .filter(
+      ([key, propSchema]) =>
+        readsOwnValue(key) && !required.has(key) && propSchema.default === undefined,
+    )
+    .map(([key]) => JSON.stringify(key))
+  const withoutAbsent =
+    absentKeys.length === 0
+      ? ''
+      : `.overwrite((val)=>{${absentKeys.map((key) => `if(val[${key}]===undefined)delete val[${key}];`).join('')}return val})`
   const props = Object.entries(properties)
     .map(([key, propSchema]) => {
       const parsed = zod(
@@ -146,6 +168,11 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
       )
       if (!parsed) return null
       const safeKey = makeOwnKey(key)
+      if (readsOwnValue(key)) {
+        // A default fills a key that is not there; otherwise an optional one stays out.
+        const optional = required.has(key) || propSchema.default !== undefined ? '' : '.optional()'
+        return `${safeKey}:z.preprocess(${OWN_VALUE},${parsed}${optional})`
+      }
       return `${safeKey}:${parsed}${required.has(key) ? '' : '.exactOptional()'}`
     })
     .filter((v) => v !== null)
@@ -161,7 +188,7 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
       ? `,{error:(issue)=>issue.code==='unrecognized_keys'?${JSON.stringify(strictMessage)}:${errorMessage ? JSON.stringify(errorMessage) : 'undefined'}}`
       : ''
 
-  const rawBase = `z.${objectType}({${props.join(',')}}${objectParams})`
+  const rawBase = `z.${objectType}({${props.join(',')}}${objectParams})${withoutAbsent}`
   const propsMessage = schema['x-properties-message']
   const partialBase = propsMessage ? nestedIssueMessageWrap(rawBase, propsMessage) : rawBase
 
@@ -182,14 +209,10 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
         .join('')
     : ''
   const dependentRequired = schema.dependentRequired
-    ? Object.entries(schema.dependentRequired)
-        // An empty list always holds.
-        .filter(([, deps]) => deps.length > 0)
+    ? readDependentRequired(schema.dependentRequired)
         .map(([key, deps]) => {
-          const depsCheck = deps
-            .map((dependency) => ownKeyCheck('val', dependency, STRIPPED_KEYS))
-            .join('&&')
-          return `.refine((val)=>!${ownKeyCheck('val', key, STRIPPED_KEYS)}||(${depsCheck})${depReqErrorArg})`
+          const depsCheck = deps.map((dependency) => ownKeyCheck('val', dependency)).join('&&')
+          return `.refine((val)=>!${ownKeyCheck('val', key)}||(${depsCheck})${depReqErrorArg})`
         })
         .join('')
     : ''
@@ -197,9 +220,10 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
   // Uses its own x-dependentSchemas-message (distinct from x-dependentRequired-message).
   const dependentSchemas = schema.dependentSchemas
     ? Object.entries(schema.dependentSchemas)
+        .filter(([key]) => isReadKey(key))
         .map(([key, subSchema]) => {
           const subZod = zod(subSchema, rootName, isZod, options)
-          return `.refine((val)=>!${ownKeyCheck('val', key, STRIPPED_KEYS)}||${subZod}.safeParse(val).success${depSchErrorArg})`
+          return `.refine((val)=>!${ownKeyCheck('val', key)}||${subZod}.safeParse(val).success${depSchErrorArg})`
         })
         .join('')
     : ''
@@ -229,9 +253,10 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
     return parts.join('')
   })()
 
+  const readRequired = undeclaredRequired.filter(isReadKey)
   const requiredPresent =
-    undeclaredRequired.length > 0
-      ? `.refine((val)=>${requiredKeysCheck('val', undeclaredRequired, STRIPPED_KEYS)}${errorArg})`
+    readRequired.length > 0
+      ? `.refine((val)=>${requiredKeysCheck('val', readRequired)}${errorArg})`
       : ''
   // A key no property names and no pattern matches: refused when the object is closed,
   // held to `unevaluatedProperties` when that is a schema.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { Named as InheritedNameKeys } from '../inherited-name-keys/output.ts'
 import { Keys as UntypedKeywordMessages } from '../untyped-keyword-messages/output.ts'
 import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import * as z from 'zod'
@@ -100,6 +101,50 @@ describe('untyped-keyword-messages', () => {
     expect(message({ conditional: { kind: 'x', name: 'n' } })).toBe('ok')
     expect(message({ conditional: {} })).toBe('ok')
     expect(message({ bounded: 5, dependent: 'x', conditional: [], plain: null })).toBe('ok')
+  })
+})
+
+describe('inherited-name-keys', () => {
+  const read = (value: unknown) => {
+    const result = InheritedNameKeys.safeParse(value)
+    return result.success ? result.data : 'refused'
+  }
+
+  it('takes an object that leaves an optional key named like an Object.prototype member out (#281)', () => {
+    expect(read({ named: {} })).toStrictEqual({ named: {} })
+    expect(globalThis.Object.keys((read({ named: {} }) as { named: object }).named)).toStrictEqual([])
+    expect(read({ named: { constructor: 'x', toString: 'y', valueOf: 1 } })).toStrictEqual({
+      named: { constructor: 'x', toString: 'y', valueOf: 1 },
+    })
+    expect(read({ named: { constructor: 1 } })).toBe('refused')
+  })
+
+  it('refuses a required one that was not sent, and does not count one that was not', () => {
+    expect(read({ required: {} })).toBe('refused')
+    expect(read({ required: { constructor: 'x' } })).toStrictEqual({ required: { constructor: 'x' } })
+    expect(read({ counted: {} })).toBe('refused')
+    expect(read({ counted: { constructor: 'x' } })).toStrictEqual({ counted: { constructor: 'x' } })
+  })
+
+  it('waits on a key only when the value sent it (#314)', () => {
+    expect(read({ dependent: {} })).toStrictEqual({ dependent: {} })
+    expect(read({ dependent: { constructor: 1 } })).toBe('refused')
+    expect(read({ dependent: { constructor: 1, a: 1 } })).toStrictEqual({
+      dependent: { constructor: 1, a: 1 },
+    })
+    expect(read({ needsPrototype: {} })).toBe('refused')
+    expect(read({ needsPrototype: { prototype: 1 } })).toStrictEqual({
+      needsPrototype: { prototype: 1 },
+    })
+  })
+
+  it('stays a member a discriminated union reads', () => {
+    expect(read({ variant: { kind: 'a' } })).toStrictEqual({ variant: { kind: 'a' } })
+    expect(read({ variant: { kind: 'a', constructor: 's' } })).toStrictEqual({
+      variant: { kind: 'a', constructor: 's' },
+    })
+    expect(read({ variant: { kind: 'a', constructor: 1 } })).toBe('refused')
+    expect(read({ variant: { kind: 'b' } })).toStrictEqual({ variant: { kind: 'b' } })
   })
 })
 
