@@ -1,0 +1,920 @@
+{
+  "title": "Document",
+  "type": "object",
+  "properties": {
+    "root": {
+      "$ref": "#/$defs/Node"
+    }
+  },
+  "required": [
+    "root"
+  ],
+  "$defs": {
+    "HasChildren": {
+      "type": "object",
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        }
+      },
+      "required": [
+        "children"
+      ]
+    },
+    "Base": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "Kind00": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "$ref": "#/$defs/HasChildren"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_00"
+            },
+            "field00": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind01": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_01"
+            },
+            "field01": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind02": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_02"
+            },
+            "field02": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind03": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "$ref": "#/$defs/HasChildren"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_03"
+            },
+            "field03": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind04": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_04"
+            },
+            "field04": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind05": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_05"
+            },
+            "field05": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind06": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "$ref": "#/$defs/HasChildren"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_06"
+            },
+            "field06": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind07": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_07"
+            },
+            "field07": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind08": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_08"
+            },
+            "field08": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind09": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "$ref": "#/$defs/HasChildren"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_09"
+            },
+            "field09": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind10": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_10"
+            },
+            "field10": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind11": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_11"
+            },
+            "field11": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind12": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "$ref": "#/$defs/HasChildren"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_12"
+            },
+            "field12": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind13": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_13"
+            },
+            "field13": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind14": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_14"
+            },
+            "field14": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind15": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "$ref": "#/$defs/HasChildren"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_15"
+            },
+            "field15": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind16": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_16"
+            },
+            "field16": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind17": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_17"
+            },
+            "field17": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind18": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "$ref": "#/$defs/HasChildren"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_18"
+            },
+            "field18": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind19": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_19"
+            },
+            "field19": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind20": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_20"
+            },
+            "field20": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind21": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "$ref": "#/$defs/HasChildren"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_21"
+            },
+            "field21": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind22": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_22"
+            },
+            "field22": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind23": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_23"
+            },
+            "field23": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind24": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "$ref": "#/$defs/HasChildren"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_24"
+            },
+            "field24": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind25": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_25"
+            },
+            "field25": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind26": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_26"
+            },
+            "field26": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind27": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "$ref": "#/$defs/HasChildren"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_27"
+            },
+            "field27": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind28": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_28"
+            },
+            "field28": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind29": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_29"
+            },
+            "field29": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind30": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "$ref": "#/$defs/HasChildren"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_30"
+            },
+            "field30": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Kind31": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "KIND_31"
+            },
+            "field31": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        }
+      ]
+    },
+    "Node": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Kind00"
+        },
+        {
+          "$ref": "#/$defs/Kind01"
+        },
+        {
+          "$ref": "#/$defs/Kind02"
+        },
+        {
+          "$ref": "#/$defs/Kind03"
+        },
+        {
+          "$ref": "#/$defs/Kind04"
+        },
+        {
+          "$ref": "#/$defs/Kind05"
+        },
+        {
+          "$ref": "#/$defs/Kind06"
+        },
+        {
+          "$ref": "#/$defs/Kind07"
+        },
+        {
+          "$ref": "#/$defs/Kind08"
+        },
+        {
+          "$ref": "#/$defs/Kind09"
+        },
+        {
+          "$ref": "#/$defs/Kind10"
+        },
+        {
+          "$ref": "#/$defs/Kind11"
+        },
+        {
+          "$ref": "#/$defs/Kind12"
+        },
+        {
+          "$ref": "#/$defs/Kind13"
+        },
+        {
+          "$ref": "#/$defs/Kind14"
+        },
+        {
+          "$ref": "#/$defs/Kind15"
+        },
+        {
+          "$ref": "#/$defs/Kind16"
+        },
+        {
+          "$ref": "#/$defs/Kind17"
+        },
+        {
+          "$ref": "#/$defs/Kind18"
+        },
+        {
+          "$ref": "#/$defs/Kind19"
+        },
+        {
+          "$ref": "#/$defs/Kind20"
+        },
+        {
+          "$ref": "#/$defs/Kind21"
+        },
+        {
+          "$ref": "#/$defs/Kind22"
+        },
+        {
+          "$ref": "#/$defs/Kind23"
+        },
+        {
+          "$ref": "#/$defs/Kind24"
+        },
+        {
+          "$ref": "#/$defs/Kind25"
+        },
+        {
+          "$ref": "#/$defs/Kind26"
+        },
+        {
+          "$ref": "#/$defs/Kind27"
+        },
+        {
+          "$ref": "#/$defs/Kind28"
+        },
+        {
+          "$ref": "#/$defs/Kind29"
+        },
+        {
+          "$ref": "#/$defs/Kind30"
+        },
+        {
+          "$ref": "#/$defs/Kind31"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "type",
+        "mapping": {
+          "KIND_00": "#/$defs/Kind00",
+          "KIND_01": "#/$defs/Kind01",
+          "KIND_02": "#/$defs/Kind02",
+          "KIND_03": "#/$defs/Kind03",
+          "KIND_04": "#/$defs/Kind04",
+          "KIND_05": "#/$defs/Kind05",
+          "KIND_06": "#/$defs/Kind06",
+          "KIND_07": "#/$defs/Kind07",
+          "KIND_08": "#/$defs/Kind08",
+          "KIND_09": "#/$defs/Kind09",
+          "KIND_10": "#/$defs/Kind10",
+          "KIND_11": "#/$defs/Kind11",
+          "KIND_12": "#/$defs/Kind12",
+          "KIND_13": "#/$defs/Kind13",
+          "KIND_14": "#/$defs/Kind14",
+          "KIND_15": "#/$defs/Kind15",
+          "KIND_16": "#/$defs/Kind16",
+          "KIND_17": "#/$defs/Kind17",
+          "KIND_18": "#/$defs/Kind18",
+          "KIND_19": "#/$defs/Kind19",
+          "KIND_20": "#/$defs/Kind20",
+          "KIND_21": "#/$defs/Kind21",
+          "KIND_22": "#/$defs/Kind22",
+          "KIND_23": "#/$defs/Kind23",
+          "KIND_24": "#/$defs/Kind24",
+          "KIND_25": "#/$defs/Kind25",
+          "KIND_26": "#/$defs/Kind26",
+          "KIND_27": "#/$defs/Kind27",
+          "KIND_28": "#/$defs/Kind28",
+          "KIND_29": "#/$defs/Kind29",
+          "KIND_30": "#/$defs/Kind30",
+          "KIND_31": "#/$defs/Kind31"
+        }
+      }
+    }
+  }
+}

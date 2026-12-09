@@ -93,6 +93,22 @@ function combine(op: '&' | '|', inScope: boolean) {
     inScope ? `[${acc},"${op}",${s}]` : `type(${acc}).${op === '&' ? 'and' : 'or'}(${s})`
 }
 
+/**
+ * A union of `schemas`. Inside a scope it is a tuple expression, `[a,"|",b]`, which takes two
+ * members: a long union written as one more bracket per member (`[[[a,"|",b],"|",c],"|",d]`)
+ * nests as deep as it is long, and TypeScript gives up on a deep one (TS2589 at 26 members of
+ * a cyclic scope, #207). So the members are halved instead, and the brackets are only as deep
+ * as the logarithm of their count. A union reads the same however its members are grouped.
+ */
+function unionOfMembers(schemas: readonly string[], inScope: boolean): string {
+  if (!inScope) return schemas.reduce(combine('|', false))
+  const [first, ...rest] = schemas
+  if (first === undefined) return ''
+  if (rest.length === 0) return first
+  const half = Math.ceil(schemas.length / 2)
+  return `[${unionOfMembers(schemas.slice(0, half), true)},"|",${unionOfMembers(schemas.slice(half), true)}]`
+}
+
 /** `items` in consecutive groups of at most `size`. */
 function chunksOf<T>(items: readonly T[], size: number) {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
@@ -107,14 +123,15 @@ function chunksOf<T>(items: readonly T[], size: number) {
  * long enough to exceed TypeScript's instantiation depth.
  */
 function unionStr(schemas: string[], inScope = false) {
-  if (!schemas.every(isQuoted)) return schemas.reduce(combine('|', inScope))
+  if (!schemas.every(isQuoted)) return unionOfMembers(schemas, inScope)
   const members = schemas.flatMap((s) => dslUnionMembers(s.slice(1, -1)))
   const limit = arktypeUnionLimit(members)
   if (members.length <= limit) return `"${members.join(' | ')}"`
   if (isDslLiteralUnion(members)) return `type.enumerated(${members.join(',')})`
-  return chunksOf(members, limit)
-    .map((group) => `"${group.join(' | ')}"`)
-    .reduce(combine('|', inScope))
+  return unionOfMembers(
+    chunksOf(members, limit).map((group) => `"${group.join(' | ')}"`),
+    inScope,
+  )
 }
 
 /** A quoted definition that can be written into a longer string as it is, unparenthesized. */
