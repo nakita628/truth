@@ -1348,3 +1348,58 @@ describe('a default beside a component reference', () => {
     expect(code).toContain('label:UserSchema.default("label").exactOptional()')
   })
 })
+
+describe('an Arktype cycle is built once in a module (#561)', () => {
+  const guard =
+    '["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]'
+  const cycle = {
+    A: { type: 'object', properties: { b: { $ref: '#/components/schemas/B' } } },
+    B: { type: 'object', properties: { a: { $ref: '#/components/schemas/A' } } },
+  } as const
+  const container = `scope({BSchema:[{"a?":"ASchema"},"&",${guard}],ASchema:[{"b?":"BSchema"},"&",${guard}]}).export()`
+
+  it('declares the scope ahead of its first member, and each member selects its entry', () => {
+    expect(makeSchemasCode({ schemas: cycle }, arktype)).toBe(
+      `import { scope } from 'arktype'\n\nconst ACycle=${container};export const ASchema=ACycle.ASchema;export const BSchema=ACycle.BSchema\n`,
+    )
+  })
+
+  it('keeps the readonly form and the type export on each member', () => {
+    expect(
+      makeSchemasCode({ schemas: cycle }, arktype, { readonly: true, exportTypes: true }),
+    ).toBe(
+      `import { scope } from 'arktype'\n\nconst ACycle=${container};export const ASchema=ACycle.ASchema.readonly()\n\nexport type ASchema=typeof ASchema.infer;export const BSchema=ACycle.BSchema.readonly()\n\nexport type BSchema=typeof BSchema.infer\n`,
+    )
+  })
+
+  it('leaves a declaration able to stand in a file of its own, with the shared form beside it', () => {
+    expect(makeSchemaDeclarations(cycle, arktype).map((d) => [d.code, d.shared])).toStrictEqual([
+      [
+        `export const ASchema=${container}.ASchema`,
+        {
+          name: 'ACycle',
+          container: `const ACycle=${container}`,
+          code: 'export const ASchema=ACycle.ASchema',
+        },
+      ],
+      [
+        `export const BSchema=${container}.BSchema`,
+        {
+          name: 'ACycle',
+          container: `const ACycle=${container}`,
+          code: 'export const BSchema=ACycle.BSchema',
+        },
+      ],
+    ])
+  })
+
+  it('shares nothing for a cycle of one member, or in a library that needs no container', () => {
+    expect(makeSchemaDeclarations(selfCycle, arktype).map((d) => d.shared)).toStrictEqual([
+      undefined,
+    ])
+    expect(makeSchemaDeclarations(cycle, makeAdapter('zod')).map((d) => d.shared)).toStrictEqual([
+      undefined,
+      undefined,
+    ])
+  })
+})

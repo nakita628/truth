@@ -115,6 +115,18 @@ const source =
     : `${declaration?.importLine}\n\n${declaration?.code}`
 ```
 
+In ArkType the members of a cycle share one `scope`. `makeSchemasCode` declares it once,
+ahead of its first member, and each member selects its entry (`const ACycle=scope({...}).export()`,
+`export const ASchema=ACycle.ASchema`), so a cycle of 13 schemas is built once, not 13 times.
+A declaration's `code` still builds the scope for that member alone, which a file of its own
+needs; the shared form is in its `shared` field (`name`, `container`, `code`) for a host that
+writes one module itself.
+
+ArkType builds a large cyclic union slowly, and a union of such unions may not fit in memory.
+On the Figma API schemas (a `oneOf` of 26 node schemas, 13 of which hold an array of it), the
+shared scope takes about 1 GB and 2.5 s to build with ArkType 2.2.10, and `type.or` of that
+union with two more node schemas runs out of memory at 2.5 GB, however it is written.
+
 ## Discriminator values
 
 A `discriminator` member that no `mapping` entry names takes its own discriminator property's `const` / `enum` values before its schema name, as in schema-truth; when that name is already a `mapping` key for another schema, the member keeps no discriminator constraint. Components inside a cycle (ArkType `scope`, TypeBox `Type.Cyclic`) get the same values as the rest, and a scope alias such as `CompoundFilterSchema` is never one of them. This departs from the specification's implicit mapping on purpose, so that documents such as OpenAI's `CompoundFilter` validate as intended.
