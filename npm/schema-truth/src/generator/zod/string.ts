@@ -1,5 +1,5 @@
 import { ISO_4217_CURRENCY_CODES } from '../../constants/index.js'
-import { hasFixedLength } from '../../guard/index.js'
+import { hasFixedLength, isArrowExpression } from '../../guard/index.js'
 import { timePattern } from '../../helper/format.js'
 import { regexLiteral } from '../../helper/regex.js'
 import type { JSONSchema } from '../../parser/index.js'
@@ -185,6 +185,62 @@ function stringbool(schema: JSONSchema) {
   return parts.length === 0 ? 'z.stringbool()' : `z.stringbool({${parts.join(',')}})`
 }
 
+/**
+ * A `minLength` / `maxLength` check. JSON Schema counts a string's characters, its code
+ * points; Zod's `.min()` / `.max()` / `.length()` count UTF-16 units, so `maxLength: 1`
+ * would refuse `"😀"` (#296). Where the two counts agree (a string has at least one unit
+ * exactly when it has at least one character, and none exactly when it has none) Zod's own
+ * check is kept. Otherwise the code points are counted, and a failure is the issue Zod's
+ * check raises (`too_small` / `too_big`), so its code, its fields and its message stay.
+ */
+function lengthCheck(
+  bound: 'min' | 'max',
+  length: number,
+  message: string | undefined,
+  isExact: boolean,
+) {
+  const holds = `[...val].length${bound === 'min' ? '>=' : '<='}${length}`
+  // A message written as a function is called by Zod with the issue, which `.refine` does.
+  if (message !== undefined && isArrowExpression(message)) {
+    return `.refine((val)=>${holds}${zodErrorPart(message)})`
+  }
+  const issue = [
+    bound === 'min' ? `code:"too_small",minimum:${length}` : `code:"too_big",maximum:${length}`,
+    'origin:"string"',
+    'inclusive:true',
+    ...(isExact ? ['exact:true'] : []),
+    'input:ctx.value',
+    ...(message ? [`message:${JSON.stringify(message)}`] : []),
+  ].join(',')
+  return `.check((ctx)=>{if([...ctx.value].length${bound === 'min' ? '<' : '>'}${length})ctx.issues.push({${issue}})})`
+}
+
+/** The length checks of a string node: Zod's own where they count what JSON Schema counts. */
+function lengthChecks(schema: JSONSchema) {
+  const { minLength, maxLength } = schema
+  const minMessage = schema['x-minLength-message']
+  const maxMessage = schema['x-maxLength-message']
+  if (hasFixedLength(schema) && minLength !== undefined) {
+    const message = minMessage ?? maxMessage
+    return minLength === 0
+      ? `.length(0${zodErrorPart(message)})`
+      : `${lengthCheck('min', minLength, message, true)}${lengthCheck('max', minLength, message, true)}`
+  }
+  const min =
+    minLength === undefined
+      ? ''
+      : minLength <= 1
+        ? `.min(${minLength}${zodErrorPart(minMessage)})`
+        : lengthCheck('min', minLength, minMessage, false)
+  const max =
+    maxLength === undefined
+      ? ''
+      : maxLength <= 0
+        ? `.max(${maxLength}${zodErrorPart(maxMessage)})`
+        : lengthCheck('max', maxLength, maxMessage, false)
+  return `${min}${max}`
+}
+
 export function string(schema: JSONSchema) {
   const stringboolExpr = stringbool(schema)
   if (stringboolExpr !== undefined) return stringboolExpr
@@ -196,12 +252,6 @@ export function string(schema: JSONSchema) {
   const baseErrorArg = zodBaseError(errorMessage, coerce ? undefined : requiredMessage)
   const patternMessage = schema['x-pattern-message']
   const patternErrorPart = zodErrorPart(patternMessage)
-  const minLengthMessage = schema['x-minLength-message']
-  const minErrorPart = zodErrorPart(minLengthMessage)
-  const maxLengthMessage = schema['x-maxLength-message']
-  const maxErrorPart = zodErrorPart(maxLengthMessage)
-  const fixedLengthMessage = minLengthMessage ?? maxLengthMessage
-  const fixedLengthErrorPart = zodErrorPart(fixedLengthMessage)
   const hash = hashBase(schema, baseErrorArg)
   const formatName = schema.format?.toLowerCase()
   const format = formatName !== undefined ? formatCall(schema, formatName) : undefined
@@ -216,7 +266,6 @@ export function string(schema: JSONSchema) {
   const pattern = schema.pattern
     ? `.regex(${regexLiteral(schema.pattern)}${patternErrorPart})`
     : undefined
-  const isFixedLength = hasFixedLength(schema)
   const trim = schema['x-trim'] === true || transformFormat === '.trim()' ? '.trim()' : undefined
   const toLowerCase =
     schema['x-toLowerCase'] === true || transformFormat === '.toLowerCase()'
@@ -253,13 +302,7 @@ export function string(schema: JSONSchema) {
     endsWith,
     includes,
     pattern,
-    isFixedLength ? `.length(${schema.minLength}${fixedLengthErrorPart})` : undefined,
-    !isFixedLength && schema.minLength !== undefined
-      ? `.min(${schema.minLength}${minErrorPart})`
-      : undefined,
-    !isFixedLength && schema.maxLength !== undefined
-      ? `.max(${schema.maxLength}${maxErrorPart})`
-      : undefined,
+    lengthChecks(schema),
     lowercaseValidate,
     uppercaseValidate,
   ]

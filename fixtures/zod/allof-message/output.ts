@@ -2,7 +2,18 @@ import * as z from 'zod'
 
 export const Merged = (() => {
   const Schema = z.intersection(
-    z.object({ name: z.string().min(3) }),
+    z.object({
+      name: z.string().check((ctx) => {
+        if ([...ctx.value].length < 3)
+          ctx.issues.push({
+            code: 'too_small',
+            minimum: 3,
+            origin: 'string',
+            inclusive: true,
+            input: ctx.value,
+          })
+      }),
+    }),
     z.object({ age: z.int().min(0, { error: 'age must be >= 0' }) }),
   )
   return z

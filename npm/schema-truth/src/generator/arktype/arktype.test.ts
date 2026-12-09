@@ -2175,3 +2175,39 @@ describe('per-keyword messages on an untyped object-key check (#375)', () => {
     )
   })
 })
+
+describe('keyword-only allOf members beside a 64-bit member read the decoded value (#296)', () => {
+  const definitions = {
+    Id: { type: 'integer', format: 'int64' },
+    Name: { type: 'string' },
+  } as const
+
+  it('checks after the decode, in a scope', () => {
+    expect(
+      arktype(
+        {
+          allOf: [
+            { $ref: '#/$defs/Id' },
+            { minimum: 5, 'x-minimum-message': 'at least 5' },
+            { maximum: 9 },
+          ],
+        },
+        'Schema',
+        true,
+        { definitions },
+      ),
+    ).toBe(
+      `["Id","=>",(data, ctx) => !(typeof data !== 'number' && typeof data !== 'bigint' || data >= 5) ? ctx.error("at least 5") : !(typeof data !== 'number' && typeof data !== 'bigint' || data <= 9) ? ctx.error("valid according to an anonymous predicate") : data]`,
+    )
+  })
+
+  it('keeps the narrow beside a member that decodes nothing', () => {
+    expect(
+      arktype({ allOf: [{ $ref: '#/$defs/Name' }, { maxLength: 3 }] }, 'Schema', true, {
+        definitions,
+      }),
+    ).toBe(
+      `["Name","&",type("unknown").narrow((data) => (typeof data !== 'string' || [...data].length <= 3))]`,
+    )
+  })
+})

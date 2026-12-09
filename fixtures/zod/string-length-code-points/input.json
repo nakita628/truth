@@ -1,0 +1,20 @@
+{
+  "title": "Lengths",
+  "type": "object",
+  "properties": {
+    "max": { "type": "string", "maxLength": 1 },
+    "min": { "type": "string", "minLength": 2 },
+    "nonEmpty": { "type": "string", "minLength": 1 },
+    "empty": { "type": "string", "maxLength": 0 },
+    "exact": { "type": "string", "minLength": 2, "maxLength": 2 },
+    "messages": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 3,
+      "x-minLength-message": "too short",
+      "x-maxLength-message": "too long"
+    },
+    "member": { "allOf": [{ "$ref": "#/$defs/Text" }, { "maxLength": 1 }] }
+  },
+  "$defs": { "Text": { "type": "string" } }
+}

@@ -282,6 +282,24 @@ function keywordConstraint(schema: JSONSchema) {
   return `type("unknown")${narrows.join('')}`
 }
 
+/**
+ * Keyword-only `allOf` members beside one that decodes text into a bigint, as a morph after
+ * it: a narrow in the intersection reads the value as it was sent, so the digits `"3"` would
+ * pass `minimum: 5` and come out as `3n` (#296). Here the checks read the decoded value.
+ */
+function decodedConstraints(base: string, members: readonly JSONSchema[], inScope: boolean) {
+  const checks = members.flatMap((member) => constraintChecks(member, 'data'))
+  if (checks.length === 0) return base
+  const steps = checks
+    .map(
+      ({ predicate, message }) =>
+        `!${predicate} ? ctx.error(${JSON.stringify(message ?? 'valid according to an anonymous predicate')}) : `,
+    )
+    .join('')
+  const morph = `(data, ctx) => ${steps}data`
+  return inScope ? `[${base},"=>",${morph}]` : `${asRuntime(base)}.pipe(${morph})`
+}
+
 function formatConst(value: unknown, isBigint: boolean) {
   if (typeof value === 'string') return `"'${value}'"`
   if (typeof value === 'number' && isBigint) return `"${bigintValueLiteral(value)}"`
@@ -760,9 +778,19 @@ function node(
           : intersectionStr(definitions, isArktype)
       return arktypeWrap(wireNumeric(morph, merged), { ...schema, nullable })
     }
-    const schemas = members.map((s) =>
-      isKeywordOnlyMember(s) ? keywordConstraint(s) : arktype(s, rootName, isArktype, options),
+    // Beside a member that decodes a bigint, the keyword-only members read what it decoded.
+    const decoded = members.some(
+      (member) =>
+        !isKeywordOnlyMember(member) &&
+        bigintFormatOf(member, options?.definitions, isBigintSchema) !== undefined,
     )
+      ? members.filter(isKeywordOnlyMember)
+      : []
+    const schemas = members
+      .filter((s) => !decoded.includes(s))
+      .map((s) =>
+        isKeywordOnlyMember(s) ? keywordConstraint(s) : arktype(s, rootName, isArktype, options),
+      )
     if (schemas.length === 0) return arktypeWrap('"unknown"', { ...schema, nullable })
     const guard = objectGuardMember(schema, schema.allOf, isArktype, options)
     const intersected = [
@@ -774,7 +802,10 @@ function node(
       intersected.length === 1 && intersected[0] !== undefined
         ? intersected[0]
         : intersectionStr(intersected, isArktype)
-    return arktypeWrap(baseResult, { ...schema, nullable })
+    return arktypeWrap(decodedConstraints(baseResult, decoded, isArktype), {
+      ...schema,
+      nullable,
+    })
   }
 
   if (schema.not) {

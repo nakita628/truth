@@ -430,7 +430,10 @@ describe('zod', () => {
         [{ type: 'string' }, 'z.string()'],
         [{ type: ['string'], nullable: true }, 'z.string().nullable()'],
         [{ type: ['string', 'null'] }, 'z.string().nullable()'],
-        [{ type: 'string', minLength: 1, maxLength: 10 }, 'z.string().min(1).max(10)'],
+        [
+          { type: 'string', minLength: 1, maxLength: 10 },
+          'z.string().min(1).check((ctx)=>{if([...ctx.value].length>10)ctx.issues.push({code:"too_big",maximum:10,origin:"string",inclusive:true,input:ctx.value})})',
+        ],
         [{ type: 'string', pattern: '^\\w+$' }, 'z.string().regex(/^\\w+$/)'],
         [{ type: 'string', default: 'test' }, 'z.string().default("test")'],
         [
@@ -1038,7 +1041,7 @@ describe('zod', () => {
             'x-minLength-message': 'Min 3 chars',
             'x-maxLength-message': 'Max 20 chars',
           },
-          'z.string().min(3,{error:"Min 3 chars"}).max(20,{error:"Max 20 chars"})',
+          'z.string().check((ctx)=>{if([...ctx.value].length<3)ctx.issues.push({code:"too_small",minimum:3,origin:"string",inclusive:true,input:ctx.value,message:"Min 3 chars"})}).check((ctx)=>{if([...ctx.value].length>20)ctx.issues.push({code:"too_big",maximum:20,origin:"string",inclusive:true,input:ctx.value,message:"Max 20 chars"})})',
         ],
         [
           {
@@ -1048,7 +1051,7 @@ describe('zod', () => {
             'x-minLength-message': 'Must be exactly 10 characters',
             'x-maxLength-message': 'Must be exactly 10 characters',
           },
-          'z.string().length(10,{error:"Must be exactly 10 characters"})',
+          'z.string().check((ctx)=>{if([...ctx.value].length<10)ctx.issues.push({code:"too_small",minimum:10,origin:"string",inclusive:true,exact:true,input:ctx.value,message:"Must be exactly 10 characters"})}).check((ctx)=>{if([...ctx.value].length>10)ctx.issues.push({code:"too_big",maximum:10,origin:"string",inclusive:true,exact:true,input:ctx.value,message:"Must be exactly 10 characters"})})',
         ],
       ])('zod(%o) → %s', (input, expected) => {
         expect(zod(input)).toBe(expected)
@@ -2013,11 +2016,14 @@ describe('zod string wire', () => {
       { minimum: 1 },
       "z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(val)?globalThis.Number(val):val,z.number().min(1))",
     ],
-    [{ maxLength: 3 }, 'z.string().max(3)'],
+    [
+      { maxLength: 3 },
+      'z.string().check((ctx)=>{if([...ctx.value].length>3)ctx.issues.push({code:"too_big",maximum:3,origin:"string",inclusive:true,input:ctx.value})})',
+    ],
     // Keywords of two types: on the wire the value is text, so the string's apply (#465).
     [
       { minimum: 1, maxLength: 3 },
-      String.raw`z.any().refine((val)=>(typeof val!=='string'||z.string().max(3).safeParse(val).success)&&(typeof val!=='number'||z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(val)?globalThis.Number(val):val,z.number().min(1)).safeParse(val).success))`,
+      String.raw`z.any().refine((val)=>(typeof val!=='string'||z.string().check((ctx)=>{if([...ctx.value].length>3)ctx.issues.push({code:"too_big",maximum:3,origin:"string",inclusive:true,input:ctx.value})}).safeParse(val).success)&&(typeof val!=='number'||z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(val)?globalThis.Number(val):val,z.number().min(1)).safeParse(val).success))`,
     ],
     // `not` keeps the declared type.
     [
@@ -2286,7 +2292,11 @@ describe('zod parameter serialization', () => {
 describe('allOf keyword members', () => {
   it.concurrent.each<[JSONSchema, EmitOptions | undefined, string]>([
     [{ allOf: [{ type: 'integer' }, { minimum: 5 }] }, undefined, 'z.int().min(5)'],
-    [{ allOf: [{ type: 'string' }, { maxLength: 10 }] }, undefined, 'z.string().max(10)'],
+    [
+      { allOf: [{ type: 'string' }, { maxLength: 10 }] },
+      undefined,
+      'z.string().check((ctx)=>{if([...ctx.value].length>10)ctx.issues.push({code:"too_big",maximum:10,origin:"string",inclusive:true,input:ctx.value})})',
+    ],
     [
       { allOf: [{ minimum: 5 }] },
       undefined,
