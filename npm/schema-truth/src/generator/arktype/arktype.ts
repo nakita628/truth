@@ -188,6 +188,25 @@ function withoutDescription(schema: JSONSchema): JSONSchema {
   return rest
 }
 
+/**
+ * A split whose object keywords carry `x-properties-message`, with the node's OpenAPI
+ * `description` moved from around the split onto its combinator side (the `at` member):
+ * ArkType reports the outermost description for every failure inside it, so around the
+ * split it would replace the object's own message (#368). On the combinator it still
+ * describes a value no branch takes.
+ */
+function describedBesideMessage(split: JSONSchema, at: 0 | 1): JSONSchema {
+  const { description, ...rest } = split
+  const [first] = split.allOf ?? []
+  const holder = at === 0 ? first : (first?.anyOf?.at(-1) ?? first)
+  if (description === undefined || split.allOf === undefined) return split
+  if (nonEmptyMessage(holder?.['x-properties-message']) === undefined) return split
+  return {
+    ...rest,
+    allOf: split.allOf.map((member, index) => (index === at ? { ...member, description } : member)),
+  }
+}
+
 /** Whether an expression transforms its input: a morph, a `.to()` transform or a parsing keyword. */
 function readsInput(source: string) {
   return isMorph(source) || source.includes('.to(') || source.includes('.parse')
@@ -488,9 +507,12 @@ function node(
 ) {
   // `additionalProperties` beside a combinator holds the keys the node itself leaves.
   const split = additionalBesideCombinator(schema, options?.definitions)
-  if (split !== undefined) return node(split, rootName, isArktype, options)
+  if (split !== undefined) {
+    return node(describedBesideMessage(split, 0), rootName, isArktype, options)
+  }
   // Object keywords beside a combinator hold the keys the node names.
-  const split2 = objectBesideCombinator(schema, options?.definitions)
+  const objectSplit = objectBesideCombinator(schema, options?.definitions)
+  const split2 = objectSplit === undefined ? undefined : describedBesideMessage(objectSplit, 1)
   const checkOnly = split2 === undefined ? undefined : checkOnlySplit(split2, options?.definitions)
   if (split2 !== undefined && checkOnly === undefined) {
     return node(split2, rootName, isArktype, options)
@@ -512,7 +534,16 @@ function node(
       isArktype,
     )
     const combinator: string = node(checkOnly.combinator, rootName, isArktype, options)
-    const check = callbackReturn('(data)', `${member}.allows(data)`)
+    // The member is read through `.allows()`, so the narrow reports its message (#368).
+    const ownMember = checkOnly.objectMember.anyOf?.at(-1) ?? checkOnly.objectMember
+    const memberMessage = nonEmptyMessage(ownMember['x-properties-message'])
+    const check =
+      memberMessage === undefined
+        ? callbackReturn('(data)', `${member}.allows(data)`)
+        : callbackReturn(
+            '(data, ctx)',
+            `${member}.allows(data) || ctx.mustBe(${JSON.stringify(memberMessage)})`,
+          )
     return arktypeWrap(
       isArktype
         ? `[["unknown",":",${check}],"|>",${combinator}]`

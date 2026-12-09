@@ -1597,6 +1597,20 @@ describe('closed-object-messages (#361)', () => {
     expect(summary({ described: 5 })).toContain('an object with a')
     expect(summary({ described: 5 })).not.toContain('Described')
   })
+
+  it('reports x-properties-message beside a combinator, whose own failure keeps the description (#368)', () => {
+    expect(summary({ besideOneOf: 5 })).toBe('besideOneOf must be an object with a (was a number)')
+    expect(summary({ besideOneOf: {} })).toBe('besideOneOf must be Described (was {})')
+    expect(summary({ besideOneOf: { a: 'x' } })).toBe('ok')
+    expect(summary({ besideClosed: 5 })).toContain('an object with a')
+    expect(summary({ besideClosed: 5 })).not.toContain('Described')
+    expect(summary({ besideClosed: {} })).toContain('Described')
+    expect(summary({ besideClosed: { a: 'x' } })).toBe('ok')
+    expect(summary({ besideTransform: { a: 1 } })).toBe(
+      'besideTransform must be an object with a (was {"a":1})',
+    )
+    expect(summary({ besideTransform: { a: 'x', b: '2' } })).toBe('ok')
+  })
 })
 
 describe('combinator-beside (#321)', () => {

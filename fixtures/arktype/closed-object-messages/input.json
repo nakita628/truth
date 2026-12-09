@@ -50,6 +50,61 @@
         "b"
       ],
       "additionalProperties": false
+    },
+    "besideOneOf": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "description": "Described",
+      "x-properties-message": "an object with a",
+      "oneOf": [
+        {
+          "required": [
+            "a"
+          ]
+        }
+      ]
+    },
+    "besideClosed": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "description": "Described",
+      "x-properties-message": "an object with a",
+      "oneOf": [
+        {
+          "required": [
+            "a"
+          ]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "besideTransform": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "description": "Described",
+      "x-properties-message": "an object with a",
+      "oneOf": [
+        {
+          "properties": {
+            "b": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      ]
     }
   }
 }
