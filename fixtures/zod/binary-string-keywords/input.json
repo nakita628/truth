@@ -1,0 +1,17 @@
+{
+  "title": "Upload",
+  "type": "object",
+  "properties": {
+    "file": {
+      "type": "string",
+      "format": "binary",
+      "minLength": 1,
+      "maxLength": 5,
+      "pattern": "^x",
+      "x-trim": true,
+      "x-startsWith": "a",
+      "x-error-message": "a file"
+    }
+  },
+  "required": ["file"]
+}
