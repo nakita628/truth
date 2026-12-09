@@ -18,7 +18,7 @@ const types = scope({
         '&',
         [
           {
-            'comment?': 'string',
+            comment: ['string', '=', 'N/A'],
             'id?': type('bigint | number.integer')
               .or(/^-?\d+$/)
               .pipe((data) => globalThis.BigInt(data))
