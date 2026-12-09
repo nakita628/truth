@@ -26,13 +26,9 @@ if (result.ok) {
 `parseOpenAPI` does the following:
 
 - OpenAPI documents (`.json` / `.yaml` / `.yml` files and `http://` / `https://` URLs) are bundled
-  with `@apidevtools/swagger-parser` to resolve external `$ref`s. OpenAPI 3.0, 3.1 and 3.2
-  are read; a 3.2 document comes back with its own `openapi` version
-- A `$ref` that names no component is resolved, so every `$ref` left in the document is
-  `#/components/<section>/<name>`: a pointer into `paths` (or anywhere else outside the
-  component sections) is replaced by the schema it names, and a schema pointed at inside a
-  component schema (`#/components/schemas/Account/definitions/status`) becomes a component of
-  its own (`AccountStatus`), as does one that reaches itself
+  with `@apidevtools/swagger-parser` to resolve external `$ref`s. The document is what
+  swagger-parser returns: the OpenAPI versions it reads (3.0 and 3.1) are read, and a `$ref`
+  inside the document is left as it is written
 - TypeSpec files (`.tsp`) are compiled with `@typespec/compiler` and then bundled; the compiler is
   loaded only for a `.tsp` input
 - Returns `{ ok: true, value } | { ok: false, error }` and never throws: an

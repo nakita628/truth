@@ -2,8 +2,6 @@ import path from 'node:path'
 
 import SwaggerParser from '@apidevtools/swagger-parser'
 
-import { resolvePointerRefs } from './pointer.js'
-
 /**
  * Read an OpenAPI or TypeSpec document into a typed OpenAPI document.
  *
@@ -17,9 +15,8 @@ import { resolvePointerRefs } from './pointer.js'
  * `http(s)` URL whatever its path (a document served without an extension is OpenAPI by
  * content).
  *
- * A `$ref` that names no component (a pointer into `paths`, or inside a component schema,
- * which a bundler writes wherever an external fragment is used twice) is resolved before the
- * document is returned: see `resolvePointerRefs`.
+ * The document is what swagger-parser returns, and what swagger-parser refuses is refused
+ * here: an OpenAPI version outside its list, for one.
  *
  * It never throws: the document comes back as `{ ok: true, value }` and every failure as
  * `{ ok: false, error }` with a message.
@@ -46,9 +43,10 @@ export async function parseOpenAPI(
       error: `Unsupported input: ${input} (expected a .yaml, .yml, .json or .tsp file, or an http(s) URL)`,
     } as const
   }
+  const parser = new SwaggerParser()
   try {
     if (typeof input !== 'string' || isURL || !input.endsWith('.tsp')) {
-      return { ok: true, value: resolvePointerRefs(await bundle(input)) } as const
+      return { ok: true, value: (await parser.bundle(input)) as OpenAPI } as const
     }
     // The compiler and the emitter take longer to import than a whole yaml or json run, so
     // they are loaded only for a `.tsp` document.
@@ -72,7 +70,7 @@ export async function parseOpenAPI(
       return { ok: false, error: `TypeSpec emitted no OpenAPI document: ${input}` } as const
     }
     // TypeSpec's document is a JS object; swagger-parser's overloads do not list that type.
-    return { ok: true, value: resolvePointerRefs(await bundle(document as never)) } as const
+    return { ok: true, value: (await parser.bundle(document as never)) as OpenAPI } as const
   } catch (error) {
     if (!(error instanceof Error)) return { ok: false, error: String(error) } as const
     // swagger-parser reports some I/O failures (a URL that does not resolve, a missing file)
@@ -87,40 +85,6 @@ export async function parseOpenAPI(
           ? `${error.message.trimEnd()} ${code}`.trim()
           : error.message,
     } as const
-  }
-}
-
-/**
- * swagger-parser's `bundle`, for an OpenAPI 3.2 document too.
- *
- * swagger-parser reads the document and then refuses a version outside its own list, which
- * ends at 3.1.2. Bundling reads no keyword that differs between 3.1 and 3.2: it resolves
- * `$ref`s, wherever they sit. So a refused 3.2 document, which the parser still holds, is
- * bundled as 3.1.2 and handed back under its own version, without being read a second time.
- * Any other failure is thrown on to `parseOpenAPI`.
- */
-async function bundle(input: Parameters<typeof SwaggerParser.bundle>[0]) {
-  const parser = new SwaggerParser()
-  try {
-    return (await parser.bundle(input)) as OpenAPI
-  } catch (error) {
-    const refused: unknown = parser.api
-    if (
-      typeof refused !== 'object' ||
-      refused === null ||
-      !('openapi' in refused) ||
-      typeof refused.openapi !== 'string' ||
-      !/^3\.2\.\d+$/u.test(refused.openapi)
-    ) {
-      throw error
-    }
-    const readable = { ...refused, openapi: '3.1.2' } as never
-    const openAPI = (
-      typeof input === 'string'
-        ? await SwaggerParser.bundle(input, readable, {})
-        : await SwaggerParser.bundle(readable)
-    ) as OpenAPI
-    return { ...openAPI, openapi: refused.openapi }
   }
 }
 
