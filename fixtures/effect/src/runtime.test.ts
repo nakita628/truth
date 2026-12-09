@@ -1,5 +1,6 @@
 import { Result, Schema, SchemaIssue } from 'effect'
 import { describe, expect, it } from 'vite-plus/test'
+import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { Extras as AdditionalBesideIssues } from '../additional-beside-issues/output.ts'
@@ -84,6 +85,22 @@ import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownResult(schema)(value)
+
+describe('root-ref-in-definition: `#` in a definition names the document, not the definition (#560)', () => {
+  it.each<[unknown, boolean]>([
+    // A branch holds nodes of either kind, as the root reference says.
+    [{ kind: 'branch', children: [{ kind: 'leaf', value: 1 }] }, true],
+    [{ kind: 'branch', children: [{ kind: 'branch', children: [{ kind: 'leaf' }] }] }, true],
+    [{ kind: 'branch', children: [] }, true],
+    [{ kind: 'leaf' }, true],
+    [{ kind: 'branch', children: [5] }, false],
+    [{ kind: 'branch', children: [{ kind: 'leaf', value: 'x' }] }, false],
+    [{ kind: 'branch', children: [{ kind: 'branch' }] }, false],
+    [{ kind: 'twig' }, false],
+  ])('takes %j: %s', (value, expected) => {
+    expect(Schema.decodeUnknownResult(RootRefInDefinition)(value)._tag === 'Success').toBe(expected)
+  })
+})
 
 describe('enum-int64-mixed-body: a JSON value is read into a mixed 64-bit enum (#418)', () => {
   const read = (value: unknown) => {

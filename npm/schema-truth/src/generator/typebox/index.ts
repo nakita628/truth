@@ -14,6 +14,7 @@ import {
   sanitizeSchema,
   schemaNamer,
   withPolymorphicBases,
+  withRootDefinition,
 } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
@@ -46,12 +47,15 @@ function importLine(emitted: string) {
 export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOptions) {
   // Every schema a reference reaches is a top-level definition, and a polymorphic base
   // and its subtypes do not refer to each other in a loop.
-  const schema = withPolymorphicBases(hoistNestedRefs(sanitizeSchema(input)))
+  const prepared = withPolymorphicBases(hoistNestedRefs(sanitizeSchema(input)))
   const exportType = options?.exportType ?? true
   const openapi = options?.openapi ?? false
   const hostRef = options?.ref
   const toName = schemaNamer(openapi)
-  const plan = planDocument(schema, rootNameOf(schema, toName))
+  const rootNameOfDocument = rootNameOf(prepared, toName)
+  // A definition that refers to the whole document names the root as a definition (#560).
+  const schema = openapi ? prepared : withRootDefinition(prepared, rootNameOfDocument)
+  const plan = planDocument(schema, rootNameOfDocument)
   const { rootName } = plan
   const definitions = definitionsOf(emitOptionsOf(options), plan.definitions)
   const genOptions: TypeboxOptions = {
