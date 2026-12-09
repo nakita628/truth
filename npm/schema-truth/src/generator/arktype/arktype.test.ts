@@ -2111,3 +2111,46 @@ describe('a wire union whose morph members sit behind $refs', () => {
     ).toBe('"\'1\' | Num"')
   })
 })
+
+describe('x-properties-message beside a combinator (#368)', () => {
+  const base: JSONSchema = {
+    type: 'object',
+    properties: { a: { type: 'string' } },
+    description: 'D',
+    'x-properties-message': 'P',
+  }
+  const object =
+    'type({"a?":"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).describe("P")'
+  const oneOf =
+    'type("unknown").narrow((data) => typeof data !== \'object\' || data === null || globalThis.Array.isArray(data) || type({a:"unknown"}).allows(data))'
+
+  it('describes the combinator alone, so the object keeps its message', () => {
+    expect(arktype({ ...base, oneOf: [{ required: ['a'] }] })).toBe(
+      `type(${object}).and(${oneOf}.describe("D"))`,
+    )
+  })
+
+  it('keeps the description around the split without the message', () => {
+    const { 'x-properties-message': _message, ...described } = base
+    expect(arktype({ ...described, oneOf: [{ required: ['a'] }] })).toBe(
+      `type(${object.replace('.describe("P")', '')}).and(${oneOf}).describe("D")`,
+    )
+  })
+
+  it('reports the message from the check when the combinator transforms values', () => {
+    expect(
+      arktype({
+        ...base,
+        oneOf: [{ properties: { b: { type: 'integer', format: 'int64' } } }],
+      }),
+    ).toBe(
+      `type("unknown").narrow((data, ctx) => ${object}.allows(data) || ctx.mustBe("P")).pipe(type({"b?":type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data, ctx) => (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe("an int64"))}).describe("D"))`,
+    )
+  })
+
+  it('leaves the description off the closing member beside additionalProperties', () => {
+    const out = arktype({ ...base, oneOf: [{ required: ['a'] }], additionalProperties: false })
+    expect(out.startsWith(`type(type(${object}).and(${oneOf}.describe("D"))).and(`)).toBe(true)
+    expect(out.endsWith('.describe("D")')).toBe(false)
+  })
+})
