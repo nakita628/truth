@@ -133,9 +133,24 @@ describe('scope-union-large: a cyclic union of 32 members type-checks and reads 
 
   it('checks a member against its own keywords', () => {
     expect(summary({ root: node('KIND_31', { field31: 'x' }) })).toBe(
-      'root.children must be an array (was missing) or root.field31 must be a number (was a string)',
+      'root.field31 must be a number (was a string)',
     )
     expect(summary({ root: node('KIND_00') })).toBe('root.children must be an array (was missing)')
+  })
+
+  it('checks what a member holds the union to, in every member (#559)', () => {
+    // ArkType 2.2.10 skips this check in every member after the first when it comes to the
+    // cycle through a member, so the union is written ahead of its members.
+    for (const kind of ['KIND_00', 'KIND_03', 'KIND_30']) {
+      expect(summary({ root: node(kind, { children: [node('KIND_31', { field31: 'x' })] }) })).toBe(
+        'root.children[0].field31 must be a number (was a string)',
+      )
+      expect(summary({ root: node(kind, { children: [node('KIND_03')] }) })).toBe(
+        'root.children[0].children must be an array (was missing)',
+      )
+      expect(summary({ root: node(kind, { children: [5] }) })).not.toBe('ok')
+      expect(summary({ root: node(kind, { children: [node('NOPE')] }) })).not.toBe('ok')
+    }
   })
 
   it('infers the union of the members', () => {
