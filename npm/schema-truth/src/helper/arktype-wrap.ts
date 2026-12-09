@@ -168,6 +168,16 @@ export function arktypePreprocess(
 export function arktypeWrap(arktypeStr: string, schema: JSONSchema, options?: ArktypeWrapOptions) {
   const inScope = options?.scopeMode === true
   const isDefinition = isArktypeDefinition
+  // ArkType builds the error of a union with `null` from its branches' domains ("must be an
+  // object or null"), whatever a branch is described as, so the node's message is set on the
+  // union as its problem. The errors under it (an element, a narrow) keep their own (#366).
+  const nodeMessage = schema['x-error-message']
+  const withProblem = (union: string) => {
+    if (nodeMessage === undefined || nodeMessage === '') return union
+    const problem = `{problem:(ctx) => ${JSON.stringify(`must be ${nodeMessage}`)} + (ctx.actual ? " (was " + ctx.actual + ")" : "")}`
+    if (inScope && isDefinition(union)) return `[${union},"@",${problem}]`
+    return `${isDefinition(union) ? `type(${union})` : union}.configure(${problem})`
+  }
   // `.readonly()` exists on an object or array type, not on a union with `null`, so a
   // nullable readonly node is made readonly before `null` joins it (#285).
   const isReadonlyNullable =
@@ -178,7 +188,9 @@ export function arktypeWrap(arktypeStr: string, schema: JSONSchema, options?: Ar
       : inScope && isDefinition(arktypeStr)
         ? `() => $.type(${arktypeStr}).readonly()`
         : `${isDefinition(arktypeStr) ? `type(${arktypeStr})` : arktypeStr}.readonly()`
-    const nullableReadonly = inScope ? `[${readonlyBase},"|","null"]` : `${readonlyBase}.or("null")`
+    const nullableReadonly = withProblem(
+      inScope ? `[${readonlyBase},"|","null"]` : `${readonlyBase}.or("null")`,
+    )
     const { 'x-readonly': _readonly, nullable: _nullable, type: types, ...rest } = schema
     const [first, ...others] = (typeof types === 'string' ? [types] : (types ?? [])).filter(
       (type) => type !== 'null',
@@ -193,12 +205,14 @@ export function arktypeWrap(arktypeStr: string, schema: JSONSchema, options?: Ar
   // union with `null` would be too long for the string DSL.
   const withNullable =
     isNullable(schema) && options?.nullSchema !== true
-      ? isQuoted(arktypeStr) &&
-        dslUnionMembers(arktypeStr.slice(1, -1)).length < ARKTYPE_MIXED_UNION_LIMIT
-        ? `"${arktypeStr.slice(1, -1)} | null"`
-        : inScope && isDefinition(arktypeStr)
-          ? `[${arktypeStr},"|","null"]`
-          : `type(${arktypeStr}).or("null")`
+      ? withProblem(
+          isQuoted(arktypeStr) &&
+            dslUnionMembers(arktypeStr.slice(1, -1)).length < ARKTYPE_MIXED_UNION_LIMIT
+            ? `"${arktypeStr.slice(1, -1)} | null"`
+            : inScope && isDefinition(arktypeStr)
+              ? `[${arktypeStr},"|","null"]`
+              : `type(${arktypeStr}).or("null")`,
+        )
       : arktypeStr
   const brand = schema['x-brand']
   const narrow = readCodeExtension(schema, 'x-narrow', options)

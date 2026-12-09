@@ -1,0 +1,33 @@
+{
+  "title": "Messages",
+  "type": "object",
+  "properties": {
+    "list": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/$defs/Item" },
+      "maxItems": 1,
+      "x-maxItems-message": "few",
+      "x-error-message": "a list"
+    },
+    "shape": {
+      "type": ["object", "null"],
+      "properties": { "a": { "type": "string" } },
+      "x-error-message": "a shape"
+    },
+    "text": { "type": ["string", "null"], "x-error-message": "text" },
+    "pair": {
+      "type": "array",
+      "prefixItems": [{ "type": "string" }],
+      "unevaluatedItems": false,
+      "x-unevaluatedItems-message": "no extras",
+      "x-error-message": "a pair"
+    },
+    "plainPair": {
+      "type": "array",
+      "prefixItems": [{ "type": "string" }],
+      "unevaluatedItems": false,
+      "x-unevaluatedItems-message": "no extras"
+    }
+  },
+  "$defs": { "Item": { "type": "string" } }
+}
