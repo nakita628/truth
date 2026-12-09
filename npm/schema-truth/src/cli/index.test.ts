@@ -698,9 +698,9 @@ describe('array/nullable/default: schema-truth-arktype', () => {
 
 export const Config = type({
   tags: type('string[]').and(type('unknown[] >= 1')),
-  'enabled?': 'boolean',
+  enabled: ['boolean', '=', true],
   'count?': 'number.integer | null',
-  'label?': 'string',
+  label: ['string', '=', 'untitled'],
 })
 `)
   })

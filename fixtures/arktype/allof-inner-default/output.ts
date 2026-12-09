@@ -10,7 +10,7 @@ export const InnerDefault = type({
       ),
     ),
   ).and(
-    type({ 'c?': 'string' }).and(
+    type({ c: ['string', '=', 'd'] }).and(
       type('object').narrow(
         (data, ctx) =>
           (!globalThis.Array.isArray(data) && typeof data !== 'function') ||

@@ -10,15 +10,19 @@ const types = scope({
     ),
   Amounts: [
     {
-      'inline?': type('bigint | number.integer')
-        .or(/^-?\d+$/)
-        .pipe((data) => globalThis.BigInt(data))
-        .narrow(
-          (data, ctx) =>
-            (data >= -9223372036854775808n && data <= 9223372036854775807n) ||
-            ctx.mustBe('an int64'),
-        )
-        .narrow((data, ctx) => data >= 0n || ctx.mustBe('at least 0')),
+      inline: [
+        type('bigint | number.integer')
+          .or(/^-?\d+$/)
+          .pipe((data) => globalThis.BigInt(data))
+          .narrow(
+            (data, ctx) =>
+              (data >= -9223372036854775808n && data <= 9223372036854775807n) ||
+              ctx.mustBe('an int64'),
+          )
+          .narrow((data, ctx) => data >= 0n || ctx.mustBe('at least 0')),
+        '=',
+        3,
+      ],
       'ref?': [
         'Int64',
         '=>',

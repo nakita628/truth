@@ -1,0 +1,14 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "page": { "type": "integer", "minimum": 1, "default": 1 },
+    "ratio": { "type": "number", "default": 0.5 },
+    "active": { "type": "boolean", "default": true },
+    "sort": { "type": "string", "enum": ["asc", "desc"], "default": "asc" },
+    "total": { "type": "integer", "format": "int64", "default": 5 },
+    "level": { "type": ["string", "integer"], "default": 1 },
+    "mixed": { "enum": ["1", 1], "default": 1 },
+    "tags": { "type": "array", "items": { "type": "string" }, "default": ["a"] }
+  }
+}

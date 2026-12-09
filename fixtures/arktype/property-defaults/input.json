@@ -1,0 +1,26 @@
+{
+  "title": "Settings",
+  "type": "object",
+  "properties": {
+    "page": { "type": "integer", "minimum": 1, "default": 1 },
+    "size": { "allOf": [{ "type": "integer", "maximum": 100 }, { "default": 20 }] },
+    "name": { "type": "string", "minLength": 1, "maxLength": 8, "default": "guest" },
+    "active": { "type": "boolean", "default": false },
+    "mode": { "$ref": "#/$defs/Mode", "default": "fast" },
+    "tags": { "type": "array", "items": { "type": "string" }, "maxItems": 3, "default": ["a"] },
+    "limits": {
+      "type": "object",
+      "properties": { "max": { "type": "integer", "default": 9 } },
+      "default": {}
+    },
+    "note": { "type": ["string", "null"], "default": null },
+    "total": { "type": "integer", "format": "int64", "default": 5 },
+    "tooSmall": { "type": "integer", "minimum": 5, "default": 1 },
+    "tooShort": { "type": "string", "minLength": 3, "default": "x" },
+    "matched": { "type": "string", "pattern": "^[a-z]+$", "default": "abc" },
+    "mail": { "type": "string", "format": "email", "default": "a@example.com" },
+    "either": { "anyOf": [{ "type": "string" }, { "type": "integer" }], "default": "x" }
+  },
+  "required": ["page"],
+  "$defs": { "Mode": { "type": "string", "enum": ["fast", "safe"] } }
+}

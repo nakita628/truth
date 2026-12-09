@@ -1,5 +1,6 @@
 export * from './additional-beside.js'
 export * from './all-of.js'
+export * from './arktype-default.js'
 export * from './arktype-wrap.js'
 export * from './bigint.js'
 export * from './code-extensions.js'
