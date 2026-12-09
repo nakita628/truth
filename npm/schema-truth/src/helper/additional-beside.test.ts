@@ -181,3 +181,58 @@ describe('untypedObjectChecks (#375)', () => {
     ])
   })
 })
+
+describe('additionalBesideCombinator, for a key check that reads the input (#333)', () => {
+  it('writes the key member alone, its own schema taking any value', () => {
+    expect(
+      additionalBesideCombinator(
+        {
+          type: 'object',
+          properties: { a: { type: 'string' } },
+          additionalProperties: { type: 'integer' },
+          oneOf: [{ required: ['a'] }, { required: ['b'] }],
+        },
+        undefined,
+        'input',
+      ),
+    ).toStrictEqual({
+      type: 'object',
+      allOf: [
+        {
+          type: 'object',
+          properties: { a: { type: 'string' } },
+          oneOf: [{ required: ['a'] }, { required: ['b'] }],
+        },
+        {
+          allOf: [{ anyOf: [{ not: { type: 'object' } }, { type: 'object' }] }],
+          properties: { a: {} },
+          unevaluatedProperties: { type: 'integer' },
+        },
+      ],
+    })
+  })
+
+  it('reports x-additionalProperties-message, else the x-error-message of the node', () => {
+    const node = {
+      additionalProperties: false,
+      allOf: [{ type: 'object' }],
+      'x-error-message': 'bad',
+    } as const
+    expect(
+      additionalBesideCombinator(node, undefined, 'input')?.allOf?.[1]?.[
+        'x-unevaluatedProperties-message'
+      ],
+    ).toBe('bad')
+    expect(
+      additionalBesideCombinator(
+        { ...node, 'x-additionalProperties-message': 'no extras' },
+        undefined,
+        'input',
+      )?.allOf?.[1]?.['x-unevaluatedProperties-message'],
+    ).toBe('no extras')
+    // Where the member sits in a union, the node's message is the union's to report.
+    expect(
+      additionalBesideCombinator(node)?.allOf?.[1]?.anyOf?.[1]?.['x-unevaluatedProperties-message'],
+    ).toBeUndefined()
+  })
+})

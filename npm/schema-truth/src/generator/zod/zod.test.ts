@@ -2730,3 +2730,36 @@ describe('keys named like Object.prototype members (#281, #314)', () => {
     )
   })
 })
+
+describe('a key refused beside a combinator is reported at its path (#333)', () => {
+  const node: JSONSchema = {
+    type: 'object',
+    properties: { a: { type: 'string' } },
+    additionalProperties: { type: 'integer' },
+    anyOf: [{ required: ['a'] }, { required: ['b'] }],
+  }
+  it('runs the key check on the input, with no union around it to hide the issue', () => {
+    const out = zod(node)
+    expect(out).toContain(
+      `(()=>{const Schema=z.union([z.any().refine((val) => typeof val !== 'object' || val === null || globalThis.Array.isArray(val)),z.object({})]);return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;for(const [k,v] of globalThis.Object.entries(o)){if(!(["a"].includes(k))){const result=z.int().safeParse(v);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({code:'custom',input:v,path:[k,...issue.path],message:issue.message})}}}}}).pipe(Schema)})()`,
+    )
+    expect(out.startsWith('z.intersection(')).toBe(true)
+  })
+
+  it('falls back to x-error-message for the refused key', () => {
+    expect(zod({ ...node, additionalProperties: false, 'x-error-message': 'bad' })).toContain(
+      `if(!(["a"].includes(k))){ctx.issues.push({code:'custom',input:o,path:[k],message:"bad"})}`,
+    )
+  })
+
+  it('falls back to x-error-message for unevaluatedProperties and patternProperties', () => {
+    const out = zod({
+      anyOf: [{ type: 'object', properties: { a: { type: 'string' } } }],
+      patternProperties: { '^x-': { type: 'integer' } },
+      unevaluatedProperties: false,
+      'x-error-message': 'bad',
+    })
+    expect(out).toContain(`path:[k,...issue.path],message:"bad"`)
+    expect(out).toContain(`ctx.issues.push({code:'custom',input:o,path:[k],message:"bad"})`)
+  })
+})

@@ -143,9 +143,13 @@ function elementMessageWrap(inner: string, msg: string) {
   return `v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const result=v.safeParse(${inner},dataset.value);if(!result.success){for(const issue of result.issues){if(issue.path&&issue.path.length>0){addIssue({message:${msgExpr},path:issue.path})}else{addIssue({message:issue.message})}}}}),${inner})`
 }
 
-/** Add a key's issues (`result`) to the raw check. */
+/** The path item of the key `k` of the object `o`, whose value is `val`. */
+const KEY_PATH =
+  "{type:'object' as const,origin:'value' as const,input:o as Record<string,unknown>,key:k,value:val}"
+
+/** Add a key's issues (`result`) to the raw check, under that key. */
 function forwardKeyIssues(message: string | undefined) {
-  return `for(const issue of result.issues){addIssue({message:${message === undefined ? 'issue.message' : JSON.stringify(message)}})}`
+  return `for(const issue of result.issues){addIssue({message:${message === undefined ? 'issue.message' : JSON.stringify(message)},path:[${KEY_PATH},...(issue.path??[])]})}`
 }
 
 /**
@@ -170,7 +174,7 @@ function objectKeysCheck(
       ? evaluatedProperties(schema, options?.definitions)
       : undefined
   if (patterns.length === 0 && evaluated === undefined) return inner
-  const patternMessage = schema['x-patternProperties-message']
+  const patternMessage = schema['x-patternProperties-message'] ?? schema['x-error-message']
   // Each pattern is compiled once per check, ahead of the key loop.
   const regexes = regexScope()
   const patternChecks = patterns
@@ -179,14 +183,14 @@ function objectKeysCheck(
         `if(${regexes.name(pattern)}.test(k)){const result=v.safeParse(${valibot(propSchema, rootName, isValibot, options)},val);if(!result.success){${forwardKeyIssues(patternMessage)}}}`,
     )
     .join('')
-  const message = schema['x-unevaluatedProperties-message']
+  const message = schema['x-unevaluatedProperties-message'] ?? schema['x-error-message']
   const unevaluatedCheck =
     evaluated === undefined
       ? ''
       : unlessEvaluated(
           isEvaluatedKeyExpression(evaluated, 'k', regexes),
           unevaluatedSchema === undefined
-            ? `addIssue({message:${message === undefined ? `'Unevaluated property: '+k` : JSON.stringify(message)}})`
+            ? `addIssue({message:${message === undefined ? `'Unevaluated property: '+k` : JSON.stringify(message)},path:[${KEY_PATH}]})`
             : `const result=v.safeParse(${valibot(unevaluatedSchema, rootName, isValibot, options)},val);if(!result.success){${forwardKeyIssues(message)}}`,
         )
   return `v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;${regexes.declare()}for(const [k,val] of globalThis.Object.entries(o)){${patternChecks}${unevaluatedCheck}}}),${inner})`
@@ -250,7 +254,7 @@ function node(
   options: EmitOptions | undefined,
 ) {
   // `additionalProperties` beside a combinator holds the keys the node itself leaves.
-  const split = additionalBesideCombinator(schema, options?.definitions)
+  const split = additionalBesideCombinator(schema, options?.definitions, 'input')
   if (split !== undefined) return node(split, rootName, isValibot, options)
   // Object keywords beside a combinator hold the keys the node names.
   const split2 = objectBesideCombinator(schema, options?.definitions)

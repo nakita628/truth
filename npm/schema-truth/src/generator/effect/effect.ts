@@ -50,10 +50,11 @@ import {
   keepsUnevaluated,
   transformsValues,
   sanitizeSchema,
+  unlessEvaluated,
   wireInputOf,
 } from '../../helper/index.js'
 import type { EffectWrapOptions, SchemaDefinitions } from '../../helper/index.js'
-import { regexScope, withRegex } from '../../helper/regex.js'
+import { regexScope } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import {
@@ -329,6 +330,30 @@ function objectKeysCheck(
   isEffect: boolean,
   options: EmitOptions | undefined,
 ) {
+  const filters = objectKeysFilters(schema, rootName, isEffect, options)
+  if (filters.length === 0) return inner
+  return `Schema.Unknown.check(${filters.join(',')}).pipe(Schema.decodeTo(${inner}))`
+}
+
+/**
+ * A filter that runs `body` for each key `k` of an object input, and for its value `v` when
+ * `readsValue`: the keys alone are read where no value is held to a schema.
+ */
+function keysFilter(declare: string, body: string, readsValue: boolean) {
+  return `Schema.makeFilter((input)=>{if(typeof input!=='object'||input===null||globalThis.Array.isArray(input))return true;${declare}for(const ${readsValue ? '[k,v] of globalThis.Object.entries(input)' : 'k of globalThis.Object.keys(input)'}){${body}}return true})`
+}
+
+/**
+ * The filters of {@link objectKeysCheck}. A refused key is reported at its path: with the
+ * keyword's message (its own, else the node's `x-error-message`), else with the issue of the
+ * schema its value was held to (#333).
+ */
+function objectKeysFilters(
+  schema: JSONSchema,
+  rootName: string,
+  isEffect: boolean,
+  options: EmitOptions | undefined,
+) {
   const patterns = Object.entries(schema.patternProperties ?? {})
   const unevaluated = schema.unevaluatedProperties
   const unevaluatedSchema = typeof unevaluated === 'object' ? unevaluated : undefined
@@ -336,37 +361,32 @@ function objectKeysCheck(
     unevaluated === false || unevaluatedSchema !== undefined
       ? evaluatedProperties(schema, options?.definitions)
       : undefined
-  // The input is checked against each schema's encoded side, the side it is read from.
-  const accepts = (s: JSONSchema) =>
-    `Schema.is(Schema.toEncoded(${effect(s, rootName, isEffect, options)}))(v)`
-  // Every key is evaluated or its value is held to `unevaluatedProperties`; with no key
-  // evaluated, the keys are not read at all.
-  const unevaluatedEvery = (isEvaluated: string | undefined) => {
-    if (unevaluatedSchema === undefined) {
-      return isEvaluated === undefined
-        ? 'globalThis.Object.keys(input).length===0'
-        : `globalThis.Object.keys(input).every((k)=>${isEvaluated})`
-    }
-    return isEvaluated === undefined
-      ? `globalThis.Object.values(input).every((v)=>${accepts(unevaluatedSchema)})`
-      : `globalThis.Object.entries(input).every(([k,v])=>${isEvaluated}||${accepts(unevaluatedSchema)})`
-  }
-  const filters = [
-    ...patterns.map(
-      ([pattern, propSchema]) =>
-        `Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||${withRegex(pattern, (re) => `globalThis.Object.entries(input).every(([k,v])=>!${re}.test(k)||${accepts(propSchema)})`)}${effectErrorPart(schema['x-patternProperties-message'])})`,
-    ),
+  // The value `v` of the key `k` is held to the schema's encoded side, the side it is read from.
+  const held = (s: JSONSchema, message: string | undefined) =>
+    `const result=Schema.decodeUnknownResult(Schema.toEncoded(${effect(s, rootName, isEffect, options)}))(v);if(result._tag==='Failure')return {path:[k],issue:${message === undefined ? 'result.failure.issue' : JSON.stringify(message)}}`
+  const patternMessage = schema['x-patternProperties-message'] ?? schema['x-error-message']
+  const message = schema['x-unevaluatedProperties-message'] ?? schema['x-error-message']
+  return [
+    ...patterns.map(([pattern, propSchema]) => {
+      const regexes = regexScope()
+      const body = `if(${regexes.name(pattern)}.test(k)){${held(propSchema, patternMessage)}}`
+      return keysFilter(regexes.declare(), body, true)
+    }),
     ...(evaluated === undefined
       ? []
       : [
-          `Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||${(() => {
+          (() => {
             const regexes = regexScope()
-            return regexes.wrap(unevaluatedEvery(isEvaluatedKeyExpression(evaluated, 'k', regexes)))
-          })()}${effectErrorPart(schema['x-unevaluatedProperties-message'])})`,
+            const body = unlessEvaluated(
+              isEvaluatedKeyExpression(evaluated, 'k', regexes),
+              unevaluatedSchema === undefined
+                ? `return {path:[k],issue:${JSON.stringify(message ?? 'Unexpected key')}}`
+                : held(unevaluatedSchema, message),
+            )
+            return keysFilter(regexes.declare(), body, unevaluatedSchema !== undefined)
+          })(),
         ]),
   ]
-  if (filters.length === 0) return inner
-  return `Schema.Unknown.check(${filters.join(',')}).pipe(Schema.decodeTo(${inner}))`
 }
 
 /**
@@ -399,14 +419,6 @@ function keywordConstraint(schema: JSONSchema) {
       `Schema.makeFilter((input) => ${predicate}${effectErrorPart(message)})`,
   )
   return `Schema.Unknown.check(${filters.join(',')})`
-}
-
-/** A member without its `x-unevaluatedProperties-message`. */
-function withoutUnevaluatedMessage({
-  'x-unevaluatedProperties-message': _message,
-  ...member
-}: JSONSchema): JSONSchema {
-  return member
 }
 
 function node(
@@ -451,27 +463,20 @@ function node(
   // `additionalProperties` beside a combinator holds the keys the node itself leaves. Its
   // key member reads the input before the node's structs decode it and drop an undeclared
   // key, so it is checked there, ahead of the node (#177).
-  const additionalSplit = additionalBesideCombinator(schema, options?.definitions)
+  const additionalSplit = additionalBesideCombinator(schema, options?.definitions, 'input')
   if (additionalSplit !== undefined) {
     const { allOf: [rest, keys] = [], ...outer } = additionalSplit
     if (rest === undefined || keys === undefined) {
       return node(additionalSplit, rootName, isEffect, options)
     }
-    // `Schema.is` reports no issue of its own, so the message is the filter's alone: the
-    // member's copy is left out, as it never surfaces (#309).
-    const keysMember: JSONSchema = {
-      ...keys,
-      ...(keys.anyOf !== undefined && { anyOf: keys.anyOf.map(withoutUnevaluatedMessage) }),
-    }
-    const check = node(keysMember, rootName, isEffect, options)
+    // The key member's filters run on the input and report a refused key at its path, with
+    // `x-additionalProperties-message`, else the node's `x-error-message` (#309, #333).
+    const filters = objectKeysFilters(keys, rootName, isEffect, options)
     const decoded = node(rest, rootName, isEffect, options)
-    // A refused key reports `x-additionalProperties-message`, else the node's
-    // `x-error-message`, as the other keywords fall back (#309).
-    const message = effectErrorPart(
-      schema['x-additionalProperties-message'] ?? schema['x-error-message'],
-    )
     return effectWrap(
-      `Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.toEncoded(${check}))(input)${message})).pipe(Schema.decodeTo(${decoded}))`,
+      filters.length === 0
+        ? decoded
+        : `Schema.Unknown.check(${filters.join(',')}).pipe(Schema.decodeTo(${decoded}))`,
       outer,
     )
   }

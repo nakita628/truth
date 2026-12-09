@@ -20,9 +20,13 @@ describe('unevaluatedProperties beside a union (#381)', () => {
     [
       'valibot',
       valibot,
-      `if(!(["a","d"].includes(k))){addIssue({message:'Unevaluated property: '+k})}`,
+      `if(!(["a","d"].includes(k))){addIssue({message:'Unevaluated property: '+k,path:[{type:'object' as const,origin:'value' as const,input:o as Record<string,unknown>,key:k,value:val}]})}`,
     ],
-    ['effect', effect, 'globalThis.Object.keys(input).every((k)=>["a","d"].includes(k))'],
+    [
+      'effect',
+      effect,
+      'for(const k of globalThis.Object.keys(input)){if(!(["a","d"].includes(k))){return {path:[k],issue:"Unexpected key"}}}return true})',
+    ],
     [
       'typebox',
       typebox,

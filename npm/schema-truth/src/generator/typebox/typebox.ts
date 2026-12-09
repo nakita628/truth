@@ -464,7 +464,7 @@ export function typebox(
   const additional =
     isStringWireParam && !combinatorTakesObjectsOnly(schema, options.definitions)
       ? undefined
-      : additionalBesideCombinator(schema, options?.definitions, true)
+      : additionalBesideCombinator(schema, options?.definitions, 'plain')
   if (additional !== undefined) return typebox(additional, rootName, isTypebox, options)
   const split = isWireUnion ? undefined : objectBesideCombinator(schema, options?.definitions, true)
   if (split !== undefined) return typebox(split, rootName, isTypebox, options)

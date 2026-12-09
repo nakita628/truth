@@ -7,17 +7,16 @@ type _Base = { readonly meta?: string }
 const Base: Schema.Schema<_Base> = Schema.Struct({ meta: Schema.optionalKey(Schema.String) })
 
 export const Bucket: Schema.Schema<_Bucket> = Schema.Unknown.check(
-  Schema.makeFilter(
-    (input) =>
-      typeof input !== 'object' ||
-      input === null ||
-      globalThis.Array.isArray(input) ||
-      globalThis.Object.entries(input).every(
-        ([k, v]) =>
-          ['meta', 'doc_count'].includes(k) ||
-          Schema.is(Schema.toEncoded(Schema.suspend(() => Base)))(v),
-      ),
-  ),
+  Schema.makeFilter((input) => {
+    if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input)) return true
+    for (const [k, v] of globalThis.Object.entries(input)) {
+      if (!['meta', 'doc_count'].includes(k)) {
+        const result = Schema.decodeUnknownResult(Schema.toEncoded(Schema.suspend(() => Base)))(v)
+        if (result._tag === 'Failure') return { path: [k], issue: result.failure.issue }
+      }
+    }
+    return true
+  }),
 ).pipe(
   Schema.decodeTo(
     (() => {

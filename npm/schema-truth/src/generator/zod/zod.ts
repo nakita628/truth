@@ -189,7 +189,7 @@ function objectKeysCheck(
       ? evaluatedProperties(schema, options?.definitions)
       : undefined
   if (patterns.length === 0 && evaluated === undefined) return inner
-  const patternMessage = schema['x-patternProperties-message']
+  const patternMessage = schema['x-patternProperties-message'] ?? schema['x-error-message']
   // Each pattern is compiled once per check, ahead of the key loop.
   const regexes = regexScope()
   const patternChecks = patterns
@@ -198,7 +198,7 @@ function objectKeysCheck(
         `if(${regexes.name(pattern)}.test(k)){const result=${zod(propSchema, rootName, isZod, options)}.safeParse(v);if(!result.success){${forwardKeyIssues(patternMessage)}}}`,
     )
     .join('')
-  const message = schema['x-unevaluatedProperties-message']
+  const message = schema['x-unevaluatedProperties-message'] ?? schema['x-error-message']
   const unevaluatedCheck =
     evaluated === undefined
       ? ''
@@ -218,7 +218,7 @@ function node(
   options: EmitOptions | undefined,
 ) {
   // `additionalProperties` beside a combinator holds the keys the node itself leaves.
-  const split = additionalBesideCombinator(schema, options?.definitions)
+  const split = additionalBesideCombinator(schema, options?.definitions, 'input')
   if (split !== undefined) return node(split, rootName, isZod, options)
   // Object keywords beside a combinator hold the keys the node names.
   const split2 = objectBesideCombinator(schema, options?.definitions)

@@ -20,7 +20,19 @@ export const Bucket: v.GenericSchema<unknown, _Bucket> = v.pipe(
         )
         if (!result.success) {
           for (const issue of result.issues) {
-            addIssue({ message: issue.message })
+            addIssue({
+              message: issue.message,
+              path: [
+                {
+                  type: 'object' as const,
+                  origin: 'value' as const,
+                  input: o as Record<string, unknown>,
+                  key: k,
+                  value: val,
+                },
+                ...(issue.path ?? []),
+              ],
+            })
           }
         }
       }

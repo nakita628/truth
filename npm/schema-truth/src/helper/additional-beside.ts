@@ -62,11 +62,16 @@ function isUnrestrictive(additionalProperties: JSONSchema['additionalProperties'
 export function additionalBesideCombinator(
   schema: JSONSchema,
   definitions?: SchemaDefinitions,
-  // For a target with no `not` and whose `unevaluatedProperties` reads the whole
-  // intersection (TypeBox, #308): the member is a plain closed object, whose
-  // `additionalProperties` sees only the keys named in it, beside one member for each
-  // other JSON type in place of `not: { type: 'object' }`.
-  isPlain = false,
+  // How the member is written:
+  // - `union`: beside the values that are not objects, in an `anyOf`.
+  // - `input`: for a target whose key check reads the input ahead of the member's own
+  //   schema and passes what is not an object (Zod, Valibot, Effect). That schema takes any
+  //   value, and an object with its keys left out, so a refused key is the member's only
+  //   issue and is reported as it is, at its key; in a union it was lost in the union's (#333).
+  // - `plain`: for a target with no `not` and whose `unevaluatedProperties` reads the whole
+  //   intersection (TypeBox, #308): a plain closed object, whose `additionalProperties` sees
+  //   only the keys named in it, beside one member for each other JSON type.
+  shape: 'union' | 'input' | 'plain' = 'union',
 ): JSONSchema | undefined {
   const { additionalProperties } = schema
   if (additionalProperties === undefined || isUnrestrictive(additionalProperties)) return undefined
@@ -92,10 +97,19 @@ export function additionalBesideCombinator(
   const wrappers = Object.fromEntries(
     Object.entries(unwrapped).filter(([key]) => key !== 'default' && NODE_WRAPPER_KEYS.has(key)),
   )
+  // A refused key reports `x-additionalProperties-message`, else, where the key check
+  // reports its own issue, the node's `x-error-message`, as its other keywords fall back
+  // (#309, #333).
+  const keyMessage =
+    additionalMessage ?? (shape === 'input' ? schema['x-error-message'] : undefined)
   // An `unevaluatedProperties` beside an `allOf` of one bare object evaluates exactly the
   // keys named here; the generators check it on the input before an object strips a key.
   const closed: JSONSchema = {
-    allOf: [{ type: 'object' }],
+    allOf: [
+      shape === 'input'
+        ? { anyOf: [{ not: { type: 'object' } }, { type: 'object' }] }
+        : { type: 'object' },
+    ],
     ...(schema.properties !== undefined && {
       properties: unconstrained(Object.keys(schema.properties)),
     }),
@@ -103,19 +117,20 @@ export function additionalBesideCombinator(
       patternProperties: unconstrained(Object.keys(schema.patternProperties)),
     }),
     unevaluatedProperties: additionalProperties,
-    ...(additionalMessage !== undefined && {
-      'x-unevaluatedProperties-message': additionalMessage,
-    }),
+    ...(keyMessage !== undefined && { 'x-unevaluatedProperties-message': keyMessage }),
   }
   const { allOf: _objects, unevaluatedProperties: _held, ...named } = closed
-  const held: JSONSchema = isPlain
-    ? {
-        anyOf: [
-          { ...named, type: 'object', additionalProperties },
-          ...OTHER_TYPES.map((type): JSONSchema => ({ type })),
-        ],
-      }
-    : { anyOf: [{ not: { type: 'object' } }, closed] }
+  const held: JSONSchema =
+    shape === 'plain'
+      ? {
+          anyOf: [
+            { ...named, type: 'object', additionalProperties },
+            ...OTHER_TYPES.map((type): JSONSchema => ({ type })),
+          ],
+        }
+      : shape === 'input'
+        ? closed
+        : { anyOf: [{ not: { type: 'object' } }, closed] }
   return {
     ...wrappers,
     ...(read?.keep === true && isJSONValue(read.value) && { default: read.value }),
