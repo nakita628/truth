@@ -427,10 +427,15 @@ describe('x-error-message: schema-truth-valibot', () => {
     expect(result.code).toBe(`import * as v from 'valibot'
 
 export const UserForm = v.object({
-  name: v.pipe(v.string('Name is required'), v.minCodePoints(1)),
+  name: v.pipe(v.string('Name is required'), v.minCodePoints(1, 'Name is required')),
   email: v.pipe(v.string('Invalid email'), v.email('Invalid email')),
   age: v.optional(
-    v.pipe(v.number('Invalid age'), v.integer('Invalid age'), v.minValue(0), v.maxValue(150)),
+    v.pipe(
+      v.number('Invalid age'),
+      v.integer('Invalid age'),
+      v.minValue(0, 'Invalid age'),
+      v.maxValue(150, 'Invalid age'),
+    ),
   ),
   role: v.optional(v.picklist(['admin', 'user'], 'Invalid role')),
 })

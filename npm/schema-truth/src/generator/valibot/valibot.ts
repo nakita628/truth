@@ -690,18 +690,21 @@ function node(
     const itemSchema = itemsSchemaOf(schema.items)
     const items = itemSchema ? valibot(itemSchema, rootName, isValibot, options) : 'v.any()'
     const itemsMessage = schema['x-items-message']
-    const arrayBase = `v.array(${items})`
+    // The node's message is the array's own (a value that is no array), and what a keyword
+    // with no message of its own reports (#358).
+    const nodeMessage = schema['x-error-message']
+    const arrayBase = `v.array(${items}${valibotErrorPart(nodeMessage)})`
     const base = itemsMessage ? elementMessageWrap(arrayBase, itemsMessage) : arrayBase
     const isFixedLength = hasFixedItemCount(schema)
     // Per-keyword messages
     const lengthMessage = schema['x-length-message']
-    const minItemsMessage = schema['x-minItems-message'] ?? lengthMessage
+    const minItemsMessage = schema['x-minItems-message'] ?? lengthMessage ?? nodeMessage
     const minArg = valibotErrorPart(minItemsMessage)
-    const maxItemsMessage = schema['x-maxItems-message'] ?? lengthMessage
+    const maxItemsMessage = schema['x-maxItems-message'] ?? lengthMessage ?? nodeMessage
     const maxArg = valibotErrorPart(maxItemsMessage)
     const tupleItemsMessage = minItemsMessage ?? maxItemsMessage
     const sizeArg = valibotErrorPart(tupleItemsMessage)
-    const uniqueItemsMessage = schema['x-uniqueItems-message']
+    const uniqueItemsMessage = schema['x-uniqueItems-message'] ?? nodeMessage
     const uniqueArg = valibotErrorPart(uniqueItemsMessage)
     // v3.0: contains / minContains / maxContains as separate checks
     const containsActions = (() => {

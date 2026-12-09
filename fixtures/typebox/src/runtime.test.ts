@@ -1,5 +1,6 @@
 import { Value } from 'typebox/value'
 import { describe, expect, it } from 'vite-plus/test'
+import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { Held as UnevaluatedUnionSchema } from '../unevaluated-union-schema/output.ts'
 import { User as DefsUser } from '../$defs/output.ts'
 import { Config as AdditionalConfig } from '../additional-properties/output.ts'
@@ -49,6 +50,27 @@ import { Unevaluated } from '../unevaluated-union/output.ts'
 import { UnionKeys } from '../unevaluated-union-keys/output.ts'
 import { InnerDefault } from '../allof-inner-default/output.ts'
 import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
+
+describe('message-fallbacks: an empty message is none, and a keyword with none reports the node\'s (#358)', () => {
+  it('writes the node message on each array keyword that has none of its own', () => {
+    expect(MessageFallbacks.properties.tags.errorMessage).toStrictEqual({
+      type: 'bad tags',
+      minItems: 'bad tags',
+      maxItems: 'too many tags',
+      uniqueItems: 'bad tags',
+    })
+  })
+
+  it('reads an empty message as none', () => {
+    expect(MessageFallbacks.properties.name.errorMessage).toBe('bad name')
+    expect('errorMessage' in MessageFallbacks.properties.code).toBe(false)
+  })
+
+  it('checks the values as before', () => {
+    expect(Value.Check(MessageFallbacks, { tags: ['a', 'b'], name: 'ab', code: 'ab' })).toBe(true)
+    expect(Value.Check(MessageFallbacks, { tags: [] })).toBe(false)
+  })
+})
 
 describe('unevaluated-union-schema: unevaluatedProperties holding a schema beside a union (#392)', () => {
   it.each<[unknown, boolean]>([

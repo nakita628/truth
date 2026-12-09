@@ -1,0 +1,25 @@
+import { type } from 'arktype'
+
+export const Fallbacks = type({
+  'tags?': type('string[]')
+    .narrow((data: unknown[], ctx) => data.length >= 1 || ctx.mustBe('bad tags'))
+    .narrow((data: unknown[], ctx) => data.length <= 2 || ctx.mustBe('too many tags'))
+    .narrow(
+      (data: unknown[], ctx) =>
+        new globalThis.Set(data).size === data.length || ctx.mustBe('bad tags'),
+    )
+    .describe('bad tags'),
+  'name?': type('string')
+    .narrow((data, ctx) => [...data].length >= 2 || ctx.mustBe('bad name'))
+    .describe('bad name'),
+  'code?': type('string').narrow(
+    (data, ctx) => [...data].length >= 2 || ctx.mustBe('at least 2 characters'),
+  ),
+}).and(
+  type('object').narrow(
+    (data, ctx) =>
+      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+  ),
+)
+
+export type Fallbacks = typeof Fallbacks.infer

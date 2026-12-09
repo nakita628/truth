@@ -211,9 +211,17 @@ function conform(shape: Shape, value: unknown): unknown {
   }
 }
 
+/** Whether a key is one of the `x-*-message` extensions, `x-error-message` included. */
+function isMessageKey(key: string) {
+  return key.startsWith('x-') && key.endsWith('-message')
+}
+
 function sanitizeObject(schema: { readonly [k: string]: unknown }) {
   const out: { [k: string]: unknown } = {}
   for (const [key, value] of Object.entries(schema)) {
+    // An empty message is no message: the keyword falls back to `x-error-message`, then to
+    // the validator's own text, in every target (#358).
+    if (value === '' && isMessageKey(key)) continue
     const shape = Object.hasOwn(SHAPES, key) ? SHAPES[key] : undefined
     if (shape === undefined) {
       out[key] = value

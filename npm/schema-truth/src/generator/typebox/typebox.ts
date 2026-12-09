@@ -845,20 +845,23 @@ export function typebox(
     if (arrayErrorMessage) {
       arrayErrorMessageEntries.push(`type:${JSON.stringify(arrayErrorMessage)}`)
     }
+    // A keyword the node has, with no message of its own, reports the node's (#358).
     const arrayLengthMessage = schema['x-length-message']
     const arrayMinItemsMessage =
       schema['x-minItems-message'] ??
-      (typeof schema.minItems === 'number' ? arrayLengthMessage : undefined)
+      (typeof schema.minItems === 'number' ? (arrayLengthMessage ?? arrayErrorMessage) : undefined)
     if (arrayMinItemsMessage) {
       arrayErrorMessageEntries.push(`minItems:${JSON.stringify(arrayMinItemsMessage)}`)
     }
     const arrayMaxItemsMessage =
       schema['x-maxItems-message'] ??
-      (typeof schema.maxItems === 'number' ? arrayLengthMessage : undefined)
+      (typeof schema.maxItems === 'number' ? (arrayLengthMessage ?? arrayErrorMessage) : undefined)
     if (arrayMaxItemsMessage) {
       arrayErrorMessageEntries.push(`maxItems:${JSON.stringify(arrayMaxItemsMessage)}`)
     }
-    const arrayUniqueItemsMessage = schema['x-uniqueItems-message']
+    const arrayUniqueItemsMessage =
+      schema['x-uniqueItems-message'] ??
+      (schema.uniqueItems === true ? arrayErrorMessage : undefined)
     if (arrayUniqueItemsMessage) {
       arrayErrorMessageEntries.push(`uniqueItems:${JSON.stringify(arrayUniqueItemsMessage)}`)
     }

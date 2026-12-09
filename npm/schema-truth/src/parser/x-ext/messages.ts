@@ -1,5 +1,6 @@
 // Vendor extensions for custom validation messages (OpenAPI Generator compatible).
 // Per-slot precedence: x-<keyword>-message > x-error-message > validator default.
+// An empty message is no message: it is left out as the document is read (#358).
 export type XExtMessages = {
   readonly 'x-error-message'?: string
   readonly 'x-length-message'?: string
@@ -18,6 +19,12 @@ export type XExtMessages = {
    */
   readonly 'x-dependentSchemas-message'?: string
   readonly 'x-propertyNames-message'?: string
+  /**
+   * Replaces the message of every issue the `allOf` members report. An `allOf` has no
+   * failure of its own, only its members', so `x-error-message` beside it is not a
+   * fallback for this slot: it would overwrite the members' own, more specific messages
+   * (#380).
+   */
   readonly 'x-allOf-message'?: string
   readonly 'x-anyOf-message'?: string
   readonly 'x-oneOf-message'?: string

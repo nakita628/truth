@@ -1252,3 +1252,19 @@ describe('per-keyword messages on an untyped object-key check (#375)', () => {
     )
   })
 })
+
+describe('an array keyword with no message of its own reports x-error-message (#358)', () => {
+  it('names each keyword the node has, and no other', () => {
+    expect(
+      typebox({
+        type: 'array',
+        items: { type: 'string' },
+        minItems: 1,
+        uniqueItems: true,
+        'x-error-message': 'bad',
+      }),
+    ).toBe(
+      'Type.Array(Type.String(),{minItems:1,uniqueItems:true,errorMessage:{type:"bad",minItems:"bad",uniqueItems:"bad"}})',
+    )
+  })
+})

@@ -1,5 +1,6 @@
 import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
+import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { Keys as UntypedKeywordMessages } from '../untyped-keyword-messages/output.ts'
 import { User as DefsUser } from '../$defs/output.ts'
 import { Config as AdditionalConfig } from '../additional-properties/output.ts'
@@ -107,6 +108,30 @@ const issues = (result: unknown) => {
   }
   return [...result].map((e) => ({ path: [...e.path], code: e.code, message: e.message }))
 }
+
+describe('message-fallbacks: an empty message is none, and a keyword with none reports the node\'s (#358)', () => {
+  const message = (value: unknown) => {
+    const result = MessageFallbacks(value)
+    return result instanceof type.errors ? result[0]?.message : 'ok'
+  }
+
+  it.each<[unknown, string]>([
+    [{ tags: [] }, 'tags must be bad tags (was [])'],
+    [{ tags: ['a', 'a'] }, 'tags must be bad tags (was ["a","a"])'],
+    [{ tags: ['a', 'b', 'c'] }, 'tags must be too many tags (was ["a","b","c"])'],
+    [{ name: 'a' }, 'name must be bad name (was "a")'],
+  ])('reports %j', (value, expected) => {
+    expect(message(value)).toBe(expected)
+  })
+
+  it('reports the validator\'s own text where every message is empty', () => {
+    expect(message({ code: 'a' })).toBe('code must be at least 2 characters (was "a")')
+  })
+
+  it('takes a value that meets them', () => {
+    expect(message({ tags: ['a', 'b'], name: 'ab', code: 'ab' })).toBe('ok')
+  })
+})
 
 describe('untyped-keyword-messages', () => {
   const message = (value: unknown) => {
