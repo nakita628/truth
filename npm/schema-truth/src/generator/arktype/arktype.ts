@@ -51,6 +51,7 @@ import {
   wireNumericKind,
   mixedWireTexts,
   mixedWireRead,
+  mixedBigintRead,
   withoutParameterSerialization,
   evaluatedProperties,
   isEvaluatedKeyExpression,
@@ -625,6 +626,9 @@ function node(
     if (texts !== undefined && texts.length > 0) {
       return `type("string").pipe((data) => ${mixedWireRead(texts, 'data', isInt64(schema))})`
     }
+    // Off the wire a JSON value is read into a 64-bit mixed enum's bigint members (#418).
+    const read = !isWireCoerced && isInt64(schema) ? mixedBigintRead(values, 'data') : undefined
+    if (read !== undefined) return `type("unknown").pipe((data) => ${read})`
     return undefined
   }
   const describeWithMessage = (expr: string, msg: unknown) => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { Upload as BinaryStringKeywords } from '../binary-string-keywords/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { Extras as AdditionalBesideIssues } from '../additional-beside-issues/output.ts'
@@ -80,6 +81,31 @@ import { InnerDefault } from '../allof-inner-default/output.ts'
 import { Settings as AllOfMemberDefault } from '../allof-member-default/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
+
+describe('enum-int64-mixed-body: a JSON value is read into a mixed 64-bit enum (#418)', () => {
+  const read = (value: unknown) => {
+    const result = EnumInt64MixedBody.safeParse(value)
+    return result.success ? result.data : null
+  }
+
+  it.each<[unknown, unknown]>([
+    [{ rank: 2 }, { rank: 2n }],
+    [{ rank: -1 }, { rank: -1n }],
+    [{ rank: 2n }, { rank: 2n }],
+    // Digits no string member spells are the integer, as an all-number 64-bit enum reads them.
+    [{ rank: '2' }, { rank: 2n }],
+    [{ rank: '-1' }, { rank: -1n }],
+    // `"7"` is a string member, so the text stays text and the number is the integer.
+    [{ rank: '7' }, { rank: '7' }],
+    [{ rank: 7 }, { rank: 7n }],
+    [{ rank: 'none' }, { rank: 'none' }],
+    [{ rank: 3 }, null],
+    [{ rank: '3' }, null],
+    [{ rank: 2.5 }, null],
+  ])('reads %o', (value, expected) => {
+    expect(read(value)).toStrictEqual(expected)
+  })
+})
 
 describe('binary-string-keywords: a binary string is a file, whatever string keywords sit beside it (#364)', () => {
   it('takes a file of any size and name', () => {

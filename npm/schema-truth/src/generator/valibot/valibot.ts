@@ -39,6 +39,7 @@ import {
   wireNumericKind,
   mixedWireTexts,
   mixedWireRead,
+  mixedBigintRead,
   isShadowedWireDefault,
   shadowedWireMembers,
   shadowedDefaultMember,
@@ -368,6 +369,9 @@ function node(
         `v.transform((input)=>${mixedWireRead(texts, 'input', isInt64(schema))})`,
       ]
     }
+    // Off the wire a JSON value is read into a 64-bit mixed enum's bigint members (#418).
+    const read = !isWireCoerced && isInt64(schema) ? mixedBigintRead(values, 'input') : undefined
+    if (read !== undefined) return ['v.unknown()', `v.transform((input)=>${read})`]
     return undefined
   }
   // A union tries its members in order, so a member that reads a value from a text an earlier

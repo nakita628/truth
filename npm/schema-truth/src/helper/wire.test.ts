@@ -12,6 +12,7 @@ import {
   stringboolPatternText,
   wireContainerDefault,
   wireInputOf,
+  mixedBigintRead,
 } from './wire.js'
 
 describe('stringboolPatternText', () => {
@@ -815,4 +816,23 @@ describe('isWireTextNode: a node that takes its wire text as it is (#430)', () =
   ])('%j → %j', (schema, expected) => {
     expect(isWireTextNode(schema, definitions)).toBe(expected)
   })
+})
+
+describe('mixedBigintRead (#418)', () => {
+  it('reads an integer member from its number and from digits no string member spells', () => {
+    expect(mixedBigintRead(['none', '7', -1, 2, 7], 'val')).toBe(
+      'val===-1?-1n:val===2?2n:val===7?7n:val==="-1"?-1n:val==="2"?2n:val',
+    )
+  })
+
+  it('leaves a fraction and a boolean to their own literals', () => {
+    expect(mixedBigintRead(['a', 1.5, true, 3], 'val')).toBe('val===3?3n:val==="3"?3n:val')
+  })
+
+  it.each<[readonly unknown[]]>([[[1, 2]], [['a', 'b']], [['a', 1.5]], [['a', {}]]])(
+    'has nothing to read for %j',
+    (values) => {
+      expect(mixedBigintRead(values, 'val')).toBeUndefined()
+    },
+  )
 })

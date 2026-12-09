@@ -1,5 +1,6 @@
 import { Result, Schema, SchemaIssue } from 'effect'
 import { describe, expect, it } from 'vite-plus/test'
+import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { Extras as AdditionalBesideIssues } from '../additional-beside-issues/output.ts'
 import { Merged as AllOfMemberChecks } from '../allof-member-checks/output.ts'
@@ -83,6 +84,31 @@ import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
 
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownResult(schema)(value)
+
+describe('enum-int64-mixed-body: a JSON value is read into a mixed 64-bit enum (#418)', () => {
+  const read = (value: unknown) => {
+    const result = Schema.decodeUnknownResult(EnumInt64MixedBody)(value)
+    return result._tag === 'Success' ? result.success : null
+  }
+
+  it.each<[unknown, unknown]>([
+    [{ rank: 2 }, { rank: 2n }],
+    [{ rank: -1 }, { rank: -1n }],
+    [{ rank: 2n }, { rank: 2n }],
+    // Digits no string member spells are the integer, as an all-number 64-bit enum reads them.
+    [{ rank: '2' }, { rank: 2n }],
+    [{ rank: '-1' }, { rank: -1n }],
+    // `"7"` is a string member, so the text stays text and the number is the integer.
+    [{ rank: '7' }, { rank: '7' }],
+    [{ rank: 7 }, { rank: 7n }],
+    [{ rank: 'none' }, { rank: 'none' }],
+    [{ rank: 3 }, null],
+    [{ rank: '3' }, null],
+    [{ rank: 2.5 }, null],
+  ])('reads %o', (value, expected) => {
+    expect(read(value)).toStrictEqual(expected)
+  })
+})
 
 describe('message-fallbacks: an empty message is none, and a keyword with none reports the node\'s (#358)', () => {
   const message = (value: unknown) => {

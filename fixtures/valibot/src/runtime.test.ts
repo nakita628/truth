@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { describe, expect, it } from 'vite-plus/test'
+import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { Extras as AdditionalBesideIssues } from '../additional-beside-issues/output.ts'
 import { Named as InheritedNameKeys } from '../inherited-name-keys/output.ts'
@@ -92,6 +93,31 @@ const UUID_REGEX =
 const IS_INTEGER = Number.isInteger
 // valibot 1.3 multipleOf check stores the divisor as the requirement.
 const MULTIPLE_OF_REQUIREMENT = 1
+
+describe('enum-int64-mixed-body: a JSON value is read into a mixed 64-bit enum (#418)', () => {
+  const read = (value: unknown) => {
+    const result = v.safeParse(EnumInt64MixedBody, value)
+    return result.success ? result.output : null
+  }
+
+  it.each<[unknown, unknown]>([
+    [{ rank: 2 }, { rank: 2n }],
+    [{ rank: -1 }, { rank: -1n }],
+    [{ rank: 2n }, { rank: 2n }],
+    // Digits no string member spells are the integer, as an all-number 64-bit enum reads them.
+    [{ rank: '2' }, { rank: 2n }],
+    [{ rank: '-1' }, { rank: -1n }],
+    // `"7"` is a string member, so the text stays text and the number is the integer.
+    [{ rank: '7' }, { rank: '7' }],
+    [{ rank: 7 }, { rank: 7n }],
+    [{ rank: 'none' }, { rank: 'none' }],
+    [{ rank: 3 }, null],
+    [{ rank: '3' }, null],
+    [{ rank: 2.5 }, null],
+  ])('reads %o', (value, expected) => {
+    expect(read(value)).toStrictEqual(expected)
+  })
+})
 
 describe('message-fallbacks: an empty message is none, and a keyword with none reports the node\'s (#358)', () => {
   const message = (value: unknown) => {

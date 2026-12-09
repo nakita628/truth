@@ -35,6 +35,7 @@ import {
   wireNumericKind,
   mixedWireTexts,
   mixedWireRead,
+  mixedBigintRead,
   withoutParameterSerialization,
   evaluatedProperties,
   isEvaluatedKeyExpression,
@@ -555,6 +556,11 @@ function node(
         ? ['Schema.Number,Schema.BigInt', 'number | bigint']
         : ['Schema.Number', 'number']
       return `Schema.String.pipe(Schema.decodeTo(Schema.Union([Schema.String,${numberSchemas},Schema.Boolean]),SchemaTransformation.transform<string | ${numberTypes} | boolean, string>({decode:(input)=>${mixedWireRead(texts, 'input', isBigint)},encode:(output)=>globalThis.String(output)})))`
+    }
+    // Off the wire a JSON value is read into a 64-bit mixed enum's bigint members (#418).
+    const read = !isWireCoerced && isInt64(schema) ? mixedBigintRead(values, 'input') : undefined
+    if (read !== undefined) {
+      return `Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform({decode:(input)=>${read},encode:(output)=>output})))`
     }
     return undefined
   }
