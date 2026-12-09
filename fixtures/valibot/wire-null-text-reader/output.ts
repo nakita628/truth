@@ -13,14 +13,16 @@ const Text: v.GenericSchema<unknown, _Text> = v.pipe(
   v.safeInteger(),
 )
 
-export const Query: v.GenericSchema<unknown, _Query> = v.partial(
-  v.object({
-    count: v.pipe(
+export const Query: v.GenericSchema<unknown, _Query> = v.object({
+  count: v.exactOptional(
+    v.pipe(
       v.unknown(),
       v.transform((input) => (input === 'null' ? null : input)),
       v.nullable(v.lazy(() => Text)),
     ),
-    ids: v.pipe(
+  ),
+  ids: v.exactOptional(
+    v.pipe(
       v.unknown(),
       v.metadata({ type: ['array', 'null'], items: { type: 'integer' } }),
       v.transform((input) => (input === 'null' ? null : input)),
@@ -43,7 +45,7 @@ export const Query: v.GenericSchema<unknown, _Query> = v.partial(
         ),
       ),
     ),
-  }),
-)
+  ),
+})
 
 export type QueryOutput = v.InferOutput<typeof Query>

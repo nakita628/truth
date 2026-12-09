@@ -13,7 +13,7 @@ type _Big = bigint
 const Big: v.GenericSchema<unknown, _Big> = v.bigint()
 
 export const Limits: v.GenericSchema<unknown, _Limits> = v.object({
-  between: v.optional(
+  between: v.exactOptional(
     v.pipe(
       v.bigint(),
       v.minValue(globalThis.BigInt(1)),
@@ -35,7 +35,7 @@ export const Limits: v.GenericSchema<unknown, _Limits> = v.object({
     ),
     9007199254740992n,
   ),
-  level: v.optional(
+  level: v.exactOptional(
     v.pipe(
       v.union([
         v.bigint(),

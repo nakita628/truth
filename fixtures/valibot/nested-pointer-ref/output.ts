@@ -6,16 +6,19 @@ type _Node = { children?: _Node[] }
 
 type _Tag = { label?: string }
 
-const Node: v.GenericSchema<unknown, _Node> = v.partial(
-  v.object({ children: v.array(v.lazy(() => Node)) }),
-)
+const Node: v.GenericSchema<unknown, _Node> = v.object({
+  children: v.exactOptional(v.array(v.lazy(() => Node))),
+})
 
-const Tag: v.GenericSchema<unknown, _Tag> = v.partial(v.object({ label: v.string() }))
+const Tag: v.GenericSchema<unknown, _Tag> = v.object({ label: v.exactOptional(v.string()) })
 
 export const Api: v.GenericSchema<unknown, _Api> = v.object({
   name: v.string(),
-  spec: v.optional(
-    v.partial(v.object({ tags: v.array(v.lazy(() => Tag)), root: v.lazy(() => Node) })),
+  spec: v.exactOptional(
+    v.object({
+      tags: v.exactOptional(v.array(v.lazy(() => Tag))),
+      root: v.exactOptional(v.lazy(() => Node)),
+    }),
   ),
 })
 

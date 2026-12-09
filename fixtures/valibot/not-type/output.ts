@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 
 export const Schema = v.object({
-  review_target: v.optional(
+  review_target: v.exactOptional(
     v.union([
       v.pipe(
         v.string(),

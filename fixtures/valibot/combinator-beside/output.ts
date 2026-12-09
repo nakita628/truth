@@ -1,8 +1,8 @@
 import * as v from 'valibot'
 
-export const Beside = v.partial(
-  v.object({
-    closed: v.intersect([
+export const Beside = v.object({
+  closed: v.exactOptional(
+    v.intersect([
       v.union([
         v.string(),
         v.number(),
@@ -35,12 +35,12 @@ export const Beside = v.partial(
             }
           }
         }),
-        v.partial(v.object({ a: v.string() })),
+        v.object({ a: v.exactOptional(v.string()) }),
       ),
     ]),
-    either: v.union([v.string(), v.number()], 'a string or a number'),
-    any: v.union([v.string(), v.boolean()], 'a string or a boolean'),
-  }),
-)
+  ),
+  either: v.exactOptional(v.union([v.string(), v.number()], 'a string or a number')),
+  any: v.exactOptional(v.union([v.string(), v.boolean()], 'a string or a boolean')),
+})
 
 export type BesideOutput = v.InferOutput<typeof Beside>

@@ -122,8 +122,8 @@ describe('makeSchemaDeclarations', () => {
   it.each([
     [
       'valibot',
-      'export const PetSchema=v.pipe(v.object({name:v.string(),tag:v.optional(TagSchema)}),v.description("A pet"))',
-      'type NodeType={"children"?:(NodeType)[]|undefined}\n\nexport const NodeSchema:v.GenericSchema<NodeType>=v.partial(v.object({children:v.array(v.lazy(() => NodeSchema))}))',
+      'export const PetSchema=v.pipe(v.object({name:v.string(),tag:v.exactOptional(TagSchema)}),v.description("A pet"))',
+      'type NodeType={"children"?:(NodeType)[]|undefined}\n\nexport const NodeSchema:v.GenericSchema<NodeType>=v.object({children:v.exactOptional(v.array(v.lazy(() => NodeSchema)))})',
     ],
     [
       'typebox',
@@ -191,8 +191,8 @@ describe('makeSchemaDeclarations', () => {
       'valibot',
       [
         'export const TagSchema=v.string()',
-        'type AType={"b"?:v.InferOutput<typeof BSchema>|undefined}\n\ntype AInput={"b"?:v.InferInput<typeof BSchema>|undefined}\n\nexport const ASchema:v.GenericSchema<AInput,AType>=v.partial(v.object({b:v.lazy(() => BSchema)}))',
-        'type BType={"a"?:v.InferOutput<typeof ASchema>|undefined;"tag"?:v.InferOutput<typeof TagSchema>|undefined}\n\ntype BInput={"a"?:v.InferInput<typeof ASchema>|undefined;"tag"?:v.InferInput<typeof TagSchema>|undefined}\n\nexport const BSchema:v.GenericSchema<BInput,BType>=v.partial(v.object({a:v.lazy(() => ASchema),tag:TagSchema}))',
+        'type AType={"b"?:v.InferOutput<typeof BSchema>|undefined}\n\ntype AInput={"b"?:v.InferInput<typeof BSchema>|undefined}\n\nexport const ASchema:v.GenericSchema<AInput,AType>=v.object({b:v.exactOptional(v.lazy(() => BSchema))})',
+        'type BType={"a"?:v.InferOutput<typeof ASchema>|undefined;"tag"?:v.InferOutput<typeof TagSchema>|undefined}\n\ntype BInput={"a"?:v.InferInput<typeof ASchema>|undefined;"tag"?:v.InferInput<typeof TagSchema>|undefined}\n\nexport const BSchema:v.GenericSchema<BInput,BType>=v.object({a:v.exactOptional(v.lazy(() => ASchema)),tag:v.exactOptional(TagSchema)})',
       ],
     ],
     [
@@ -572,7 +572,7 @@ describe('makeSchemaDeclarations', () => {
       makeSchemaDeclarations(selfCycle, makeAdapter('valibot'), { cyclicTypeStyle: 'literal' })[0]
         ?.code,
     ).toBe(
-      'type NodeType={"children"?:(NodeType)[]}\n\nexport const NodeSchema:v.GenericSchema<NodeType>=v.partial(v.object({children:v.array(v.lazy(() => NodeSchema))}))',
+      'type NodeType={"children"?:(NodeType)[]}\n\nexport const NodeSchema:v.GenericSchema<NodeType>=v.object({children:v.exactOptional(v.array(v.lazy(() => NodeSchema)))})',
     )
   })
 
@@ -1321,7 +1321,7 @@ describe('a default beside a component reference', () => {
 
   it('valibot', () => {
     expect(fields('valibot')).toBe(
-      'export const FieldsSchema=v.object({insured:v.optional(MoneySchema),direction:v.optional(DirectionSchema),side:v.optional(DirectionSchema,"Left"),behind:v.optional(DirectionSchema)})',
+      'export const FieldsSchema=v.object({insured:v.exactOptional(MoneySchema),direction:v.exactOptional(DirectionSchema),side:v.optional(DirectionSchema,"Left"),behind:v.exactOptional(DirectionSchema)})',
     )
   })
 

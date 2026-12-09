@@ -175,11 +175,6 @@ export function object(
           ? 'looseObject'
           : 'object'
   const required = new Set(schema.required)
-  // A property with a default is already `v.optional(..., default)` from its own emitter;
-  // wrapped in a second `v.optional()` the default would never be reached.
-  const hasOwnDefault = Object.values(properties).some((propSchema) =>
-    isOptionalByKeptDefault(propSchema, options?.definitions),
-  )
   // On the string wire the whole object is copied to its own keys instead (below).
   const readsOwnValue = (key: string) =>
     isInheritedName(key) && !isStringWireLocation(options?.paramIn)
@@ -230,13 +225,18 @@ export function object(
       )
       if (!parsed) return null
       const safeKey = makeOwnKey(key)
+      // A property with a default is already `v.optional(..., default)` from its own
+      // emitter; wrapped again the default would never be reached.
       const isPresent =
         required.has(key) || isOptionalByKeptDefault(propSchema, options?.definitions)
       if (readsOwnValue(key)) {
         const own = `v.pipe(v.unknown(),v.transform(${OWN_VALUE}),${isPresent ? parsed : `v.optional(${parsed})`})`
         return isPresent ? `${safeKey}:${own}` : `${safeKey}:v.optional(${own})`
       }
-      return isPresent ? `${safeKey}:${parsed}` : `${safeKey}:v.optional(${parsed})`
+      // An optional property may be left out, not set to `undefined`: JSON has no
+      // `undefined`, so `v.exactOptional` (`a?: T`, as Zod's `.exactOptional()`) and not
+      // `v.optional` (`a?: T | undefined`).
+      return isPresent ? `${safeKey}:${parsed}` : `${safeKey}:v.exactOptional(${parsed})`
     })
     .filter((p) => p !== null)
   const props = [...declaredProps, ...waitedEntries]
@@ -244,12 +244,8 @@ export function object(
   // `v.strictObject(entries, message)` surfaces the custom message on extras.
   const strictMessageArg =
     objectKind === 'strictObject' ? valibotErrorPart(strictExtrasMessage) : ''
-  const rawBase =
-    required.size === 0 && !hasOwnDefault && props.every((p) => p.includes('v.optional('))
-      ? `v.partial(v.${objectKind}({${props
-          .map((p) => p.replace(/^(.+?):v\.optional\((.+)\)$/u, '$1:$2'))
-          .join(',')}}${strictMessageArg}))`
-      : `v.${objectKind}({${props.join(',')}}${strictMessageArg})`
+  // Not `v.partial`, even when every key is optional: it wraps each entry in `v.optional`.
+  const rawBase = `v.${objectKind}({${props.join(',')}}${strictMessageArg})`
   const propsMessage = schema['x-properties-message']
   const partialBase = propsMessage
     ? (() => {

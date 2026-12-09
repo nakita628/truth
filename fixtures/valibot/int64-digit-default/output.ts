@@ -29,7 +29,7 @@ export const Digits = v.object({
     ),
     [9223372036854775807n, 1n],
   ),
-  over: v.optional(
+  over: v.exactOptional(
     v.pipe(
       v.union([
         v.bigint(),
@@ -80,7 +80,7 @@ export const Digits = v.object({
     ),
     7n,
   ),
-  negative: v.optional(
+  negative: v.exactOptional(
     v.pipe(
       v.union([
         v.bigint(),
@@ -92,7 +92,7 @@ export const Digits = v.object({
       v.maxValue(18446744073709551615n),
     ),
   ),
-  beyond: v.optional(
+  beyond: v.exactOptional(
     v.pipe(
       v.union([
         v.bigint(),

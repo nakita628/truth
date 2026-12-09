@@ -13,7 +13,7 @@ export const Query = v.object({
     ),
     '2',
   ),
-  count: v.optional(
+  count: v.exactOptional(
     v.pipe(
       v.string(),
       v.metadata({

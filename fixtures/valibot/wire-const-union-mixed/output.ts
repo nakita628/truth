@@ -88,7 +88,7 @@ export const Query = v.object({
     ),
     1,
   ),
-  flag: v.optional(
+  flag: v.exactOptional(
     v.pipe(
       v.unknown(),
       v.metadata({ anyOf: [{ type: 'boolean' }, { const: 1 }] }),

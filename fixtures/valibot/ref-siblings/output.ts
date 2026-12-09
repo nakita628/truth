@@ -21,10 +21,12 @@ const Person: v.GenericSchema<unknown, _Person> = v.object({ name: v.string() })
 
 const Tags: v.GenericSchema<unknown, _Tags> = v.pipe(v.array(v.string()), v.maxLength(3))
 
-export const RefSiblings: v.GenericSchema<unknown, _RefSiblings> = v.partial(
-  v.object({
-    tags: v.intersect([v.lazy(() => Tags), v.pipe(v.array(v.any()), v.minLength(1))]),
-    code: v.intersect([
+export const RefSiblings: v.GenericSchema<unknown, _RefSiblings> = v.object({
+  tags: v.exactOptional(
+    v.intersect([v.lazy(() => Tags), v.pipe(v.array(v.any()), v.minLength(1))]),
+  ),
+  code: v.exactOptional(
+    v.intersect([
       v.lazy(() => Code),
       v.pipe(
         v.any(),
@@ -34,17 +36,20 @@ export const RefSiblings: v.GenericSchema<unknown, _RefSiblings> = v.partial(
         ),
       ),
     ]),
-    owner: v.intersect([v.lazy(() => Person), v.object({ email: v.string() })]),
-    leaves: v.intersect([v.lazy(() => Tags), v.pipe(v.array(v.lazy(() => Code)), v.maxLength(2))]),
-    plain: v.pipe(
+  ),
+  owner: v.exactOptional(v.intersect([v.lazy(() => Person), v.object({ email: v.string() })])),
+  leaves: v.exactOptional(
+    v.intersect([v.lazy(() => Tags), v.pipe(v.array(v.lazy(() => Code)), v.maxLength(2))]),
+  ),
+  plain: v.exactOptional(
+    v.pipe(
       v.lazy(() => Code),
       v.description('A type alone is not read as a keyword beside the reference'),
     ),
-    optionalOwner: v.pipe(
-      v.nullable(v.lazy(() => Person)),
-      v.description('Described and nullable only'),
-    ),
-  }),
-)
+  ),
+  optionalOwner: v.exactOptional(
+    v.pipe(v.nullable(v.lazy(() => Person)), v.description('Described and nullable only')),
+  ),
+})
 
 export type RefSiblingsOutput = v.InferOutput<typeof RefSiblings>

@@ -11,7 +11,7 @@ const Address: v.GenericSchema<unknown, _Address> = v.object({
 
 export const User: v.GenericSchema<unknown, _User> = v.object({
   name: v.string(),
-  address: v.optional(v.lazy(() => Address)),
+  address: v.exactOptional(v.lazy(() => Address)),
 })
 
 export type UserOutput = v.InferOutput<typeof User>

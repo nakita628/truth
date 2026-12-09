@@ -1,10 +1,10 @@
 import * as v from 'valibot'
 
-export const Extras = v.partial(
-  v.object({
-    held: v.intersect([
+export const Extras = v.object({
+  held: v.exactOptional(
+    v.intersect([
       v.intersect([
-        v.partial(v.looseObject({ k: v.string() })),
+        v.looseObject({ k: v.exactOptional(v.string()) }),
         v.union([v.object({ k: v.literal('x') }), v.object({ k: v.literal('y') })]),
       ]),
       v.pipe(
@@ -48,9 +48,11 @@ export const Extras = v.partial(
         ]),
       ),
     ]),
-    closed: v.intersect([
+  ),
+  closed: v.exactOptional(
+    v.intersect([
       v.intersect([
-        v.partial(v.looseObject({ k: v.string() })),
+        v.looseObject({ k: v.exactOptional(v.string()) }),
         v.union(
           [v.object({ k: v.literal('x') }), v.object({ k: v.literal('y') })],
           'not this shape',
@@ -88,9 +90,11 @@ export const Extras = v.partial(
         ]),
       ),
     ]),
-    named: v.intersect([
+  ),
+  named: v.exactOptional(
+    v.intersect([
       v.intersect([
-        v.partial(v.looseObject({ k: v.string() })),
+        v.looseObject({ k: v.exactOptional(v.string()) }),
         v.union(
           [
             v.pipe(
@@ -171,7 +175,9 @@ export const Extras = v.partial(
         ]),
       ),
     ]),
-    untyped: v.intersect([
+  ),
+  untyped: v.exactOptional(
+    v.intersect([
       v.intersect([
         v.union([
           v.string(),
@@ -180,7 +186,7 @@ export const Extras = v.partial(
           v.null(),
           v.array(v.any()),
           v.bigint(),
-          v.partial(v.looseObject({ k: v.string() })),
+          v.looseObject({ k: v.exactOptional(v.string()) }),
         ]),
         v.union([v.string(), v.object({})]),
       ]),
@@ -216,7 +222,7 @@ export const Extras = v.partial(
         ]),
       ),
     ]),
-  }),
-)
+  ),
+})
 
 export type ExtrasOutput = v.InferOutput<typeof Extras>

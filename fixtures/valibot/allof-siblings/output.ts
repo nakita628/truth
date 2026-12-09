@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 
 export const Beside = v.object({
-  union: v.optional(
+  union: v.exactOptional(
     v.intersect([
       v.union([v.pipe(v.number(), v.integer()), v.string()]),
       v.pipe(
@@ -11,8 +11,8 @@ export const Beside = v.object({
     ]),
   ),
   filled: v.optional(v.union([v.pipe(v.number(), v.integer()), v.string()]), 1),
-  text: v.optional(v.pipe(v.string(), v.minCodePoints(1))),
-  list: v.optional(
+  text: v.exactOptional(v.pipe(v.string(), v.minCodePoints(1))),
+  list: v.exactOptional(
     v.intersect([
       v.array(v.pipe(v.number(), v.integer())),
       v.pipe(

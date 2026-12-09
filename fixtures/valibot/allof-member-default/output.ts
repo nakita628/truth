@@ -5,7 +5,7 @@ export const Settings = v.object({
     v.optional(v.pipe(v.number(), v.integer(), v.minValue(0)), 3),
     v.description('How many times a request is retried'),
   ),
-  mode: v.optional(v.picklist(['strict', 'lenient'])),
+  mode: v.exactOptional(v.picklist(['strict', 'lenient'])),
   label: v.pipe(v.optional(v.string(), 'none'), v.brand('Label')),
 })
 

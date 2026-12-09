@@ -16,10 +16,10 @@ export const Doc: v.GenericSchema<unknown, _Doc> = v.pipe(
     v.rawCheck(({ dataset, addIssue }) => {
       if (!dataset.typed) return
       const result = v.safeParse(
-        v.partial(
-          v.looseObject({
-            a: v.string(),
-            list: v.pipe(
+        v.looseObject({
+          a: v.exactOptional(v.string()),
+          list: v.exactOptional(
+            v.pipe(
               v.array(v.object({})),
               v.check(
                 (input) =>
@@ -32,9 +32,9 @@ export const Doc: v.GenericSchema<unknown, _Doc> = v.pipe(
                   ).length >= 1,
               ),
             ),
-            kind: v.string(),
-          }),
-        ),
+          ),
+          kind: v.exactOptional(v.string()),
+        }),
         dataset.value,
       )
       if (!result.success) {
@@ -47,10 +47,10 @@ export const Doc: v.GenericSchema<unknown, _Doc> = v.pipe(
         }
       }
     }),
-    v.partial(
-      v.looseObject({
-        a: v.string(),
-        list: v.pipe(
+    v.looseObject({
+      a: v.exactOptional(v.string()),
+      list: v.exactOptional(
+        v.pipe(
           v.array(v.object({})),
           v.check(
             (input) =>
@@ -63,9 +63,9 @@ export const Doc: v.GenericSchema<unknown, _Doc> = v.pipe(
               ).length >= 1,
           ),
         ),
-        kind: v.string(),
-      }),
-    ),
+      ),
+      kind: v.exactOptional(v.string()),
+    }),
   ),
   v.check((input) =>
     (($re0: globalThis.RegExp | undefined) =>

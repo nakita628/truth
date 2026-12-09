@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 
 export const Closed = v.object({
-  box: v.optional(
+  box: v.exactOptional(
     v.intersect([
       v.intersect([
         v.union([
@@ -11,11 +11,11 @@ export const Closed = v.object({
           v.null(),
           v.array(v.any()),
           v.bigint(),
-          v.partial(v.looseObject({ a: v.any(), b: v.any() })),
+          v.looseObject({ a: v.exactOptional(v.any()), b: v.exactOptional(v.any()) }),
         ]),
         v.intersect([
-          v.partial(v.object({ a: v.string() })),
-          v.partial(v.object({ b: v.string() })),
+          v.object({ a: v.exactOptional(v.string()) }),
+          v.object({ b: v.exactOptional(v.string()) }),
         ]),
       ]),
       v.pipe(
@@ -51,7 +51,7 @@ export const Closed = v.object({
       ),
     ]),
   ),
-  either: v.optional(
+  either: v.exactOptional(
     v.intersect([
       v.intersect([
         v.union([
@@ -61,9 +61,9 @@ export const Closed = v.object({
           v.null(),
           v.array(v.any()),
           v.bigint(),
-          v.partial(v.looseObject({ a: v.any() })),
+          v.looseObject({ a: v.exactOptional(v.any()) }),
         ]),
-        v.union([v.string(), v.partial(v.object({ a: v.number() }))]),
+        v.union([v.string(), v.object({ a: v.exactOptional(v.number()) })]),
       ]),
       v.pipe(
         v.unknown(),

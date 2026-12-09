@@ -1,8 +1,8 @@
 import * as v from 'valibot'
 
-export const Query = v.partial(
-  v.object({
-    ratio: v.pipe(
+export const Query = v.object({
+  ratio: v.exactOptional(
+    v.pipe(
       v.string(),
       v.regex(/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/),
       v.metadata({ type: 'number' }),
@@ -10,7 +10,9 @@ export const Query = v.partial(
       v.number(),
       v.finite(),
     ),
-    score: v.pipe(
+  ),
+  score: v.exactOptional(
+    v.pipe(
       v.string(),
       v.regex(/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/),
       v.metadata({ type: 'number', minimum: 1 }),
@@ -19,7 +21,9 @@ export const Query = v.partial(
       v.finite(),
       v.minValue(1),
     ),
-    id: v.pipe(
+  ),
+  id: v.exactOptional(
+    v.pipe(
       v.string(),
       v.regex(/^-?(?:0|[1-9]\d*)$/),
       v.metadata({ type: 'integer' }),
@@ -27,7 +31,9 @@ export const Query = v.partial(
       v.number(),
       v.safeInteger(),
     ),
-    count: v.pipe(
+  ),
+  count: v.exactOptional(
+    v.pipe(
       v.string(),
       v.regex(/^-?(?:0|[1-9]\d*)$/),
       v.metadata({ type: 'integer', maximum: 9007199254740991 }),
@@ -36,7 +42,7 @@ export const Query = v.partial(
       v.safeInteger(),
       v.maxValue(9007199254740991),
     ),
-  }),
-)
+  ),
+})
 
 export type QueryOutput = v.InferOutput<typeof Query>

@@ -26,13 +26,13 @@ export const Amounts: v.GenericSchema<unknown, _Amounts> = v.object({
     ),
     3n,
   ),
-  ref: v.optional(
+  ref: v.exactOptional(
     v.pipe(
       v.lazy(() => Int64),
       v.check((input) => (typeof input !== 'number' && typeof input !== 'bigint') || input >= 0),
     ),
   ),
-  plain: v.optional(v.lazy(() => Int64)),
+  plain: v.exactOptional(v.lazy(() => Int64)),
 })
 
 export type AmountsOutput = v.InferOutput<typeof Amounts>

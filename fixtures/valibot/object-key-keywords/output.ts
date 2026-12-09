@@ -1,31 +1,39 @@
 import * as v from 'valibot'
 
-export const KeyChecks = v.partial(
-  v.object({
-    counted: v.pipe(
-      v.partial(v.looseObject({})),
+export const KeyChecks = v.object({
+  counted: v.exactOptional(
+    v.pipe(
+      v.looseObject({}),
       v.check((input) => globalThis.Object.keys(input).length >= 2),
     ),
-    loose: v.pipe(
-      v.partial(v.looseObject({})),
+  ),
+  loose: v.exactOptional(
+    v.pipe(
+      v.looseObject({}),
       v.check((input) => globalThis.Object.keys(input).length <= 1),
     ),
-    dep: v.pipe(
-      v.partial(v.looseObject({})),
+  ),
+  dep: v.exactOptional(
+    v.pipe(
+      v.looseObject({}),
       v.check(
         (input) => !globalThis.Object.hasOwn(input, 'a') || globalThis.Object.hasOwn(input, 'b'),
       ),
     ),
-    open: v.looseObject({}),
-    strings: v.pipe(
-      v.partial(v.looseObject({})),
+  ),
+  open: v.exactOptional(v.looseObject({})),
+  strings: v.exactOptional(
+    v.pipe(
+      v.looseObject({}),
       v.check((input) => globalThis.Object.keys(input).length >= 1),
       v.check((input) =>
         globalThis.Object.values(input).every((value) => v.safeParse(v.string(), value).success),
       ),
     ),
-    letters: v.pipe(
-      v.partial(v.looseObject({})),
+  ),
+  letters: v.exactOptional(
+    v.pipe(
+      v.looseObject({}),
       v.check((input) =>
         (($re0: globalThis.RegExp | undefined) =>
           globalThis.Object.entries(input).every(
@@ -41,7 +49,7 @@ export const KeyChecks = v.partial(
           ))(undefined),
       ),
     ),
-  }),
-)
+  ),
+})
 
 export type KeyChecksOutput = v.InferOutput<typeof KeyChecks>

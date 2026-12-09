@@ -1,8 +1,8 @@
 import * as v from 'valibot'
 
-export const Headers = v.partial(
-  v.object({
-    'x-ids': v.pipe(
+export const Headers = v.object({
+  'x-ids': v.exactOptional(
+    v.pipe(
       v.unknown(),
       v.metadata({ type: 'array', items: { type: 'integer' } }),
       v.transform((input) => {
@@ -25,7 +25,7 @@ export const Headers = v.partial(
         ),
       ),
     ),
-  }),
-)
+  ),
+})
 
 export type HeadersOutput = v.InferOutput<typeof Headers>

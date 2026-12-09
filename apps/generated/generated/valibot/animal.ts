@@ -8,7 +8,7 @@ const Animal: v.GenericSchema<unknown, _Animal> = v.pipe(
   v.strictObject({
     name: v.pipe(v.string(), v.description('The name of the animal')),
     species: v.pipe(v.string(), v.description('The species of the animal')),
-    offspring: v.optional(
+    offspring: v.exactOptional(
       v.pipe(v.array(v.lazy(() => Animal)), v.description('List of child animals')),
     ),
   }),

@@ -1,8 +1,8 @@
 import * as v from 'valibot'
 
-export const Keys = v.partial(
-  v.object({
-    bounded: v.pipe(
+export const Keys = v.object({
+  bounded: v.exactOptional(
+    v.pipe(
       v.any(),
       v.check(
         (input) =>
@@ -11,7 +11,7 @@ export const Keys = v.partial(
           globalThis.Array.isArray(input) ||
           v.safeParse(
             v.pipe(
-              v.partial(v.looseObject({})),
+              v.looseObject({}),
               v.check((input) => globalThis.Object.keys(input).length >= 1),
             ),
             input,
@@ -25,7 +25,7 @@ export const Keys = v.partial(
           globalThis.Array.isArray(input) ||
           v.safeParse(
             v.pipe(
-              v.partial(v.looseObject({})),
+              v.looseObject({}),
               v.check((input) => globalThis.Object.keys(input).length <= 2),
             ),
             input,
@@ -33,7 +33,9 @@ export const Keys = v.partial(
         'bad keys',
       ),
     ),
-    dependent: v.pipe(
+  ),
+  dependent: v.exactOptional(
+    v.pipe(
       v.any(),
       v.check(
         (input) =>
@@ -42,7 +44,7 @@ export const Keys = v.partial(
           globalThis.Array.isArray(input) ||
           v.safeParse(
             v.pipe(
-              v.partial(v.looseObject({})),
+              v.looseObject({}),
               v.check((input) => globalThis.Object.keys(input).length >= 1),
             ),
             input,
@@ -55,7 +57,7 @@ export const Keys = v.partial(
           globalThis.Array.isArray(input) ||
           v.safeParse(
             v.pipe(
-              v.partial(v.looseObject({})),
+              v.looseObject({}),
               v.check(
                 (input) =>
                   !globalThis.Object.hasOwn(input, 'a') || globalThis.Object.hasOwn(input, 'b'),
@@ -66,7 +68,9 @@ export const Keys = v.partial(
         'b goes with a',
       ),
     ),
-    conditional: v.pipe(
+  ),
+  conditional: v.exactOptional(
+    v.pipe(
       v.any(),
       v.check(
         (input) =>
@@ -75,7 +79,7 @@ export const Keys = v.partial(
           globalThis.Array.isArray(input) ||
           v.safeParse(
             v.pipe(
-              v.partial(v.looseObject({})),
+              v.looseObject({}),
               v.check(
                 (input) =>
                   !v.safeParse(
@@ -133,7 +137,7 @@ export const Keys = v.partial(
           globalThis.Array.isArray(input) ||
           v.safeParse(
             v.pipe(
-              v.partial(v.looseObject({})),
+              v.looseObject({}),
               v.check(
                 (input) =>
                   v.safeParse(
@@ -167,7 +171,7 @@ export const Keys = v.partial(
                           globalThis.Array.isArray(input) ||
                           v.safeParse(
                             v.pipe(
-                              v.partial(v.looseObject({})),
+                              v.looseObject({}),
                               v.check((input) => globalThis.Object.keys(input).length <= 0),
                             ),
                             input,
@@ -183,7 +187,9 @@ export const Keys = v.partial(
         'bad keys',
       ),
     ),
-    plain: v.pipe(
+  ),
+  plain: v.exactOptional(
+    v.pipe(
       v.any(),
       v.check(
         (input) =>
@@ -192,7 +198,7 @@ export const Keys = v.partial(
           globalThis.Array.isArray(input) ||
           v.safeParse(
             v.pipe(
-              v.partial(v.looseObject({})),
+              v.looseObject({}),
               v.check((input) => globalThis.Object.keys(input).length >= 1),
             ),
             input,
@@ -200,7 +206,7 @@ export const Keys = v.partial(
         'bad keys',
       ),
     ),
-  }),
-)
+  ),
+})
 
 export type KeysOutput = v.InferOutput<typeof Keys>

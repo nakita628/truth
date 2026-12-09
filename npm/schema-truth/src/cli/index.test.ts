@@ -206,7 +206,10 @@ describe('schema-truth-valibot', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import * as v from 'valibot'
 
-export const User = v.object({ name: v.string(), age: v.optional(v.pipe(v.number(), v.integer())) })
+export const User = v.object({
+  name: v.string(),
+  age: v.exactOptional(v.pipe(v.number(), v.integer())),
+})
 `)
   })
 })
@@ -219,7 +222,10 @@ describe('schema-truth-valibot --export-type', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import * as v from 'valibot'
 
-export const User = v.object({ name: v.string(), age: v.optional(v.pipe(v.number(), v.integer())) })
+export const User = v.object({
+  name: v.string(),
+  age: v.exactOptional(v.pipe(v.number(), v.integer())),
+})
 
 export type UserOutput = v.InferOutput<typeof User>
 `)
@@ -429,7 +435,7 @@ describe('x-error-message: schema-truth-valibot', () => {
 export const UserForm = v.object({
   name: v.pipe(v.string('Name is required'), v.minCodePoints(1, 'Name is required')),
   email: v.pipe(v.string('Invalid email'), v.email('Invalid email')),
-  age: v.optional(
+  age: v.exactOptional(
     v.pipe(
       v.number('Invalid age'),
       v.integer('Invalid age'),
@@ -437,7 +443,7 @@ export const UserForm = v.object({
       v.maxValue(150, 'Invalid age'),
     ),
   ),
-  role: v.optional(v.picklist(['admin', 'user'], 'Invalid role')),
+  role: v.exactOptional(v.picklist(['admin', 'user'], 'Invalid role')),
 })
 `)
   })
@@ -566,7 +572,7 @@ export const Product = v.object({
   ),
   sku: v.pipe(v.string(), v.regex(/^[A-Z]{3}-[0-9]{4}$/, 'SKU must be like ABC-1234')),
   price: v.pipe(v.number(), v.minValue(0, 'Price cannot be negative')),
-  quantity: v.optional(
+  quantity: v.exactOptional(
     v.pipe(
       v.number(),
       v.integer(),
@@ -645,7 +651,7 @@ describe('array/nullable/default: schema-truth-valibot', () => {
 export const Config = v.object({
   tags: v.pipe(v.array(v.string()), v.minLength(1)),
   enabled: v.optional(v.boolean(), true),
-  count: v.optional(v.nullable(v.pipe(v.number(), v.integer()))),
+  count: v.exactOptional(v.nullable(v.pipe(v.number(), v.integer()))),
   label: v.optional(v.string(), 'untitled'),
 })
 `)
