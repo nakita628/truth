@@ -2654,3 +2654,24 @@ describe('a boolean with x-coerce: false on the string wire', () => {
     expect(zod(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
   })
 })
+
+describe('per-keyword messages on an untyped object-key check (#375)', () => {
+  it("checks each keyword on its own, under its own message or the node's", () => {
+    expect(
+      zod({
+        minProperties: 1,
+        maxProperties: 2,
+        'x-minProperties-message': 'need one',
+        'x-error-message': 'bad',
+      }),
+    ).toBe(
+      `z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>globalThis.Object.keys(val).length>=1).safeParse(val).success,{error:"need one"}).refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>globalThis.Object.keys(val).length<=2).safeParse(val).success,{error:"bad"})`,
+    )
+  })
+
+  it('stays one check with no per-keyword message', () => {
+    expect(zod({ minProperties: 1, maxProperties: 2, 'x-error-message': 'bad' })).toBe(
+      `z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>globalThis.Object.keys(val).length>=1).refine((val)=>globalThis.Object.keys(val).length<=2).safeParse(val).success,{error:"bad"})`,
+    )
+  })
+})

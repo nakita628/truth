@@ -2234,3 +2234,24 @@ describe('the text null ahead of a $ref, a combinator or an array on the wire', 
     expect(emit(schema)).not.toContain(nullRead)
   })
 })
+
+describe('per-keyword messages on an untyped object-key check (#375)', () => {
+  it("checks each keyword on its own, under its own message or the node's", () => {
+    expect(
+      valibot({
+        minProperties: 1,
+        maxProperties: 2,
+        'x-minProperties-message': 'need one',
+        'x-error-message': 'bad',
+      }),
+    ).toBe(
+      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.partial(v.looseObject({})),v.check((input)=>globalThis.Object.keys(input).length>=1)),input).success,"need one"),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.partial(v.looseObject({})),v.check((input)=>globalThis.Object.keys(input).length<=2)),input).success,"bad"))`,
+    )
+  })
+
+  it('stays one check with no per-keyword message', () => {
+    expect(valibot({ minProperties: 1, maxProperties: 2, 'x-error-message': 'bad' })).toBe(
+      `v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.partial(v.looseObject({})),v.check((input)=>globalThis.Object.keys(input).length>=1),v.check((input)=>globalThis.Object.keys(input).length<=2)),input).success,"bad"))`,
+    )
+  })
+})

@@ -1665,3 +1665,24 @@ describe('a wire default beside a $ref, a combinator or an array with x-coerce: 
     expect(emit(schema)).toContain('Schema.withDecodingDefault(Effect.succeed(')
   })
 })
+
+describe('per-keyword messages on an untyped object-key check (#375)', () => {
+  it("checks each keyword on its own, under its own message or the node's", () => {
+    expect(
+      effect({
+        minProperties: 1,
+        maxProperties: 2,
+        'x-minProperties-message': 'need one',
+        'x-error-message': 'bad',
+      }),
+    ).toBe(
+      `Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||Schema.is(Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>globalThis.Object.keys(input).length>=1)))(input),{message:"need one"}),Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||Schema.is(Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>globalThis.Object.keys(input).length<=2)))(input),{message:"bad"}))`,
+    )
+  })
+
+  it('stays one check with no per-keyword message', () => {
+    expect(effect({ minProperties: 1, maxProperties: 2, 'x-error-message': 'bad' })).toBe(
+      `Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||Schema.is(Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>globalThis.Object.keys(input).length>=1),Schema.makeFilter((input)=>globalThis.Object.keys(input).length<=2)))(input),{message:"bad"}))`,
+    )
+  })
+})

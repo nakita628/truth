@@ -45,7 +45,9 @@ export type XExtMessages = {
   readonly 'x-contains-message'?: string // array contains (type-match presence)
   readonly 'x-minContains-message'?: string // array minContains (count lower bound)
   readonly 'x-maxContains-message'?: string // array maxContains (count upper bound)
-  readonly 'x-properties-message'?: string // failed per-property validation in a typeless object
+  // A failed property of the object (an issue under it); ArkType describes the whole object
+  // with it, as `.describe()` does. A node with no `properties` has none to report it for.
+  readonly 'x-properties-message'?: string
   readonly 'x-prefixItems-message'?: string // failed tuple position validation
   readonly 'x-items-message'?: string // failed trailing items validation (incl. `items: false`)
   readonly 'x-unevaluatedProperties-message'?: string // unevaluatedProperties violation

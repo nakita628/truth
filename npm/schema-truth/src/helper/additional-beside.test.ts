@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { additionalBesideCombinator } from './additional-beside.js'
+import { additionalBesideCombinator, untypedObjectChecks } from './additional-beside.js'
 
 describe('additionalBesideCombinator (#138)', () => {
   it('holds the keys the node leaves to additionalProperties beside an allOf', () => {
@@ -126,5 +126,58 @@ describe('additionalBesideCombinator (#138)', () => {
     ['no additionalProperties', { oneOf: [{ type: 'object' }] }],
   ])('leaves a node with %s alone', (_, schema) => {
     expect(additionalBesideCombinator(schema)).toBeUndefined()
+  })
+})
+
+describe('untypedObjectChecks (#375)', () => {
+  it('is one check under the node message with no per-keyword message', () => {
+    expect(
+      untypedObjectChecks({ minProperties: 1, maxProperties: 2, 'x-error-message': 'bad' }),
+    ).toStrictEqual([
+      { schema: { minProperties: 1, maxProperties: 2, type: 'object' }, message: 'bad' },
+    ])
+  })
+
+  it('is one check for each keyword once one has a message of its own', () => {
+    expect(
+      untypedObjectChecks({
+        minProperties: 1,
+        dependentRequired: { a: ['b'] },
+        'x-minProperties-message': 'need one',
+        'x-error-message': 'bad',
+      }),
+    ).toStrictEqual([
+      { schema: { type: 'object', minProperties: 1 }, message: 'need one' },
+      { schema: { type: 'object', dependentRequired: { a: ['b'] } }, message: 'bad' },
+    ])
+  })
+
+  it('checks then and else apart, each under its message, else x-if-message', () => {
+    const condition = { required: ['k'] }
+    expect(
+      untypedObjectChecks({
+        if: condition,
+        // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
+        then: { required: ['t'] },
+        else: { required: ['e'] },
+        'x-if-message': 'branch',
+        'x-else-message': 'else',
+      }),
+    ).toStrictEqual([
+      // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
+      { schema: { type: 'object', if: condition, then: { required: ['t'] } }, message: 'branch' },
+      { schema: { type: 'object', if: condition, else: { required: ['e'] } }, message: 'else' },
+    ])
+  })
+
+  it('reads an empty message as none, and takes the node message it is given', () => {
+    expect(
+      untypedObjectChecks({ minProperties: 1, 'x-minProperties-message': '' }, 'props'),
+    ).toStrictEqual([
+      {
+        schema: { minProperties: 1, 'x-minProperties-message': '', type: 'object' },
+        message: 'props',
+      },
+    ])
   })
 })

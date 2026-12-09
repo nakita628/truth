@@ -149,6 +149,100 @@ export function untypedObjectSchema(schema: JSONSchema): JSONSchema {
   return { ...keys, type: 'object' }
 }
 
+/** The key keywords of an untyped object check that report a message of their own. */
+const UNTYPED_MESSAGE_KEYWORDS = [
+  'required',
+  'minProperties',
+  'maxProperties',
+  'patternProperties',
+  'propertyNames',
+  'dependentRequired',
+  'dependentSchemas',
+] as const
+
+/** A message, with an empty one read as none. */
+function messageOf(text: string | undefined) {
+  return text === '' ? undefined : text
+}
+
+/**
+ * The checks of an `isUntypedObjectCheck` node, each with the message it reports: the object
+ * is only tested, so a failure carries no issue of its own and the check's message is all a
+ * user sees. With no per-keyword message the node is one check that reports `nodeMessage`
+ * (its `x-error-message`). With one, each keyword is a check of its own, which holds exactly
+ * when the keyword does, and reports `x-<keyword>-message`, else `nodeMessage` (#375). A
+ * conditional is one check for its `then` and one for its `else`.
+ */
+export function untypedObjectChecks(
+  schema: JSONSchema,
+  nodeMessage: string | undefined = schema['x-error-message'],
+): readonly { readonly schema: JSONSchema; readonly message: string | undefined }[] {
+  const object = untypedObjectSchema(schema)
+  const fallback = messageOf(nodeMessage)
+  const ifMessage = messageOf(schema['x-if-message'])
+  const thenMessage = messageOf(schema['x-then-message']) ?? ifMessage
+  const elseMessage = messageOf(schema['x-else-message']) ?? ifMessage
+  const hasOwnMessage =
+    thenMessage !== undefined ||
+    elseMessage !== undefined ||
+    UNTYPED_MESSAGE_KEYWORDS.some(
+      (keyword) =>
+        schema[keyword] !== undefined && messageOf(schema[`x-${keyword}-message`]) !== undefined,
+    )
+  if (!hasOwnMessage) return [{ schema: object, message: fallback }]
+  const { if: condition, then: thenSchema, else: elseSchema, ...withoutConditional } = object
+  const keywordChecks = UNTYPED_MESSAGE_KEYWORDS.flatMap((keyword) =>
+    object[keyword] === undefined
+      ? []
+      : [
+          {
+            schema: { type: 'object', [keyword]: object[keyword] } satisfies JSONSchema,
+            message: messageOf(schema[`x-${keyword}-message`]) ?? fallback,
+          },
+        ],
+  )
+  const conditionalChecks =
+    condition === undefined
+      ? []
+      : [
+          ...(thenSchema === undefined
+            ? []
+            : [
+                {
+                  // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
+                  schema: { type: 'object', if: condition, then: thenSchema } satisfies JSONSchema,
+                  message: thenMessage ?? fallback,
+                },
+              ]),
+          ...(elseSchema === undefined
+            ? []
+            : [
+                {
+                  schema: { type: 'object', if: condition, else: elseSchema } satisfies JSONSchema,
+                  message: elseMessage ?? fallback,
+                },
+              ]),
+        ]
+  // What no keyword above reads stays one check, under the node's message.
+  const messageKeys = new Set<string>([
+    'x-if-message',
+    'x-then-message',
+    'x-else-message',
+    ...UNTYPED_MESSAGE_KEYWORDS.map((keyword) => `x-${keyword}-message`),
+  ])
+  const split = new Set<string>(UNTYPED_MESSAGE_KEYWORDS)
+  const rest = Object.fromEntries(
+    Object.entries(withoutConditional).filter(
+      ([key]) => key !== 'type' && !split.has(key) && !messageKeys.has(key),
+    ),
+  )
+  const restChecks =
+    Object.keys(rest).length === 0
+      ? []
+      : [{ schema: { ...rest, type: 'object' } satisfies JSONSchema, message: fallback }]
+  return [...keywordChecks, ...conditionalChecks, ...restChecks]
+}
+
 /** The keywords that read an object's keys, which apply beside a combinator as written. */
 const SIBLING_OBJECT_KEYS: ReadonlySet<string> = new Set([
   'properties',

@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { describe, expect, it } from 'vite-plus/test'
+import { Keys as UntypedKeywordMessages } from '../untyped-keyword-messages/output.ts'
 import { Config as AdditionalConfig } from '../additional-properties/output.ts'
 import { Bounded } from '../allof-keyword/output.ts'
 import { Messaged } from '../allof-keyword-messages/output.ts'
@@ -87,6 +88,33 @@ const UUID_REGEX =
 const IS_INTEGER = Number.isInteger
 // valibot 1.3 multipleOf check stores the divisor as the requirement.
 const MULTIPLE_OF_REQUIREMENT = 1
+
+describe('untyped-keyword-messages', () => {
+  const message = (value: unknown) => {
+    const result = v.safeParse(UntypedKeywordMessages, value)
+    return result.success ? 'ok' : result.issues.map((issue) => issue.message).join('; ')
+  }
+
+  it('reports the failing keyword\'s own message (#375)', () => {
+    expect(message({ bounded: {} })).toContain('need one')
+    expect(message({ dependent: { a: 1 } })).toContain('b goes with a')
+    expect(message({ conditional: { kind: 'x' } })).toContain('a kind needs a name')
+  })
+
+  it('reports x-error-message for a keyword with no message of its own', () => {
+    expect(message({ bounded: { a: 1, b: 2, c: 3 } })).toContain('bad keys')
+    expect(message({ conditional: { other: 1 } })).toContain('bad keys')
+    expect(message({ plain: {} })).toContain('bad keys')
+    expect(message({ dependent: {} })).not.toContain('b goes with a')
+  })
+
+  it('takes what the keywords take', () => {
+    expect(message({ bounded: { a: 1 }, dependent: { a: 1, b: 2 }, plain: { a: 1 } })).toBe('ok')
+    expect(message({ conditional: { kind: 'x', name: 'n' } })).toBe('ok')
+    expect(message({ conditional: {} })).toBe('ok')
+    expect(message({ bounded: 5, dependent: 'x', conditional: [], plain: null })).toBe('ok')
+  })
+})
 
 describe('error-messages: User', () => {
   it('safeParse valid input -> success', () => {

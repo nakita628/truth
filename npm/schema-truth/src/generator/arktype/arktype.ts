@@ -61,7 +61,7 @@ import {
   arktypeUnionLimit,
   dslNeedsGroup,
   dslUnionMembers,
-  untypedObjectSchema,
+  untypedObjectChecks,
   untypedChecks,
   untypedGuard,
   sanitizeSchema,
@@ -1146,23 +1146,22 @@ function node(
   }
   // Keywords that read an object's keys, with no `type`, hold only when the value is one.
   if (isUntypedObjectCheck(schema)) {
-    const objectSchema = callbackType(
-      arktype(untypedObjectSchema(schema), rootName, isArktype, options),
-      isArktype,
-    )
     // The object is read through `.allows()`, so its `x-properties-message` is reported by
-    // the narrow, ahead of the node's `description` (#369).
-    const message =
-      nonEmptyMessage(schema['x-properties-message']) ?? nonEmptyMessage(schema['x-error-message'])
-    const check = `typeof data !== 'object' || data === null || globalThis.Array.isArray(data) || ${objectSchema}.allows(data)`
-    return arktypeWrap(
-      `type("unknown").narrow(${
+    // the narrow, ahead of the node's `description` (#369), and a keyword's own message by
+    // a narrow of its own (#375).
+    const narrows = untypedObjectChecks(
+      schema,
+      nonEmptyMessage(schema['x-properties-message']) ?? schema['x-error-message'],
+    ).map(({ schema: checked, message }) => {
+      const objectSchema = callbackType(arktype(checked, rootName, isArktype, options), isArktype)
+      const check = `typeof data !== 'object' || data === null || globalThis.Array.isArray(data) || ${objectSchema}.allows(data)`
+      return `.narrow(${
         message === undefined
           ? callbackReturn('(data)', check)
           : callbackReturn('(data, ctx)', `${check} || ctx.mustBe(${JSON.stringify(message)})`)
-      })`,
-      objectWrapSchema(schema),
-    )
+      })`
+    })
+    return arktypeWrap(`type("unknown")${narrows.join('')}`, objectWrapSchema(schema))
   }
 
   // Keywords of one type, with no `type`, hold only when the value has that type (#465).

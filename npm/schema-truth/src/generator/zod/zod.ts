@@ -40,7 +40,7 @@ import {
   mixedWireRead,
   zodWrap as _zodWrap,
   regexScope,
-  untypedObjectSchema,
+  untypedObjectChecks,
   tupleShape,
   untypedChecks,
   untypedGuard,
@@ -592,11 +592,11 @@ function node(
   }
   // Keywords that read an object's keys, with no `type`, hold only when the value is one.
   if (isUntypedObjectCheck(schema)) {
-    const objectSchema = zod(untypedObjectSchema(schema), rootName, isZod, options)
-    return zodWrap(
-      `z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||${objectSchema}.safeParse(val).success${zodErrorPart(schema['x-error-message'])})`,
-      schema,
+    const refines = untypedObjectChecks(schema).map(
+      (check) =>
+        `.refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||${zod(check.schema, rootName, isZod, options)}.safeParse(val).success${zodErrorPart(check.message)})`,
     )
+    return zodWrap(`z.any()${refines.join('')}`, schema)
   }
 
   // Keywords of one type, with no `type`, hold only when the value has that type (#465).

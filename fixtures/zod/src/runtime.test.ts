@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { Keys as UntypedKeywordMessages } from '../untyped-keyword-messages/output.ts'
 import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import * as z from 'zod'
 import { User as DefsUser } from '../$defs/output.ts'
@@ -74,6 +75,33 @@ import { InnerDefault } from '../allof-inner-default/output.ts'
 import { Settings as AllOfMemberDefault } from '../allof-member-default/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
+
+describe('untyped-keyword-messages', () => {
+  const message = (value: unknown) => {
+    const result = UntypedKeywordMessages.safeParse(value)
+    return result.success ? 'ok' : result.error.issues.map((issue) => issue.message).join('; ')
+  }
+
+  it('reports the failing keyword\'s own message (#375)', () => {
+    expect(message({ bounded: {} })).toContain('need one')
+    expect(message({ dependent: { a: 1 } })).toContain('b goes with a')
+    expect(message({ conditional: { kind: 'x' } })).toContain('a kind needs a name')
+  })
+
+  it('reports x-error-message for a keyword with no message of its own', () => {
+    expect(message({ bounded: { a: 1, b: 2, c: 3 } })).toContain('bad keys')
+    expect(message({ conditional: { other: 1 } })).toContain('bad keys')
+    expect(message({ plain: {} })).toContain('bad keys')
+    expect(message({ dependent: {} })).not.toContain('b goes with a')
+  })
+
+  it('takes what the keywords take', () => {
+    expect(message({ bounded: { a: 1 }, dependent: { a: 1, b: 2 }, plain: { a: 1 } })).toBe('ok')
+    expect(message({ conditional: { kind: 'x', name: 'n' } })).toBe('ok')
+    expect(message({ conditional: {} })).toBe('ok')
+    expect(message({ bounded: 5, dependent: 'x', conditional: [], plain: null })).toBe('ok')
+  })
+})
 
 describe('zod fixtures: error-messages runtime', () => {
   it('valid input passes', () => {
