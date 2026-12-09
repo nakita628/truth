@@ -1,7 +1,20 @@
 import * as v from 'valibot'
 
 export const Schema = v.pipe(
-  v.partial(v.looseObject({ a: v.number(), kind: v.string() })),
+  v.partial(
+    v.looseObject({
+      a: v.number(),
+      kind: v.string(),
+      constructor: v.pipe(
+        v.unknown(),
+        v.transform((input) => (typeof input === 'function' ? undefined : input)),
+      ),
+    }),
+  ),
+  v.transform((input) => {
+    if (input['constructor'] === undefined) delete input['constructor']
+    return input
+  }),
   v.check((input) =>
     (($ifPassed) =>
       globalThis.Object.keys(input).every(
@@ -23,7 +36,7 @@ export const Schema = v.pipe(
   ),
   v.check(
     (input) =>
-      !('constructor' in input) ||
+      !globalThis.Object.hasOwn(input, 'constructor') ||
       v.safeParse(v.partial(v.object({ c2: v.number() })), input).success,
   ),
   v.check(

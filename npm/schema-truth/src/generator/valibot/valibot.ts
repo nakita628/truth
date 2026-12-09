@@ -442,6 +442,9 @@ function node(
       const member = unionMember(s, shadowed)
       const values = discriminated?.members[i]?.values
       if (discriminated === undefined || values === undefined) return member
+      // Valibot's objects do not read `__proto__`, and an entry of that name would be the
+      // entries' prototype, not a key: the members are told apart by their own shapes (#250).
+      if (discriminated.propertyName === '__proto__') return member
       const literal =
         values.length === 1
           ? `v.literal(${JSON.stringify(values[0])})`
@@ -451,7 +454,7 @@ function node(
     const oneOfMessage = schema['x-oneOf-message'] ?? schema['x-error-message']
     const errorPart = valibotErrorPart(oneOfMessage)
     const expr =
-      discriminator && isDiscriminable
+      discriminator && isDiscriminable && discriminator !== '__proto__'
         ? `v.variant('${discriminator}',[${schemas.join(',')}]${errorPart})`
         : `v.union([${schemas.join(',')}]${errorPart})`
     return valibotWrap(objectKeysCheck(expr, schema, rootName, isValibot, options), schema, {

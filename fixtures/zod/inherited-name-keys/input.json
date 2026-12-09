@@ -1,0 +1,48 @@
+{
+  "title": "Named",
+  "type": "object",
+  "properties": {
+    "named": {
+      "type": "object",
+      "properties": {
+        "constructor": { "type": "string" },
+        "toString": { "type": "string" },
+        "valueOf": { "type": "number" }
+      }
+    },
+    "required": {
+      "type": "object",
+      "properties": { "constructor": { "type": "string" } },
+      "required": ["constructor"]
+    },
+    "counted": {
+      "type": "object",
+      "properties": { "constructor": { "type": "string" } },
+      "minProperties": 1
+    },
+    "dependent": {
+      "type": "object",
+      "properties": { "a": {} },
+      "dependentRequired": { "constructor": ["a"], "__proto__": ["a"] }
+    },
+    "needsPrototype": {
+      "type": "object",
+      "required": ["prototype"]
+    },
+    "variant": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "a" }, "constructor": { "type": "string" } },
+          "required": ["kind"]
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "const": "b" } },
+          "required": ["kind"]
+        }
+      ],
+      "discriminator": { "propertyName": "kind" }
+    }
+  }
+}

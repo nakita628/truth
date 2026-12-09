@@ -1,0 +1,100 @@
+import * as v from 'valibot'
+
+export const Named = v.partial(
+  v.object({
+    named: v.pipe(
+      v.partial(
+        v.object({
+          constructor: v.pipe(
+            v.unknown(),
+            v.transform((input) => (typeof input === 'function' ? undefined : input)),
+            v.optional(v.string()),
+          ),
+          toString: v.pipe(
+            v.unknown(),
+            v.transform((input) => (typeof input === 'function' ? undefined : input)),
+            v.optional(v.string()),
+          ),
+          valueOf: v.pipe(
+            v.unknown(),
+            v.transform((input) => (typeof input === 'function' ? undefined : input)),
+            v.optional(v.number()),
+          ),
+        }),
+      ),
+      v.transform((input) => {
+        if (input['constructor'] === undefined) delete input['constructor']
+        if (input['toString'] === undefined) delete input['toString']
+        if (input['valueOf'] === undefined) delete input['valueOf']
+        return input
+      }),
+    ),
+    required: v.object({
+      constructor: v.pipe(
+        v.unknown(),
+        v.transform((input) => (typeof input === 'function' ? undefined : input)),
+        v.string(),
+      ),
+    }),
+    counted: v.pipe(
+      v.partial(
+        v.looseObject({
+          constructor: v.pipe(
+            v.unknown(),
+            v.transform((input) => (typeof input === 'function' ? undefined : input)),
+            v.optional(v.string()),
+          ),
+        }),
+      ),
+      v.transform((input) => {
+        if (input['constructor'] === undefined) delete input['constructor']
+        return input
+      }),
+      v.check((input) => globalThis.Object.keys(input).length >= 1),
+    ),
+    dependent: v.pipe(
+      v.partial(
+        v.looseObject({
+          a: v.any(),
+          constructor: v.pipe(
+            v.unknown(),
+            v.transform((input) => (typeof input === 'function' ? undefined : input)),
+          ),
+        }),
+      ),
+      v.transform((input) => {
+        if (input['constructor'] === undefined) delete input['constructor']
+        return input
+      }),
+      v.check(
+        (input) =>
+          !globalThis.Object.hasOwn(input, 'constructor') || globalThis.Object.hasOwn(input, 'a'),
+      ),
+    ),
+    needsPrototype: v.pipe(
+      v.looseObject({ prototype: v.optional(v.unknown()) }),
+      v.check((input) => ['prototype'].every((key) => globalThis.Object.hasOwn(input, key))),
+    ),
+    variant: v.variant('kind', [
+      v.pipe(
+        v.object({
+          kind: v.literal('a'),
+          constructor: v.optional(
+            v.pipe(
+              v.unknown(),
+              v.transform((input) => (typeof input === 'function' ? undefined : input)),
+              v.optional(v.string()),
+            ),
+          ),
+        }),
+        v.transform((input) => {
+          if (input['constructor'] === undefined) delete input['constructor']
+          return input
+        }),
+      ),
+      v.object({ kind: v.literal('b') }),
+    ]),
+  }),
+)
+
+export type NamedOutput = v.InferOutput<typeof Named>

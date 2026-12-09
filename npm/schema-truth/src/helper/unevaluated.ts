@@ -1,5 +1,5 @@
 import { DEFINITION_REF_PREFIXES } from '../constants/index.js'
-import { isRecord } from '../guard/index.js'
+import { isObjectPrototypeProperty, isRecord } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { isPatternMatch } from '../utils/index.js'
 import { regexConstructor, regexScope } from './regex.js'
@@ -199,30 +199,46 @@ export function withoutShadowedUnevaluated(schema: JSONSchema): JSONSchema {
     : rest
 }
 
-/**
- * The emitted test that `key` is an own key of `input`. A name the target's object drops
- * from its output before the check runs (`stripped`: `constructor`, `prototype`,
- * `__proto__` in Valibot, `__proto__` in Zod) cannot be read there, so it keeps the `in`
- * test, which never refuses a value that sent the key (#130).
- */
-export function ownKeyCheck(input: string, key: string, stripped: readonly string[] = []) {
-  return stripped.includes(key)
-    ? `(${JSON.stringify(key)} in ${input})`
-    : `globalThis.Object.hasOwn(${input},${JSON.stringify(key)})`
+/** The emitted test that `key` is an own key of `input`. */
+export function ownKeyCheck(input: string, key: string) {
+  return `globalThis.Object.hasOwn(${input},${JSON.stringify(key)})`
+}
+
+/** The emitted test that every key of `required` is an own key of `input`. */
+export function requiredKeysCheck(input: string, required: readonly string[]) {
+  return `${JSON.stringify(required)}.every((key)=>globalThis.Object.hasOwn(${input},key))`
 }
 
 /**
- * The emitted test that every key of `required` is an own key of `input`, each as
- * {@link ownKeyCheck} reads it: one `every` over the names when none is `stripped`.
+ * Whether Zod's and Valibot's objects read the key at all. They leave `__proto__` out of
+ * what they read and of their output, as a guard against prototype pollution, so the
+ * generated schema neither requires it nor waits on it: a `required` or `dependentRequired`
+ * list is read without it, and a dependency keyed on it never applies (#314).
  */
-export function requiredKeysCheck(
-  input: string,
-  required: readonly string[],
-  stripped: readonly string[] = [],
-) {
-  return required.some((key) => stripped.includes(key))
-    ? required.map((key) => ownKeyCheck(input, key, stripped)).join('&&')
-    : `${JSON.stringify(required)}.every((key)=>globalThis.Object.hasOwn(${input},key))`
+export function isReadKey(key: string) {
+  return key !== '__proto__'
+}
+
+/**
+ * A `dependentRequired` as Zod's and Valibot's objects can hold it: the entries whose key
+ * {@link isReadKey}, each with the dependencies that are, an empty list (which always
+ * holds) left out.
+ */
+export function readDependentRequired(dependentRequired: JSONSchema['dependentRequired']) {
+  return Object.entries(dependentRequired ?? {})
+    .filter(([key]) => isReadKey(key))
+    .map(([key, deps]): readonly [string, readonly string[]] => [key, deps.filter(isReadKey)])
+    .filter(([, deps]) => deps.length > 0)
+}
+
+/**
+ * Whether a declared property is read through the prototype chain by Zod's and Valibot's
+ * objects, which test `key in input`: one named like an `Object.prototype` member
+ * (`constructor`, `toString`, `valueOf`, ...). Left as it is, `{}` answers the inherited
+ * function and an optional property refuses it (#281). `__proto__` is not read at all.
+ */
+export function isInheritedName(key: string) {
+  return key !== '__proto__' && isObjectPrototypeProperty(key)
 }
 
 /** The keys a branch evaluates when it applies, or `all` when every key then is. */

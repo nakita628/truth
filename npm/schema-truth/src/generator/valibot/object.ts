@@ -10,11 +10,14 @@ import {
   hasBranchKeys,
   isOptionalByKeptDefault,
   evaluatedObjectKeysCheck,
+  isInheritedName,
+  isReadKey,
   objectEvaluatedKeys,
   ownProperties,
   propertyEmitOptions,
   ownKeyCheck,
   propertyNamesKeyCheck,
+  readDependentRequired,
   requiredKeysCheck,
   withoutShadowedUnevaluated,
 } from '../../helper/index.js'
@@ -29,8 +32,18 @@ import {
 } from '../../utils/index.js'
 import { valibot } from './valibot.js'
 
-/** The undeclared keys the object drops from its output before a check reads it (#130). */
-const STRIPPED_KEYS = ['constructor', 'prototype', '__proto__']
+/**
+ * The undeclared keys, other than `__proto__`, that the object drops from its output before
+ * a check reads it (#130). A keyword that waits on one declares it, so it is kept (#314).
+ */
+const STRIPPED_KEYS = ['constructor', 'prototype']
+
+/**
+ * The value of a property named like an `Object.prototype` member, as an own key holds it:
+ * `v.object()` tests `key in input`, so an object that was not sent the key answers the
+ * inherited function, which no JSON value is. It is read as a key that is not there (#281).
+ */
+const OWN_VALUE = "(input)=>typeof input==='function'?undefined:input"
 
 /**
  * Generate a Valibot object schema for a JSON Schema object node.
@@ -167,9 +180,46 @@ export function object(
   const hasOwnDefault = Object.values(properties).some((propSchema) =>
     isOptionalByKeptDefault(propSchema, options?.definitions),
   )
+  // On the string wire the whole object is copied to its own keys instead (below).
+  const readsOwnValue = (key: string) =>
+    isInheritedName(key) && !isStringWireLocation(options?.paramIn)
+  // A key the object would drop that a keyword waits on (`required`, `dependentRequired`,
+  // `dependentSchemas`) is declared with any value, so the check finds it in the output.
+  const dependencies = readDependentRequired(schema.dependentRequired)
+  const waited = new Set([
+    ...undeclaredRequired,
+    ...dependencies.map(([key]) => key),
+    ...dependencies.flatMap(([, deps]) => deps),
+    ...Object.keys(schema.dependentSchemas ?? {}),
+  ])
+  const waitedKeys = STRIPPED_KEYS.filter(
+    (key) => waited.has(key) && !Object.hasOwn(properties, key),
+  )
+  const waitedEntries = waitedKeys.map((key) =>
+    readsOwnValue(key)
+      ? `${key}:v.optional(v.pipe(v.unknown(),v.transform(${OWN_VALUE})))`
+      : `${key}:v.optional(v.unknown())`,
+  )
+  // An optional own-read key that was not sent is read as `undefined`, and taken out of the
+  // output again before a check counts the keys.
+  const absentKeys = [
+    ...Object.entries(properties)
+      .filter(
+        ([key, propSchema]) =>
+          readsOwnValue(key) &&
+          !required.has(key) &&
+          !isOptionalByKeptDefault(propSchema, options?.definitions),
+      )
+      .map(([key]) => key),
+    ...waitedKeys.filter(readsOwnValue),
+  ].map((key) => JSON.stringify(key))
+  const withoutAbsent =
+    absentKeys.length === 0
+      ? ''
+      : `v.transform((input)=>{${absentKeys.map((key) => `if(input[${key}]===undefined)delete input[${key}];`).join('')}return input})`
   // `v.object` copies each entry with a plain assignment, so a `__proto__` entry would let
   // the input set the output's prototype. It is left out, unchecked, as before (#248).
-  const props = Object.entries(properties)
+  const declaredProps = Object.entries(properties)
     .filter(([key]) => key !== '__proto__')
     .map(([key, propSchema]) => {
       const parsed = valibot(
@@ -180,11 +230,16 @@ export function object(
       )
       if (!parsed) return null
       const safeKey = makeOwnKey(key)
-      return required.has(key) || isOptionalByKeptDefault(propSchema, options?.definitions)
-        ? `${safeKey}:${parsed}`
-        : `${safeKey}:v.optional(${parsed})`
+      const isPresent =
+        required.has(key) || isOptionalByKeptDefault(propSchema, options?.definitions)
+      if (readsOwnValue(key)) {
+        const own = `v.pipe(v.unknown(),v.transform(${OWN_VALUE}),${isPresent ? parsed : `v.optional(${parsed})`})`
+        return isPresent ? `${safeKey}:${own}` : `${safeKey}:v.optional(${own})`
+      }
+      return isPresent ? `${safeKey}:${parsed}` : `${safeKey}:v.optional(${parsed})`
     })
     .filter((p) => p !== null)
+  const props = [...declaredProps, ...waitedEntries]
 
   // `v.strictObject(entries, message)` surfaces the custom message on extras.
   const strictMessageArg =
@@ -211,23 +266,20 @@ export function object(
     typeof schema.maxProperties === 'number'
       ? `v.check((input)=>globalThis.Object.keys(input).length<=${schema.maxProperties}${maxErrorArg})`
       : ''
-  const dependentRequiredChecks: readonly string[] = schema.dependentRequired
-    ? Object.entries(schema.dependentRequired)
-        // An empty list always holds.
-        .filter(([, deps]) => deps.length > 0)
-        .map(([key, deps]) => {
-          const depsCheck = deps
-            .map((dependency) => ownKeyCheck('input', dependency, STRIPPED_KEYS))
-            .join('&&')
-          return `v.check((input)=>!${ownKeyCheck('input', key, STRIPPED_KEYS)}||(${depsCheck})${depReqErrorArg})`
-        })
-    : []
+  const dependentRequiredChecks: readonly string[] = readDependentRequired(
+    schema.dependentRequired,
+  ).map(([key, deps]) => {
+    const depsCheck = deps.map((dependency) => ownKeyCheck('input', dependency)).join('&&')
+    return `v.check((input)=>!${ownKeyCheck('input', key)}||(${depsCheck})${depReqErrorArg})`
+  })
   // v3.0: dependentSchemas
   const dependentSchemasChecks: readonly string[] = schema.dependentSchemas
-    ? Object.entries(schema.dependentSchemas).map(([key, subSchema]) => {
-        const s = valibot(subSchema, rootName, isValibot, options)
-        return `v.check((input)=>!${ownKeyCheck('input', key, STRIPPED_KEYS)}||v.safeParse(${s},input).success${depSchErrorArg})`
-      })
+    ? Object.entries(schema.dependentSchemas)
+        .filter(([key]) => isReadKey(key))
+        .map(([key, subSchema]) => {
+          const s = valibot(subSchema, rootName, isValibot, options)
+          return `v.check((input)=>!${ownKeyCheck('input', key)}||v.safeParse(${s},input).success${depSchErrorArg})`
+        })
     : []
   // Extras rejection is wired into `v.strictObject` directly via its second
   // argument (see `strictMessageArg` above). No separate check needed.
@@ -258,9 +310,10 @@ export function object(
     return parts
   })()
 
+  const readRequired = undeclaredRequired.filter(isReadKey)
   const requiredPresentCheck =
-    undeclaredRequired.length > 0
-      ? `v.check((input)=>${requiredKeysCheck('input', undeclaredRequired, STRIPPED_KEYS)}${errorArg})`
+    readRequired.length > 0
+      ? `v.check((input)=>${requiredKeysCheck('input', readRequired)}${errorArg})`
       : ''
   // A key no property names and no pattern matches: refused when the object is closed,
   // held to `unevaluatedProperties` when that is a schema.
@@ -282,6 +335,7 @@ export function object(
       ? `v.check((input)=>${keysCheck((isEvaluated) => `${isEvaluated === undefined ? 'globalThis.Object.values(input).every((value)=>' : `globalThis.Object.entries(input).every(([key,value])=>${isEvaluated}||`}v.safeParse(${valibot(extraSchema, rootName, isValibot, options)},value).success)`)}${valibotErrorPart(extraMessage ?? errorMessage)})`
       : ''
   const actions = [
+    withoutAbsent,
     minPropertiesCheck,
     maxPropertiesCheck,
     propertyNamesCheck(),

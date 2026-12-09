@@ -9,6 +9,7 @@ export function type(schema: JSONSchema | undefined, rootName: string = DEFAULT_
     {
       inferRoot: (name) => `v.InferOutput<typeof ${name}>`,
       readonly: false,
+      omitsProto: true,
     },
     rootName,
   )

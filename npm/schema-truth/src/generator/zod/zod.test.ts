@@ -2071,7 +2071,7 @@ describe('zod string wire', () => {
     ],
     [
       { type: 'object', properties: Object.fromEntries([['constructor', { type: 'integer' }]]) },
-      'z.object({constructor:z.int().exactOptional()})',
+      'z.object({constructor:z.preprocess((val)=>typeof val===\'function\'?undefined:val,z.int().optional())}).overwrite((val)=>{if(val["constructor"]===undefined)delete val["constructor"];return val})',
     ],
     [{ oneOf: [{ type: 'integer' }, { type: 'boolean' }] }, 'z.xor([z.int(),z.boolean()])'],
     [{ type: ['string', 'number'] }, 'z.union([z.string(),z.number()])'],
@@ -2672,6 +2672,51 @@ describe('per-keyword messages on an untyped object-key check (#375)', () => {
   it('stays one check with no per-keyword message', () => {
     expect(zod({ minProperties: 1, maxProperties: 2, 'x-error-message': 'bad' })).toBe(
       `z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>globalThis.Object.keys(val).length>=1).refine((val)=>globalThis.Object.keys(val).length<=2).safeParse(val).success,{error:"bad"})`,
+    )
+  })
+})
+
+describe('keys named like Object.prototype members (#281, #314)', () => {
+  const own = "(val)=>typeof val==='function'?undefined:val"
+
+  it('reads a required one, or one with a default, with nothing to take out', () => {
+    expect(
+      zod({
+        type: 'object',
+        properties: Object.fromEntries([
+          ['toString', { type: 'string' }],
+          ['valueOf', { type: 'number', default: 1 }],
+        ]),
+        required: ['toString'],
+      }),
+    ).toBe(
+      `z.object({toString:z.preprocess(${own},z.string()),valueOf:z.preprocess(${own},z.number().default(1))})`,
+    )
+  })
+
+  it('takes an optional one out of the output before a check counts the keys', () => {
+    expect(
+      zod({
+        type: 'object',
+        properties: Object.fromEntries([['constructor', { type: 'string' }]]),
+        minProperties: 1,
+      }),
+    ).toBe(
+      `z.looseObject({constructor:z.preprocess(${own},z.string().optional())}).overwrite((val)=>{if(val["constructor"]===undefined)delete val["constructor"];return val}).refine((val)=>globalThis.Object.keys(val).length>=1)`,
+    )
+  })
+
+  it('neither requires __proto__ nor waits on it, as the object does not read it', () => {
+    expect(
+      zod({
+        type: 'object',
+        properties: { a: { type: 'string' } },
+        required: ['__proto__'],
+        dependentRequired: { __proto__: ['a'], a: ['constructor', '__proto__'] },
+        dependentSchemas: { __proto__: { required: ['z'] } },
+      }),
+    ).toBe(
+      'z.looseObject({a:z.string().exactOptional()}).refine((val)=>!globalThis.Object.hasOwn(val,"a")||(globalThis.Object.hasOwn(val,"constructor")))',
     )
   })
 })

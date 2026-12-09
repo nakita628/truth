@@ -301,19 +301,80 @@ describe('object', () => {
   })
 })
 
-describe('own-key checks on names v.looseObject drops (#94, #130)', () => {
-  it('keeps the in test for constructor, so a value that sends it is not refused', () => {
-    const out = object(
-      {
-        type: 'object',
-        properties: { a: { type: 'string' } },
-        required: ['constructor'],
-        dependentRequired: { a: ['constructor'] },
-      },
-      'Schema',
-      false,
+describe('own-key checks on names v.looseObject drops (#94, #130, #314)', () => {
+  const own = "v.transform((input)=>typeof input==='function'?undefined:input)"
+  const strip =
+    'v.transform((input)=>{if(input["constructor"]===undefined)delete input["constructor"];return input})'
+
+  it('declares a dropped key a keyword waits on, and tests it as an own key', () => {
+    expect(
+      object(
+        {
+          type: 'object',
+          properties: { a: { type: 'string' } },
+          required: ['constructor'],
+          dependentRequired: { a: ['prototype'] },
+        },
+        'Schema',
+        false,
+      ),
+    ).toBe(
+      `v.pipe(v.looseObject({a:v.optional(v.string()),constructor:v.optional(v.pipe(v.unknown(),${own})),prototype:v.optional(v.unknown())}),${strip},v.check((input)=>["constructor"].every((key)=>globalThis.Object.hasOwn(input,key))),v.check((input)=>!globalThis.Object.hasOwn(input,"a")||(globalThis.Object.hasOwn(input,"prototype"))))`,
     )
-    expect(out).toContain('("constructor" in input)')
-    expect(out).not.toContain('globalThis.Object.hasOwn(input,"constructor")')
+  })
+
+  it('neither requires __proto__ nor waits on it, as the object does not read it', () => {
+    expect(
+      object(
+        {
+          type: 'object',
+          properties: { a: { type: 'string' } },
+          required: ['__proto__'],
+          dependentRequired: { __proto__: ['a'] },
+          dependentSchemas: { __proto__: { required: ['z'] } },
+        },
+        'Schema',
+        false,
+      ),
+    ).toBe('v.looseObject({a:v.optional(v.string())})')
+  })
+})
+
+// Written as entries: a literal `toString` or `constructor` key is read as the member it shadows.
+const named = (entries: readonly (readonly [string, JSONSchema])[]): JSONSchema['properties'] =>
+  Object.fromEntries(entries)
+
+describe('a property named like an Object.prototype member (#281)', () => {
+  const own = "v.transform((input)=>typeof input==='function'?undefined:input)"
+
+  it('reads an optional one as an own key, and leaves it out of the output when not sent', () => {
+    expect(
+      object(
+        { type: 'object', properties: named([['constructor', { type: 'string' }]]) },
+        'Schema',
+        false,
+      ),
+    ).toBe(
+      `v.pipe(v.partial(v.object({constructor:v.pipe(v.unknown(),${own},v.optional(v.string()))})),v.transform((input)=>{if(input["constructor"]===undefined)delete input["constructor"];return input}))`,
+    )
+  })
+
+  it('reads a required one, or one with a default, with nothing to take out', () => {
+    expect(
+      object(
+        {
+          type: 'object',
+          properties: named([
+            ['toString', { type: 'string' }],
+            ['valueOf', { type: 'number', default: 1 }],
+          ]),
+          required: ['toString'],
+        },
+        'Schema',
+        false,
+      ),
+    ).toBe(
+      `v.object({toString:v.pipe(v.unknown(),${own},v.string()),valueOf:v.pipe(v.unknown(),${own},v.optional(v.number(),1))})`,
+    )
   })
 })

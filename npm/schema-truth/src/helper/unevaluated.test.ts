@@ -15,7 +15,10 @@ import {
   objectEvaluatedKeys,
   propertyNamesEnumCheck,
   evaluatedObjectKeysCheck,
+  isInheritedName,
+  isReadKey,
   ownKeyCheck,
+  readDependentRequired,
   propertyNamesKeyCheck,
   requiredKeysCheck,
   withoutShadowedUnevaluated,
@@ -320,19 +323,40 @@ describe('evaluatedObjectKeysCheck (#94)', () => {
 })
 
 describe('ownKeyCheck / requiredKeysCheck (#94)', () => {
-  it.each<[string, readonly string[], string]>([
-    ['a', [], 'globalThis.Object.hasOwn(val,"a")'],
-    ["it's", [], 'globalThis.Object.hasOwn(val,"it\'s")'],
-    ['constructor', ['constructor'], '("constructor" in val)'],
-  ])('ownKeyCheck(val, %j, %j) → %s', (key, stripped, expected) => {
-    expect(ownKeyCheck('val', key, stripped)).toBe(expected)
+  it.each<[string, string]>([
+    ['a', 'globalThis.Object.hasOwn(val,"a")'],
+    ["it's", 'globalThis.Object.hasOwn(val,"it\'s")'],
+    ['constructor', 'globalThis.Object.hasOwn(val,"constructor")'],
+  ])('ownKeyCheck(val, %j) → %s', (key, expected) => {
+    expect(ownKeyCheck('val', key)).toBe(expected)
   })
 
-  it.each<[readonly string[], readonly string[], string]>([
-    [['a', 'toString'], [], '["a","toString"].every((key)=>globalThis.Object.hasOwn(val,key))'],
-    [['a', '__proto__'], ['__proto__'], 'globalThis.Object.hasOwn(val,"a")&&("__proto__" in val)'],
-  ])('requiredKeysCheck(val, %j, %j) → %s', (required, stripped, expected) => {
-    expect(requiredKeysCheck('val', required, stripped)).toBe(expected)
+  it('requiredKeysCheck tests every name as an own key', () => {
+    expect(requiredKeysCheck('val', ['a', 'toString'])).toBe(
+      '["a","toString"].every((key)=>globalThis.Object.hasOwn(val,key))',
+    )
+  })
+})
+
+describe('the keys Zod and Valibot objects read (#281, #314)', () => {
+  it('leaves __proto__ out of a dependentRequired, as a key and as a dependency', () => {
+    expect(
+      readDependentRequired({ __proto__: ['a'], a: ['b', '__proto__'], c: ['__proto__'], d: [] }),
+    ).toStrictEqual([['a', ['b']]])
+    expect(readDependentRequired(undefined)).toStrictEqual([])
+    expect(isReadKey('__proto__')).toBe(false)
+    expect(isReadKey('constructor')).toBe(true)
+  })
+
+  it.each([
+    ['constructor', true],
+    ['toString', true],
+    ['valueOf', true],
+    ['__proto__', false],
+    ['prototype', false],
+    ['name', false],
+  ])('isInheritedName(%j) → %s', (key, expected) => {
+    expect(isInheritedName(key)).toBe(expected)
   })
 })
 
