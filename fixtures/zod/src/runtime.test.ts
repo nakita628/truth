@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { Upload as BinaryStringKeywords } from '../binary-string-keywords/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { Extras as AdditionalBesideIssues } from '../additional-beside-issues/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
@@ -79,6 +80,20 @@ import { InnerDefault } from '../allof-inner-default/output.ts'
 import { Settings as AllOfMemberDefault } from '../allof-member-default/output.ts'
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
+
+describe('binary-string-keywords: a binary string is a file, whatever string keywords sit beside it (#364)', () => {
+  it('takes a file of any size and name', () => {
+    const file = new File(['a longer body than five'], 'report.txt')
+    expect(BinaryStringKeywords.parse({ file })).toStrictEqual({ file })
+  })
+
+  it('refuses text with the message of the node', () => {
+    const result = BinaryStringKeywords.safeParse({ file: 'text' })
+    expect(result.success ? [] : result.error.issues.map((issue) => issue.message)).toStrictEqual([
+      'a file',
+    ])
+  })
+})
 
 describe('message-fallbacks: an empty message is none, and a keyword with none reports the node\'s (#358)', () => {
   const message = (value: unknown) => {

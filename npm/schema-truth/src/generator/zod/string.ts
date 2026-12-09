@@ -252,8 +252,13 @@ export function string(schema: JSONSchema) {
   const baseErrorArg = zodBaseError(errorMessage, coerce ? undefined : requiredMessage)
   const patternMessage = schema['x-pattern-message']
   const patternErrorPart = zodErrorPart(patternMessage)
-  const hash = hashBase(schema, baseErrorArg)
   const formatName = schema.format?.toLowerCase()
+  // A `binary` string is a file, not text: the keywords that read a string (its length, a
+  // pattern, the transforms, `x-startsWith` and the like) have nothing to read and are left
+  // out, as in Valibot, Effect and ArkType. On a `z.file()` they do not exist, throw, or
+  // refuse every file (#364).
+  if (formatName === 'binary') return `z.file(${baseErrorArg})`
+  const hash = hashBase(schema, baseErrorArg)
   const format = formatName !== undefined ? formatCall(schema, formatName) : undefined
   const checks = formatName !== undefined ? formatChecks(schema, formatName) : undefined
   const transformFormat = formatName !== undefined ? TRANSFORM_FORMATS[formatName] : undefined

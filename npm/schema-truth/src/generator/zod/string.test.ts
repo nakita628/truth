@@ -404,3 +404,24 @@ describe('minLength / maxLength count code points (#296)', () => {
     expect(string(schema)).toBe(expected)
   })
 })
+
+describe('a binary string is a file (#364)', () => {
+  it.each<[JSONSchema, string]>([
+    [{ type: 'string', format: 'binary' }, 'z.file()'],
+    [
+      {
+        type: 'string',
+        format: 'binary',
+        minLength: 1,
+        maxLength: 5,
+        pattern: '^x',
+        'x-trim': true,
+        'x-startsWith': 'a',
+        'x-error-message': 'a file',
+      },
+      'z.file({error:"a file"})',
+    ],
+  ])('string(%j) → %s', (schema, expected) => {
+    expect(string(schema)).toBe(expected)
+  })
+})
