@@ -2242,3 +2242,23 @@ describe('a nullable node reports x-error-message for a value of the wrong kind 
     expect(arktype(schema, 'Schema', inScope)).toBe(expected)
   })
 })
+
+describe('a union inside a scope halves its members (#207)', () => {
+  // Aliases join into strings of 12, and the strings into a tuple expression.
+  const refs = (count: number): JSONSchema => ({
+    anyOf: Array.from({ length: count }, (_, i) => ({ $ref: `#/$defs/M${i}` })),
+  })
+  const group = (from: number, to: number) =>
+    JSON.stringify(Array.from({ length: to - from }, (_, i) => `M${from + i}`).join(' | '))
+  const [a, b, c, d, e] = [group(0, 12), group(12, 24), group(24, 36), group(36, 48), group(48, 49)]
+
+  it.each<[number, string]>([
+    [24, `[${a},"|",${b}]`],
+    [36, `[[${a},"|",${b}],"|",${c}]`],
+    // Four groups are two pairs, not three brackets deep.
+    [48, `[[${a},"|",${b}],"|",[${c},"|",${d}]]`],
+    [49, `[[[${a},"|",${b}],"|",${c}],"|",[${d},"|",${e}]]`],
+  ])('%i members', (count, expected) => {
+    expect(arktype(refs(count), 'Schema', true)).toBe(expected)
+  })
+})

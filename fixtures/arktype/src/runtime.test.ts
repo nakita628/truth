@@ -1,5 +1,6 @@
 import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
+import { Document as ScopeUnionLarge } from '../scope-union-large/output.ts'
 import { Request as DefaultInUnion } from '../default-in-union/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { Messages as NullableAndTupleMessages } from '../nullable-and-tuple-messages/output.ts'
@@ -111,6 +112,40 @@ const issues = (result: unknown) => {
   }
   return [...result].map((e) => ({ path: [...e.path], code: e.code, message: e.message }))
 }
+
+describe('scope-union-large: a cyclic union of 32 members type-checks and reads each member (#207)', () => {
+  const summary = (value: unknown) => {
+    const result = ScopeUnionLarge(value)
+    return result instanceof type.errors ? result.summary : 'ok'
+  }
+  const node = (kind: string, rest: object = {}) => ({ id: 'a', name: 'n', type: kind, ...rest })
+
+  it('reads the first, a middle and the last member', () => {
+    expect(summary({ root: node('KIND_01', { field01: 1 }) })).toBe('ok')
+    expect(summary({ root: node('KIND_16', { field16: 1 }) })).toBe('ok')
+    expect(summary({ root: node('KIND_31', { field31: 1 }) })).toBe('ok')
+  })
+
+  it('reads a member that holds the union again', () => {
+    const root = node('KIND_00', { children: [node('KIND_31'), node('KIND_03', { children: [] })] })
+    expect(ScopeUnionLarge(root.children.length === 2 ? { root } : {})).toStrictEqual({ root })
+  })
+
+  it('checks a member against its own keywords', () => {
+    expect(summary({ root: node('KIND_31', { field31: 'x' }) })).toBe(
+      'root.children must be an array (was missing) or root.field31 must be a number (was a string)',
+    )
+    expect(summary({ root: node('KIND_00') })).toBe('root.children must be an array (was missing)')
+  })
+
+  it('infers the union of the members', () => {
+    const read = ScopeUnionLarge.assert({ root: node('KIND_01') })
+    const kind: 'KIND_00' | 'KIND_01' | 'KIND_31' | (string & {}) = read.root.type
+    // @ts-expect-error `NOPE` is no member's discriminator value
+    const none: typeof read.root.type = 'NOPE'
+    expect([kind, none]).toStrictEqual(['KIND_01', 'NOPE'])
+  })
+})
 
 describe('default-in-union: a default is left out, so a union of its objects still builds (#414)', () => {
   // ArkType fills a default with a morph, and refuses a union of a morph with a member whose
