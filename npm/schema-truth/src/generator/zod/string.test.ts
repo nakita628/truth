@@ -6,8 +6,14 @@ import { string } from './string.js'
 describe('string', () => {
   it.concurrent.each<[JSONSchema, string]>([
     [{ type: 'string' }, 'z.string()'],
-    [{ type: 'string', minLength: 1, maxLength: 10 }, 'z.string().min(1).max(10)'],
-    [{ type: 'string', minLength: 5, maxLength: 5 }, 'z.string().length(5)'],
+    [
+      { type: 'string', minLength: 1, maxLength: 10 },
+      'z.string().min(1).check((ctx)=>{if([...ctx.value].length>10)ctx.issues.push({code:"too_big",maximum:10,origin:"string",inclusive:true,input:ctx.value})})',
+    ],
+    [
+      { type: 'string', minLength: 5, maxLength: 5 },
+      'z.string().check((ctx)=>{if([...ctx.value].length<5)ctx.issues.push({code:"too_small",minimum:5,origin:"string",inclusive:true,exact:true,input:ctx.value})}).check((ctx)=>{if([...ctx.value].length>5)ctx.issues.push({code:"too_big",maximum:5,origin:"string",inclusive:true,exact:true,input:ctx.value})})',
+    ],
     [{ type: 'string', pattern: '^\\w+$' }, 'z.string().regex(/^\\w+$/)'],
     [{ type: 'string', pattern: '^\\p{L}+$' }, 'z.string().regex(/^\\p{L}+$/u)'],
     [{ type: 'string', pattern: '\\P{N}' }, 'z.string().regex(/\\P{N}/u)'],
@@ -79,7 +85,10 @@ describe('string', () => {
     [{ type: 'string', format: 'toUpperCase' }, 'z.string().toUpperCase()'],
     [{ type: 'string', format: 'trim' }, 'z.string().trim()'],
     [{ type: 'string', format: 'trim', 'x-trim': true }, 'z.string().trim()'],
-    [{ type: 'string', format: 'trim', maxLength: 3 }, 'z.string().trim().max(3)'],
+    [
+      { type: 'string', format: 'trim', maxLength: 3 },
+      'z.string().trim().check((ctx)=>{if([...ctx.value].length>3)ctx.issues.push({code:"too_big",maximum:3,origin:"string",inclusive:true,input:ctx.value})})',
+    ],
     [{ type: 'string', format: 'jwt' }, 'z.jwt()'],
   ])('string(%o) → %s', (input, expected) => {
     expect(string(input)).toBe(expected)
@@ -111,7 +120,7 @@ describe('string', () => {
           'x-minLength-message': 'Min 3 chars',
           'x-maxLength-message': 'Max 20 chars',
         },
-        'z.string().min(3,{error:"Min 3 chars"}).max(20,{error:"Max 20 chars"})',
+        'z.string().check((ctx)=>{if([...ctx.value].length<3)ctx.issues.push({code:"too_small",minimum:3,origin:"string",inclusive:true,input:ctx.value,message:"Min 3 chars"})}).check((ctx)=>{if([...ctx.value].length>20)ctx.issues.push({code:"too_big",maximum:20,origin:"string",inclusive:true,input:ctx.value,message:"Max 20 chars"})})',
       ],
       [
         {
@@ -121,7 +130,7 @@ describe('string', () => {
           'x-minLength-message': 'Must be exactly 10 characters',
           'x-maxLength-message': 'Must be exactly 10 characters',
         },
-        'z.string().length(10,{error:"Must be exactly 10 characters"})',
+        'z.string().check((ctx)=>{if([...ctx.value].length<10)ctx.issues.push({code:"too_small",minimum:10,origin:"string",inclusive:true,exact:true,input:ctx.value,message:"Must be exactly 10 characters"})}).check((ctx)=>{if([...ctx.value].length>10)ctx.issues.push({code:"too_big",maximum:10,origin:"string",inclusive:true,exact:true,input:ctx.value,message:"Must be exactly 10 characters"})})',
       ],
     ])('string(%o) → %s', (input, expected) => {
       expect(string(input)).toBe(expected)
@@ -283,7 +292,7 @@ describe('string', () => {
       [{ type: 'string', format: 'email', 'x-trim': true }, 'z.string().trim().pipe(z.email())'],
       [
         { type: 'string', format: 'email', 'x-trim': true, maxLength: 64 },
-        'z.string().trim().pipe(z.email().max(64))',
+        'z.string().trim().pipe(z.email().check((ctx)=>{if([...ctx.value].length>64)ctx.issues.push({code:"too_big",maximum:64,origin:"string",inclusive:true,input:ctx.value})}))',
       ],
       [
         { type: 'string', format: 'uuid', 'x-trim': true, 'x-error-message': 'bad id' },
@@ -364,5 +373,34 @@ describe('string', () => {
     ])('string(%o) → %s', (input, expected) => {
       expect(string(input)).toBe(expected)
     })
+  })
+})
+
+describe('minLength / maxLength count code points (#296)', () => {
+  it.each<[JSONSchema, string]>([
+    // One unit or more is one character or more, and no unit is no character.
+    [{ type: 'string', minLength: 1 }, 'z.string().min(1)'],
+    [{ type: 'string', minLength: 0 }, 'z.string().min(0)'],
+    [{ type: 'string', maxLength: 0 }, 'z.string().max(0)'],
+    [{ type: 'string', minLength: 0, maxLength: 0 }, 'z.string().length(0)'],
+    [
+      { type: 'string', minLength: 2 },
+      'z.string().check((ctx)=>{if([...ctx.value].length<2)ctx.issues.push({code:"too_small",minimum:2,origin:"string",inclusive:true,input:ctx.value})})',
+    ],
+    [
+      { type: 'string', maxLength: 1 },
+      'z.string().check((ctx)=>{if([...ctx.value].length>1)ctx.issues.push({code:"too_big",maximum:1,origin:"string",inclusive:true,input:ctx.value})})',
+    ],
+    [
+      { type: 'string', minLength: 1, maxLength: 1, 'x-maxLength-message': 'one' },
+      'z.string().check((ctx)=>{if([...ctx.value].length<1)ctx.issues.push({code:"too_small",minimum:1,origin:"string",inclusive:true,exact:true,input:ctx.value,message:"one"})}).check((ctx)=>{if([...ctx.value].length>1)ctx.issues.push({code:"too_big",maximum:1,origin:"string",inclusive:true,exact:true,input:ctx.value,message:"one"})})',
+    ],
+    // A message written as a function is called by Zod with the issue.
+    [
+      { type: 'string', maxLength: 3, 'x-maxLength-message': '(issue) => `long`' },
+      'z.string().refine((val)=>[...val].length<=3,{error:(issue) => `long`})',
+    ],
+  ])('string(%j) → %s', (schema, expected) => {
+    expect(string(schema)).toBe(expected)
   })
 })

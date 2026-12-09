@@ -34,7 +34,23 @@ export const Untyped: z.ZodType<_Untyped> = z.object({
     .exactOptional(),
   short: z
     .any()
-    .refine((val) => typeof val !== 'string' || z.string().max(3).safeParse(val).success)
+    .refine(
+      (val) =>
+        typeof val !== 'string' ||
+        z
+          .string()
+          .check((ctx) => {
+            if ([...ctx.value].length > 3)
+              ctx.issues.push({
+                code: 'too_big',
+                maximum: 3,
+                origin: 'string',
+                inclusive: true,
+                input: ctx.value,
+              })
+          })
+          .safeParse(val).success,
+    )
     .exactOptional(),
   positive: z
     .any()
@@ -45,7 +61,20 @@ export const Untyped: z.ZodType<_Untyped> = z.object({
     .refine(
       (val) =>
         (!globalThis.Array.isArray(val) || z.array(z.any()).min(1).safeParse(val).success) &&
-        (typeof val !== 'string' || z.string().min(2).safeParse(val).success),
+        (typeof val !== 'string' ||
+          z
+            .string()
+            .check((ctx) => {
+              if ([...ctx.value].length < 2)
+                ctx.issues.push({
+                  code: 'too_small',
+                  minimum: 2,
+                  origin: 'string',
+                  inclusive: true,
+                  input: ctx.value,
+                })
+            })
+            .safeParse(val).success),
       { error: 'Too small' },
     )
     .exactOptional(),

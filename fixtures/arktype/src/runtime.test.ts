@@ -45,6 +45,7 @@ import { Tuples } from '../prefix-items-shape/output.ts'
 import { Beside as AllOfSiblings } from '../allof-siblings/output.ts'
 import { Conditional } from '../conditional-beside/output.ts'
 import { Amounts } from '../allof-int64-integer/output.ts'
+import { Order as DecodedChecksOrder } from '../allof-decoded-checks/output.ts'
 import { Batch } from '../ref-array-items/output.ts'
 import { RefSiblings } from '../ref-siblings/output.ts'
 import { Query as WireUnionRefMorph } from '../wire-union-ref-morph/output.ts'
@@ -2050,6 +2051,30 @@ describe('allof-int64-integer: a plain integer member beside a 64-bit one reads 
     [{ inline: 1, plain: -7 }, { inline: 1n, plain: -7n }],
   ])('reads %j', (input, expected) => {
     expect(read(input)).toStrictEqual(expected)
+  })
+})
+
+describe('allof-decoded-checks: a keyword beside a 64-bit reference reads the decoded value (#296)', () => {
+  const read = (input: unknown) => {
+    const r = DecodedChecksOrder(input)
+    return r instanceof type.errors ? r.summary : r
+  }
+
+  it.each([
+    [{ id: 7 }, { id: 7n }],
+    [{ id: '7' }, { id: 7n }],
+    [{ id: 3 }, 'id must be valid according to an anonymous predicate (was 3n)'],
+    [{ id: '3' }, 'id must be valid according to an anonymous predicate (was 3n)'],
+    [{ id: 7, bounded: '9' }, { id: 7n, bounded: 9n }],
+    [{ id: 7, bounded: '3' }, 'bounded must be at least 5 (was 3n)'],
+    [{ id: 7, bounded: '10' }, 'bounded must be valid according to an anonymous predicate (was 10n)'],
+    [{ id: 7, name: 'abc' }, { id: 7n, name: 'abc' }],
+  ])('reads %j', (input, expected) => {
+    expect(read(input)).toStrictEqual(expected)
+  })
+
+  it('refuses a name over its length', () => {
+    expect(DecodedChecksOrder({ id: 7, name: 'abcd' }) instanceof type.errors).toBe(true)
   })
 })
 

@@ -21,10 +21,11 @@ const types = scope({
         .narrow((data, ctx) => data >= 0n || ctx.mustBe('at least 0')),
       'ref?': [
         'Int64',
-        '&',
-        type('unknown').narrow(
-          (data) => (typeof data !== 'number' && typeof data !== 'bigint') || data >= 0,
-        ),
+        '=>',
+        (data, ctx) =>
+          !((typeof data !== 'number' && typeof data !== 'bigint') || data >= 0)
+            ? ctx.error('valid according to an anonymous predicate')
+            : data,
       ],
       'plain?': 'Int64',
     },

@@ -1,0 +1,20 @@
+{
+  "title": "Order",
+  "type": "object",
+  "properties": {
+    "id": { "allOf": [{ "$ref": "#/$defs/Id" }, { "minimum": 5 }] },
+    "bounded": {
+      "allOf": [
+        { "$ref": "#/$defs/Id" },
+        { "minimum": 5, "x-minimum-message": "at least 5" },
+        { "maximum": 9 }
+      ]
+    },
+    "name": { "allOf": [{ "$ref": "#/$defs/Name" }, { "maxLength": 3 }] }
+  },
+  "required": ["id"],
+  "$defs": {
+    "Id": { "type": "integer", "format": "int64" },
+    "Name": { "type": "string" }
+  }
+}

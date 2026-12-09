@@ -440,7 +440,7 @@ export type MinMax = z.infer<typeof MinMax>`
     })
     const expected = `import * as z from 'zod'
 
-export const Length = z.object({name:z.string().min(1).max(100).exactOptional()})
+export const Length = z.object({name:z.string().min(1).check((ctx)=>{if([...ctx.value].length>100)ctx.issues.push({code:"too_big",maximum:100,origin:"string",inclusive:true,input:ctx.value})}).exactOptional()})
 
 export type Length = z.infer<typeof Length>`
     expect(result).toBe(expected)
@@ -1107,7 +1107,7 @@ export type Config = z.infer<typeof Config>`
       })
       const expected = `import * as z from 'zod'
 
-export const Username = z.string().min(3).max(20).brand<"Username">()
+export const Username = z.string().check((ctx)=>{if([...ctx.value].length<3)ctx.issues.push({code:"too_small",minimum:3,origin:"string",inclusive:true,input:ctx.value})}).check((ctx)=>{if([...ctx.value].length>20)ctx.issues.push({code:"too_big",maximum:20,origin:"string",inclusive:true,input:ctx.value})}).brand<"Username">()
 
 export type Username = z.infer<typeof Username>`
       expect(result).toBe(expected)

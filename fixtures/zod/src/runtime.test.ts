@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Named as InheritedNameKeys } from '../inherited-name-keys/output.ts'
 import { Keys as UntypedKeywordMessages } from '../untyped-keyword-messages/output.ts'
 import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
@@ -101,6 +102,58 @@ describe('untyped-keyword-messages', () => {
     expect(message({ conditional: { kind: 'x', name: 'n' } })).toBe('ok')
     expect(message({ conditional: {} })).toBe('ok')
     expect(message({ bounded: 5, dependent: 'x', conditional: [], plain: null })).toBe('ok')
+  })
+})
+
+describe('string-length-code-points: minLength / maxLength count characters, not UTF-16 units (#296)', () => {
+  const message = (value: unknown) => {
+    const result = CodePointLengths.safeParse(value)
+    return result.success ? 'ok' : result.error.issues.map((issue) => issue.message).join('; ')
+  }
+
+  it.each([
+    [{ max: '😀' }, 'ok'],
+    [{ max: 'ab' }, 'Too big: expected string to have <=1 characters'],
+    [{ max: '😀😀' }, 'Too big: expected string to have <=1 characters'],
+    [{ min: '😀' }, 'Too small: expected string to have >=2 characters'],
+    [{ min: '😀a' }, 'ok'],
+    [{ nonEmpty: '' }, 'Too small: expected string to have >=1 characters'],
+    [{ nonEmpty: '😀' }, 'ok'],
+    [{ empty: '' }, 'ok'],
+    [{ empty: 'a' }, 'Too big: expected string to have <=0 characters'],
+    [{ exact: '😀😀' }, 'ok'],
+    [{ exact: '😀' }, 'Too small: expected string to have exactly 2 characters'],
+    [{ exact: 'abc' }, 'Too big: expected string to have exactly 2 characters'],
+    [{ messages: '😀' }, 'too short'],
+    [{ messages: '😀😀😀' }, 'ok'],
+    [{ messages: 'abcd' }, 'too long'],
+    [{ member: '😀' }, 'ok'],
+    [{ member: 'ab' }, 'Invalid input'],
+  ])('reads %j', (value, expected) => {
+    expect(message(value)).toBe(expected)
+  })
+})
+
+describe('string-length-code-points: a failure is the issue Zod raises (#296)', () => {
+  it('reports too_big with the bound', () => {
+    const result = CodePointLengths.safeParse({ max: 'ab' })
+    expect(result.success ? [] : result.error.issues).toStrictEqual(
+      z.object({ max: z.string().max(1) }).safeParse({ max: 'ab' }).error?.issues,
+    )
+  })
+
+  it('reports too_small with the bound', () => {
+    const result = CodePointLengths.safeParse({ min: 'a' })
+    expect(result.success ? [] : result.error.issues).toStrictEqual(
+      z.object({ min: z.string().min(2) }).safeParse({ min: 'a' }).error?.issues,
+    )
+  })
+
+  it('reports an exact length as Zod does', () => {
+    const result = CodePointLengths.safeParse({ exact: 'a' })
+    expect(result.success ? [] : result.error.issues).toStrictEqual(
+      z.object({ exact: z.string().length(2) }).safeParse({ exact: 'a' }).error?.issues,
+    )
   })
 })
 

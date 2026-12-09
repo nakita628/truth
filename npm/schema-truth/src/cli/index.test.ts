@@ -519,7 +519,20 @@ describe('granular messages: schema-truth-zod', () => {
     expect(result.code).toBe(`import * as z from 'zod'
 
 export const Product = z.object({
-  name: z.string().min(1, { error: 'Name cannot be empty' }).max(100, { error: 'Name too long' }),
+  name: z
+    .string()
+    .min(1, { error: 'Name cannot be empty' })
+    .check((ctx) => {
+      if ([...ctx.value].length > 100)
+        ctx.issues.push({
+          code: 'too_big',
+          maximum: 100,
+          origin: 'string',
+          inclusive: true,
+          input: ctx.value,
+          message: 'Name too long',
+        })
+    }),
   sku: z.string().regex(/^[A-Z]{3}-[0-9]{4}$/, { error: 'SKU must be like ABC-1234' }),
   price: z.number().min(0, { error: 'Price cannot be negative' }),
   quantity: z
