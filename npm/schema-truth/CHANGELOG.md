@@ -1,5 +1,15 @@
 # schema-truth
 
+## 0.15.87
+
+### Patch Changes
+
+- [#545](https://github.com/nakita628/truth/pull/545) [`fb87d67`](https://github.com/nakita628/truth/commit/fb87d67e7dc832c2f3d3b738cadb087015520a0a) Thanks [@nakita628](https://github.com/nakita628)! - Messages follow one rule in every target: `x-<keyword>-message`, else `x-error-message`, else the validator's own text.
+
+  - An empty message (`x-minLength-message: ''`) is no message in every target. It used to be reported as an empty string by Zod, Valibot, Effect and TypeBox; only ArkType fell back.
+  - Array keywords with no message of their own (`minItems`, `maxItems`, `uniqueItems`) report `x-error-message` in Valibot, Effect and TypeBox, as they already do in Zod and ArkType. In Valibot the array itself reports it too (`v.array(item, message)`).
+  - Valibot: string and number keywords with no message of their own (`pattern`, `minLength`, `maxLength`, `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`) report `x-error-message`, as they do in the other targets.
+
 ## 0.15.86
 
 ### Patch Changes
