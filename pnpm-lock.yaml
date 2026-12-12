@@ -445,7 +445,7 @@ importers:
         specifier: 4.1.7
         version: 4.1.7
       typebox:
-        specifier: ^1.4.3
+        specifier: ^1.4.7
         version: 1.4.7
       typescript:
         specifier: ^7.0.2
