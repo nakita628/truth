@@ -34,7 +34,7 @@
     "textlint-rule-no-dead-link": "6.2.3",
     "textlint-rule-no-todo": "2.0.1",
     "textlint-rule-terminology": "5.2.16",
-    "vite-plus": "1.5.1"
+    "vite-plus": "1.9.0"
   },
   "packageManager": "pnpm@12.24.0"
 }
