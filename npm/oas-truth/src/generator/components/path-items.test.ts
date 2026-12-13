@@ -81,10 +81,9 @@ describe('makePathItemsCode', () => {
 describe('makePathItemsDeclarations', () => {
   it('returns entries without an import line', () => {
     expect(
-      makePathItemsDeclarations(
-        { pathItems: { Item: { get: {} }, Other: { get: {} } } } as never,
-        zod,
-      ).map((d) => d.varName),
+      makePathItemsDeclarations({ pathItems: { Item: { get: {} }, Other: { get: {} } } }, zod).map(
+        (d) => d.varName,
+      ),
     ).toStrictEqual(['ItemPathItem', 'OtherPathItem'])
     expect(makePathItemsDeclarations({}, zod)).toStrictEqual([])
   })

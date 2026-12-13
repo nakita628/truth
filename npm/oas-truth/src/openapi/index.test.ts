@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -142,6 +143,132 @@ describe('parseOpenAPI hands back what swagger-parser returns', () => {
     }
     const result = await parseOpenAPI(structuredClone(document) as unknown as OpenAPIInput)
     expect(result).toStrictEqual({ ok: true, value: document })
+  })
+})
+
+describe('parseOpenAPI hands back a document the OpenAPI type describes', () => {
+  // The promise is in the type, so it is checked by compiling a consumer against it. The files
+  // go to the system temporary directory (the source tree is read-only under Bazel) and import
+  // the model by its absolute path; the link lets tsc find `@types/node` for the model's imports.
+  const typesDir = fs.mkdtempSync(path.join(os.tmpdir(), 'oas-truth-types-'))
+  fs.symlinkSync(
+    path.resolve(import.meta.dirname, '../../node_modules'),
+    path.join(typesDir, 'node_modules'),
+    'dir',
+  )
+  const header = `import type { OpenAPI, Operation } from ${JSON.stringify(path.join(import.meta.dirname, 'index.js'))}\ndeclare const document: OpenAPI\ndeclare const operation: Operation\n`
+
+  afterAll(() => {
+    fs.rmSync(typesDir, { recursive: true, force: true })
+  })
+
+  function typecheck(fileName: string, body: string) {
+    const file = path.join(typesDir, fileName)
+    fs.writeFileSync(file, `${header}${body}\n`)
+    try {
+      execFileSync(
+        path.resolve(import.meta.dirname, '../../node_modules/typescript/bin/tsc'),
+        [
+          '--pretty',
+          'false',
+          '--ignoreConfig',
+          '--noEmit',
+          '--strict',
+          '--noUncheckedIndexedAccess',
+          '--exactOptionalPropertyTypes',
+          '--skipLibCheck',
+          '--module',
+          'nodenext',
+          '--moduleResolution',
+          'nodenext',
+          '--target',
+          'es2022',
+          '--types',
+          'node',
+          file,
+        ],
+        { encoding: 'utf8', cwd: typesDir },
+      )
+      return ''
+    } catch (error) {
+      return error instanceof Error && 'stdout' in error ? String(error.stdout) : String(error)
+    }
+  }
+
+  it.concurrent.each([
+    [
+      'a specification extension under paths, whatever its value',
+      {
+        openapi: '3.0.0',
+        info: { title: 'Thing API', version: '0.0.0' },
+        paths: {
+          'x-an-extension-null': null,
+          'x-codegen-contextRoot': '/apis/registry/v2',
+          '/thing': { get: { responses: { default: { description: 'ok' } } } },
+        },
+      },
+    ],
+    [
+      'webhooks and no paths',
+      {
+        openapi: '3.1.0',
+        info: { title: 'Thing API', version: '0.0.0' },
+        webhooks: { thing: { post: { responses: { '200': { description: 'ok' } } } } },
+      },
+    ],
+    [
+      'an operation with no responses',
+      {
+        openapi: '3.1.0',
+        info: { title: 'Thing API', version: '0.0.0' },
+        paths: { '/': { get: {} } },
+      },
+    ],
+  ])('keeps %s as written', async (_title, document) => {
+    const result = await parseOpenAPI(structuredClone(document) as unknown as OpenAPIInput)
+    expect(result).toStrictEqual({ ok: true, value: document })
+  })
+
+  it.each([
+    [
+      'a document may have no paths',
+      'no-paths.ts',
+      'export const keys = Object.keys(document.paths)',
+      "'OpenAPIPaths | undefined' is not assignable",
+    ],
+    [
+      'a key of paths may be a specification extension',
+      'extension.ts',
+      'export const operations = Object.values(document.paths ?? {}).map((pathItem) => pathItem.get)',
+      "'pathItem' is of type 'unknown'",
+    ],
+    [
+      'an operation may have no responses',
+      'no-responses.ts',
+      'export const statuses = Object.keys(operation.responses)',
+      "'{ readonly [k: string]: Responses; } | undefined' is not assignable",
+    ],
+  ])('the type says %s', { timeout: 30_000 }, (_title, fileName, body, message) => {
+    expect(typecheck(fileName, body)).toContain(message)
+  })
+
+  it('a consumer that reads path items through their keys compiles', { timeout: 30_000 }, () => {
+    expect(
+      typecheck(
+        'guarded.ts',
+        [
+          'function isPath(key: string): key is `/${string}` {',
+          "  return key.startsWith('/')",
+          '}',
+          'const paths = document.paths ?? {}',
+          'export const statuses = Object.keys(paths)',
+          '  .filter(isPath)',
+          '  .flatMap((key) => Object.keys(paths[key]?.get?.responses ?? {}))',
+          'export const extension: unknown = paths["x-an-extension-null"]',
+          'export const declared = Object.keys(operation.responses ?? {})',
+        ].join('\n'),
+      ),
+    ).toBe('')
   })
 })
 
