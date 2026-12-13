@@ -16,7 +16,9 @@ import SwaggerParser from '@apidevtools/swagger-parser'
  * content).
  *
  * The document is what swagger-parser returns, and what swagger-parser refuses is refused
- * here: an OpenAPI version outside its list, for one.
+ * here: an OpenAPI version outside its list, for one. Nothing is added to it or taken out, so
+ * the `OpenAPI` type leaves optional what a document may leave out (`paths`, an operation's
+ * `responses`) and types a specification extension under `paths` as `unknown`.
  *
  * It never throws: the document comes back as `{ ok: true, value }` and every failure as
  * `{ ok: false, error }` with a message.
@@ -110,7 +112,8 @@ export type OpenAPI = {
   }
   readonly jsonSchemaDialect?: string
   readonly servers?: readonly Server[]
-  readonly paths: OpenAPIPaths
+  /** Optional since OpenAPI 3.1: a document may hold only `webhooks` or `components`. */
+  readonly paths?: OpenAPIPaths
   readonly webhooks?: {
     readonly [k: string]: PathItem
   }
@@ -201,8 +204,14 @@ type OAuthFlow = {
   }
 }
 
+/**
+ * The Paths Object: a path (`/pets/{id}`) names a path item, and a specification extension
+ * (`x-...`) holds whatever its author put there, `null` included. Read a path item through a
+ * key that starts with `/`; a walk over every key meets the extensions as well.
+ */
 export type OpenAPIPaths = {
-  readonly [k: string]: PathItem
+  readonly [k: `/${string}`]: PathItem
+  readonly [k: `x-${string}`]: unknown
 }
 
 export type Type =
@@ -380,7 +389,8 @@ export type Operation = {
   readonly operationId?: string
   readonly parameters?: readonly (Parameter | Reference)[]
   readonly requestBody?: RequestBody | Reference
-  readonly responses: {
+  /** Required by OpenAPI 3.0 and optional since 3.1; no document is refused for leaving it out. */
+  readonly responses?: {
     readonly [k: string]: Responses
   }
   readonly callbacks?: {

@@ -35,6 +35,19 @@ if (result.ok) {
   unsupported input, a missing file, an unreachable URL and a TypeSpec diagnostic all come back as
   `error`
 
+The `OpenAPI` type describes that document as it is, with nothing added or taken out. What a document may leave out is optional (`paths` when it has only `webhooks` or `components`, an operation's `responses`), and a key of `paths` is either a path (`/pets/{id}`, a path item) or a specification extension (`x-...`, `unknown`):
+
+```ts
+function isPath(key: string): key is `/${string}` {
+  return key.startsWith('/')
+}
+
+const paths = result.value.paths ?? {}
+for (const key of Object.keys(paths).filter(isPath)) {
+  paths[key] // PathItem | undefined
+}
+```
+
 The input is typed as a template literal union of these documents (`Parameters<typeof parseOpenAPI>[0]`). A string that names none of them is checked at runtime too and comes back as `{ ok: false, error }` before anything is read.
 
 ## Component schemas
