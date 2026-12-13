@@ -373,3 +373,14 @@ describe('a header declaration carries the comments schema-truth wrote for it', 
     )
   })
 })
+
+describe('two keys that read as one identifier (#582)', () => {
+  it('declares each under a name of its own', () => {
+    const components = {
+      headers: { rate: { schema: { type: 'integer' } }, Rate: { schema: { type: 'string' } } },
+    } as unknown as Components
+    expect(makeHeadersCode(components, zod)).toBe(
+      "import * as z from 'zod'\n\nexport const RateHeaderSchema=z.int();export const Rate2HeaderSchema=z.string()\n",
+    )
+  })
+})

@@ -1,6 +1,6 @@
 import { valueToCode } from '../../helper/ref-resolver.js'
 import type { Components } from '../../openapi/index.js'
-import { declarationFileName, toIdentifierPascalCase } from '../../utils/index.js'
+import { declarationFileName, entriesWithIdentifiers } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
 import { joinDeclarations } from './declaration.js'
 
@@ -11,8 +11,7 @@ export function makeSecuritySchemesDeclarations(
   const { securitySchemes } = components
   if (!securitySchemes) return []
   const asConst = options?.readonly === true ? ' as const' : ''
-  return Object.entries(securitySchemes).map(([name, scheme]) => {
-    const ident = toIdentifierPascalCase(name)
+  return entriesWithIdentifiers(securitySchemes).map(([name, scheme, ident]) => {
     const varName = `${ident}SecurityScheme`
     return {
       name,

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   isRecord,
   makeSafeKey,
+  entriesWithIdentifiers,
   makeSchemaIdentifiers,
   makeSchemaVarName,
   schemaRefToName,
@@ -202,5 +203,15 @@ describe('isRecord', () => {
     expect(isRecord(1)).toBe(false)
     expect(isRecord(true)).toBe(false)
     expect(isRecord(undefined)).toBe(false)
+  })
+})
+
+describe('entriesWithIdentifiers', () => {
+  it('gives each entry the identifier makeSchemaIdentifiers gives its key', () => {
+    expect(entriesWithIdentifiers({ id: 1, Id: 2, 'user-id': 3 })).toStrictEqual([
+      ['id', 1, 'Id'],
+      ['Id', 2, 'Id2'],
+      ['user-id', 3, 'UserId'],
+    ])
   })
 })

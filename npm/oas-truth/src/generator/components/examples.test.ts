@@ -50,3 +50,14 @@ describe('makeExamplesDeclarations', () => {
     expect(makeExamplesDeclarations({})).toStrictEqual([])
   })
 })
+
+describe('two keys that read as one identifier (#582)', () => {
+  it('declares each under a name of its own', () => {
+    const components = {
+      examples: { one: { value: 1 }, One: { value: 2 } },
+    } as unknown as Components
+    expect(makeExamplesCode(components, false)).toBe(
+      'export const OneExample={value:1};export const One2Example={value:2}\n',
+    )
+  })
+})

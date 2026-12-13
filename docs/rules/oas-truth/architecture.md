@@ -31,7 +31,9 @@ and to the code second. A new `src/` directory gets its override and a line in t
 - A `make<Kind>Code` function returns `''` when its component kind is missing or empty, and
   otherwise the adapter's import line, a empty line, then `export const <Name><Suffix>=<expr>`
   declarations. Names come from `toIdentifierPascalCase`, so they match the declarations
-  schema-truth emits for `components.schemas` (`UserSchema`).
+  schema-truth emits for `components.schemas` (`UserSchema`). Two keys of one kind that read as one
+  identifier are kept apart by `makeSchemaIdentifiers` over that kind's keys (`id` → `Id`, `Id` →
+  `Id2`); every kind goes through `entriesWithIdentifiers` for it.
 - The output is **not formatted**: `=` without spaces, `;` between declarations. Formatting is the
   consumer's job; do not add a formatter here.
 - A `$ref` to `#/components/schemas/*` becomes the schema variable name, never an inline copy, so

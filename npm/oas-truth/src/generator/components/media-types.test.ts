@@ -108,3 +108,14 @@ describe('a media type declaration carries the comments schema-truth wrote for i
     )
   })
 })
+
+describe('two keys that read as one identifier (#582)', () => {
+  it('declares each under a name of its own', () => {
+    const components = {
+      mediaTypes: { json: { schema: { type: 'string' } }, Json: { schema: { type: 'boolean' } } },
+    } as unknown as Components
+    expect(makeMediaTypesCode(components, zod)).toBe(
+      "import * as z from 'zod'\n\nexport const JsonMediaTypeSchema=z.string();export const Json2MediaTypeSchema=z.boolean()\n",
+    )
+  })
+})
