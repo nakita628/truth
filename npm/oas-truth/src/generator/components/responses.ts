@@ -2,7 +2,7 @@ import type { ComponentAdapter } from '../../adapter/index.js'
 import { valueToCode } from '../../helper/ref-resolver.js'
 import { makeSchemaReplacements } from '../../helper/schema-replacements.js'
 import type { Components } from '../../openapi/index.js'
-import { declarationFileName, toIdentifierPascalCase } from '../../utils/index.js'
+import { declarationFileName, entriesWithIdentifiers } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
 import { joinDeclarations } from './declaration.js'
 
@@ -14,9 +14,8 @@ export function makeResponsesDeclarations(
   const { responses } = components
   if (!responses) return []
   const asConst = options?.readonly === true ? ' as const' : ''
-  return Object.entries(responses).flatMap(([name, response]) => {
+  return entriesWithIdentifiers(responses).flatMap(([name, response, ident]) => {
     if ('$ref' in response && response.$ref) return []
-    const ident = toIdentifierPascalCase(name)
     const varName = `${ident}Response`
     const replacements = makeSchemaReplacements(response, adapter, {
       label: `components.responses.${name}`,

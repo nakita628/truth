@@ -131,3 +131,14 @@ describe("an inline discriminator takes its members' own values (#109)", () => {
     expect(code).not.toContain('"ComparisonFilter"')
   })
 })
+
+describe('two keys that read as one identifier (#582)', () => {
+  it('declares each under a name of its own', () => {
+    const components = {
+      callbacks: { onEvent: { '{$url}': {} }, OnEvent: { '{$other}': {} } },
+    } as unknown as Components
+    expect(makeCallbacksCode(components, zod, false)).toBe(
+      'export const OnEventCallback={"{$url}":{}};export const OnEvent2Callback={"{$other}":{}}',
+    )
+  })
+})

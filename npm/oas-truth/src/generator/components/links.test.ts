@@ -48,3 +48,14 @@ describe('makeLinksDeclarations', () => {
     expect(makeLinksDeclarations({})).toStrictEqual([])
   })
 })
+
+describe('two keys that read as one identifier (#582)', () => {
+  it('declares each under a name of its own', () => {
+    const components = {
+      links: { self: { operationId: 'a' }, Self: { operationId: 'b' } },
+    } as unknown as Components
+    expect(makeLinksCode(components, false)).toBe(
+      'export const SelfLink={operationId:"a"};export const Self2Link={operationId:"b"}\n',
+    )
+  })
+})

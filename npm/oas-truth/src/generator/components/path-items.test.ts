@@ -391,3 +391,14 @@ describe('inline parameters in a path item (#301)', () => {
     )
   })
 })
+
+describe('two keys that read as one identifier (#582)', () => {
+  it('declares each under a name of its own', () => {
+    const components = {
+      pathItems: { user: { summary: 'a' }, User: { summary: 'b' } },
+    } as unknown as Components
+    expect(makePathItemsCode(components, zod, false)).toBe(
+      'export const UserPathItem={summary:"a"};export const User2PathItem={summary:"b"}',
+    )
+  })
+})

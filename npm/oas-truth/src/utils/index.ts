@@ -75,7 +75,9 @@ export function claimName(name: string, used: ReadonlySet<string>, i = 2): strin
 /**
  * `toIdentifierPascalCase` folds `user` and `User` into one identifier; later
  * colliders get a numeric suffix so no declaration is lost. The map is
- * `OpenAPI key → identifier` (`user` → `User`, `User` → `User2`).
+ * `OpenAPI key → identifier` (`user` → `User`, `User` → `User2`). Every component kind names
+ * its declarations from this map over its own keys, so a reference to `#/components/<kind>/<key>`
+ * is named by passing that kind's record here.
  */
 export function makeSchemaIdentifiers(schemas: { readonly [k: string]: unknown }) {
   const used = new Set<string>()
@@ -84,6 +86,18 @@ export function makeSchemaIdentifiers(schemas: { readonly [k: string]: unknown }
     used.add(ident)
     return acc.set(key, ident)
   }, new Map<string, string>())
+}
+
+/**
+ * The entries of one component kind, each with the identifier its declaration is named from.
+ * Keys that read as one identifier are kept apart the way `makeSchemaIdentifiers` keeps two
+ * schemas apart (`id` → `Id`, `Id` → `Id2`), so no kind declares a name twice.
+ */
+export function entriesWithIdentifiers<T>(record: { readonly [k: string]: T }) {
+  const identifiers = makeSchemaIdentifiers(record)
+  return Object.entries(record).map(
+    ([key, value]) => [key, value, identifiers.get(key) ?? toIdentifierPascalCase(key)] as const,
+  )
 }
 
 /** Lowercase the first character for a split-file name (`User` → `user`). */

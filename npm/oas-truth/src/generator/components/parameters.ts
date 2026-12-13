@@ -8,7 +8,7 @@ import {
   schemaIdentifiersOf,
 } from '../../helper/discriminator.js'
 import type { Components } from '../../openapi/index.js'
-import { declarationFileName, toIdentifierPascalCase } from '../../utils/index.js'
+import { declarationFileName, entriesWithIdentifiers } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
 import { declarationParts, joinDeclarations } from './declaration.js'
 
@@ -22,7 +22,7 @@ export function makeParametersDeclarations(
   const identifiers =
     options?.identifiers ??
     (components.schemas === undefined ? undefined : schemaIdentifiersOf(components.schemas))
-  return Object.entries(parameters).flatMap(([name, param]) => {
+  return entriesWithIdentifiers(parameters).flatMap(([name, param, ident]) => {
     // A parameter given by `content` holds the schema of its one media type, and its text is
     // serialized as that media type (JSON parsed before the check).
     const content =
@@ -31,7 +31,6 @@ export function makeParametersDeclarations(
         : contentSchema(param.content, components.mediaTypes)
     const schema = param.schema ?? content?.schema
     if (schema === undefined) return []
-    const ident = toIdentifierPascalCase(name)
     const varName = `${ident}ParamsSchema`
     const { expression: raw, leading } = declarationParts(
       adapter,

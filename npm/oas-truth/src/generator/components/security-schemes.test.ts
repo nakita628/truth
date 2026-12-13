@@ -55,3 +55,14 @@ describe('makeSecuritySchemesDeclarations', () => {
     expect(makeSecuritySchemesDeclarations({})).toStrictEqual([])
   })
 })
+
+describe('two keys that read as one identifier (#582)', () => {
+  it('declares each under a name of its own', () => {
+    const components = {
+      securitySchemes: { bearer: { type: 'http' }, Bearer: { type: 'apiKey' } },
+    } as unknown as Components
+    expect(makeSecuritySchemesCode(components, false)).toBe(
+      'export const BearerSecurityScheme={type:"http"};export const Bearer2SecurityScheme={type:"apiKey"}\n',
+    )
+  })
+})

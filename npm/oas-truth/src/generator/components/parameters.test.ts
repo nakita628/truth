@@ -493,3 +493,27 @@ describe('a parameter that refers to a component schema', () => {
     )
   })
 })
+
+describe('two keys that read as one identifier (#582)', () => {
+  it('declares each under a name of its own', () => {
+    const components = {
+      parameters: {
+        id: { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        Id: { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+      },
+    } as unknown as Components
+    expect(makeParametersCode(components, zod)).toBe(
+      "import * as z from 'zod'\n\nexport const IdParamsSchema=z.uuid();export const Id2ParamsSchema=z.string()\n",
+    )
+    expect(
+      makeParametersDeclarations(components, zod).map(({ name, varName, fileName }) => ({
+        name,
+        varName,
+        fileName,
+      })),
+    ).toStrictEqual([
+      { name: 'id', varName: 'IdParamsSchema', fileName: 'id' },
+      { name: 'Id', varName: 'Id2ParamsSchema', fileName: 'id2' },
+    ])
+  })
+})

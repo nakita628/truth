@@ -2,7 +2,7 @@ import type { ComponentAdapter } from '../../adapter/index.js'
 import { valueToCode } from '../../helper/ref-resolver.js'
 import { makeSchemaReplacements } from '../../helper/schema-replacements.js'
 import type { Components } from '../../openapi/index.js'
-import { declarationFileName, toIdentifierPascalCase } from '../../utils/index.js'
+import { declarationFileName, entriesWithIdentifiers } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
 import { joinDeclarations } from './declaration.js'
 
@@ -14,8 +14,7 @@ export function makeRequestBodiesDeclarations(
   const { requestBodies } = components
   if (!requestBodies) return []
   const asConst = options?.readonly === true ? ' as const' : ''
-  return Object.entries(requestBodies).map(([name, body]) => {
-    const ident = toIdentifierPascalCase(name)
+  return entriesWithIdentifiers(requestBodies).map(([name, body, ident]) => {
     const varName = `${ident}RequestBody`
     const replacements = makeSchemaReplacements(body, adapter, {
       label: `components.requestBodies.${name}`,

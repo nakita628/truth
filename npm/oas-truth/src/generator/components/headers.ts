@@ -6,7 +6,7 @@ import {
   schemaIdentifiersOf,
 } from '../../helper/discriminator.js'
 import type { Components } from '../../openapi/index.js'
-import { declarationFileName, isRecord, toIdentifierPascalCase } from '../../utils/index.js'
+import { declarationFileName, isRecord, entriesWithIdentifiers } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
 import { declarationParts, joinDeclarations } from './declaration.js'
 
@@ -20,7 +20,7 @@ export function makeHeadersDeclarations(
   const identifiers =
     options?.identifiers ??
     (components.schemas === undefined ? undefined : schemaIdentifiersOf(components.schemas))
-  return Object.entries(headers).flatMap(([name, header]) => {
+  return entriesWithIdentifiers(headers).flatMap(([name, header, ident]) => {
     // A header given by `content` holds the schema of its one media type, and its text is
     // serialized as that media type (JSON parsed before the check).
     const content =
@@ -31,7 +31,6 @@ export function makeHeadersDeclarations(
           : undefined
     const schema = 'schema' in header && isRecord(header.schema) ? header.schema : content?.schema
     if (schema === undefined) return []
-    const ident = toIdentifierPascalCase(name)
     const varName = `${ident}HeaderSchema`
     const { expression: raw, leading } = declarationParts(
       adapter,

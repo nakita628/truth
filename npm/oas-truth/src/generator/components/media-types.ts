@@ -5,7 +5,7 @@ import {
   schemaIdentifiersOf,
 } from '../../helper/discriminator.js'
 import type { Components } from '../../openapi/index.js'
-import { declarationFileName, isRecord, toIdentifierPascalCase } from '../../utils/index.js'
+import { declarationFileName, isRecord, entriesWithIdentifiers } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
 import { declarationParts, joinDeclarations } from './declaration.js'
 
@@ -19,10 +19,9 @@ export function makeMediaTypesDeclarations(
   const identifiers =
     options?.identifiers ??
     (components.schemas === undefined ? undefined : schemaIdentifiersOf(components.schemas))
-  return Object.entries(mediaTypes).flatMap(([name, media]) => {
+  return entriesWithIdentifiers(mediaTypes).flatMap(([name, media, ident]) => {
     if ('$ref' in media && media.$ref) return []
     if (!('schema' in media) || !isRecord(media.schema)) return []
-    const ident = toIdentifierPascalCase(name)
     const varName = `${ident}MediaTypeSchema`
     const { expression: raw, leading } = declarationParts(
       adapter,

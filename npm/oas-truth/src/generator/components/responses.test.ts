@@ -250,3 +250,14 @@ describe("an inline discriminator takes its members' own values (#109)", () => {
     expect(code).not.toContain('"ComparisonFilter"')
   })
 })
+
+describe('two keys that read as one identifier (#582)', () => {
+  it('declares each under a name of its own', () => {
+    const components = {
+      responses: { notFound: { description: 'a' }, NotFound: { description: 'b' } },
+    } as unknown as Components
+    expect(makeResponsesCode(components, zod, false)).toBe(
+      'export const NotFoundResponse={description:"a"};export const NotFound2Response={description:"b"}',
+    )
+  })
+})
