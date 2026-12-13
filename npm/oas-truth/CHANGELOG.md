@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.15.1
+
+### Patch Changes
+
+- [#583](https://github.com/nakita628/truth/pull/583) [`e118a81`](https://github.com/nakita628/truth/commit/e118a8178f0eafa987c6c22a93aad480dca1cd02) Thanks [@nakita628](https://github.com/nakita628)! - Keep two components of one kind apart when their keys read as one identifier: `components.parameters` with both `id` and `Id` now declares `IdParamsSchema` and `Id2ParamsSchema` instead of `IdParamsSchema` twice. The same holds for responses, headers, request bodies, examples, links, callbacks, path items, media types and security schemes, the way `components.schemas` already did; `makeSchemaIdentifiers(components.<kind>)` gives the name of each key.
+
 ## 0.15.0
 
 ### Minor Changes
