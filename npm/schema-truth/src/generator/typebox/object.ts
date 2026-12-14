@@ -233,6 +233,13 @@ function buildAdvancedOpts(
         .map(([key, deps]) => `${quotedOwnKey(key)}:${JSON.stringify(deps)}`)
         .join(',')}}`
     : undefined
+  // TypeBox checks `dependentSchemas` as JSON Schema reads it: an object with the key is
+  // held to the schema beside it (#600).
+  const dependentSchemasOpt = schema.dependentSchemas
+    ? `dependentSchemas:{${Object.entries(schema.dependentSchemas)
+        .map(([key, sub]) => `${quotedOwnKey(key)}:${typebox(sub, rootName, isTypebox, options)}`)
+        .join(',')}}`
+    : undefined
   const ifOpt = schema.if ? `if:${typebox(schema.if, rootName, isTypebox, options)}` : undefined
   const thenOpt = schema.then
     ? `then:${typebox(schema.then, rootName, isTypebox, options)}`
@@ -258,6 +265,7 @@ function buildAdvancedOpts(
     propertyNamesOpt,
     patternPropertiesOpt,
     dependentRequiredOpt,
+    dependentSchemasOpt,
     ifOpt,
     thenOpt,
     elseOpt,
