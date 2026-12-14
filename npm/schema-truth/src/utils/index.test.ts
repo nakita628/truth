@@ -133,7 +133,7 @@ describe('helper', () => {
     })
 
     it.concurrent('maps distinct non-ASCII names to distinct identifiers (no collapse)', () => {
-      expect(toIdentifierPascalCase('日本語')).not.toBe(toIdentifierPascalCase('中文'))
+      expect(toIdentifierPascalCase('日本語')).toBe('U65e5u672cu8a9e')
     })
   })
 

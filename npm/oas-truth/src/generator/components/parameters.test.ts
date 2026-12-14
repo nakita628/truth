@@ -248,8 +248,6 @@ const filter = {
   ],
   discriminator: { propertyName: 'type' },
 }
-const ownValues = 'z.intersection(ComparisonFilterSchema,z.object({type:z.enum(["eq","ne"])}))'
-
 describe("an inline discriminator takes its members' own values (#109)", () => {
   it('pins them from components.schemas', () => {
     const components = {
@@ -257,8 +255,10 @@ describe("an inline discriminator takes its members' own values (#109)", () => {
       parameters: { Filter: { name: 'filter', in: 'header', schema: filter } },
     } as unknown as Components
     const code = makeParametersCode(components, zod)
-    expect(code).toContain(ownValues)
-    expect(code).not.toContain('"ComparisonFilter"')
+    expect(code).toBe(`import * as z from 'zod'
+
+export const FilterParamsSchema=z.union([z.intersection(ComparisonFilterSchema,z.object({type:z.enum(["eq","ne"])})),z.intersection(CompoundFilterSchema,z.object({type:z.enum(["and","or"])}))])
+`)
   })
 })
 
@@ -279,7 +279,9 @@ describe('a parameter given by content (#158)', () => {
     } as unknown as Components
     const code = makeParametersDeclarations(components, zod)[0]?.code ?? ''
     expect(code.startsWith('export const FilterParamsSchema=')).toBe(true)
-    expect(code).toContain('JSON.parse')
+    expect(code).toBe(
+      "export const FilterParamsSchema=z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({a:z.int().exactOptional()}))",
+    )
   })
 
   it('declares nothing for content with no schema', () => {
@@ -352,7 +354,9 @@ describe('a parameter given by content named from components.mediaTypes (#246)',
     } as unknown as Components
     const code = makeParametersDeclarations(components, zod)[0]?.code ?? ''
     expect(code.startsWith('export const FilterParamsSchema=')).toBe(true)
-    expect(code).toContain('JSON.parse')
+    expect(code).toBe(
+      "export const FilterParamsSchema=z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({a:z.int().exactOptional()}))",
+    )
   })
 })
 
@@ -392,12 +396,24 @@ describe('a parameter declaration carries the comments schema-truth wrote for it
     '// ⚠️ enum member 1 is never read from the wire: its text "1" reads as the string member'
 
   it.each([
-    ['zod', "z.union([z.literal('1'),z.literal(1)]).default(1)"],
-    ['valibot', "v.optional(v.union([v.literal('1'),v.literal(1)]),1)"],
-  ] as const)('%s writes the wire enum comment above the declaration', (library, expression) => {
-    expect(makeParametersCode(components, makeAdapter(library))).toContain(
-      `${comment}\nexport const LevelParamsSchema=${expression};export const SizeParamsSchema=`,
-    )
+    [
+      'zod',
+      `import * as z from 'zod'
+
+// ⚠️ enum member 1 is never read from the wire: its text "1" reads as the string member
+export const LevelParamsSchema=z.union([z.literal('1'),z.literal(1)]).default(1);export const SizeParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int())
+`,
+    ],
+    [
+      'valibot',
+      `import * as v from 'valibot'
+
+// ⚠️ enum member 1 is never read from the wire: its text "1" reads as the string member
+export const LevelParamsSchema=v.optional(v.union([v.literal('1'),v.literal(1)]),1);export const SizeParamsSchema=v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())
+`,
+    ],
+  ] as const)('%s writes the wire enum comment above the declaration', (library, expected) => {
+    expect(makeParametersCode(components, makeAdapter(library))).toBe(expected)
   })
 
   it('keeps the comment in the declaration of a split file', () => {
@@ -453,14 +469,32 @@ describe('a parameter that refers to a component schema', () => {
       ]),
     )
 
-  it.each(['zod', 'valibot', 'arktype', 'effect', 'typebox'] as const)(
-    '%s reads the component as it reads the same schema inline',
-    (library) => {
-      const { count, inline } = expressions(library)
-      expect(count).toBe(inline)
-      expect(count).not.toContain('CountSchema')
-    },
-  )
+  it.each([
+    [
+      'zod',
+      "z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int().min(1))",
+    ],
+    [
+      'valibot',
+      "v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer',minimum:1}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger(),v.minValue(1))",
+    ],
+    [
+      'arktype',
+      'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 1")',
+    ],
+    [
+      'effect',
+      'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt(),Schema.isGreaterThanOrEqualTo(1))',
+    ],
+    [
+      'typebox',
+      'Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer"),(value)=>globalThis.Number(value)>=1,()=>"must be >= 1")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
+    ],
+  ] as const)('%s reads the component as it reads the same schema inline', (library, expected) => {
+    const { count, inline } = expressions(library)
+    expect(count).toBe(inline)
+    expect(count).toBe(expected)
+  })
 
   it('keeps the keywords beside the reference', () => {
     expect(expressions('zod').paged).toBe(`${expressions('zod').inline}.default(2)`)
@@ -478,19 +512,24 @@ describe('a parameter that refers to a component schema', () => {
 
   it('reads a recursive component once and leaves the reference back to it', () => {
     const { tree } = expressions('zod')
-    expect(tree).toContain('size:z.preprocess(')
-    expect(tree).toContain('child:TreeSchema')
+    expect(tree).toBe(
+      "z.object({size:z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()).exactOptional(),child:TreeSchema.exactOptional()})",
+    )
   })
 
   it('leaves a schema that holds a discriminator, and one given by content', () => {
     expect(expressions('zod').pet).toBe('PetSchema')
-    expect(expressions('zod').body).toContain('CountSchema')
+    expect(expressions('zod').body).toBe(
+      "z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},CountSchema)",
+    )
   })
 
   it('imports Codec for a TypeBox parameter read from its text', () => {
-    expect(makeParametersCode(components, makeAdapter('typebox'))).toMatch(
-      /^import \{ Codec, Type \} from 'typebox'\n/u,
-    )
+    expect(makeParametersCode(components, makeAdapter('typebox')))
+      .toBe(`import { Codec, Type } from 'typebox'
+
+export const CountParamsSchema=Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer"),(value)=>globalThis.Number(value)>=1,()=>"must be >= 1")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value));export const InlineParamsSchema=Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer"),(value)=>globalThis.Number(value)>=1,()=>"must be >= 1")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value));export const PagedParamsSchema=Type.Optional(Type.Intersect([Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer"),(value)=>globalThis.Number(value)>=1,()=>"must be >= 1")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))],{default:2}));export const WordParamsSchema=WordSchema;export const IdsParamsSchema=Type.Array(Codec(Type.Refine(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer"),(value)=>globalThis.Number(value)>=1,()=>"must be >= 1")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value)));export const TreeParamsSchema=Type.Object({size:Type.Optional(Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))),child:Type.Optional(TreeSchema)});export const PetParamsSchema=PetSchema
+`)
   })
 })
 

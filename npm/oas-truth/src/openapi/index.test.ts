@@ -67,12 +67,19 @@ describe('parseOpenAPI', () => {
 
   it.concurrent('folds a missing file into err with the reason', async () => {
     const result = await parseOpenAPI('does-not-exist.yaml')
-    expect(result).toStrictEqual({ ok: false, error: expect.stringContaining('does-not-exist') })
+    const file = path.resolve('does-not-exist.yaml')
+    expect(result).toStrictEqual({
+      ok: false,
+      error: `Error opening file ${file}: ENOENT: no such file or directory, open '${file}'`,
+    })
   })
 
   it.concurrent('folds a missing TypeSpec file into err', async () => {
     const result = await parseOpenAPI('does-not-exist.tsp')
-    expect(result).toStrictEqual({ ok: false, error: expect.any(String) })
+    expect(result).toStrictEqual({
+      ok: false,
+      error: `TypeSpec compile failed:\nFile ${path.resolve('does-not-exist.tsp')} not found.`,
+    })
   })
 
   it.concurrent('reads a .yml file', async () => {
@@ -103,12 +110,16 @@ describe('parseOpenAPI', () => {
 
   it.concurrent('folds an unresolvable URL into err instead of throwing', async () => {
     const result = await parseOpenAPI('http://example.invalid/openapi.json')
-    expect(result).toStrictEqual({ ok: false, error: expect.any(String) })
+    // The reason is the resolver's own (ENOTFOUND, EAI_AGAIN), so only the fold is asserted.
+    expect(result.ok).toBe(false)
   })
 
   it.concurrent('rejects an internal-address URL (swagger-parser safe resolver)', async () => {
     const result = await parseOpenAPI('http://127.0.0.1:1/openapi.json')
-    expect(result).toStrictEqual({ ok: false, error: expect.any(String) })
+    expect(result).toStrictEqual({
+      ok: false,
+      error: 'Unable to resolve $ref pointer "http://127.0.0.1:1/openapi.json"',
+    })
   })
 })
 
@@ -234,22 +245,22 @@ describe('parseOpenAPI hands back a document the OpenAPI type describes', () => 
       'a document may have no paths',
       'no-paths.ts',
       'export const keys = Object.keys(document.paths)',
-      "'OpenAPIPaths | undefined' is not assignable",
+      "no-paths.ts(4,33): error TS2769: No overload matches this call.\n  The last overload gave the following error.\n    Argument of type 'OpenAPIPaths | undefined' is not assignable to parameter of type 'object'.\n      Type 'undefined' is not assignable to type 'object'.\n",
     ],
     [
       'a key of paths may be a specification extension',
       'extension.ts',
       'export const operations = Object.values(document.paths ?? {}).map((pathItem) => pathItem.get)',
-      "'pathItem' is of type 'unknown'",
+      "extension.ts(4,81): error TS18046: 'pathItem' is of type 'unknown'.\n",
     ],
     [
       'an operation may have no responses',
       'no-responses.ts',
       'export const statuses = Object.keys(operation.responses)',
-      "'{ readonly [k: string]: Responses; } | undefined' is not assignable",
+      "no-responses.ts(4,37): error TS2769: No overload matches this call.\n  The last overload gave the following error.\n    Argument of type '{ readonly [k: string]: Responses; } | undefined' is not assignable to parameter of type 'object'.\n      Type 'undefined' is not assignable to type 'object'.\n",
     ],
   ])('the type says %s', { timeout: 30_000 }, (_title, fileName, body, message) => {
-    expect(typecheck(fileName, body)).toContain(message)
+    expect(typecheck(fileName, body)).toBe(message)
   })
 
   it('a consumer that reads path items through their keys compiles', { timeout: 30_000 }, () => {
@@ -279,7 +290,7 @@ describe('parseOpenAPI input check', () => {
       const result = await parseOpenAPI(value as OpenAPIInput)
       expect(result).toStrictEqual({
         ok: false,
-        error: expect.stringContaining('Unsupported input'),
+        error: `Unsupported input: ${value} (expected a .yaml, .yml, .json or .tsp file, or an http(s) URL)`,
       })
     },
   )
@@ -357,15 +368,105 @@ model Error {
 `
     fs.writeFileSync(TSP_TEST_FILE, tmpTsp)
     const result = await parseOpenAPI(TSP_TEST_FILE)
-    // Matching the whole result prints the compiler's message when the case fails.
-    expect(result).toMatchObject({
-      ok: true,
-      value: {
-        openapi: '3.0.0',
-        info: { title: 'Widget Service' },
-        paths: { '/{id}': { get: expect.any(Object) } },
-      },
-    })
+    // The emitter builds the document out of its own classes, so it is compared as it serializes.
+    expect(JSON.stringify(result)).toBe(
+      JSON.stringify({
+        ok: true,
+        value: {
+          openapi: '3.0.0',
+          info: { title: 'Widget Service', version: '0.0.0' },
+          tags: [],
+          paths: {
+            '/{id}': {
+              get: {
+                operationId: 'read',
+                parameters: [
+                  { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+                ],
+                responses: {
+                  '200': {
+                    description: 'The request has succeeded.',
+                    content: {
+                      'application/json': { schema: { $ref: '#/components/schemas/Widget' } },
+                    },
+                  },
+                  default: {
+                    description: 'An unexpected error response.',
+                    content: {
+                      'application/json': { schema: { $ref: '#/components/schemas/Error' } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          components: {
+            schemas: {
+              LightWidget: {
+                type: 'object',
+                required: ['kind'],
+                properties: { kind: { type: 'string', enum: ['Light'] } },
+                allOf: [{ $ref: '#/components/schemas/WidgetBase' }],
+              },
+              WidgetBase: {
+                type: 'object',
+                required: ['id', 'weight', 'color'],
+                properties: {
+                  id: { type: 'string' },
+                  weight: { type: 'integer', format: 'int32' },
+                  color: { type: 'string', enum: ['red', 'blue'] },
+                },
+              },
+              HeavyWidget: {
+                type: 'object',
+                required: ['kind'],
+                properties: { kind: { type: 'string', enum: ['Heavy'] } },
+                allOf: [{ $ref: '#/components/schemas/WidgetBase' }],
+              },
+              WidgetHeavy: {
+                type: 'object',
+                required: ['kind', 'value'],
+                properties: {
+                  kind: { type: 'string', enum: ['heavy'] },
+                  value: { $ref: '#/components/schemas/HeavyWidget' },
+                },
+              },
+              WidgetLight: {
+                type: 'object',
+                required: ['kind', 'value'],
+                properties: {
+                  kind: { type: 'string', enum: ['light'] },
+                  value: { $ref: '#/components/schemas/LightWidget' },
+                },
+              },
+              Widget: {
+                type: 'object',
+                oneOf: [
+                  { $ref: '#/components/schemas/WidgetHeavy' },
+                  { $ref: '#/components/schemas/WidgetLight' },
+                ],
+                discriminator: {
+                  propertyName: 'kind',
+                  mapping: {
+                    heavy: '#/components/schemas/WidgetHeavy',
+                    light: '#/components/schemas/WidgetLight',
+                  },
+                },
+              },
+              Error: {
+                type: 'object',
+                required: ['code', 'message'],
+                properties: {
+                  code: { type: 'integer', format: 'int32' },
+                  message: { type: 'string' },
+                },
+              },
+              WidgetKind: { type: 'string', enum: ['Heavy', 'Light'] },
+            },
+          },
+        },
+      }),
+    )
   })
 
   it('typeSpecToOpenAPI dir not Error', { timeout: 30_000 }, async () => {
@@ -445,6 +546,31 @@ enum Versions {
 `
     fs.writeFileSync(TSP_TEST_FILE, tmpTsp)
     const result = await parseOpenAPI(TSP_TEST_FILE)
-    expect(result).toMatchObject({ ok: true })
+    // The emitter builds the document out of its own classes, so it is compared as it serializes.
+    expect(JSON.stringify(result)).toBe(
+      JSON.stringify({
+        ok: true,
+        value: {
+          openapi: '3.0.0',
+          info: { title: 'Versioned', version: 'v1' },
+          tags: [],
+          paths: {
+            '/': {
+              get: {
+                operationId: 'read',
+                parameters: [],
+                responses: {
+                  '200': {
+                    description: 'The request has succeeded.',
+                    content: { 'text/plain': { schema: { type: 'string' } } },
+                  },
+                },
+              },
+            },
+          },
+          components: { schemas: { Versions: { type: 'string', enum: ['v1', 'v2'] } } },
+        },
+      }),
+    )
   })
 })

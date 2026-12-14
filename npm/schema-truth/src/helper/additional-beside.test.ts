@@ -116,7 +116,7 @@ describe('additionalBesideCombinator (#138)', () => {
   ])('keeps %s on the whole node', (_, schema, value) => {
     const split = additionalBesideCombinator(schema)
     expect(split?.default).toStrictEqual(value)
-    expect(split?.allOf?.[0]?.allOf?.some((member) => member.default !== undefined)).not.toBe(true)
+    expect(split?.allOf?.[0]?.allOf?.some((member) => member.default !== undefined)).toBe(false)
   })
 
   it.each<[string, JSONSchema]>([

@@ -1561,7 +1561,9 @@ describe('#177: additionalProperties beside a combinator', () => {
         },
         'Schema',
       ),
-    ).toContain(`{return {path:[k],issue:"no extra keys"}}return true})).pipe(Schema.decodeTo(`)
+    ).toBe(
+      'Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!==\'object\'||input===null||globalThis.Array.isArray(input))return true;for(const k of globalThis.Object.keys(input)){return {path:[k],issue:"no extra keys"}}return true})).pipe(Schema.decodeTo(Schema.Struct({a:Schema.optionalKey(Schema.String)})))',
+    )
   })
   it('checks the keys the node leaves on the input, before its struct drops one', () => {
     expect(
@@ -1589,13 +1591,17 @@ describe('additionalProperties beside a combinator: messages (#309)', () => {
 
   it('emits x-additionalProperties-message once, on the filter that reports it', () => {
     const out = effect({ ...base, 'x-additionalProperties-message': 'extra' })
-    expect(out.match(/issue:"extra"/gu)).toHaveLength(1)
-    expect(out).not.toContain('message:"extra"')
+    expect(out.match(/issue:"extra"/gu)).toStrictEqual(['issue:"extra"'])
+    expect(out).toBe(
+      'Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!==\'object\'||input===null||globalThis.Array.isArray(input))return true;for(const [k,v] of globalThis.Object.entries(input)){if(!(["b"].includes(k))){const result=Schema.decodeUnknownResult(Schema.toEncoded(Schema.Number.check(Schema.isInt())))(v);if(result._tag===\'Failure\')return {path:[k],issue:"extra"}}}return true})).pipe(Schema.decodeTo(Schema.StructWithRest(Schema.Struct({...Schema.Struct({b:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({a:Schema.optionalKey(Schema.String)}).fields}),[Schema.Record(Schema.String,Schema.Unknown)])))',
+    )
   })
 
   it('falls back to x-error-message for a refused key', () => {
     const out = effect({ ...base, 'x-error-message': 'bad' })
-    expect(out).toContain(`if(result._tag==='Failure')return {path:[k],issue:"bad"}`)
+    expect(out).toBe(
+      'Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!==\'object\'||input===null||globalThis.Array.isArray(input))return true;for(const [k,v] of globalThis.Object.entries(input)){if(!(["b"].includes(k))){const result=Schema.decodeUnknownResult(Schema.toEncoded(Schema.Number.check(Schema.isInt())))(v);if(result._tag===\'Failure\')return {path:[k],issue:"bad"}}}return true})).pipe(Schema.decodeTo(Schema.StructWithRest(Schema.Struct({...Schema.Struct({b:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({a:Schema.optionalKey(Schema.String)}).fields}),[Schema.Record(Schema.String,Schema.Unknown)])))',
+    )
   })
 
   it('reports a refused key at its path, with the issue of the schema it was held to (#333)', () => {
@@ -1619,8 +1625,18 @@ describe('allOf merge keeps own keys (#353)', () => {
       },
       $defs: { D: { type: 'object', properties: { text: { type: 'string', default: 'x' } } } },
     })
-    expect(out).toContain('globalThis.Reflect.ownKeys(source)')
-    expect(out).not.toContain('Object.assign({},...values)')
+    expect(out)
+      .toBe(`import { Effect, Schema, SchemaGetter, SchemaIssue, SchemaTransformation } from "effect"
+
+type _Schema_ = {readonly detail?: (_D & {readonly id?: bigint})}
+
+type _D = {readonly text?: string}
+
+const D: Schema.Schema<_D> = Schema.Struct({text:Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("x")))})
+
+export const Schema_: Schema.Schema<_Schema_> = Schema.Struct({detail:Schema.optionalKey((()=>{const M0=Schema.suspend(() => D);const M1=Schema.Struct({id:Schema.optionalKey(Schema.Union([Schema.BigInt,Schema.Number.check(Schema.isInt()),Schema.String.check(Schema.isPattern(/^-?\\d+$/))]).pipe(Schema.decodeTo(Schema.BigInt,SchemaTransformation.transform({decode:(input)=>globalThis.BigInt(input),encode:(output)=>output}))).check(Schema.isBetweenBigInt({minimum:-9223372036854775808n,maximum:9223372036854775807n})))});const isAll=(input:unknown):input is typeof M0.Type&typeof M1.Type=>Schema.is(M0)(input)&&Schema.is(M1)(input);return Schema.Unknown.pipe(Schema.decodeTo(Schema.declare(isAll),{decode:SchemaGetter.transformEffect((input)=>Effect.all([Schema.decodeUnknownEffect(M0)(input),Schema.decodeUnknownEffect(M1)(input)]).pipe(Effect.mapError((error)=>error.issue),Effect.flatMap((values)=>{const merged=values.every((value)=>typeof value==='object'&&value!==null&&!globalThis.Array.isArray(value))?values.reduce((out,value:unknown)=>{const source=value as{readonly [key:PropertyKey]:unknown};for(const k of globalThis.Reflect.ownKeys(source))if(globalThis.Object.prototype.propertyIsEnumerable.call(source,k))globalThis.Object.defineProperty(out,k,{value:source[k],enumerable:true,writable:true,configurable:true});return out},{}):values[0];return isAll(merged)?Effect.succeed(merged):Effect.fail(new SchemaIssue.InvalidValue(undefined,merged))}))),encode:SchemaGetter.passthrough({strict:false})}))})())})
+
+export type Schema_ = typeof Schema_.Type`)
   })
 })
 
@@ -1635,9 +1651,9 @@ describe('a 64-bit digit-string default (#312)', () => {
         false,
         { definitions: { Big: int64 } },
       ),
-    ).toMatch(/\(Effect\.succeed\(9223372036854775807n\)\)\)$/u)
-    expect(effect({ allOf: [int64, { minimum: 0 }], default: '9223372036854775807' })).toMatch(
-      /\(Effect\.succeed\(9223372036854775807n\)\)\)$/u,
+    ).toBe('BigSchema.pipe(Schema.withDecodingDefault(Effect.succeed(9223372036854775807n)))')
+    expect(effect({ allOf: [int64, { minimum: 0 }], default: '9223372036854775807' })).toBe(
+      'Schema.Union([Schema.BigInt,Schema.Number.check(Schema.isInt()),Schema.String.check(Schema.isPattern(/^-?\\d+$/))]).pipe(Schema.decodeTo(Schema.BigInt,SchemaTransformation.transform({decode:(input)=>globalThis.BigInt(input),encode:(output)=>output}))).check(Schema.isBetweenBigInt({minimum:-9223372036854775808n,maximum:9223372036854775807n}),Schema.isGreaterThanOrEqualToBigInt(0n)).pipe(Schema.withDecodingDefault(Effect.succeed(9223372036854775807n)))',
     )
   })
 })
@@ -1649,21 +1665,42 @@ describe('a wire default beside a $ref, a combinator or an array with x-coerce: 
   const emit = (schema: JSONSchema) =>
     effect(schema, 'Schema', false, { paramIn: 'query', definitions })
 
-  it.each<[JSONSchema]>([
-    [{ $ref: '#/$defs/Text', 'x-coerce': false, default: 1 }],
-    [{ allOf: [{ type: 'integer' }], 'x-coerce': false, default: 1 }],
-    [{ anyOf: [{ type: 'integer' }, { type: 'null' }], 'x-coerce': false, default: 1 }],
-    [{ type: 'array', items: { type: 'integer' }, 'x-coerce': false, default: [1, 2] }],
-    [{ type: 'integer', default: 1 }],
-  ])('%o is given as the decoded value', (schema) => {
-    expect(emit(schema)).toContain('Schema.withDecodingDefaultType(Effect.succeed(')
+  it.each<[JSONSchema, string]>([
+    [
+      { $ref: '#/$defs/Text', 'x-coerce': false, default: 1 },
+      'TextSchema.pipe(Schema.withDecodingDefaultType(Effect.succeed(1)))',
+    ],
+    [
+      { allOf: [{ type: 'integer' }], 'x-coerce': false, default: 1 },
+      'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt()).pipe(Schema.withDecodingDefaultType(Effect.succeed(1)))',
+    ],
+    [
+      { anyOf: [{ type: 'integer' }, { type: 'null' }], 'x-coerce': false, default: 1 },
+      "Schema.Union([Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt()),Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>(input==='null'?null:input),encode:(output)=>output})),Schema.decodeTo(Schema.Null))]).pipe(Schema.withDecodingDefaultType(Effect.succeed(1)))",
+    ],
+    [
+      { type: 'array', items: { type: 'integer' }, 'x-coerce': false, default: [1, 2] },
+      'Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input]),encode:(output)=>output})),Schema.decodeTo(Schema.Array(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt())))).pipe(Schema.withDecodingDefaultType(Effect.succeed([1,2])))',
+    ],
+    [
+      { type: 'integer', default: 1 },
+      'Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt()).pipe(Schema.withDecodingDefaultType(Effect.succeed(1)))',
+    ],
+  ])('%o is given as the decoded value', (schema, expected) => {
+    expect(emit(schema)).toBe(expected)
   })
 
-  it.each<[JSONSchema]>([
-    [{ type: 'integer', 'x-coerce': false, default: 1 }],
-    [{ allOf: [{ type: 'integer', 'x-coerce': false }], default: 10 }],
-  ])('%o is given to a reader that takes the value', (schema) => {
-    expect(emit(schema)).toContain('Schema.withDecodingDefault(Effect.succeed(')
+  it.each<[JSONSchema, string]>([
+    [
+      { type: 'integer', 'x-coerce': false, default: 1 },
+      'Schema.Number.check(Schema.isInt()).pipe(Schema.withDecodingDefault(Effect.succeed(1)))',
+    ],
+    [
+      { allOf: [{ type: 'integer', 'x-coerce': false }], default: 10 },
+      'Schema.Number.check(Schema.isInt()).pipe(Schema.withDecodingDefault(Effect.succeed(10)))',
+    ],
+  ])('%o is given to a reader that takes the value', (schema, expected) => {
+    expect(emit(schema)).toBe(expected)
   })
 })
 

@@ -9,6 +9,10 @@
 //   custom/identifier-case        a variable, a parameter and a function are camelCase,
 //                                 PascalCase or UPPER_SNAKE_CASE: no snake_case and no stray
 //                                 underscores
+//   custom/exact-matcher          a test asserts with `toBe` / `toStrictEqual` (and
+//                                 `toThrow`): no `toContain`, `toMatch`, `toMatchObject`,
+//                                 `.not.toBe` or `expect.any(...)`, which pass on a
+//                                 malformed result that still holds the fragment looked for
 //   custom/no-undeclared-dependency a bare specifier in `src` names a `dependency` or a
 //                                 `peerDependency` of package.json. oxlint has no
 //                                 `import/no-extraneous-dependencies`; without this a
@@ -108,9 +112,113 @@ function returnsBoolean(node) {
   return returns.length > 0 && returns.every((statement) => isBooleanExpression(statement.argument))
 }
 
+// What a test may assert with. `toBe` and `toStrictEqual` state the whole value; the three
+// `toBe*` forms are how `vitest/prefer-to-be` has `toBe(undefined | null | NaN)` written;
+// `toThrow` names the error a call throws; the `toHaveBeenCalled*` forms count calls or
+// state every argument.
+const EXACT_MATCHERS = new Set([
+  'toBe',
+  'toStrictEqual',
+  'toBeUndefined',
+  'toBeNull',
+  'toBeNaN',
+  'toThrow',
+  'toHaveBeenCalledOnce',
+  'toHaveBeenCalledTimes',
+  'toHaveBeenCalledExactlyOnceWith',
+])
+const MATCHER_MODIFIERS = new Set(['not', 'resolves', 'rejects'])
+// `expect.any(String)` and its siblings stand in for a value inside `toStrictEqual`, which
+// then no longer states it.
+const ASYMMETRIC_MATCHERS = new Set([
+  'any',
+  'anything',
+  'arrayContaining',
+  'arrayOf',
+  'closeTo',
+  'objectContaining',
+  'schemaMatching',
+  'stringContaining',
+  'stringMatching',
+])
+
+function isExpectCall(node) {
+  if (node?.type !== 'CallExpression') return false
+  const callee = node.callee
+  if (callee.type === 'Identifier') return callee.name === 'expect'
+  // expect.soft(value), expect.poll(() => value)
+  return (
+    callee.type === 'MemberExpression' &&
+    callee.object.type === 'Identifier' &&
+    callee.object.name === 'expect' &&
+    !callee.computed &&
+    (callee.property.name === 'soft' || callee.property.name === 'poll')
+  )
+}
+
+// The matcher call `expect(value).not.toBe(x)` read as its modifiers (`['not']`), or
+// `undefined` when the call is not a matcher on an `expect(...)`.
+function matcherModifiers(node) {
+  if (node.callee.type !== 'MemberExpression' || node.callee.computed) return undefined
+  const modifiers = []
+  let object = node.callee.object
+  while (object.type === 'MemberExpression' && !object.computed) {
+    modifiers.push(object.property.name)
+    object = object.object
+  }
+  return isExpectCall(object) ? modifiers : undefined
+}
+
 export default {
   meta: { name: 'custom' },
   rules: {
+    'exact-matcher': {
+      meta: { docs: { description: 'a test states the whole value it expects' } },
+      create(context) {
+        if (!isTestPath(filenameOf(context))) return {}
+        return {
+          CallExpression(node) {
+            const callee = node.callee
+            if (
+              callee.type === 'MemberExpression' &&
+              !callee.computed &&
+              callee.object.type === 'Identifier' &&
+              callee.object.name === 'expect' &&
+              ASYMMETRIC_MATCHERS.has(callee.property.name)
+            ) {
+              context.report({
+                node: callee.property,
+                message: `\`expect.${callee.property.name}(...)\` stands in for a value the assertion then does not state. Write the value out.`,
+              })
+              return
+            }
+            const modifiers = matcherModifiers(node)
+            if (modifiers === undefined) return
+            const matcher = callee.property.name
+            if (!EXACT_MATCHERS.has(matcher)) {
+              context.report({
+                node: callee.property,
+                message: `\`${matcher}\` passes on more than one value. State the whole value with \`toBe\` or \`toStrictEqual\`: a malformed result that still holds the fragment looked for must fail.`,
+              })
+              return
+            }
+            for (const modifier of modifiers) {
+              if (!MATCHER_MODIFIERS.has(modifier)) {
+                context.report({
+                  node: callee.property,
+                  message: `\`.${modifier}\` is not a modifier this repository asserts through. Use \`toBe\` or \`toStrictEqual\` on the value itself.`,
+                })
+              } else if (modifier === 'not' && matcher !== 'toThrow') {
+                context.report({
+                  node: callee.property,
+                  message: `\`.not.${matcher}\` passes on every value but one. State the value that is expected with \`toBe\` or \`toStrictEqual\`.`,
+                })
+              }
+            }
+          },
+        }
+      },
+    },
     'type-pascal-case': {
       meta: { docs: { description: 'a type alias is PascalCase' } },
       create(context) {

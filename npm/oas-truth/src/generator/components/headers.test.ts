@@ -114,8 +114,6 @@ const filter = {
   ],
   discriminator: { propertyName: 'type' },
 }
-const ownValues = 'z.intersection(ComparisonFilterSchema,z.object({type:z.enum(["eq","ne"])}))'
-
 describe("an inline discriminator takes its members' own values (#109)", () => {
   it('pins them from components.schemas', () => {
     const components = {
@@ -123,8 +121,10 @@ describe("an inline discriminator takes its members' own values (#109)", () => {
       headers: { Filter: { schema: filter } },
     } as unknown as Components
     const code = makeHeadersCode(components, zod)
-    expect(code).toContain(ownValues)
-    expect(code).not.toContain('"ComparisonFilter"')
+    expect(code).toBe(`import * as z from 'zod'
+
+export const FilterHeaderSchema=z.xor([z.intersection(ComparisonFilterSchema,z.object({type:z.enum(["eq","ne"])})),z.intersection(CompoundFilterSchema,z.object({type:z.enum(["and","or"])}))])
+`)
   })
 })
 
@@ -175,8 +175,9 @@ describe('inline schemas left over from the #157 review (#158)', () => {
       },
     } as unknown as Components
     const code = makeHeadersDeclarations(components, zod)[0]?.code
-    expect(code).toContain('z.intersection(EqSchema,z.object({type:z.literal("eq")}))')
-    expect(code).not.toContain('"Eq"')
+    expect(code).toBe(
+      'export const FHeaderSchema=z.xor([z.intersection(EqSchema,z.object({type:z.literal("eq")})),z.intersection(OrSchema,z.object({type:z.literal("or")}))])',
+    )
   })
 
   it('stops at a cycle of aliases', () => {
@@ -194,7 +195,9 @@ describe('inline schemas left over from the #157 review (#158)', () => {
         },
       },
     } as unknown as Components
-    expect(makeHeadersDeclarations(components, zod)[0]?.code).toContain('z.literal("A")')
+    expect(makeHeadersDeclarations(components, zod)[0]?.code).toBe(
+      'export const FHeaderSchema=z.xor([z.intersection(ASchema,z.object({type:z.literal("A")}))])',
+    )
   })
 
   it('declares a header given by content with the schema of its media type, its text read as JSON', () => {
@@ -212,8 +215,9 @@ describe('inline schemas left over from the #157 review (#158)', () => {
     const code = makeHeadersDeclarations(components, zod)[0]?.code ?? ''
     expect(code.startsWith('export const MetaHeaderSchema=')).toBe(true)
     // The header's text is JSON, parsed before the object check.
-    expect(code).toContain('JSON.parse')
-    expect(code).toContain('z.object({a:z.string().exactOptional()})')
+    expect(code).toBe(
+      "export const MetaHeaderSchema=z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({a:z.string().exactOptional()}))",
+    )
   })
 })
 
@@ -245,9 +249,9 @@ describe('a subtype narrows the values of the base it extends (#158 review)', ()
       },
     } as unknown as Components
     const code = makeHeadersDeclarations(components, zod)[0]?.code
-    expect(code).toContain('z.literal("cat")')
-    expect(code).toContain('z.literal("dog")')
-    expect(code).not.toContain('"Cat"')
+    expect(code).toBe(
+      'export const PHeaderSchema=z.xor([z.intersection(CatSchema,z.object({petType:z.literal("cat")})),z.intersection(DogSchema,z.object({petType:z.literal("dog")}))])',
+    )
   })
 })
 
@@ -260,7 +264,7 @@ describe("a caller's collision map (#158 review)", () => {
     const code = makeHeadersDeclarations(components, zod, {
       identifiers: new Map([['A', 'Renamed']]),
     })[0]?.code
-    expect(code).toContain('RenamedSchema')
+    expect(code).toBe('export const HHeaderSchema=z.array(RenamedSchema)')
   })
 })
 
@@ -299,8 +303,9 @@ describe('the #158 second review', () => {
       },
     } as unknown as Components
     const code = makeHeadersDeclarations(components, zod)[0]?.code
-    expect(code).toContain('z.intersection(CatSchema,z.object({petType:z.literal("Cat")}))')
-    expect(code).not.toContain('"Dog"')
+    expect(code).toBe(
+      'export const PHeaderSchema=z.xor([z.intersection(CatSchema,z.object({petType:z.literal("Cat")})),z.intersection(OtherSchema,z.object({petType:z.literal("other")}))])',
+    )
   })
 
   it('leaves a deep component pointer as it is', () => {
@@ -316,7 +321,9 @@ describe('the #158 second review', () => {
         },
       },
     } as unknown as Components
-    expect(makeHeadersDeclarations(components, zod)[0]?.code).not.toContain('Bar2')
+    expect(makeHeadersDeclarations(components, zod)[0]?.code).toBe(
+      'export const HHeaderSchema=z.array(z.unknown())',
+    )
   })
 })
 
@@ -333,8 +340,9 @@ describe('a header given by content named from components.mediaTypes (#246)', ()
     } as unknown as Components
     const code = makeHeadersDeclarations(components, zod)[0]?.code ?? ''
     expect(code.startsWith('export const MetaHeaderSchema=')).toBe(true)
-    expect(code).toContain('JSON.parse')
-    expect(code).toContain('z.object({a:z.string().exactOptional()})')
+    expect(code).toBe(
+      "export const MetaHeaderSchema=z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({a:z.string().exactOptional()}))",
+    )
   })
 
   it.each([
@@ -358,7 +366,9 @@ describe('a content $ref with percent-encoding (#300 review)', () => {
         Meta: { content: { 'application/json': { $ref: '#/components/mediaTypes/My%20Meta' } } },
       },
     } as unknown as Components
-    expect(makeHeadersDeclarations(components, zod)[0]?.code).toContain('JSON.parse')
+    expect(makeHeadersDeclarations(components, zod)[0]?.code).toBe(
+      "export const MetaHeaderSchema=z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({}))",
+    )
   })
 })
 
@@ -368,9 +378,11 @@ describe('a header declaration carries the comments schema-truth wrote for it', 
     const components = {
       headers: { 'X-Not': { schema: { not: { type: 'string' } } } },
     } as unknown as Components
-    expect(makeHeadersCode(components, makeAdapter('typebox'))).toMatch(
-      /\n\/\/ FIXME: JSON Schema `not` is not enforced[^\n]*\nexport const XNotHeaderSchema=Type\.Any\(\)/u,
-    )
+    expect(makeHeadersCode(components, makeAdapter('typebox'))).toBe(`import { Type } from 'typebox'
+
+// FIXME: JSON Schema \`not\` is not enforced by this generator; TypeBox v1 has no runtime \`Type.Not\` and \`Value.Check\` ignores the keyword (the schema is generated without it)
+export const XNotHeaderSchema=Type.Any()
+`)
   })
 })
 

@@ -821,7 +821,12 @@ describe('a default the definitions make invalid (#166 review)', () => {
       required: ['p'],
       $defs: { Count: { type: 'integer' } },
     })
-    expect(code).toContain('p:Type.Object(')
-    expect(code).not.toContain('p:Type.Optional(')
+    expect(code).toBe(`import { Type, type Static } from 'typebox'
+
+const Count = Type.Integer()
+
+export const Root = Type.Object({p:Type.Object({count:Type.Optional(Count)})})
+
+export type Root = Static<typeof Root>`)
   })
 })

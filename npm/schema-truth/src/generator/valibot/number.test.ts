@@ -130,7 +130,9 @@ describe('valibot wireNumberMetadata', () => {
 describe('valibot number with a fractional multipleOf (#294)', () => {
   it('holds the step with a float-tolerant check, not the plain-remainder v.multipleOf', () => {
     const out = number({ type: 'number', multipleOf: 0.1, 'x-multipleOf-message': 'm' })
-    expect(out).not.toContain('v.multipleOf(0.1')
+    expect(out).toBe(
+      'v.pipe(v.number(),v.check((input)=>((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(input / 0.1),"m"))',
+    )
     expect(out).toBe(
       `v.pipe(v.number(),v.check((input)=>${fractionalMultipleOfTest('input', 0.1)},"m"))`,
     )
@@ -143,7 +145,7 @@ describe('valibot number with a fractional multipleOf (#294)', () => {
   })
 
   it('keeps v.multipleOf for an integer step', () => {
-    expect(number({ type: 'number', multipleOf: 2 })).toContain('v.multipleOf(2)')
+    expect(number({ type: 'number', multipleOf: 2 })).toBe('v.pipe(v.number(),v.multipleOf(2))')
   })
 
   it('keeps v.multipleOf for a step binary holds exactly (#325 review)', () => {

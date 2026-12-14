@@ -15,34 +15,45 @@ const members: readonly JSONSchema[] = [
 
 // `unevaluatedProperties` beside an `anyOf` / `oneOf` refuses a key no member names (#381).
 describe('unevaluatedProperties beside a union (#381)', () => {
-  it.each<[string, (schema: JSONSchema) => string, string]>([
-    ['zod', zod, 'if(!(["a","d"].includes(k))){ctx.issues.push('],
+  it.each<[string, (schema: JSONSchema) => string, string, string]>([
+    [
+      'zod',
+      zod,
+      '(()=>{const Schema=z.xor([z.object({a:z.string().exactOptional()}),z.object({d:z.number().exactOptional()})]);return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!==\'object\'||o===null||globalThis.Array.isArray(o))return;for(const [k,v] of globalThis.Object.entries(o)){if(!(["a","d"].includes(k))){ctx.issues.push({code:\'custom\',input:o,path:[k],message:`Unrecognized key: "${k}"`})}}}).pipe(Schema)})()',
+      '(()=>{const Schema=z.union([z.object({a:z.string().exactOptional()}),z.object({d:z.number().exactOptional()})]);return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!==\'object\'||o===null||globalThis.Array.isArray(o))return;for(const [k,v] of globalThis.Object.entries(o)){if(!(["a","d"].includes(k))){ctx.issues.push({code:\'custom\',input:o,path:[k],message:`Unrecognized key: "${k}"`})}}}).pipe(Schema)})()',
+    ],
     [
       'valibot',
       valibot,
-      `if(!(["a","d"].includes(k))){addIssue({message:'Unevaluated property: '+k,path:[{type:'object' as const,origin:'value' as const,input:o as Record<string,unknown>,key:k,value:val}]})}`,
+      "v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;for(const [k,val] of globalThis.Object.entries(o)){if(!([\"a\",\"d\"].includes(k))){addIssue({message:'Unevaluated property: '+k,path:[{type:'object' as const,origin:'value' as const,input:o as Record<string,unknown>,key:k,value:val}]})}}}),v.union([v.object({a:v.exactOptional(v.string())}),v.object({d:v.exactOptional(v.number())})]))",
+      "v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;for(const [k,val] of globalThis.Object.entries(o)){if(!([\"a\",\"d\"].includes(k))){addIssue({message:'Unevaluated property: '+k,path:[{type:'object' as const,origin:'value' as const,input:o as Record<string,unknown>,key:k,value:val}]})}}}),v.union([v.object({a:v.exactOptional(v.string())}),v.object({d:v.exactOptional(v.number())})]))",
     ],
     [
       'effect',
       effect,
-      'for(const k of globalThis.Object.keys(input)){if(!(["a","d"].includes(k))){return {path:[k],issue:"Unexpected key"}}}return true})',
+      'Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!==\'object\'||input===null||globalThis.Array.isArray(input))return true;for(const k of globalThis.Object.keys(input)){if(!(["a","d"].includes(k))){return {path:[k],issue:"Unexpected key"}}}return true})).pipe(Schema.decodeTo(Schema.Union([Schema.Struct({a:Schema.optionalKey(Schema.String)}),Schema.Struct({d:Schema.optionalKey(Schema.Number)})])))',
+      'Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!==\'object\'||input===null||globalThis.Array.isArray(input))return true;for(const k of globalThis.Object.keys(input)){if(!(["a","d"].includes(k))){return {path:[k],issue:"Unexpected key"}}}return true})).pipe(Schema.decodeTo(Schema.Union([Schema.Struct({a:Schema.optionalKey(Schema.String)}),Schema.Struct({d:Schema.optionalKey(Schema.Number)})])))',
     ],
     [
       'typebox',
       typebox,
-      'globalThis.Object.keys(value).every((key)=>["a","d"].includes(key)),()=>"must not have unevaluated properties")',
+      'Type.Refine(Type.Union([Type.Object({a:Type.Optional(Type.String())}),Type.Object({d:Type.Optional(Type.Number())})]),(value)=>typeof value!==\'object\'||value===null||globalThis.Array.isArray(value)||globalThis.Object.keys(value).every((key)=>["a","d"].includes(key)),()=>"must not have unevaluated properties")',
+      'Type.Refine(Type.Union([Type.Object({a:Type.Optional(Type.String())}),Type.Object({d:Type.Optional(Type.Number())})]),(value)=>typeof value!==\'object\'||value===null||globalThis.Array.isArray(value)||globalThis.Object.keys(value).every((key)=>["a","d"].includes(key)),()=>"must not have unevaluated properties")',
     ],
-    ['arktype', arktype, '.and({"[/^(?!(?:a|d)$)/]":"never"})'],
-  ])('%s: oneOf and anyOf', (_, generate, expected) => {
-    expect(generate({ oneOf: members, unevaluatedProperties: false })).toContain(expected)
-    expect(generate({ anyOf: members, unevaluatedProperties: false })).toContain(expected)
+    [
+      'arktype',
+      arktype,
+      'type(type(type({"a?":"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))).or(type({"d?":"number"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))))).and({"[/^(?!(?:a|d)$)/]":"never"})',
+      'type(type(type({"a?":"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))).or(type({"d?":"number"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))))).and({"[/^(?!(?:a|d)$)/]":"never"})',
+    ],
+  ])('%s: oneOf and anyOf', (_, generate, expected1, expected2) => {
+    expect(generate({ oneOf: members, unevaluatedProperties: false })).toBe(expected1)
+    expect(generate({ anyOf: members, unevaluatedProperties: false })).toBe(expected2)
   })
 
   it('arktype: lets other values through beside a member that takes them', () => {
-    expect(
-      arktype({ anyOf: [{ type: 'string' }, ...members], unevaluatedProperties: false }),
-    ).toContain(
-      '.and(type({"[/^(?!(?:a|d)$)/]":"never"}).or("string | number | boolean | null | unknown[] | bigint"))',
+    expect(arktype({ anyOf: [{ type: 'string' }, ...members], unevaluatedProperties: false })).toBe(
+      'type(type(type("string").or(type({"a?":"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))))).or(type({"d?":"number"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))))).and(type({"[/^(?!(?:a|d)$)/]":"never"}).or("string | number | boolean | null | unknown[] | bigint"))',
     )
   })
 
@@ -59,7 +70,9 @@ describe('unevaluatedProperties beside a union (#381)', () => {
     expect(code.endsWith(',"|","string | number | boolean | null | unknown[] | bigint"]]')).toBe(
       true,
     )
-    expect(code).not.toContain('.or(')
+    expect(code).toBe(
+      '[[["string","|",[{"a?":"string"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]],"|",[{"d?":"number"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]],"&",[[{"[/^x/]":"string"},"&",{"[/^(?!(?:a|d)$)(?![\\\\s\\\\S]*?(?:^x))/]":"never"}],"|","string | number | boolean | null | unknown[] | bigint"]]',
+    )
   })
 
   it.each<[string, (schema: JSONSchema) => string, string]>([
@@ -86,12 +99,14 @@ describe('unevaluatedProperties beside a union (#381)', () => {
         unevaluatedProperties: false,
         'x-unevaluatedProperties-message': 'no extra keys',
       }),
-    ).toContain(',()=>"no extra keys")')
+    ).toBe(
+      'Type.Refine(Type.Union([Type.Object({a:Type.Optional(Type.String())}),Type.Object({d:Type.Optional(Type.Number())})]),(value)=>typeof value!==\'object\'||value===null||globalThis.Array.isArray(value)||globalThis.Object.keys(value).every((key)=>["a","d"].includes(key)),()=>"no extra keys")',
+    )
   })
 
   it('typebox: leaves an unevaluatedProperties schema unread', () => {
-    expect(typebox({ oneOf: members, unevaluatedProperties: { type: 'string' } })).not.toContain(
-      'Type.Refine(',
+    expect(typebox({ oneOf: members, unevaluatedProperties: { type: 'string' } })).toBe(
+      'Type.Intersect([Type.Union([Type.Object({a:Type.Optional(Type.String())}),Type.Object({d:Type.Optional(Type.Number())})])],{unevaluatedProperties:Type.String()})',
     )
   })
 })
@@ -141,7 +156,9 @@ describe('key keywords beside a union (#388)', () => {
         false,
         { paramIn: 'query' },
       ),
-    ).toContain(').and(type({"[/^(?!(?:a|d)$)/]":"never"}).or(')
+    ).toBe(
+      'type(type("unknown").pipe((data, ctx) => { for (const branch of [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),type({"a?":"string"}),type({"d?":type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isFinite(value) ? value : ctx.error("a number") })})]) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") })).and(type({"[/^(?!(?:a|d)$)/]":"never"}).or("string | number | boolean | null | unknown[] | bigint"))',
+    )
   })
 
   it('arktype: reads a key value on the wire without coercion', () => {
@@ -155,10 +172,12 @@ describe('key keywords beside a union (#388)', () => {
       false,
       { paramIn: 'query' },
     )
-    expect(code).toContain('type({"[/^x/]":"number.integer"})')
+    expect(code).toBe(
+      'type(type("unknown").pipe((data, ctx) => { for (const branch of [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),type({"a?":"string"}),type({"d?":type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isFinite(value) ? value : ctx.error("a number") })})]) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") })).and(type(type({"[/^x/]":"number.integer"}).and({"[/^(?!(?:a|d)$)(?![\\\\s\\\\S]*?(?:^x))/]":"never"})).or("string | number | boolean | null | unknown[] | bigint"))',
+    )
   })
 
-  it.each<[string, JSONSchema]>([
+  it.each<[string, JSONSchema, string]>([
     [
       'keywords',
       {
@@ -167,6 +186,7 @@ describe('key keywords beside a union (#388)', () => {
         required: ['b'],
         unevaluatedProperties: false,
       },
+      'Type.Refine(Type.Union([Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value)),Type.Object({a:Type.Optional(Type.String())}),Type.Object({d:Type.Optional(Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?$"}),(value)=>globalThis.Number.isFinite(globalThis.Number(value)),()=>"must be a finite number")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value)))})]),(value)=>typeof value!==\'object\'||value===null||globalThis.Array.isArray(value)||globalThis.Object.keys(value).every((key)=>["b","a","d"].includes(key)),()=>"must not have unevaluated properties")',
     ],
     [
       'patterns',
@@ -175,11 +195,12 @@ describe('key keywords beside a union (#388)', () => {
         patternProperties: { '^x': { type: 'string' } },
         unevaluatedProperties: false,
       },
+      'Type.Refine(Type.Union([Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value)),Type.Object({a:Type.Optional(Type.String())}),Type.Object({d:Type.Optional(Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?$"}),(value)=>globalThis.Number.isFinite(globalThis.Number(value)),()=>"must be a finite number")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value)))})]),(value)=>typeof value!==\'object\'||value===null||globalThis.Array.isArray(value)||globalThis.Object.keys(value).every((key)=>["a","d"].includes(key)||new globalThis.RegExp("^x").test(key)),()=>"must not have unevaluated properties")',
     ],
-  ])('typebox: leaves the %s beside a wire union as they were', (_, schema) => {
+  ])('typebox: leaves the %s beside a wire union as they were', (_, schema, expected) => {
     const code = typebox(schema, 'X', false, { paramIn: 'query' })
     expect(code.startsWith('Type.Refine(Type.Union([')).toBe(true)
-    expect(code).not.toContain('patternProperties')
+    expect(code).toBe(expected)
   })
 
   it('typebox: holds pattern values beside the union', () => {
@@ -189,7 +210,9 @@ describe('key keywords beside a union (#388)', () => {
         patternProperties: { '^x': { type: 'string' } },
         unevaluatedProperties: false,
       }),
-    ).toContain(',Type.Object({},{patternProperties:{"^x":Type.String()}})])')
+    ).toBe(
+      'Type.Refine(Type.Intersect([Type.Union([Type.Object({a:Type.Optional(Type.String())}),Type.Object({d:Type.Optional(Type.Number())})]),Type.Object({},{patternProperties:{"^x":Type.String()}})]),(value)=>typeof value!==\'object\'||value===null||globalThis.Array.isArray(value)||globalThis.Object.keys(value).every((key)=>["a","d"].includes(key)||new globalThis.RegExp("^x").test(key)),()=>"must not have unevaluated properties")',
+    )
   })
 
   it('typebox: holds pattern values when every key is evaluated', () => {
@@ -199,7 +222,9 @@ describe('key keywords beside a union (#388)', () => {
         patternProperties: { '^x': { type: 'string' } },
         unevaluatedProperties: false,
       }),
-    ).toContain(',Type.Object({},{patternProperties:{"^x":Type.String()}})])')
+    ).toBe(
+      'Type.Intersect([Type.Union([Type.Any(),Type.Object({a:Type.Optional(Type.String())}),Type.Object({d:Type.Optional(Type.Number())})]),Type.Object({},{patternProperties:{"^x":Type.String()}})])',
+    )
   })
 
   it('typebox: checks the keywords beside a union whose members take other values', () => {
@@ -210,7 +235,9 @@ describe('key keywords beside a union (#388)', () => {
         required: ['b'],
         unevaluatedProperties: false,
       }),
-    ).toContain('Type.Object({b:Type.Number()})')
+    ).toBe(
+      'Type.Intersect([Type.Union([Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Any()),Type.BigInt(),Type.Object({b:Type.Number()})]),Type.Refine(Type.Union([Type.String(),Type.Object({a:Type.Optional(Type.String())}),Type.Object({d:Type.Optional(Type.Number())})]),(value)=>typeof value!==\'object\'||value===null||globalThis.Array.isArray(value)||globalThis.Object.keys(value).every((key)=>["b","a","d"].includes(key)),()=>"must not have unevaluated properties")])',
+    )
   })
 })
 

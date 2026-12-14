@@ -61,7 +61,7 @@ describe('effect: an allOf member a later one shadows (#378)', () => {
     expect(effect(schema).endsWith(expected)).toBe(true)
   })
 
-  it.each<[string, JSONSchema]>([
+  it.each<[string, JSONSchema, string]>([
     [
       'a member whose shared key holds nothing',
       {
@@ -70,6 +70,7 @@ describe('effect: an allOf member a later one shadows (#378)', () => {
           { type: 'object', properties: { b: { type: 'string' } } },
         ],
       },
+      'Schema.Struct({...Schema.Struct({b:Schema.optionalKey(Schema.Unknown)}).fields,...Schema.Struct({b:Schema.optionalKey(Schema.String)}).fields})',
     ],
     [
       'members with no shared key',
@@ -79,11 +80,10 @@ describe('effect: an allOf member a later one shadows (#378)', () => {
           { type: 'object', properties: { b: { type: 'string' } } },
         ],
       },
+      'Schema.Struct({...Schema.Struct({a:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({b:Schema.optionalKey(Schema.String)}).fields})',
     ],
-  ])('adds no check for %s', (_, schema) => {
-    expect(effect(schema)).not.toContain(
-      'Schema.makeFilter((input)=>Schema.is(Schema.StructWithRest(',
-    )
+  ])('adds no check for %s', (_, schema, expected) => {
+    expect(effect(schema)).toBe(expected)
   })
   it('adds no check on the wire, where the merged field is the later member text', () => {
     expect(
@@ -98,7 +98,9 @@ describe('effect: an allOf member a later one shadows (#378)', () => {
         false,
         { paramIn: 'query' },
       ),
-    ).not.toContain('Schema.makeFilter((input)=>Schema.is(Schema.StructWithRest(')
+    ).toBe(
+      'Schema.Struct({...Schema.Struct({b:Schema.optionalKey(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt()))}).fields,...Schema.Struct({b:Schema.optionalKey(Schema.Unknown)}).fields,...Schema.Struct({b:Schema.optionalKey(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt()))}).fields})',
+    )
   })
 
   const int64 =

@@ -2417,7 +2417,9 @@ describe('an object no keyword reads the keys of stays a plain object (#131)', (
 describe('a record keeps the key keywords beside it (#131)', () => {
   it('builds the object when minProperties sits beside an additionalProperties schema', () => {
     const out = zod({ type: 'object', additionalProperties: { type: 'string' }, minProperties: 1 })
-    expect(out).toContain('globalThis.Object.keys(val).length>=1')
+    expect(out).toBe(
+      'z.looseObject({}).refine((val)=>globalThis.Object.keys(val).length>=1).refine((val)=>globalThis.Object.values(val).every((value)=>z.string().safeParse(value).success))',
+    )
   })
 
   it('keeps the record when only propertyNames sits beside it', () => {
@@ -2427,7 +2429,9 @@ describe('a record keeps the key keywords beside it (#131)', () => {
         additionalProperties: { type: 'string' },
         propertyNames: { minLength: 2 },
       }),
-    ).toMatch(/^z\.record\(/)
+    ).toBe(
+      'z.record(z.string(),z.string()).refine((val)=>globalThis.Object.keys(val).every((key)=>globalThis.Array.from(key).length>=2))',
+    )
   })
 })
 
@@ -2443,7 +2447,9 @@ describe('an array default with 64-bit integer items (#265)', () => {
   it('writes the items as bigint literals', () => {
     expect(
       zod({ type: 'array', items: { type: 'integer', format: 'int64' }, default: ['4', 5] }),
-    ).toMatch(/\.default\(\[4n,5n\]\)$/u)
+    ).toBe(
+      'z.array(z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64())).default([4n,5n])',
+    )
   })
 })
 
@@ -2455,7 +2461,9 @@ describe('object keywords beside a combinator with unevaluatedProperties: true (
         properties: { a: { type: 'string' } },
         unevaluatedProperties: true,
       }),
-    ).toContain('a:z.string().exactOptional()')
+    ).toBe(
+      'z.intersection(z.union([z.string(),z.number(),z.boolean(),z.null(),z.array(z.any()),z.bigint(),z.looseObject({a:z.string().exactOptional()})]),z.object({}))',
+    )
   })
 })
 
@@ -2473,8 +2481,8 @@ describe('#217: an enum of strings and numbers on the wire', () => {
 
 describe('a 64-bit digit-string default (#312)', () => {
   it('writes the bigint literal from the digits', () => {
-    expect(zod({ type: 'integer', format: 'int64', default: '9223372036854775807' })).toMatch(
-      /\.default\(9223372036854775807n\)$/u,
+    expect(zod({ type: 'integer', format: 'int64', default: '9223372036854775807' })).toBe(
+      'z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64()).default(9223372036854775807n)',
     )
     expect(
       zod({
@@ -2482,22 +2490,26 @@ describe('a 64-bit digit-string default (#312)', () => {
         items: { type: 'integer', format: 'int64' },
         default: ['9223372036854775807'],
       }),
-    ).toMatch(/\.default\(\[9223372036854775807n\]\)$/u)
-    expect(zod({ type: 'integer', format: 'bigint', default: '123456789012345678901' })).toMatch(
-      /\.default\(globalThis\.BigInt\("123456789012345678901"\)\)$/u,
+    ).toBe(
+      'z.array(z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64())).default([9223372036854775807n])',
+    )
+    expect(zod({ type: 'integer', format: 'bigint', default: '123456789012345678901' })).toBe(
+      'z.bigint().default(globalThis.BigInt("123456789012345678901"))',
     )
   })
 
   it('writes canonical digits, so a leading zero still parses (#336 review)', () => {
-    expect(zod({ type: 'integer', format: 'int64', default: '09223372036854775807' })).toMatch(
-      /\.default\(9223372036854775807n\)$/u,
+    expect(zod({ type: 'integer', format: 'int64', default: '09223372036854775807' })).toBe(
+      'z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64()).default(9223372036854775807n)',
     )
   })
 
   it('keeps a string default a string member or an enum kept (#336 review)', () => {
     expect(
       zod({ type: ['integer', 'string'], format: 'int64', default: '9223372036854775807' }),
-    ).toContain('.default("9223372036854775807")')
+    ).toBe(
+      'z.union([z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64()),z.string()]).default("9223372036854775807")',
+    )
     expect(
       zod({
         type: 'integer',
@@ -2505,37 +2517,44 @@ describe('a 64-bit digit-string default (#312)', () => {
         enum: ['9223372036854775807'],
         default: '9223372036854775807',
       }),
-    ).not.toContain('.default(9223372036854775807n)')
+    ).toBe('z.literal(\'9223372036854775807\').default("9223372036854775807")')
   })
 
   it('writes digits through the union member that reads them, in either order (#336 review)', () => {
     const int32: JSONSchema = { type: 'integer', format: 'int32' }
     const int64: JSONSchema = { type: 'integer', format: 'int64' }
-    for (const anyOf of [
-      [int64, int32],
-      [int32, int64],
-    ]) {
-      expect(zod({ anyOf, default: '9223372036854775807' })).toMatch(
-        /\.default\(9223372036854775807n\)$/u,
-      )
-      expect(zod({ type: 'array', items: { anyOf }, default: ['9223372036854775807'] })).toMatch(
-        /\.default\(\[9223372036854775807n\]\)$/u,
-      )
-    }
+    expect(zod({ anyOf: [int64, int32], default: '9223372036854775807' })).toBe(
+      'z.union([z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64()),z.int32()]).default(9223372036854775807n)',
+    )
+    expect(zod({ anyOf: [int32, int64], default: '9223372036854775807' })).toBe(
+      'z.union([z.int32(),z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64())]).default(9223372036854775807n)',
+    )
+    expect(
+      zod({ type: 'array', items: { anyOf: [int64, int32] }, default: ['9223372036854775807'] }),
+    ).toBe(
+      'z.array(z.union([z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64()),z.int32()])).default([9223372036854775807n])',
+    )
+    expect(
+      zod({ type: 'array', items: { anyOf: [int32, int64] }, default: ['9223372036854775807'] }),
+    ).toBe(
+      'z.array(z.union([z.int32(),z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64())])).default([9223372036854775807n])',
+    )
   })
 
   it('judges digits by the union member that reads them, not the others (#336 review)', () => {
     const int64: JSONSchema = { type: 'integer', format: 'int64' }
     const uint64: JSONSchema = { type: 'integer', format: 'uint64' }
-    expect(zod({ anyOf: [int64, { type: 'boolean' }], default: '9223372036854775807' })).toMatch(
-      /\.default\(9223372036854775807n\)$/u,
+    expect(zod({ anyOf: [int64, { type: 'boolean' }], default: '9223372036854775807' })).toBe(
+      'z.union([z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64()),z.boolean()]).default(9223372036854775807n)',
     )
     expect(
       zod({ anyOf: [int64, { type: 'string', enum: ['a'] }], default: '9223372036854775807' }),
-    ).toMatch(/\.default\(9223372036854775807n\)$/u)
+    ).toBe(
+      "z.union([z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64()),z.literal('a')]).default(9223372036854775807n)",
+    )
     // Only the uint64 member's range holds the value.
-    expect(zod({ oneOf: [int64, uint64], default: '18446744073709551615' })).toMatch(
-      /\.default\(18446744073709551615n\)$/u,
+    expect(zod({ oneOf: [int64, uint64], default: '18446744073709551615' })).toBe(
+      'z.xor([z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64()),z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.uint64())]).default(18446744073709551615n)',
     )
   })
 
@@ -2546,15 +2565,15 @@ describe('a 64-bit digit-string default (#312)', () => {
       [int64, natural],
       [natural, int64],
     ]) {
-      expect(zod({ allOf, default: '9223372036854775807' })).toMatch(
-        /\.default\(9223372036854775807n\)$/u,
+      expect(zod({ allOf, default: '9223372036854775807' })).toBe(
+        'z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64().min(0n)).default(9223372036854775807n)',
       )
     }
   })
 
   it('drops a default outside the int64 range', () => {
-    expect(zod({ type: 'integer', format: 'int64', default: '9223372036854775808' })).not.toContain(
-      '.default(',
+    expect(zod({ type: 'integer', format: 'int64', default: '9223372036854775808' })).toBe(
+      'z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64())',
     )
   })
 
@@ -2562,21 +2581,29 @@ describe('a 64-bit digit-string default (#312)', () => {
   const definitions = { Big: int64 }
   const big = '#/components/schemas/Big'
 
-  it.each<[string, JSONSchema]>([
-    ['beside a $ref', { $ref: big, default: '9223372036854775807' }],
-    ['behind an allOf', { allOf: [int64], default: '9223372036854775807' }],
+  it.each<[string, JSONSchema, string]>([
+    [
+      'beside a $ref',
+      { $ref: big, default: '9223372036854775807' },
+      'BigSchema.default(9223372036854775807n)',
+    ],
+    [
+      'behind an allOf',
+      { allOf: [int64], default: '9223372036854775807' },
+      'z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64()).default(9223372036854775807n)',
+    ],
     [
       'in a nullable anyOf',
       { anyOf: [{ $ref: big }, { type: 'null' }], default: '9223372036854775807' },
+      'z.union([BigSchema,z.null()]).default(9223372036854775807n)',
     ],
     [
       'in a oneOf of 64-bit integers',
       { oneOf: [int64, { type: 'integer', format: 'uint64' }], default: '9223372036854775807' },
+      'z.xor([z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64()),z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.uint64())]).default(9223372036854775807n)',
     ],
-  ])('writes digits %s from the node it resolves to (#336 review)', (_, schema) => {
-    expect(zod(schema, 'Schema', false, { definitions })).toMatch(
-      /\.default\(9223372036854775807n\)$/u,
-    )
+  ])('writes digits %s from the node it resolves to (#336 review)', (_, schema, expected) => {
+    expect(zod(schema, 'Schema', false, { definitions })).toBe(expected)
   })
 
   it('keeps the digits mark through every allOf member, in any order (#336 review)', () => {
@@ -2584,8 +2611,8 @@ describe('a 64-bit digit-string default (#312)', () => {
       [int64, { minimum: 0 }],
       [{ minimum: 0 }, int64],
     ]) {
-      expect(zod({ allOf, default: '9223372036854775807' })).toMatch(
-        /\.default\(9223372036854775807n\)$/u,
+      expect(zod({ allOf, default: '9223372036854775807' })).toBe(
+        'z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64().min(0n)).default(9223372036854775807n)',
       )
     }
   })
@@ -2597,14 +2624,16 @@ describe('a 64-bit digit-string default (#312)', () => {
         items: { allOf: [{ type: 'integer', format: 'bigint' }] },
         default: ['123456789012345678901'],
       }),
-    ).toMatch(/\.default\(\[globalThis\.BigInt\("123456789012345678901"\)\]\)$/u)
+    ).toBe('z.array(z.bigint()).default([globalThis.BigInt("123456789012345678901")])')
     expect(
       zod({
         type: 'object',
         properties: { a: { allOf: [int64] } },
         default: { a: '9223372036854775807' },
       }),
-    ).toMatch(/\.default\(\{"a":9223372036854775807n\}\)$/u)
+    ).toBe(
+      'z.object({a:z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64()).exactOptional()}).default({"a":9223372036854775807n})',
+    )
   })
 
   it('keeps an item text when the union member that keeps it reads text (#336 review)', () => {
@@ -2614,7 +2643,9 @@ describe('a 64-bit digit-string default (#312)', () => {
         items: { anyOf: [int64, { type: 'string' }] },
         default: ['9223372036854775807'],
       }),
-    ).toMatch(/\.default\(\["9223372036854775807"\]\)$/u)
+    ).toBe(
+      'z.array(z.union([z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64()),z.string()])).default(["9223372036854775807"])',
+    )
   })
 
   it('reads digits beside a number type as a number, in either order (#336 review)', () => {
@@ -2730,15 +2761,15 @@ describe('a key refused beside a combinator is reported at its path (#333)', () 
   }
   it('runs the key check on the input, with no union around it to hide the issue', () => {
     const out = zod(node)
-    expect(out).toContain(
-      `(()=>{const Schema=z.union([z.any().refine((val) => typeof val !== 'object' || val === null || globalThis.Array.isArray(val)),z.object({})]);return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;for(const [k,v] of globalThis.Object.entries(o)){if(!(["a"].includes(k))){const result=z.int().safeParse(v);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({code:'custom',input:v,path:[k,...issue.path],message:issue.message})}}}}}).pipe(Schema)})()`,
+    expect(out).toBe(
+      "z.intersection(z.intersection(z.looseObject({a:z.string().exactOptional()}),z.union([z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>[\"a\"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success),z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>[\"b\"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success)])),(()=>{const Schema=z.union([z.any().refine((val) => typeof val !== 'object' || val === null || globalThis.Array.isArray(val)),z.object({})]);return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;for(const [k,v] of globalThis.Object.entries(o)){if(!([\"a\"].includes(k))){const result=z.int().safeParse(v);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({code:'custom',input:v,path:[k,...issue.path],message:issue.message})}}}}}).pipe(Schema)})())",
     )
     expect(out.startsWith('z.intersection(')).toBe(true)
   })
 
   it('falls back to x-error-message for the refused key', () => {
-    expect(zod({ ...node, additionalProperties: false, 'x-error-message': 'bad' })).toContain(
-      `if(!(["a"].includes(k))){ctx.issues.push({code:'custom',input:o,path:[k],message:"bad"})}`,
+    expect(zod({ ...node, additionalProperties: false, 'x-error-message': 'bad' })).toBe(
+      'z.intersection(z.intersection(z.looseObject({a:z.string().exactOptional()}),z.union([z.any().refine((val)=>typeof val!==\'object\'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>["a"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success),z.any().refine((val)=>typeof val!==\'object\'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>["b"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success)],{error:"bad"})),(()=>{const Schema=z.union([z.any().refine((val) => typeof val !== \'object\' || val === null || globalThis.Array.isArray(val)),z.object({})]);return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!==\'object\'||o===null||globalThis.Array.isArray(o))return;for(const [k,v] of globalThis.Object.entries(o)){if(!(["a"].includes(k))){ctx.issues.push({code:\'custom\',input:o,path:[k],message:"bad"})}}}).pipe(Schema)})())',
     )
   })
 
@@ -2749,7 +2780,8 @@ describe('a key refused beside a combinator is reported at its path (#333)', () 
       unevaluatedProperties: false,
       'x-error-message': 'bad',
     })
-    expect(out).toContain(`path:[k,...issue.path],message:"bad"`)
-    expect(out).toContain(`ctx.issues.push({code:'custom',input:o,path:[k],message:"bad"})`)
+    expect(out).toBe(
+      '(()=>{const Schema=z.union([z.object({a:z.string().exactOptional()})],{error:"bad"});return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!==\'object\'||o===null||globalThis.Array.isArray(o))return;let $re0:globalThis.RegExp|undefined;for(const [k,v] of globalThis.Object.entries(o)){if(($re0??=new globalThis.RegExp("^x-")).test(k)){const result=z.int().safeParse(v);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({code:\'custom\',input:v,path:[k,...issue.path],message:"bad"})}}}if(!(["a"].includes(k)||($re0??=new globalThis.RegExp("^x-")).test(k))){ctx.issues.push({code:\'custom\',input:o,path:[k],message:"bad"})}}}).pipe(Schema)})()',
+    )
   })
 })

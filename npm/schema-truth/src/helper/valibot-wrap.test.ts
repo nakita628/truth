@@ -161,13 +161,11 @@ describe('valibotWrap wireDocument', () => {
 describe('valibot wire documents in the generator (#77)', () => {
   it('documents a bigint-format wire integer and keeps a leading string for a union', async () => {
     const { valibot } = await import('../generator/valibot/valibot.js')
-    expect(
-      valibot({ type: 'integer', format: 'bigint' }, 'S', false, { paramIn: 'query' }),
-    ).toMatch(
-      /^v\.pipe\(v\.string\(\),v\.metadata\(\{type:"integer",format:"bigint"\}\),v\.pipe\(v\.string\(\),/,
+    expect(valibot({ type: 'integer', format: 'bigint' }, 'S', false, { paramIn: 'query' })).toBe(
+      'v.pipe(v.string(),v.metadata({type:"integer",format:"bigint"}),v.pipe(v.string(),v.regex(/^-?\\d+$/),v.transform((input)=>globalThis.BigInt(input)),v.bigint()))',
     )
-    expect(valibot({ type: 'boolean' }, 'S', false, { paramIn: 'query' })).toMatch(
-      /^v\.pipe\(v\.string\(\),v\.metadata\(\{type:"boolean"\}\),v\.pipe\(v\.string\(\),v\.regex\(/,
+    expect(valibot({ type: 'boolean' }, 'S', false, { paramIn: 'query' })).toBe(
+      'v.pipe(v.string(),v.metadata({type:"boolean"}),v.pipe(v.string(),v.regex(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i),v.transform((input)=>/^(?:true|1|yes|on|y|enabled)$/i.test(input))))',
     )
   })
 
@@ -177,7 +175,9 @@ describe('valibot wire documents in the generator (#77)', () => {
       valibot({ type: 'array', items: { type: 'integer' }, default: [1] }, 'S', false, {
         paramIn: 'query',
       }),
-    ).toContain('v.metadata({default:[1]})')
+    ).toBe(
+      'v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({type:"array",items:{type:"integer"}}),v.transform((input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input])),v.array(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger()))),["1"]),v.metadata({default:[1]}))',
+    )
   })
 
   it('writes the document once ahead of the parameter readers', async () => {

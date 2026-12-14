@@ -134,8 +134,9 @@ describe('arktype number keeps the stricter of an inclusive and a numeric exclus
 describe('arktype number with a fractional multipleOf (#294)', () => {
   it('holds the step with a float-tolerant narrow, not the integer-only %', () => {
     const out = number({ type: 'number', multipleOf: 0.1 })
-    expect(out).not.toContain('% 0.1')
-    expect(out).toContain('data / 0.1')
+    expect(out).toBe(
+      'type("number").narrow((data, ctx) => ((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(data / 0.1) || ctx.mustBe("a multiple of 0.1"))',
+    )
   })
 
   it('uses the float-tolerant test under a keyword message too', () => {
@@ -147,14 +148,16 @@ describe('arktype number with a fractional multipleOf (#294)', () => {
 
   it('reports the node message for a fractional step (#325 review)', () => {
     const out = number({ type: 'number', multipleOf: 0.1, 'x-error-message': 'Invalid step' })
-    expect(out).toContain('ctx.mustBe("Invalid step")')
-    expect(out).not.toContain('a multiple of 0.1')
+    expect(out).toBe(
+      'type("number").narrow((data, ctx) => ((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(data / 0.1) || ctx.mustBe("Invalid step")).describe("Invalid step")',
+    )
   })
 
   it('does not report the required message for a fractional step (#325 review)', () => {
     const out = number({ type: 'number', multipleOf: 0.1, 'x-required-message': 'required' })
-    expect(out).toContain('ctx.mustBe("a multiple of 0.1")')
-    expect(out).not.toContain('ctx.mustBe("required")')
+    expect(out).toBe(
+      'type("number").narrow((data, ctx) => ((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(data / 0.1) || ctx.mustBe("a multiple of 0.1")).describe("required")',
+    )
   })
 
   it('keeps % for an integer step', () => {
@@ -165,8 +168,9 @@ describe('arktype number with a fractional multipleOf (#294)', () => {
 describe('default narrow messages read once with ctx.mustBe (#326)', () => {
   it('names only the requirement', () => {
     const out = number({ type: 'number', minimum: 1, multipleOf: 2, 'x-minimum-message': 'min' })
-    expect(out).toContain('ctx.mustBe("a multiple of 2")')
-    expect(out).not.toContain('"must be ')
+    expect(out).toBe(
+      'type("number").narrow((data, ctx) => data >= 1 || ctx.mustBe("min")).narrow((data, ctx) => data % 2 === 0 || ctx.mustBe("a multiple of 2"))',
+    )
   })
 })
 
@@ -179,8 +183,9 @@ describe('numeric narrow fallbacks (#341)', () => {
       'x-minimum-message': '',
       'x-maximum-message': 'max',
     })
-    expect(out).toContain('ctx.mustBe("at least 0")')
-    expect(out).not.toContain('ctx.mustBe("")')
+    expect(out).toBe(
+      'type("number").narrow((data, ctx) => data >= 0 || ctx.mustBe("at least 0")).narrow((data, ctx) => data <= 9 || ctx.mustBe("max"))',
+    )
   })
 
   it('does not report the required message for a bound', () => {
@@ -191,6 +196,8 @@ describe('numeric narrow fallbacks (#341)', () => {
       'x-minimum-message': 'm',
       'x-required-message': 'age is required',
     })
-    expect(out).toContain('ctx.mustBe("at most 9")')
+    expect(out).toBe(
+      'type("number").narrow((data, ctx) => data >= 0 || ctx.mustBe("m")).narrow((data, ctx) => data <= 9 || ctx.mustBe("at most 9")).describe("age is required")',
+    )
   })
 })

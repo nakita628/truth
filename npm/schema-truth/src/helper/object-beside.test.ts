@@ -73,7 +73,9 @@ describe('objectBesideCombinator (#179)', () => {
       anyOf: [{ type: 'string' }, { type: 'object' }],
       properties: { a: { type: 'string' } },
     })
-    expect(JSON.stringify(split?.allOf?.[0])).toContain('{"type":"string"}')
+    expect(JSON.stringify(split?.allOf?.[0])).toBe(
+      '{"anyOf":[{"type":"string"},{"type":"number"},{"type":"boolean"},{"type":"null"},{"type":"array"},{"type":"integer","format":"bigint"},{"properties":{"a":{"type":"string"}},"type":"object","additionalProperties":true}]}',
+    )
   })
 })
 
@@ -233,7 +235,15 @@ describe('objectBesideCombinator narrowToObjects (#321)', () => {
   it('keeps the alternatives unless asked', () => {
     expect(
       objectBesideCombinator(schema, { B: { type: 'object' } })?.allOf?.[0]?.anyOf,
-    ).toHaveLength(7)
+    ).toStrictEqual([
+      { type: 'string' },
+      { type: 'number' },
+      { type: 'boolean' },
+      { type: 'null' },
+      { type: 'array' },
+      { type: 'integer', format: 'bigint' },
+      { properties: { a: { type: 'string' } }, type: 'object', additionalProperties: true },
+    ])
   })
 })
 

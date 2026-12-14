@@ -69,6 +69,7 @@ describe('package pack', () => {
     )
     expect(packed.scripts.prepack).toBeUndefined()
     expect(packed.scripts.postpack).toBeUndefined()
-    expect(packed.packedFiles).toContain('README.md')
+    // What `dist` holds depends on the build (hashed chunk names), so only the README is read.
+    expect(packed.packedFiles.filter((file) => file === 'README.md')).toStrictEqual(['README.md'])
   })
 })

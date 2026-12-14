@@ -109,8 +109,6 @@ const filter = {
   ],
   discriminator: { propertyName: 'type' },
 }
-const ownValues = 'z.intersection(ComparisonFilterSchema,z.object({type:z.enum(["eq","ne"])}))'
-
 describe("an inline discriminator takes its members' own values (#109)", () => {
   it('pins them from components.schemas', () => {
     const components = {
@@ -127,8 +125,9 @@ describe("an inline discriminator takes its members' own values (#109)", () => {
       },
     } as unknown as Components
     const code = makeCallbacksCode(components, zod, false)
-    expect(code).toContain(ownValues)
-    expect(code).not.toContain('"ComparisonFilter"')
+    expect(code).toBe(
+      'export const CCallback={"{$url}":{post:{requestBody:{content:{"application/json":{schema:z.xor([z.intersection(ComparisonFilterSchema,z.object({type:z.enum(["eq","ne"])})),z.intersection(CompoundFilterSchema,z.object({type:z.enum(["and","or"])}))])}}},responses:{"200":{description:"OK"}}}}}',
+    )
   })
 })
 

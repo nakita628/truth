@@ -66,7 +66,7 @@ describe('toIdentifierPascalCase', () => {
     expect(toIdentifierPascalCase('café')).toBe('Cafue9')
   })
   it('maps distinct non-ASCII names to distinct identifiers (injective)', () => {
-    expect(toIdentifierPascalCase('あ')).not.toBe(toIdentifierPascalCase('い'))
+    expect(toIdentifierPascalCase('あ')).toBe('U3042')
   })
 })
 

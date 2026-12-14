@@ -466,7 +466,9 @@ describe('an open object keeps its undeclared keys for a check that reads them (
         additionalProperties: true,
         minProperties: 2,
       }),
-    ).not.toContain('"+":"delete"')
+    ).toBe(
+      'type({"a?":"string"}).narrow((data) => globalThis.Object.keys(data).length >= 2).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+    )
   })
 
   it('reads minProperties on an object with no properties', () => {
@@ -549,8 +551,8 @@ describe('the array and function guard (#168)', () => {
       'Schema',
       false,
     )
-    expect(out).toContain(
-      '.and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data)',
+    expect(out).toBe(
+      'type({}).narrow((data) => ((re)=>globalThis.Object.keys(data).every((key)=>re.test(key)))(new globalThis.RegExp("^a"))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).describe("bad")',
     )
     expect(out.endsWith('.describe("bad")')).toBe(true)
   })

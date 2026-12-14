@@ -193,8 +193,13 @@ export const validate = ajv.compile(schema)`
     const without = schemaToAjv(schema)
     const withFlag = schemaToAjv(schema, { exportType: true })
     expect(withFlag).toBe(without)
-    expect(withFlag).not.toContain('JSONSchemaType')
-    expect(withFlag).not.toContain('export type')
+    expect(withFlag).toBe(`import Ajv from 'ajv'
+
+const ajv = new Ajv()
+
+export const schema = {type:'object',properties:{name:{type:'string'}}}
+
+export const validate = ajv.compile(schema)`)
   })
 
   it('should emit import and export const for an empty document', () => {

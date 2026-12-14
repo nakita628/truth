@@ -11,10 +11,14 @@ Tests run on **vitest through vite-plus** and live next to what they cover
 - Group cases in a `describe` named after the function under test and write each case with `it`
   (`vitest/consistent-test-it`). Titles describe the behavior in a sentence.
 - A table is **`it.each` / `describe.each`**, never a loop around `it` (`vitest/prefer-each`).
-- `toStrictEqual` over `toEqual`; an equality matcher over `toBe(true)` on a comparison.
+- `toBe` and `toStrictEqual` only (`custom/exact-matcher`), with `toThrow` for the error a
+  call throws and `toBeUndefined` / `toBeNull` / `toBeNaN`. `toContain`, `toMatch`,
+  `toMatchObject`, `toHaveLength`, `.not.toBe(...)` and `expect.any(...)` are reported: each
+  passes on more than one value, so a malformed result that still holds the fragment looked
+  for would pass.
 - `expect` only inside a test, never conditionally (`vitest/no-conditional-expect`). Assert the
   whole result instead of branching on it: `expect(result).toStrictEqual({ ok: false, error:
-  expect.any(String) })`, or `toMatchObject({ ok: true })`, which prints the error when it fails.
+  'Unsupported input: ...' })`, which prints the error when it fails.
 - `it.only`, `it.skip` and commented-out tests fail lint. `console` is banned here too.
 - Independent async cases may be `it.concurrent`.
 

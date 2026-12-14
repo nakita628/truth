@@ -1631,7 +1631,9 @@ describe('an array default with 64-bit integer items (#265)', () => {
   it('writes the items as bigint literals', () => {
     expect(
       valibot({ type: 'array', items: { type: 'integer', format: 'int64' }, default: ['4', 5] }),
-    ).toMatch(/,\[4n,5n\]\)$/u)
+    ).toBe(
+      'v.optional(v.array(v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>globalThis.BigInt(input)),v.minValue(-9223372036854775808n),v.maxValue(9223372036854775807n))),[4n,5n])',
+    )
   })
 })
 
@@ -1649,8 +1651,8 @@ describe('#217: an enum of strings and numbers on the wire', () => {
 
 describe('a 64-bit digit-string default (#312)', () => {
   it('writes the bigint literal from the digits', () => {
-    expect(valibot({ type: 'integer', format: 'int64', default: '9223372036854775807' })).toMatch(
-      /,9223372036854775807n\)$/u,
+    expect(valibot({ type: 'integer', format: 'int64', default: '9223372036854775807' })).toBe(
+      'v.optional(v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>globalThis.BigInt(input)),v.minValue(-9223372036854775808n),v.maxValue(9223372036854775807n)),9223372036854775807n)',
     )
   })
 
@@ -1664,9 +1666,9 @@ describe('a 64-bit digit-string default (#312)', () => {
         false,
         { definitions: { Big: int64 } },
       ),
-    ).toMatch(/,9223372036854775807n\)$/u)
-    expect(valibot({ allOf: [int64, { minimum: 0 }], default: '9223372036854775807' })).toMatch(
-      /,9223372036854775807n\)$/u,
+    ).toBe('v.optional(BigSchema,9223372036854775807n)')
+    expect(valibot({ allOf: [int64, { minimum: 0 }], default: '9223372036854775807' })).toBe(
+      'v.optional(v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>globalThis.BigInt(input)),v.minValue(-9223372036854775808n),v.maxValue(9223372036854775807n),v.minValue(0n)),9223372036854775807n)',
     )
   })
 
@@ -1677,7 +1679,7 @@ describe('a 64-bit digit-string default (#312)', () => {
         items: { allOf: [{ type: 'integer', format: 'bigint' }] },
         default: ['123456789012345678901'],
       }),
-    ).toMatch(/,\[globalThis\.BigInt\("123456789012345678901"\)\]\)$/u)
+    ).toBe('v.optional(v.array(v.bigint()),[globalThis.BigInt("123456789012345678901")])')
   })
 })
 
@@ -2203,8 +2205,9 @@ describe('a digits default an allOf member reads as a number', () => {
       },
     })
     // The property is left to the object's wrapper: it may be left out, with no default.
-    expect(output).toMatch(/^v\.object\(\{a:v\.exactOptional\(v\.intersect\(/u)
-    expect(output).not.toContain('v.optional(')
+    expect(output).toBe(
+      'v.object({a:v.exactOptional(v.intersect([v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>globalThis.BigInt(input)),v.minValue(-9223372036854775808n),v.maxValue(9223372036854775807n)),v.number()]))})',
+    )
   })
 })
 
@@ -2217,21 +2220,31 @@ describe('the text null ahead of a $ref, a combinator or an array on the wire', 
   } satisfies { [name: string]: JSONSchema }
   const emit = (schema: JSONSchema) =>
     valibot(schema, 'Schema', false, { paramIn: 'query', definitions })
-  const nullRead = "v.transform((input)=>(input==='null'?null:input))"
-
-  it.each<[JSONSchema]>([
-    [{ $ref: '#/$defs/Text', nullable: true }],
-    [{ $ref: '#/$defs/Text', nullable: true, 'x-coerce': false }],
-    [{ type: ['array', 'null'], items: { type: 'integer' }, 'x-coerce': false }],
-  ])('%o reads it, as what it holds reads text', (schema) => {
-    expect(emit(schema)).toContain(nullRead)
+  it.each<[JSONSchema, string]>([
+    [
+      { $ref: '#/$defs/Text', nullable: true },
+      "v.pipe(v.unknown(),v.transform((input)=>(input==='null'?null:input)),v.nullable(TextSchema))",
+    ],
+    [
+      { $ref: '#/$defs/Text', nullable: true, 'x-coerce': false },
+      "v.pipe(v.unknown(),v.transform((input)=>(input==='null'?null:input)),v.nullable(TextSchema))",
+    ],
+    [
+      { type: ['array', 'null'], items: { type: 'integer' }, 'x-coerce': false },
+      'v.pipe(v.unknown(),v.metadata({type:["array","null"],items:{type:"integer"}}),v.transform((input)=>(input===\'null\'?null:input)),v.nullable(v.pipe(v.unknown(),v.transform((input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input])),v.array(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:\'integer\'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())))))',
+    ],
+  ])('%o reads it, as what it holds reads text', (schema, expected) => {
+    expect(emit(schema)).toBe(expected)
   })
 
-  it.each<[JSONSchema]>([
-    [{ $ref: '#/$defs/Raw', nullable: true }],
-    [{ type: ['integer', 'null'], 'x-coerce': false }],
-  ])('%o does not, as what it holds takes the value', (schema) => {
-    expect(emit(schema)).not.toContain(nullRead)
+  it.each<[JSONSchema, string]>([
+    [{ $ref: '#/$defs/Raw', nullable: true }, 'v.nullable(RawSchema)'],
+    [
+      { type: ['integer', 'null'], 'x-coerce': false },
+      'v.nullable(v.pipe(v.number(),v.integer()))',
+    ],
+  ])('%o does not, as what it holds takes the value', (schema, expected) => {
+    expect(emit(schema)).toBe(expected)
   })
 })
 
@@ -2263,18 +2276,15 @@ describe('a key refused beside a combinator is reported at its path (#333)', () 
     additionalProperties: { type: 'integer' },
     anyOf: [{ required: ['a'] }, { required: ['b'] }],
   }
-  const key =
-    "{type:'object' as const,origin:'value' as const,input:o as Record<string,unknown>,key:k,value:val}"
-
   it('runs the key check on the input, and adds each issue under the key', () => {
-    expect(valibot(node)).toContain(
-      `v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;for(const [k,val] of globalThis.Object.entries(o)){if(!(["a"].includes(k))){const result=v.safeParse(v.pipe(v.number(),v.integer()),val);if(!result.success){for(const issue of result.issues){addIssue({message:issue.message,path:[${key},...(issue.path??[])]})}}}}}),v.union([v.custom<unknown>((input) => typeof input !== 'object' || input === null || globalThis.Array.isArray(input)),v.object({})]))`,
+    expect(valibot(node)).toBe(
+      "v.intersect([v.intersect([v.looseObject({a:v.exactOptional(v.string())}),v.union([v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.looseObject({}),v.check((input)=>[\"a\"].every((key)=>globalThis.Object.hasOwn(input,key)))),input).success)),v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.looseObject({}),v.check((input)=>[\"b\"].every((key)=>globalThis.Object.hasOwn(input,key)))),input).success))])]),v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;for(const [k,val] of globalThis.Object.entries(o)){if(!([\"a\"].includes(k))){const result=v.safeParse(v.pipe(v.number(),v.integer()),val);if(!result.success){for(const issue of result.issues){addIssue({message:issue.message,path:[{type:'object' as const,origin:'value' as const,input:o as Record<string,unknown>,key:k,value:val},...(issue.path??[])]})}}}}}),v.union([v.custom<unknown>((input) => typeof input !== 'object' || input === null || globalThis.Array.isArray(input)),v.object({})]))])",
     )
   })
 
   it('falls back to x-error-message for the refused key', () => {
-    expect(valibot({ ...node, additionalProperties: false, 'x-error-message': 'bad' })).toContain(
-      `if(!(["a"].includes(k))){addIssue({message:"bad",path:[${key}]})}`,
+    expect(valibot({ ...node, additionalProperties: false, 'x-error-message': 'bad' })).toBe(
+      "v.intersect([v.intersect([v.looseObject({a:v.exactOptional(v.string())}),v.union([v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.looseObject({}),v.check((input)=>[\"a\"].every((key)=>globalThis.Object.hasOwn(input,key)))),input).success)),v.pipe(v.any(),v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.looseObject({}),v.check((input)=>[\"b\"].every((key)=>globalThis.Object.hasOwn(input,key)))),input).success))],\"bad\")]),v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;for(const [k,val] of globalThis.Object.entries(o)){if(!([\"a\"].includes(k))){addIssue({message:\"bad\",path:[{type:'object' as const,origin:'value' as const,input:o as Record<string,unknown>,key:k,value:val}]})}}}),v.union([v.custom<unknown>((input) => typeof input !== 'object' || input === null || globalThis.Array.isArray(input)),v.object({})]))])",
     )
   })
 })
