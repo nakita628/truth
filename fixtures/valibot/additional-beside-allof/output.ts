@@ -27,7 +27,10 @@ export const Closed = v.object({
           for (const [k, val] of globalThis.Object.entries(o)) {
             if (!['a', 'b'].includes(k)) {
               addIssue({
-                message: 'Unevaluated property: ' + k,
+                label: 'key',
+                input: k,
+                expected: 'never',
+                received: globalThis.JSON.stringify(k),
                 path: [
                   {
                     type: 'object' as const,
@@ -74,7 +77,10 @@ export const Closed = v.object({
           for (const [k, val] of globalThis.Object.entries(o)) {
             if (!['a'].includes(k)) {
               addIssue({
-                message: 'Unevaluated property: ' + k,
+                label: 'key',
+                input: k,
+                expected: 'never',
+                received: globalThis.JSON.stringify(k),
                 path: [
                   {
                     type: 'object' as const,
@@ -109,7 +115,10 @@ export const Closed = v.object({
           if (typeof o !== 'object' || o === null || globalThis.Array.isArray(o)) return
           for (const [k, val] of globalThis.Object.entries(o)) {
             addIssue({
-              message: 'Unevaluated property: ' + k,
+              label: 'key',
+              input: k,
+              expected: 'never',
+              received: globalThis.JSON.stringify(k),
               path: [
                 {
                   type: 'object' as const,

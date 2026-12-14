@@ -26,7 +26,9 @@ import {
   isPrimitiveUnion,
   itemsSchemaOf,
   isBigintFormat,
+  conditionalOutsideObject,
   notPredicate,
+  soleKeyword,
   valueListLiteral,
   numberWirePattern,
   parameterReaders,
@@ -191,7 +193,9 @@ function objectKeysCheck(
       : unlessEvaluated(
           isEvaluatedKeyExpression(evaluated, 'k', regexes),
           unevaluatedSchema === undefined
-            ? `addIssue({message:${message === undefined ? `'Unevaluated property: '+k` : JSON.stringify(message)},path:[${KEY_PATH}]})`
+            ? // With no message of the schema's, the issue Valibot's own `strictObject` reports for a
+              // key it does not know: `Invalid key: Expected never but received "k"`.
+              `addIssue({${message === undefined ? `label:'key',input:k,expected:'never',received:globalThis.JSON.stringify(k)` : `message:${JSON.stringify(message)}`},path:[${KEY_PATH}]})`
             : `const result=v.safeParse(${valibot(unevaluatedSchema, rootName, isValibot, options)},val);if(!result.success){${forwardKeyIssues(message)}}`,
         )
   return `v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;${regexes.declare()}for(const [k,val] of globalThis.Object.entries(o)){${patternChecks}${unevaluatedCheck}}}),${inner})`
@@ -253,7 +257,26 @@ function node(
   rootName: string,
   isValibot: boolean,
   options: EmitOptions | undefined,
-) {
+): string {
+  // A conditional on a node that is not an object is checked on the value the node read.
+  const conditional = conditionalOutsideObject(schema)
+  if (conditional !== undefined) {
+    const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
+    const ifSchema = valibot(condition, rootName, isValibot, options)
+    const checks = [
+      ...(consequent === undefined
+        ? []
+        : [
+            `v.check((input)=>!v.safeParse(${ifSchema},input).success||v.safeParse(${valibot(consequent, rootName, isValibot, options)},input).success${valibotErrorPart(thenMessage)})`,
+          ]),
+      ...(alternative === undefined
+        ? []
+        : [
+            `v.check((input)=>v.safeParse(${ifSchema},input).success||v.safeParse(${valibot(alternative, rootName, isValibot, options)},input).success${valibotErrorPart(elseMessage)})`,
+          ]),
+    ]
+    return appendPipe(node(rest, rootName, isValibot, options), checks)
+  }
   // `additionalProperties` beside a combinator holds the keys the node itself leaves.
   const split = additionalBesideCombinator(schema, options?.definitions, 'input')
   if (split !== undefined) return node(split, rootName, isValibot, options)
@@ -565,13 +588,17 @@ function node(
       const bigint = isBigintFormat(withoutNot)
       const shared = notPredicate(inner, 'input', 'input', bigint)
       if (shared !== undefined) return shared
-      if (Array.isArray(inner.enum)) {
+      if (soleKeyword(inner) === 'enum' && Array.isArray(inner.enum)) {
         // `Array<string>.includes(unknown)` is a type error (the custom predicate's
         // `input` is `unknown`); compare via `.some(===)` which accepts any operand.
         return `(input) => !${valueListLiteral(inner.enum, bigint)}.some((item) => item === input)`
       }
+      // An inner schema read as any value (an unknown keyword, a `format` with no type) is
+      // left out: refusing every value for a keyword it cannot check would be worse.
       const innerExpr = valibot(inner, rootName, isValibot, options)
-      return `(input) => !v.safeParse(${innerExpr},input).success`
+      return innerExpr === 'v.any()'
+        ? undefined
+        : `(input) => !v.safeParse(${innerExpr},input).success`
     })()
     // A `type` beside `not` still holds: the predicate narrows that type, not any value.
     if (withoutNot.type !== undefined) {

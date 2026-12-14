@@ -22,11 +22,7 @@ const types = scope({
             'id?': type('bigint | number.integer')
               .or(/^-?\d+$/)
               .pipe((data) => globalThis.BigInt(data))
-              .narrow(
-                (data, ctx) =>
-                  (data >= -9223372036854775808n && data <= 9223372036854775807n) ||
-                  ctx.mustBe('an int64'),
-              ),
+              .narrow((data) => data >= -9223372036854775808n && data <= 9223372036854775807n),
           },
           '&',
           [

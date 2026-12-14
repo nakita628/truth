@@ -4,15 +4,12 @@ export const Formats = type({
   'id?': type('bigint | number.integer')
     .or(/^-?\d+$/)
     .pipe((data) => globalThis.BigInt(data))
-    .narrow(
-      (data, ctx) =>
-        (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe('an int64'),
-    )
-    .narrow((data, ctx) => data >= 0n || ctx.mustBe('at least 0')),
+    .narrow((data) => data >= -9223372036854775808n && data <= 9223372036854775807n)
+    .narrow((data, ctx) => data >= 0n || ctx.reject({ code: 'min', rule: 0 })),
   'size?': type('bigint | number.integer')
     .or(/^-?\d+$/)
     .pipe((data) => globalThis.BigInt(data))
-    .narrow((data, ctx) => (data >= 0n && data <= 18446744073709551615n) || ctx.mustBe('a uint64')),
+    .narrow((data) => data >= 0n && data <= 18446744073709551615n),
   'kind?': type('bigint | number.integer')
     .or(/^-?\d+$/)
     .pipe((data) => globalThis.BigInt(data))

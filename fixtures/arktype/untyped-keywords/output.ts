@@ -10,7 +10,7 @@ const $ = scope({
           $.type([
             ['unknown[]', '&', '1 <= unknown[] <= 2'],
             ':',
-            (data: unknown[], ctx) => new globalThis.Set(data).size === data.length,
+            (data: unknown[]) => new globalThis.Set(data).size === data.length,
           ]).allows(data),
       ),
       'listed?': type('unknown').narrow(

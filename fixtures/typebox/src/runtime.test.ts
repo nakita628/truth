@@ -1,5 +1,6 @@
 import { Value } from 'typebox/value'
 import { describe, expect, it } from 'vite-plus/test'
+import { Conditionals as ScalarConditionals } from '../conditional-scalar/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
@@ -1439,5 +1440,15 @@ describe('string-length-code-points: minLength / maxLength count characters, not
 
   it.each([{ max: 'ab' }, { max: '😀😀' }, { min: '😀' }, { nonEmpty: '' }, { empty: 'a' }, { exact: '😀' }, { exact: 'abc' }, { messages: '😀' }, { messages: 'abcd' }, { member: 'ab' }])('rejects %j', (value) => {
     expect(Value.Check(CodePointLengths, value)).toBe(false)
+  })
+})
+
+describe('conditional-scalar: if / then / else hold on a string, a number and an array (#592)', () => {
+  it.each([{ code: 'x' }, { code: 'ab' }, { level: 10 }, { level: 2 }, { tags: [1] }, { tags: [1, 2] }])('accepts %j', (value) => {
+    expect(Value.Check(ScalarConditionals, value)).toBe(true)
+  })
+
+  it.each([{ code: 'a' }, { code: '' }, { level: 11 }, { level: 4 }, { tags: [] }])('rejects %j', (value) => {
+    expect(Value.Check(ScalarConditionals, value)).toBe(false)
   })
 })

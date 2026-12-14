@@ -29,7 +29,9 @@ import {
   isBigintFormat,
   isEvaluatedKeyExpression,
   unlessEvaluated,
+  conditionalOutsideObject,
   notPredicate,
+  soleKeyword,
   valueListLiteral,
   refTarget,
   unionPrimitiveTypes,
@@ -91,7 +93,7 @@ function zodNotPredicate(inner: JSONSchema, parent: JSONSchema) {
   const bigint = isBigintFormat(parent)
   const shared = notPredicate(inner, 'val', 'val', bigint)
   if (shared !== undefined) return shared
-  if (Array.isArray(inner.enum)) {
+  if (soleKeyword(inner) === 'enum' && Array.isArray(inner.enum)) {
     const list = valueListLiteral(inner.enum, bigint)
     // On a nullable parent `val` may be `null`, which a list without `null` does not take as
     // an argument of `includes`; `null` is not among those values, so it passes the `not`.
@@ -99,10 +101,11 @@ function zodNotPredicate(inner: JSONSchema, parent: JSONSchema) {
       ? `(val) => val === null || !${list}.includes(val)`
       : `(val) => !${list}.includes(val)`
   }
-  if (inner.oneOf || inner.anyOf || inner.allOf) {
-    return `(val) => !${zod(inner)}.safeParse(val).success`
-  }
-  return undefined
+  // Anything else is refused when the inner schema, read whole, takes the value. An inner
+  // schema this generator reads as any value (an unknown keyword, a `format` with no type)
+  // is left out: refusing every value for a keyword it cannot check would be worse.
+  const whole = zod(inner)
+  return whole === 'z.any()' ? undefined : `(val) => !${whole}.safeParse(val).success`
 }
 
 /**
@@ -223,7 +226,22 @@ function node(
   rootName: string,
   isZod: boolean,
   options: EmitOptions | undefined,
-) {
+): string {
+  // A conditional on a node that is not an object is checked on the value the node read.
+  const conditional = conditionalOutsideObject(schema)
+  if (conditional !== undefined) {
+    const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
+    const ifS = zod(condition, rootName, isZod, options)
+    const thenCheck =
+      consequent === undefined
+        ? ''
+        : `.refine((val)=>!${ifS}.safeParse(val).success||${zod(consequent, rootName, isZod, options)}.safeParse(val).success${zodErrorPart(thenMessage)})`
+    const elseCheck =
+      alternative === undefined
+        ? ''
+        : `.refine((val)=>${ifS}.safeParse(val).success||${zod(alternative, rootName, isZod, options)}.safeParse(val).success${zodErrorPart(elseMessage)})`
+    return `${node(rest, rootName, isZod, options)}${thenCheck}${elseCheck}`
+  }
   // `additionalProperties` beside a combinator holds the keys the node itself leaves.
   const split = additionalBesideCombinator(schema, options?.definitions, 'input')
   if (split !== undefined) return node(split, rootName, isZod, options)

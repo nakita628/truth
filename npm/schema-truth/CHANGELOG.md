@@ -1,5 +1,17 @@
 # schema-truth
 
+## 0.17.2
+
+### Patch Changes
+
+- [#598](https://github.com/nakita628/truth/pull/598) [`a11e730`](https://github.com/nakita628/truth/commit/a11e7307ef720b8fd78bce19cc26f20b37ca6d12) Thanks [@nakita628](https://github.com/nakita628)! - Check `if` / `then` / `else` on a node that is not an object in Zod, Valibot, Effect Schema, ArkType and TypeBox. A conditional on a string, a number or an array was left out, so values the document refuses were accepted.
+
+## 0.17.1
+
+### Patch Changes
+
+- [#597](https://github.com/nakita628/truth/pull/597) [`6fd2443`](https://github.com/nakita628/truth/commit/6fd244316afa1679903a77892118e8658119d882) Thanks [@nakita628](https://github.com/nakita628)! - Read the whole schema under `not` in Zod, Valibot, Effect Schema and ArkType. A `not` with a `type` beside other keywords was read by its `type` alone, so `not: { type: 'string', maxLength: 1 }` refused every string; it now refuses only a string of at most one character. A `not` that holds a keyword without a type (`not: { pattern: '...' }`) and, in Effect Schema and ArkType, a combinator was not checked at all, and now is.
+
 ## 0.17.0
 
 ### Minor Changes
