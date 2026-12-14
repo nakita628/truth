@@ -383,10 +383,16 @@ function objectKeysFilters(
             const body = unlessEvaluated(
               isEvaluatedKeyExpression(evaluated, 'k', regexes),
               unevaluatedSchema === undefined
-                ? `return {path:[k],issue:${JSON.stringify(message ?? 'Unexpected key')}}`
+                ? // With no message of the schema's, the issue Effect's own struct reports for a
+                  // key it does not know.
+                  `return {path:[k],issue:${message === undefined ? 'new SchemaIssue.UnexpectedKey(Schema.Never.ast,v)' : JSON.stringify(message)}}`
                 : held(unevaluatedSchema, message),
             )
-            return keysFilter(regexes.declare(), body, unevaluatedSchema !== undefined)
+            return keysFilter(
+              regexes.declare(),
+              body,
+              unevaluatedSchema !== undefined || message === undefined,
+            )
           })(),
         ]),
   ]

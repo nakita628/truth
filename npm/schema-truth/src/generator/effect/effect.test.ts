@@ -1495,7 +1495,7 @@ describe('a null member and a null enum value are emitted once (#16, #20)', () =
       expect(
         effect({ allOf: [{ type: 'object' }], unevaluatedProperties: false }, 'Schema', false),
       ).toBe(
-        `Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!=='object'||input===null||globalThis.Array.isArray(input))return true;for(const k of globalThis.Object.keys(input)){return {path:[k],issue:"Unexpected key"}}return true})).pipe(Schema.decodeTo(Schema.Struct({})))`,
+        `Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!=='object'||input===null||globalThis.Array.isArray(input))return true;for(const [k,v] of globalThis.Object.entries(input)){return {path:[k],issue:new SchemaIssue.UnexpectedKey(Schema.Never.ast,v)}}return true})).pipe(Schema.decodeTo(Schema.Struct({})))`,
       )
     })
   })
@@ -1579,7 +1579,7 @@ describe('#177: additionalProperties beside a combinator', () => {
         'Schema',
       ),
     ).toBe(
-      `Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!=='object'||input===null||globalThis.Array.isArray(input))return true;for(const k of globalThis.Object.keys(input)){return {path:[k],issue:"Unexpected key"}}return true})).pipe(Schema.decodeTo(Schema.Struct({a:Schema.optionalKey(Schema.String)})))`,
+      `Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!=='object'||input===null||globalThis.Array.isArray(input))return true;for(const [k,v] of globalThis.Object.entries(input)){return {path:[k],issue:new SchemaIssue.UnexpectedKey(Schema.Never.ast,v)}}return true})).pipe(Schema.decodeTo(Schema.Struct({a:Schema.optionalKey(Schema.String)})))`,
     )
   })
 })

@@ -30,7 +30,10 @@ export const Extended = v.pipe(
       }
       if (!(['a'].includes(k) || ($re0 ??= new globalThis.RegExp('^x-')).test(k))) {
         addIssue({
-          message: 'Unevaluated property: ' + k,
+          label: 'key',
+          input: k,
+          expected: 'never',
+          received: globalThis.JSON.stringify(k),
           path: [
             {
               type: 'object' as const,

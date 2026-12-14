@@ -1,0 +1,10 @@
+{
+  "title": "Bounds",
+  "type": "object",
+  "properties": {
+    "big": { "type": "integer", "format": "int64", "minimum": 5, "maximum": 10, "multipleOf": 5 },
+    "rate": { "type": "number", "minimum": 1, "maximum": 9, "multipleOf": 0.5, "x-maximum-message": "too big" },
+    "tags": { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 3, "x-maxItems-message": "too many" },
+    "name": { "type": "string", "x-startsWith": "a" }
+  }
+}

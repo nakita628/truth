@@ -167,7 +167,7 @@ describe('arktype', () => {
       ],
       [
         { type: 'integer', format: 'int64', not: { enum: [0] } },
-        'type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data, ctx) => (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe("an int64")).narrow((data: unknown) => ![0n].includes(data as never))',
+        'type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data) => (data >= -9223372036854775808n && data <= 9223372036854775807n)).narrow((data: unknown) => ![0n].includes(data as never))',
       ],
     ])('arktype(%o) → %s', (input, expected) => {
       expect(arktype(input)).toBe(expected)
@@ -883,12 +883,12 @@ describe('arktype', () => {
       [
         { type: 'integer', format: 'int64' },
         { paramIn: 'query' },
-        'type("string").pipe((data, ctx) => (/^-?\\d+$/.test(data) ? globalThis.BigInt(data) : ctx.error("an integer"))).narrow((data, ctx) => (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe("an int64"))',
+        'type("string").pipe((data, ctx) => (/^-?\\d+$/.test(data) ? globalThis.BigInt(data) : ctx.error("an integer"))).narrow((data) => (data >= -9223372036854775808n && data <= 9223372036854775807n))',
       ],
       [
         { type: 'integer', format: 'uint64' },
         undefined,
-        'type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data, ctx) => (data >= 0n && data <= 18446744073709551615n) || ctx.mustBe("a uint64"))',
+        'type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data) => (data >= 0n && data <= 18446744073709551615n))',
       ],
       [
         { type: 'integer', format: 'int64', enum: [1, 2] },
@@ -898,7 +898,7 @@ describe('arktype', () => {
       [
         { type: 'integer', format: 'bigint', minimum: 0 },
         undefined,
-        'type("bigint").narrow((data, ctx) => data >= globalThis.BigInt(0) || ctx.mustBe("at least 0"))',
+        'type("bigint").narrow((data, ctx) => data >= globalThis.BigInt(0) || ctx.reject({ code: "min", rule: 0 }))',
       ],
       [{ type: 'string', format: 'base64' }, undefined, '"string.base64"'],
       [{ type: 'string', format: 'base64url' }, undefined, '"string.base64.url"'],
@@ -1200,7 +1200,7 @@ describe('a prefixItems tuple follows JSON Schema 2020-12 (#106)', () => {
     [
       { type: 'array', prefixItems: [{ type: 'string' }], uniqueItems: true },
       false,
-      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[], ctx) => new globalThis.Set(data).size === data.length)',
+      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[]) => new globalThis.Set(data).size === data.length)',
     ],
   ])('%o (in a scope: %s) → %s', (schema, isArktype, expected) => {
     expect(arktype(schema, 'Schema', isArktype)).toBe(expected)
@@ -1210,7 +1210,7 @@ describe('a prefixItems tuple follows JSON Schema 2020-12 (#106)', () => {
     expect(
       arktype({ type: 'array', prefixItems: [{ type: 'string' }], contains: { const: 1 } }),
     ).toBe(
-      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("an array containing a matching item"))',
+      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[]) => data.some((item) => type("1").allows(item)))',
     )
   })
 
@@ -1242,7 +1242,7 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
     [
       { type: 'array', prefixItems: [{ type: 'string' }], unevaluatedItems: false, minItems: 2 },
       false,
-      'type([["string","?"]]).narrow((data: unknown[], ctx) => data.length >= 2 || ctx.mustBe("an array of at least 2 items"))',
+      'type([["string","?"]]).narrow((data: unknown[], ctx) => data.length >= 2 || ctx.reject({ code: "minLength", rule: 2 }))',
     ],
     [
       {
@@ -1252,7 +1252,7 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
         unevaluatedItems: { type: 'boolean' },
       },
       true,
-      '[[["A","?"],"...",["1 | boolean","[]"]],":",(data: unknown[], ctx): boolean => data.some((item) => $.type("1").allows(item)) || ctx.mustBe("an array containing a matching item")]',
+      '[[["A","?"],"...",["1 | boolean","[]"]],":",(data: unknown[]): boolean => data.some((item) => $.type("1").allows(item))]',
     ],
     [
       {
@@ -1262,7 +1262,7 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
         unevaluatedItems: false,
       },
       false,
-      'type([["string","?"],"...","1[]"]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("an array containing a matching item"))',
+      'type([["string","?"],"...","1[]"]).narrow((data: unknown[]) => data.some((item) => type("1").allows(item)))',
     ],
     [
       {
@@ -1272,7 +1272,7 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
         unevaluatedItems: true,
       },
       false,
-      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("an array containing a matching item"))',
+      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[]) => data.some((item) => type("1").allows(item)))',
     ],
   ])('%o (in a scope: %s) → %s', (schema, isArktype, expected) => {
     expect(arktype(schema, 'Schema', isArktype)).toBe(expected)
@@ -1288,7 +1288,7 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
     const out = arktype(schema, 'Schema')
     expect(out.startsWith('type([["string","?"],"...","unknown[]"])')).toBe(true)
     expect(out).toBe(
-      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("an array containing a matching item")).narrow((data: unknown[], ctx) => data.slice(1).every((item) => type("1").allows(item) || type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data, ctx) => (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe("an int64")).allows(item)) || ctx.mustBe("an array with no unevaluated items"))',
+      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[]) => data.some((item) => type("1").allows(item))).narrow((data: unknown[]) => data.slice(1).every((item) => type("1").allows(item) || type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data) => (data >= -9223372036854775808n && data <= 9223372036854775807n)).allows(item)))',
     )
   })
 
@@ -1333,7 +1333,7 @@ describe('arktype wire arrays and item keywords (#155)', () => {
     [
       { type: 'array', items: false, minItems: 1 },
       false,
-      'type([]).narrow((data: unknown[], ctx) => data.length >= 1 || ctx.mustBe("an array of at least 1 item"))',
+      'type([]).narrow((data: unknown[], ctx) => data.length >= 1 || ctx.reject({ code: "minLength", rule: 1 }))',
     ],
     [{ type: 'array', unevaluatedItems: { type: 'string' } }, false, '"string[]"'],
     [{ type: 'array', unevaluatedItems: { $ref: '#/$defs/A' } }, true, '"A[]"'],
@@ -1373,7 +1373,7 @@ describe('arktype wire arrays and item keywords (#155)', () => {
         contains: { const: 1 },
         unevaluatedItems: false,
       },
-      'type([["string","?"]]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("an array containing a matching item"))',
+      'type([["string","?"]]).narrow((data: unknown[]) => data.some((item) => type("1").allows(item)))',
     ],
   ])('reads a list-form items as a prefix: %o → %s', (schema, expected) => {
     expect(arktype(schema, 'Schema')).toBe(expected)
@@ -1729,7 +1729,7 @@ describe('narrow message fallbacks (#344)', () => {
       'x-maxItems-message': 'too many',
     })
     expect(out).toBe(
-      'type("unknown[]").narrow((data: unknown[], ctx) => data.length >= 2 || ctx.mustBe("an array of at least 2 items")).narrow((data: unknown[], ctx) => data.length <= 5 || ctx.mustBe("too many"))',
+      'type("unknown[]").narrow((data: unknown[], ctx) => data.length >= 2 || ctx.reject({ code: "minLength", rule: 2 })).narrow((data: unknown[], ctx) => data.length <= 5 || ctx.mustBe("too many"))',
     )
   })
 
@@ -1749,13 +1749,13 @@ describe('narrow message fallbacks (#344)', () => {
     expect(
       arktype({ type: 'integer', format: 'int64', minimum: 1, 'x-minimum-message': 'too small' }),
     ).toBe(
-      'type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data, ctx) => (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe("an int64")).narrow((data, ctx) => data >= 1n || ctx.mustBe("too small"))',
+      'type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data) => (data >= -9223372036854775808n && data <= 9223372036854775807n)).narrow((data, ctx) => data >= 1n || ctx.mustBe("too small"))',
     )
   })
 
   it('treats an empty x-error-message on a fractional step as none', () => {
     expect(arktype({ type: 'number', multipleOf: 0.1, 'x-error-message': '' })).toBe(
-      'type("number").narrow((data, ctx) => ((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(data / 0.1) || ctx.mustBe("a multiple of 0.1"))',
+      'type("number").narrow((data, ctx) => ((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(data / 0.1) || ctx.reject({ code: "divisor", rule: 0.1 }))',
     )
   })
 })
@@ -2249,7 +2249,7 @@ describe('x-properties-message beside a combinator (#368)', () => {
         oneOf: [{ properties: { b: { type: 'integer', format: 'int64' } } }],
       }),
     ).toBe(
-      `type("unknown").narrow((data, ctx) => ${object}.allows(data) || ctx.mustBe("P")).pipe(type({"b?":type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data, ctx) => (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe("an int64"))}).describe("D"))`,
+      `type("unknown").narrow((data, ctx) => ${object}.allows(data) || ctx.mustBe("P")).pipe(type({"b?":type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data) => (data >= -9223372036854775808n && data <= 9223372036854775807n))}).describe("D"))`,
     )
   })
 

@@ -1,4 +1,4 @@
-import { Schema } from 'effect'
+import { Schema, SchemaIssue } from 'effect'
 
 export const Unevaluated = Schema.Struct({
   either: Schema.optionalKey(
@@ -6,9 +6,9 @@ export const Unevaluated = Schema.Struct({
       Schema.makeFilter((input) => {
         if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
           return true
-        for (const k of globalThis.Object.keys(input)) {
+        for (const [k, v] of globalThis.Object.entries(input)) {
           if (!['a', 'd'].includes(k)) {
-            return { path: [k], issue: 'Unexpected key' }
+            return { path: [k], issue: new SchemaIssue.UnexpectedKey(Schema.Never.ast, v) }
           }
         }
         return true
@@ -24,9 +24,9 @@ export const Unevaluated = Schema.Struct({
       Schema.makeFilter((input) => {
         if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
           return true
-        for (const k of globalThis.Object.keys(input)) {
+        for (const [k, v] of globalThis.Object.entries(input)) {
           if (!['a'].includes(k)) {
-            return { path: [k], issue: 'Unexpected key' }
+            return { path: [k], issue: new SchemaIssue.UnexpectedKey(Schema.Never.ast, v) }
           }
         }
         return true
@@ -42,9 +42,9 @@ export const Unevaluated = Schema.Struct({
       Schema.makeFilter((input) => {
         if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
           return true
-        for (const k of globalThis.Object.keys(input)) {
+        for (const [k, v] of globalThis.Object.entries(input)) {
           if (!['b', 'a', 'c'].includes(k)) {
-            return { path: [k], issue: 'Unexpected key' }
+            return { path: [k], issue: new SchemaIssue.UnexpectedKey(Schema.Never.ast, v) }
           }
         }
         return true

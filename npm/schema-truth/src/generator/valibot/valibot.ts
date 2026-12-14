@@ -193,7 +193,9 @@ function objectKeysCheck(
       : unlessEvaluated(
           isEvaluatedKeyExpression(evaluated, 'k', regexes),
           unevaluatedSchema === undefined
-            ? `addIssue({message:${message === undefined ? `'Unevaluated property: '+k` : JSON.stringify(message)},path:[${KEY_PATH}]})`
+            ? // With no message of the schema's, the issue Valibot's own `strictObject` reports for a
+              // key it does not know: `Invalid key: Expected never but received "k"`.
+              `addIssue({${message === undefined ? `label:'key',input:k,expected:'never',received:globalThis.JSON.stringify(k)` : `message:${JSON.stringify(message)}`},path:[${KEY_PATH}]})`
             : `const result=v.safeParse(${valibot(unevaluatedSchema, rootName, isValibot, options)},val);if(!result.success){${forwardKeyIssues(message)}}`,
         )
   return `v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;${regexes.declare()}for(const [k,val] of globalThis.Object.entries(o)){${patternChecks}${unevaluatedCheck}}}),${inner})`

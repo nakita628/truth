@@ -88,6 +88,28 @@ export function nonEmptyMessage(text: string | undefined) {
 }
 
 /**
+ * The callback of a `.narrow(...)`: `test` over `param`, failing with the schema's
+ * `message` when it gives one, else with ArkType's own error for the keyword (`own`, the
+ * argument of `ctx.reject`: `{ code: "min", rule: 5 }` reads "must be at least 5"), else
+ * as a bare predicate, which ArkType reports in its own words. The generator writes no
+ * sentence of its own (#595).
+ */
+export function narrowOr(
+  param: string,
+  test: string,
+  message: string | undefined,
+  own?: string,
+  callback: (params: string, body: string) => string = (params, body) => `${params} => ${body}`,
+) {
+  if (message !== undefined) {
+    return callback(`(${param}, ctx)`, `${test} || ctx.mustBe(${JSON.stringify(message)})`)
+  }
+  return own === undefined
+    ? callback(`(${param})`, test)
+    : callback(`(${param}, ctx)`, `${test} || ctx.reject(${own})`)
+}
+
+/**
  * The `.narrow(...)` chain of a numeric node whose bounds carry their own messages: the
  * DSL has no message slot, so each keyword becomes a predicate with `ctx.mustBe`.
  */
@@ -102,48 +124,44 @@ export function numericNarrows(schema: JSONSchema, nodeMessage: string | undefin
   const errorMessage = nonEmptyMessage(nodeMessage)
   const narrows: string[] = []
   if (schema.minimum !== undefined && schema.exclusiveMinimum !== true) {
-    const msg = minMessage ?? errorMessage ?? `at least ${schema.minimum}`
     narrows.push(
-      `.narrow((data, ctx) => data >= ${schema.minimum} || ctx.mustBe(${JSON.stringify(msg)}))`,
+      `.narrow(${narrowOr('data', `data >= ${schema.minimum}`, minMessage ?? errorMessage, `{ code: "min", rule: ${schema.minimum} }`)})`,
     )
   }
   if (schema.exclusiveMinimum === true && schema.minimum !== undefined) {
-    const msg = exclusiveMinimumMessage ?? errorMessage ?? `more than ${schema.minimum}`
     narrows.push(
-      `.narrow((data, ctx) => data > ${schema.minimum} || ctx.mustBe(${JSON.stringify(msg)}))`,
+      `.narrow(${narrowOr('data', `data > ${schema.minimum}`, exclusiveMinimumMessage ?? errorMessage, `{ code: "min", rule: ${schema.minimum}, exclusive: true }`)})`,
     )
   }
   if (typeof schema.exclusiveMinimum === 'number') {
-    const msg = exclusiveMinimumMessage ?? errorMessage ?? `more than ${schema.exclusiveMinimum}`
     narrows.push(
-      `.narrow((data, ctx) => data > ${schema.exclusiveMinimum} || ctx.mustBe(${JSON.stringify(msg)}))`,
+      `.narrow(${narrowOr('data', `data > ${schema.exclusiveMinimum}`, exclusiveMinimumMessage ?? errorMessage, `{ code: "min", rule: ${schema.exclusiveMinimum}, exclusive: true }`)})`,
     )
   }
   if (schema.maximum !== undefined && schema.exclusiveMaximum !== true) {
-    const msg = maxMessage ?? errorMessage ?? `at most ${schema.maximum}`
     narrows.push(
-      `.narrow((data, ctx) => data <= ${schema.maximum} || ctx.mustBe(${JSON.stringify(msg)}))`,
+      `.narrow(${narrowOr('data', `data <= ${schema.maximum}`, maxMessage ?? errorMessage, `{ code: "max", rule: ${schema.maximum} }`)})`,
     )
   }
   if (schema.exclusiveMaximum === true && schema.maximum !== undefined) {
-    const msg = exclusiveMaximumMessage ?? errorMessage ?? `less than ${schema.maximum}`
     narrows.push(
-      `.narrow((data, ctx) => data < ${schema.maximum} || ctx.mustBe(${JSON.stringify(msg)}))`,
+      `.narrow(${narrowOr('data', `data < ${schema.maximum}`, exclusiveMaximumMessage ?? errorMessage, `{ code: "max", rule: ${schema.maximum}, exclusive: true }`)})`,
     )
   }
   if (typeof schema.exclusiveMaximum === 'number') {
-    const msg = exclusiveMaximumMessage ?? errorMessage ?? `less than ${schema.exclusiveMaximum}`
     narrows.push(
-      `.narrow((data, ctx) => data < ${schema.exclusiveMaximum} || ctx.mustBe(${JSON.stringify(msg)}))`,
+      `.narrow(${narrowOr('data', `data < ${schema.exclusiveMaximum}`, exclusiveMaximumMessage ?? errorMessage, `{ code: "max", rule: ${schema.exclusiveMaximum}, exclusive: true }`)})`,
     )
   }
   if (schema.multipleOf !== undefined) {
-    const msg = multipleOfMessage ?? errorMessage ?? `a multiple of ${schema.multipleOf}`
+    const msg = multipleOfMessage ?? errorMessage
     const step = schema.multipleOf
     const test = isFractionalStep(step)
       ? fractionalMultipleOfTest('data', step)
       : `data % ${String(step)} === 0`
-    narrows.push(`.narrow((data, ctx) => ${test} || ctx.mustBe(${JSON.stringify(msg)}))`)
+    narrows.push(
+      `.narrow(${narrowOr('data', test, msg, `{ code: "divisor", rule: ${String(step)} }`)})`,
+    )
   }
   return narrows.join('')
 }
@@ -155,8 +173,7 @@ export function numericNarrows(schema: JSONSchema, nodeMessage: string | undefin
  */
 export function fractionalStepNarrow(schema: JSONSchema, errorMessage: string | undefined) {
   if (!isFractionalStep(schema.multipleOf)) return ''
-  const msg = nonEmptyMessage(errorMessage) ?? `a multiple of ${schema.multipleOf}`
-  return `.narrow((data, ctx) => ${fractionalMultipleOfTest('data', schema.multipleOf)} || ctx.mustBe(${JSON.stringify(msg)}))`
+  return `.narrow(${narrowOr('data', fractionalMultipleOfTest('data', schema.multipleOf), nonEmptyMessage(errorMessage), `{ code: "divisor", rule: ${String(schema.multipleOf)} }`)})`
 }
 
 /** Whether any bound of a numeric node carries a message of its own. */

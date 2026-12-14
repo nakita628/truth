@@ -14,7 +14,7 @@ describe('arktype number', () => {
     [{ type: 'number', exclusiveMaximum: 100 }, '"number < 100"'],
     [
       { type: 'number', multipleOf: 0.5 },
-      'type("number").narrow((data, ctx) => ((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(data / 0.5) || ctx.mustBe("a multiple of 0.5"))',
+      'type("number").narrow((data, ctx) => ((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(data / 0.5) || ctx.reject({ code: "divisor", rule: 0.5 }))',
     ],
   ])('number(%o) → %s', (input, expected) => {
     expect(number(input)).toBe(expected)
@@ -99,7 +99,7 @@ describe('arktype number per-keyword message', () => {
     ],
     [
       { type: 'number', minimum: 0, maximum: 9, 'x-minimum-message': 'only-min' },
-      'type("number").narrow((data, ctx) => data >= 0 || ctx.mustBe("only-min")).narrow((data, ctx) => data <= 9 || ctx.mustBe("at most 9"))',
+      'type("number").narrow((data, ctx) => data >= 0 || ctx.mustBe("only-min")).narrow((data, ctx) => data <= 9 || ctx.reject({ code: "max", rule: 9 }))',
     ],
     [
       { type: 'number', minimum: 0, 'x-minimum-message': 'min!', 'x-error-message': 'E' },
@@ -135,7 +135,7 @@ describe('arktype number with a fractional multipleOf (#294)', () => {
   it('holds the step with a float-tolerant narrow, not the integer-only %', () => {
     const out = number({ type: 'number', multipleOf: 0.1 })
     expect(out).toBe(
-      'type("number").narrow((data, ctx) => ((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(data / 0.1) || ctx.mustBe("a multiple of 0.1"))',
+      'type("number").narrow((data, ctx) => ((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(data / 0.1) || ctx.reject({ code: "divisor", rule: 0.1 }))',
     )
   })
 
@@ -156,7 +156,7 @@ describe('arktype number with a fractional multipleOf (#294)', () => {
   it('does not report the required message for a fractional step (#325 review)', () => {
     const out = number({ type: 'number', multipleOf: 0.1, 'x-required-message': 'required' })
     expect(out).toBe(
-      'type("number").narrow((data, ctx) => ((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(data / 0.1) || ctx.mustBe("a multiple of 0.1")).describe("required")',
+      'type("number").narrow((data, ctx) => ((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(data / 0.1) || ctx.reject({ code: "divisor", rule: 0.1 })).describe("required")',
     )
   })
 
@@ -169,7 +169,7 @@ describe('default narrow messages read once with ctx.mustBe (#326)', () => {
   it('names only the requirement', () => {
     const out = number({ type: 'number', minimum: 1, multipleOf: 2, 'x-minimum-message': 'min' })
     expect(out).toBe(
-      'type("number").narrow((data, ctx) => data >= 1 || ctx.mustBe("min")).narrow((data, ctx) => data % 2 === 0 || ctx.mustBe("a multiple of 2"))',
+      'type("number").narrow((data, ctx) => data >= 1 || ctx.mustBe("min")).narrow((data, ctx) => data % 2 === 0 || ctx.reject({ code: "divisor", rule: 2 }))',
     )
   })
 })
@@ -184,7 +184,7 @@ describe('numeric narrow fallbacks (#341)', () => {
       'x-maximum-message': 'max',
     })
     expect(out).toBe(
-      'type("number").narrow((data, ctx) => data >= 0 || ctx.mustBe("at least 0")).narrow((data, ctx) => data <= 9 || ctx.mustBe("max"))',
+      'type("number").narrow((data, ctx) => data >= 0 || ctx.reject({ code: "min", rule: 0 })).narrow((data, ctx) => data <= 9 || ctx.mustBe("max"))',
     )
   })
 
@@ -197,7 +197,7 @@ describe('numeric narrow fallbacks (#341)', () => {
       'x-required-message': 'age is required',
     })
     expect(out).toBe(
-      'type("number").narrow((data, ctx) => data >= 0 || ctx.mustBe("m")).narrow((data, ctx) => data <= 9 || ctx.mustBe("at most 9")).describe("age is required")',
+      'type("number").narrow((data, ctx) => data >= 0 || ctx.mustBe("m")).narrow((data, ctx) => data <= 9 || ctx.reject({ code: "max", rule: 9 })).describe("age is required")',
     )
   })
 })
