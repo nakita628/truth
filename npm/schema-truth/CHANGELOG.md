@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.17.5
+
+### Patch Changes
+
+- [#602](https://github.com/nakita628/truth/pull/602) [`bd4e1ca`](https://github.com/nakita628/truth/commit/bd4e1caafb24bcd5b0fe4befe90ab9ba4c11fa6e) Thanks [@nakita628](https://github.com/nakita628)! - Emit `dependentSchemas` in the TypeBox target. The keyword was left out, so an object that has the key was not held to the schema beside it.
+
 ## 0.17.4
 
 ### Patch Changes
