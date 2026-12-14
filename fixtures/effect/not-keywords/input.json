@@ -1,0 +1,27 @@
+{
+  "title": "Nots",
+  "type": "object",
+  "properties": {
+    "short": {
+      "not": {
+        "type": "string",
+        "maxLength": 1
+      }
+    },
+    "name": {
+      "type": "string",
+      "not": {
+        "type": "string",
+        "enum": [
+          "root"
+        ]
+      }
+    },
+    "small": {
+      "not": {
+        "type": "number",
+        "minimum": 0
+      }
+    }
+  }
+}

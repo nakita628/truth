@@ -20,6 +20,18 @@ export const Schema = type({
             rule: 96,
             actual: globalThis.String(globalThis.Array.from(data).length),
           }),
+      )
+      .narrow(
+        (data: unknown) =>
+          !type('unknown')
+            .narrow(
+              (data) =>
+                typeof data !== 'string' ||
+                type('string')
+                  .and(/[^A-Za-z0-9_]/)
+                  .allows(data),
+            )
+            .allows(data),
       ),
   ).or('null'),
   id: type('string | null').narrow((data: unknown) => !['root'].includes(data as never)),

@@ -38,7 +38,9 @@ import {
   isPrimitiveUnion,
   itemsSchemaOf,
   isBigintFormat,
+  conditionalOutsideObject,
   notPredicate,
+  soleKeyword,
   valueListLiteral,
   parameterReaders,
   schemaNamer,
@@ -530,12 +532,55 @@ function isEmittedUnion(schema: JSONSchema, options: EmitOptions | undefined) {
   return (schema.oneOf ?? schema.anyOf ?? []).length > 0
 }
 
+/** A `.narrow(...)` argument over any value, reporting `message` when it has one. */
+function valueNarrow(predicate: string, message: string | undefined) {
+  return message === undefined
+    ? callbackReturn('(data: unknown)', predicate)
+    : callbackReturn(
+        '(data: unknown, ctx)',
+        `${predicate} || ctx.mustBe(${JSON.stringify(message)})`,
+      )
+}
+
 function node(
   schema: JSONSchema,
   rootName: string,
   isArktype: boolean,
   options: EmitOptions | undefined,
-) {
+): string {
+  // A conditional on a node that is not an object is checked on the value the node read.
+  const conditional = conditionalOutsideObject(schema)
+  if (conditional !== undefined) {
+    const { rest, condition, consequent, alternative } = conditional
+    const member = (s: JSONSchema) =>
+      callbackType(arktype(s, rootName, isArktype, options), isArktype)
+    const ifS = member(condition)
+    const narrows = [
+      ...(consequent === undefined
+        ? []
+        : [
+            valueNarrow(
+              `!${ifS}.allows(data) || ${member(consequent)}.allows(data)`,
+              nonEmptyMessage(conditional.thenMessage),
+            ),
+          ]),
+      ...(alternative === undefined
+        ? []
+        : [
+            valueNarrow(
+              `${ifS}.allows(data) || ${member(alternative)}.allows(data)`,
+              nonEmptyMessage(conditional.elseMessage),
+            ),
+          ]),
+    ]
+    return narrows.reduce(
+      (base, predicate) =>
+        isArktype && isArktypeDefinition(base)
+          ? `[${base},":",${predicate}]`
+          : `${asRuntime(base)}.narrow(${predicate})`,
+      node(rest, rootName, isArktype, options),
+    )
+  }
   // `additionalProperties` beside a combinator holds the keys the node itself leaves.
   const split = additionalBesideCombinator(schema, options?.definitions)
   if (split !== undefined) {
@@ -833,10 +878,17 @@ function node(
       const bigint = isBigintFormat(withoutNot)
       const shared = notPredicate(inner, 'data', 'data: unknown', bigint)
       if (shared !== undefined) return shared
-      if (Array.isArray(inner.enum)) {
+      if (soleKeyword(inner) === 'enum' && Array.isArray(inner.enum)) {
         return `(data: unknown) => !${valueListLiteral(inner.enum, bigint)}.includes(data as never)`
       }
-      return undefined
+      if (inner.$ref) return undefined
+      // Anything else is refused when the inner schema, read whole, takes the value. An
+      // inner schema read as any value (an unknown keyword, a `format` with no type) is
+      // left out: refusing every value for a keyword it cannot check would be worse.
+      const whole = arktype(inner, rootName, isArktype, options)
+      return whole === '"unknown"'
+        ? undefined
+        : `(data: unknown) => !${callbackType(whole, isArktype)}.allows(data)`
     })()
     // A `type` beside `not` still holds: the predicate narrows that type, not any value.
     if (withoutNot.type !== undefined) {
