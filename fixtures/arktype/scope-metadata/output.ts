@@ -15,7 +15,12 @@ const types = scope({
         name: type('string')
           .narrow(
             (data, ctx) =>
-              globalThis.Array.from(data).length >= 1 || ctx.mustBe('at least 1 character'),
+              globalThis.Array.from(data).length >= 1 ||
+              ctx.reject({
+                code: 'minLength',
+                rule: 1,
+                actual: globalThis.String(globalThis.Array.from(data).length),
+              }),
           )
           .describe('The organization name.'),
         'members?': [['Member[]', '&', 'unknown[] >= 1'], '@', 'The members of the organization.'],

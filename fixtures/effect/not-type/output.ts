@@ -3,14 +3,7 @@ import { Schema } from 'effect'
 export const Schema_ = Schema.Struct({
   review_target: Schema.optionalKey(
     Schema.Union([
-      Schema.String.check(
-        Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
-          expected: 'a string of at least 1 character',
-        }),
-        Schema.makeFilter((input) => globalThis.Array.from(input).length <= 96, {
-          expected: 'a string of at most 96 characters',
-        }),
-      ),
+      Schema.String.check(Schema.isMinCodePoints(1), Schema.isMaxCodePoints(96)),
       Schema.Null,
     ]),
   ),

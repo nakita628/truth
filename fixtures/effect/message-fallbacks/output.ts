@@ -9,19 +9,9 @@ export const Fallbacks = Schema.Struct({
     ),
   ),
   name: Schema.optionalKey(
-    Schema.String.check(
-      Schema.makeFilter((input) => globalThis.Array.from(input).length >= 2, {
-        expected: 'a string of at least 2 characters',
-      }),
-    ).annotate({ message: 'bad name' }),
+    Schema.String.check(Schema.isMinCodePoints(2)).annotate({ message: 'bad name' }),
   ),
-  code: Schema.optionalKey(
-    Schema.String.check(
-      Schema.makeFilter((input) => globalThis.Array.from(input).length >= 2, {
-        expected: 'a string of at least 2 characters',
-      }),
-    ),
-  ),
+  code: Schema.optionalKey(Schema.String.check(Schema.isMinCodePoints(2))),
 })
 
 export type Fallbacks = typeof Fallbacks.Type

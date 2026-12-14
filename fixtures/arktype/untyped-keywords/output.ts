@@ -22,7 +22,12 @@ const $ = scope({
           type('string')
             .narrow(
               (data, ctx) =>
-                globalThis.Array.from(data).length <= 3 || ctx.mustBe('at most 3 characters'),
+                globalThis.Array.from(data).length <= 3 ||
+                ctx.reject({
+                  code: 'maxLength',
+                  rule: 3,
+                  actual: globalThis.String(globalThis.Array.from(data).length),
+                }),
             )
             .allows(data),
       ),
@@ -37,7 +42,12 @@ const $ = scope({
               type('string')
                 .narrow(
                   (data, ctx) =>
-                    globalThis.Array.from(data).length >= 2 || ctx.mustBe('at least 2 characters'),
+                    globalThis.Array.from(data).length >= 2 ||
+                    ctx.reject({
+                      code: 'minLength',
+                      rule: 2,
+                      actual: globalThis.String(globalThis.Array.from(data).length),
+                    }),
                 )
                 .allows(data))) ||
           ctx.mustBe('Too small'),

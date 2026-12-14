@@ -37,9 +37,15 @@ The pins live in `fixtures/zod/package.json` and its siblings — those are what
   `.min()` / `.max()` / `.length()` on a string count code points, as JSON Schema's
   `minLength` / `maxLength` do, from 4.5 on; below it they count UTF-16 units (#296, #588).
 - **A string is never spread** to count its characters: `[...value].length` is what
-  `typescript/no-misused-spread` reports in the code a user commits. Where the library has
-  no code point check of its own (ArkType, Effect, an untyped `allOf` member) emit
-  `globalThis.Array.from(value).length` (#588).
+  `typescript/no-misused-spread` reports in the code a user commits. Use the library's own
+  code point check where it has one (Zod's `.min()` / `.max()` / `.length()`, Valibot's
+  `v.minCodePoints`, Effect's `Schema.isMinCodePoints`); where it has none (ArkType, an
+  untyped `allOf` member) emit `globalThis.Array.from(value).length` (#588).
+- **The generator writes no error message of its own.** A check is the library's own
+  wherever it has one, so a failure reads as the library words it. Where the check has to
+  be a predicate, report the library's own error (ArkType:
+  `ctx.reject({ code: 'minLength', rule: n })`) rather than a sentence written here. The
+  only messages in the output are the ones the schema gives (`x-*-message`).
 - **Valibot** composes with `v.pipe(base, ...actions)`; a base validator never chains.
   Optional properties are emitted as `v.exactOptional()`, never through `v.partial()`,
   which wraps each entry in `v.optional()`.

@@ -5,11 +5,21 @@ export const Schema = type({
     type('string')
       .narrow(
         (data, ctx) =>
-          globalThis.Array.from(data).length >= 1 || ctx.mustBe('at least 1 character'),
+          globalThis.Array.from(data).length >= 1 ||
+          ctx.reject({
+            code: 'minLength',
+            rule: 1,
+            actual: globalThis.String(globalThis.Array.from(data).length),
+          }),
       )
       .narrow(
         (data, ctx) =>
-          globalThis.Array.from(data).length <= 96 || ctx.mustBe('at most 96 characters'),
+          globalThis.Array.from(data).length <= 96 ||
+          ctx.reject({
+            code: 'maxLength',
+            rule: 96,
+            actual: globalThis.String(globalThis.Array.from(data).length),
+          }),
       ),
   ).or('null'),
   id: type('string | null').narrow((data: unknown) => !['root'].includes(data as never)),

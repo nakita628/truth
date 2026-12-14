@@ -316,7 +316,7 @@ export type MinMax = typeof MinMax.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Length = Schema.Struct({name:Schema.optionalKey(Schema.String.check(Schema.makeFilter((input)=>globalThis.Array.from(input).length>=1,{expected:"a string of at least 1 character"}),Schema.makeFilter((input)=>globalThis.Array.from(input).length<=100,{expected:"a string of at most 100 characters"})))})
+export const Length = Schema.Struct({name:Schema.optionalKey(Schema.String.check(Schema.isMinCodePoints(1),Schema.isMaxCodePoints(100)))})
 
 export type Length = typeof Length.Type`
     expect(result).toBe(expected)
@@ -1213,7 +1213,7 @@ export type Config = typeof Config.Type`
       })
       const expected = `import { Schema } from "effect"
 
-export const Username = Schema.String.check(Schema.makeFilter((input)=>globalThis.Array.from(input).length>=3,{expected:"a string of at least 3 characters"}),Schema.makeFilter((input)=>globalThis.Array.from(input).length<=20,{expected:"a string of at most 20 characters"})).pipe(Schema.brand("Username"))
+export const Username = Schema.String.check(Schema.isMinCodePoints(3),Schema.isMaxCodePoints(20)).pipe(Schema.brand("Username"))
 
 export type Username = typeof Username.Type`
       expect(result).toBe(expected)

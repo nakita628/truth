@@ -459,11 +459,7 @@ describe('x-error-message: schema-truth-effect', () => {
     expect(result.code).toBe(`import { Schema } from 'effect'
 
 export const UserForm = Schema.Struct({
-  name: Schema.String.check(
-    Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
-      expected: 'a string of at least 1 character',
-    }),
-  ).annotate({ message: 'Name is required' }),
+  name: Schema.String.check(Schema.isMinCodePoints(1)).annotate({ message: 'Name is required' }),
   email: Schema.String.check(
     Schema.isPattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$/),
   ).annotate({ message: 'Invalid email' }),
@@ -585,14 +581,8 @@ describe('granular messages: schema-truth-effect', () => {
 
 export const Product = Schema.Struct({
   name: Schema.String.check(
-    Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
-      expected: 'a string of at least 1 character',
-      message: 'Name cannot be empty',
-    }),
-    Schema.makeFilter((input) => globalThis.Array.from(input).length <= 100, {
-      expected: 'a string of at most 100 characters',
-      message: 'Name too long',
-    }),
+    Schema.isMinCodePoints(1, { message: 'Name cannot be empty' }),
+    Schema.isMaxCodePoints(100, { message: 'Name too long' }),
   ),
   sku: Schema.String.check(
     Schema.isPattern(/^[A-Z]{3}-[0-9]{4}$/, { message: 'SKU must be like ABC-1234' }),
