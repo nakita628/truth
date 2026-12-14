@@ -1,5 +1,6 @@
 import { Value } from 'typebox/value'
 import { describe, expect, it } from 'vite-plus/test'
+import { Payment as DependentPayment } from '../dependent-schemas/output.ts'
 import { Conditionals as ScalarConditionals } from '../conditional-scalar/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
@@ -1440,6 +1441,22 @@ describe('string-length-code-points: minLength / maxLength count characters, not
 
   it.each([{ max: 'ab' }, { max: '😀😀' }, { min: '😀' }, { nonEmpty: '' }, { empty: 'a' }, { exact: '😀' }, { exact: 'abc' }, { messages: '😀' }, { messages: 'abcd' }, { member: 'ab' }])('rejects %j', (value) => {
     expect(Value.Check(CodePointLengths, value)).toBe(false)
+  })
+})
+
+describe('dependent-schemas: an object with the key is held to the schema beside it (#600)', () => {
+  it.each([{ method: 'card', card: '4111' }])('accepts %j', (value) => {
+    expect(Value.Check(DependentPayment, value)).toBe(true)
+  })
+
+  it.each([{ method: 'card' }, { method: 'card', card: 1 }, {}])('rejects %j', (value) => {
+    expect(Value.Check(DependentPayment, value)).toBe(false)
+  })
+
+  it("reports TypeBox's own message for the keyword the branch breaks", () => {
+    expect(Value.Errors(DependentPayment, { method: 'card' }).map((error) => error.message)).toStrictEqual([
+      'must have required properties card',
+    ])
   })
 })
 

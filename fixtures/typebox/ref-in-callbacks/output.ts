@@ -12,6 +12,7 @@ export const Doc = Type.Object(
   },
   {
     patternProperties: { '^p-': Base },
+    dependentSchemas: { a: NeedsKind },
     unevaluatedProperties: Base,
     errorMessage: { properties: 'bad doc' },
   },
