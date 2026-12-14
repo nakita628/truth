@@ -29,6 +29,7 @@ import {
   isBigintFormat,
   isEvaluatedKeyExpression,
   unlessEvaluated,
+  conditionalOutsideObject,
   notPredicate,
   soleKeyword,
   valueListLiteral,
@@ -219,7 +220,22 @@ function node(
   rootName: string,
   isZod: boolean,
   options: EmitOptions | undefined,
-) {
+): string {
+  // A conditional on a node that is not an object is checked on the value the node read.
+  const conditional = conditionalOutsideObject(schema)
+  if (conditional !== undefined) {
+    const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
+    const ifS = zod(condition, rootName, isZod, options)
+    const thenCheck =
+      consequent === undefined
+        ? ''
+        : `.refine((val)=>!${ifS}.safeParse(val).success||${zod(consequent, rootName, isZod, options)}.safeParse(val).success${zodErrorPart(thenMessage)})`
+    const elseCheck =
+      alternative === undefined
+        ? ''
+        : `.refine((val)=>${ifS}.safeParse(val).success||${zod(alternative, rootName, isZod, options)}.safeParse(val).success${zodErrorPart(elseMessage)})`
+    return `${node(rest, rootName, isZod, options)}${thenCheck}${elseCheck}`
+  }
   // `additionalProperties` beside a combinator holds the keys the node itself leaves.
   const split = additionalBesideCombinator(schema, options?.definitions, 'input')
   if (split !== undefined) return node(split, rootName, isZod, options)
