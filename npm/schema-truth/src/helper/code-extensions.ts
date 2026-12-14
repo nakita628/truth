@@ -63,6 +63,16 @@ export function findCodeExtensionKeysInSchema(schema: JSONSchema) {
   return [...found]
 }
 
+/** Whether a code extension is a method chain to append (`.pipe(...)`), not a whole expression. */
+export function isChainFragment(code: string) {
+  return code.trimStart().startsWith('.')
+}
+
+/** Whether a Valibot `x-transform` is the `v.transform(...)` action to append to a pipe. */
+export function isValibotTransformAction(code: string) {
+  return code.trimStart().startsWith('v.transform(')
+}
+
 export type CodeExtensionOptions = {
   readonly unsafeCodeExtensions?: boolean
 }

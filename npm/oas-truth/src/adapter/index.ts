@@ -267,8 +267,7 @@ export type AdapterOptions = {
    * `x-preprocess`, `x-refine`, ...): their text is written into the generated code as it
    * stands. Off by default, as it is in schema-truth, and unsafe for a document from outside
    * the host's trust boundary (a document read from a URL, say): leave it off there.
-   * Honoured by Zod, Valibot, ArkType and Effect; a no-op for TypeBox, for which schema-truth
-   * reads no code extension.
+   * Honoured by every library; for TypeBox the one code extension is `x-codec`.
    */
   readonly unsafeCodeExtensions?: boolean
 }
@@ -452,13 +451,14 @@ function makeArktypeAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   }
 }
 
-function makeTypeboxAdapter(): ComponentAdapter {
+function makeTypeboxAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   return {
     ...expressionMethods((schema, paramIn, options) =>
       schemaToTypebox(toJsonSchema(schema), {
         exportType: false,
         openapi: true,
         readonly: false,
+        ...codeExtensionOptions(adapterOptions),
         ...wireOptions(paramIn, options),
         ...(options?.ref !== undefined && { ref: options.ref }),
       }),

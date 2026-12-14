@@ -38,7 +38,12 @@ describe('code-extensions', () => {
 
   describe('EFFECT_CODE_EXTENSION_KEYS', () => {
     it('lists Effect code-extension keys', () => {
-      expect(EFFECT_CODE_EXTENSION_KEYS).toStrictEqual(['x-filter', 'x-transform', 'x-pipe'])
+      expect(EFFECT_CODE_EXTENSION_KEYS).toStrictEqual([
+        'x-filter',
+        'x-transform',
+        'x-pipe',
+        'x-codec',
+      ])
     })
   })
 

@@ -352,9 +352,11 @@ export const ZOD_CODE_EXTENSION_KEYS = [
 
 export const VALIBOT_CODE_EXTENSION_KEYS = ['x-check', 'x-transform', 'x-pipe'] as const
 
-export const EFFECT_CODE_EXTENSION_KEYS = ['x-filter', 'x-transform', 'x-pipe'] as const
+export const EFFECT_CODE_EXTENSION_KEYS = ['x-filter', 'x-transform', 'x-pipe', 'x-codec'] as const
 
 export const ARKTYPE_CODE_EXTENSION_KEYS = ['x-narrow', 'x-morph', 'x-pipe'] as const
+
+export const TYPEBOX_CODE_EXTENSION_KEYS = ['x-codec'] as const
 
 /** Every code-emitting extension any target honours, deduplicated and sorted. */
 export const ALL_CODE_EXTENSION_KEYS: readonly string[] = [
@@ -363,6 +365,7 @@ export const ALL_CODE_EXTENSION_KEYS: readonly string[] = [
     ...VALIBOT_CODE_EXTENSION_KEYS,
     ...EFFECT_CODE_EXTENSION_KEYS,
     ...ARKTYPE_CODE_EXTENSION_KEYS,
+    ...TYPEBOX_CODE_EXTENSION_KEYS,
   ]),
 ].toSorted()
 

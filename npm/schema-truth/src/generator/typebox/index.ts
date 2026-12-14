@@ -1,4 +1,4 @@
-import { NOT_KEYWORD_UNSUPPORTED_MARKER } from '../../constants/index.js'
+import { NOT_KEYWORD_UNSUPPORTED_MARKER, UNSAFE_GENERATED_MARKER } from '../../constants/index.js'
 import { isRootRef } from '../../guard/index.js'
 import {
   cyclicDefinitionNames,
@@ -15,6 +15,7 @@ import {
   schemaNamer,
   withPolymorphicBases,
   withRootDefinition,
+  findCodeExtensionKeysInSchema,
 } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
@@ -23,7 +24,7 @@ import { typebox } from './typebox.js'
 import type { TypeboxOptions } from './typebox.js'
 
 /** The options of `schemaToTypebox`: the common ones, plus a host `$ref` name. */
-export type TypeboxGenerateOptions = Omit<GenerateOptions, 'unsafeCodeExtensions'> & {
+export type TypeboxGenerateOptions = GenerateOptions & {
   /**
    * Host `$ref` name for OpenAPI component registration. TypeBox has no
    * post-construction `.meta()`, so this lands in the outermost builder's
@@ -63,9 +64,12 @@ export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOpti
     readonly: options?.readonly ?? false,
     ...(options?.paramIn !== undefined && { paramIn: options.paramIn }),
     ...(definitions !== undefined && { definitions }),
+    ...(options?.unsafeCodeExtensions === true && { unsafeCodeExtensions: true }),
   }
   const rootOptions = hostRef === undefined ? genOptions : { ...genOptions, ref: hostRef }
   const notKeywordPresent = hasNotKeyword(schema)
+  const codeExtensionsPresent =
+    options?.unsafeCodeExtensions === true && findCodeExtensionKeysInSchema(prepared).length > 0
 
   // A `$ref` cycle cannot be expressed with plain `const` declarations: the
   // first one would reference a peer declared later. TypeBox v1 answers this
@@ -97,6 +101,7 @@ export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOpti
     const cyclicExport = `export const ${rootName} = Type.Cyclic({\n${members}\n},'${rootName}'${cyclicRefOpt})`
 
     return [
+      ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
       ...(notKeywordPresent ? [NOT_KEYWORD_UNSUPPORTED_MARKER] : []),
       importLine(cyclicExport),
       cyclicExport,
@@ -117,6 +122,7 @@ export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOpti
   // `Codec(...)` (string-wire coercion / transform) is a separate named export
   // from `typebox`; import it only when the generated code emitted one.
   return [
+    ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
     ...(notKeywordPresent ? [NOT_KEYWORD_UNSUPPORTED_MARKER] : []),
     importLine(`${schemaDefsCode}\n${rootExport}`),
     schemaDefsCode,

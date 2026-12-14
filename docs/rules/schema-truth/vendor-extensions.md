@@ -35,6 +35,13 @@ related option that drives string-wire coercion for OpenAPI parameters.
 - marked in the output with `UNSAFE_GENERATED_MARKER`
   (`// @generated-with-unsafe-code-extensions`) so review can find the file.
 
+Every target has one extension that replaces the node it sits on, named after the library's
+own concept: `x-codec` where the library has a codec (Zod, Effect, TypeBox), a complete
+`x-transform` for Valibot and a complete `x-morph` for ArkType, which have none. It is read at
+the top of each generator's node function, so it holds on any node (#610). In Valibot a bare
+`v.transform(...)` action, and in ArkType a chain fragment that starts with a dot, is still
+appended. The other extensions append to the schema the generator wrote.
+
 Keep all three properties intact. If you widen what a code extension accepts, add
 denylist tests for the new cases.
 

@@ -62,6 +62,8 @@ import {
   untypedChecks,
   untypedGuard,
   sanitizeSchema,
+  isValibotTransformAction,
+  readCodeExtension,
 } from '../../helper/index.js'
 import type { ValibotWrapOptions } from '../../helper/index.js'
 import { regexScope } from '../../helper/regex.js'
@@ -258,6 +260,11 @@ function node(
   isValibot: boolean,
   options: EmitOptions | undefined,
 ): string {
+  // Valibot has no codec, so the schema that replaces a node is its `x-transform`: a complete
+  // schema there (`v.pipe(v.date(), v.transform(...))`) replaces the node, whatever the node
+  // is, and a bare `v.transform(...)` action is appended to the node's pipe, as before (#610).
+  const replacement = readCodeExtension(schema, 'x-transform', options)
+  if (replacement !== undefined && !isValibotTransformAction(replacement)) return replacement
   // A conditional on a node that is not an object is checked on the value the node read.
   const conditional = conditionalOutsideObject(schema)
   if (conditional !== undefined) {
