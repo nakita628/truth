@@ -10,6 +10,8 @@ describe('parseJson', () => {
 
   it('fails on invalid JSON', async () => {
     const error = await runGeneratorError(parseJson('{'))
-    expect(error.message.length).toBeGreaterThan(0)
+    expect(error.message).toBe(
+      "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+    )
   })
 })

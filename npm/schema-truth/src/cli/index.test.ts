@@ -6,14 +6,15 @@ import * as NodeServices from '@effect/platform-node/NodeServices'
 import { Console, Effect, Exit } from 'effect'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
+import { fmt } from '../format/index.js'
 import { schemaToAjv } from '../generator/ajv/index.js'
 import { schemaToArktype } from '../generator/arktype/index.js'
 import { schemaToEffect } from '../generator/effect/index.js'
 import { schemaToTypebox } from '../generator/typebox/index.js'
 import { schemaToValibot } from '../generator/valibot/index.js'
 import { schemaToYup } from '../generator/yup/index.js'
-import { schemaToZod } from '../generator/zod/index.js'
 // oxlint-disable-next-line import/max-dependencies -- the CLI test drives every generator, one import each
+import { schemaToZod } from '../generator/zod/index.js'
 import { runCli } from './index.js'
 import type { Generator } from './index.js'
 
@@ -778,21 +779,53 @@ export const Shape = type({ kind: 'string', value: 'string | number | boolean' }
   })
 })
 
+/** The usage block `--help` renders for the command `name`. */
+function helpText(name: string) {
+  return `DESCRIPTION
+  test
+
+USAGE
+  ${name} [flags] <input>
+
+ARGUMENTS
+  input input.{json,yaml}  JSON Schema document to generate from
+
+FLAGS
+  --output, -o output.ts    TypeScript file the generated schema is written to
+  --export-type             Include the inferred type export in the output
+  --readonly                Generate readonly types
+
+GLOBAL FLAGS
+  --help, -h                                                          Show help information
+  --version, -v                                                       Show version information
+  --wizard                                                            Start wizard mode for a command
+  --completions <bash|zsh|fish|powershell|sh|pwsh>                    Print shell completion script (choices: bash, zsh, fish, powershell, sh, pwsh)
+  --log-level <all|trace|debug|info|warn|warning|error|fatal|none>    Sets the minimum log level (choices: all, trace, debug, info, warn, warning, error, fatal, none)
+
+EXAMPLES
+  # Generate a schema file
+  ${name} schema.json -o src/schema.ts
+
+  # Also export the inferred type
+  ${name} schema.yaml -o src/schema.ts --export-type
+
+  # Generate readonly types
+  ${name} schema.json -o src/schema.ts --readonly`
+}
+
 describe('--help', () => {
   it.each(Object.values(GENERATORS))('renders the usage block for $name', async (bin) => {
     const result = await runBin(bin, ['--help'])
 
     expect(result.ok).toBe(true)
-    expect(result.stdout).toContain(`${bin.name} [flags] <input>`)
-    expect(result.stdout).toContain('--export-type')
-    expect(result.stdout).toContain('--readonly')
+    expect(result.stdout).toBe(helpText(bin.name))
   })
 
   it('is also spelled -h', async () => {
     const result = await runBin(GENERATORS.zod, ['-h'])
 
     expect(result.ok).toBe(true)
-    expect(result.stdout).toContain('schema-truth-zod [flags] <input>')
+    expect(result.stdout).toBe(helpText(GENERATORS.zod.name))
   })
 })
 
@@ -801,7 +834,7 @@ describe('--version', () => {
     const result = await runBin(GENERATORS.zod, ['--version'])
 
     expect(result.ok).toBe(true)
-    expect(result.stdout).toContain('0.0.0-test')
+    expect(result.stdout).toBe('schema-truth-zod v0.0.0-test')
   })
 })
 
@@ -814,7 +847,9 @@ describe('argument validation', () => {
     const result = await runBin(GENERATORS.zod, [input, '-o', path.join(dir, 'out.ts')])
 
     expect(result.ok).toBe(false)
-    expect(result.stderr).toContain('a JSON Schema document ending in .json or .yaml')
+    expect(result.stderr).toBe(`
+ERROR
+  Invalid value for argument <input>: "${dir}/schema.txt". Expected: Schema validation failed: a JSON Schema document ending in .json or .yaml`)
   })
 
   it('rejects an output that is not .ts', async () => {
@@ -825,7 +860,9 @@ describe('argument validation', () => {
     const result = await runBin(GENERATORS.zod, [input, '-o', path.join(dir, 'out.js')])
 
     expect(result.ok).toBe(false)
-    expect(result.stderr).toContain('a TypeScript file path ending in .ts')
+    expect(result.stderr).toBe(`
+ERROR
+  Invalid value for flag --output: "${dir}/out.js". Expected: Schema validation failed: a TypeScript file path ending in .ts`)
   })
 
   it('rejects a missing --output', async () => {
@@ -836,7 +873,9 @@ describe('argument validation', () => {
     const result = await runBin(GENERATORS.zod, [input])
 
     expect(result.ok).toBe(false)
-    expect(result.stderr).toContain('Missing required flag: --output')
+    expect(result.stderr).toBe(`
+ERROR
+  Missing required flag: --output`)
   })
 
   it('rejects a missing <input>', async () => {
@@ -845,7 +884,9 @@ describe('argument validation', () => {
     const result = await runBin(GENERATORS.zod, ['-o', path.join(dir, 'out.ts')])
 
     expect(result.ok).toBe(false)
-    expect(result.stderr).toContain('input')
+    expect(result.stderr).toBe(`
+ERROR
+  Missing required argument: input`)
   })
 
   it('rejects an input file that does not exist', async () => {
@@ -858,7 +899,9 @@ describe('argument validation', () => {
     ])
 
     expect(result.ok).toBe(false)
-    expect(result.stderr).toContain('Path does not exist')
+    expect(result.stderr).toBe(`
+ERROR
+  Invalid value for argument <input>: "${dir}/nope.json". Expected: Path does not exist: ${dir}/nope.json`)
   })
 })
 
@@ -871,7 +914,9 @@ describe('failure paths', () => {
     const result = await runBin(GENERATORS.zod, [input, '-o', path.join(dir, 'out.ts')])
 
     expect(result.ok).toBe(false)
-    expect(result.stderr).toContain('Failed to parse schema')
+    expect(result.stderr).toBe(`
+ERROR
+  Failed to parse schema: "${dir}/schema.json" is not a valid JSON Schema`)
   })
 
   it('reports code it cannot format', async () => {
@@ -886,7 +931,9 @@ describe('failure paths', () => {
     ])
 
     expect(result.ok).toBe(false)
-    expect(result.stderr).toContain('Expected `}` but found `EOF`')
+    expect(result.stderr).toBe(`
+ERROR
+  Expected \`}\` but found \`EOF\``)
   })
 
   it('reports an output directory it cannot create', async () => {
@@ -899,7 +946,9 @@ describe('failure paths', () => {
     const result = await runBin(GENERATORS.zod, [input, '-o', path.join(blocker, 'sub', 'out.ts')])
 
     expect(result.ok).toBe(false)
-    expect(result.stderr).toContain('ENOTDIR')
+    expect(result.stderr).toBe(`
+ERROR
+  BadResource: FileSystem.makeDirectory (${dir}/blocker/sub): ENOTDIR: not a directory, mkdir '${dir}/blocker/sub'`)
   })
 
   it('reports an output path it cannot write', async () => {
@@ -912,11 +961,13 @@ describe('failure paths', () => {
     const result = await runBin(GENERATORS.zod, [input, '-o', output])
 
     expect(result.ok).toBe(false)
-    expect(result.stderr).toContain('EISDIR')
+    expect(result.stderr).toBe(`
+ERROR
+  BadResource: FileSystem.writeFile (${dir}/out.ts): EISDIR: illegal operation on a directory, open '${dir}/out.ts'`)
   })
 })
 
-describe('syntax validation', () => {
+describe('every schema through every command', () => {
   const schemas = [
     { name: 'basic', schema },
     { name: 'messages', schema: schemaWithMessages },
@@ -935,16 +986,16 @@ describe('syntax validation', () => {
   )
 
   it.each(cases)(
-    '$shape \u00D7 $library generates balanced TypeScript',
+    '$shape \u00D7 $library writes the generator output, formatted',
     async ({ bin, schema: input }) => {
       const result = await generate(bin, input)
 
       expect(result.ok).toBe(true)
-      const code = result.code ?? ''
-      expect(code.length).toBeGreaterThan(0)
-      expect(code.startsWith('import')).toBe(true)
-      expect(code).toContain('export const')
-      expect(code.match(/[({[]/g) ?? []).toHaveLength((code.match(/[)}\]]/g) ?? []).length)
+      const source = bin.generator(input as Parameters<Generator>[0], {
+        exportType: false,
+        readonly: false,
+      })
+      expect(result.code).toBe(await Effect.runPromise(fmt(source)))
     },
   )
 })

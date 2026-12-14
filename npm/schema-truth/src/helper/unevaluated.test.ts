@@ -127,7 +127,9 @@ describe('propertyNamesKeyCheck (#90)', () => {
   // written as the `'` it meant, so the check runs with `u` (#175).
   it('keeps the u flag a \\p{...} pattern needs, and the check runs', () => {
     const check = propertyNamesKeyCheck({ pattern: "^\\p{L}[\\w\\s\\']*$" }, 'input')
-    expect(check).toContain('"u"')
+    expect(check).toBe(
+      '((re)=>globalThis.Object.keys(input).every((key)=>re.test(key)))(new globalThis.RegExp("^\\\\p{L}[\\\\w\\\\s\']*$","u"))',
+    )
     // oxlint-disable-next-line eslint/no-new-func, typescript/no-implied-eval -- the emitted code is what is under test
     expect(new Function('input', `return ${check}`)({ é: 1, '1a': 2 })).toBe(false)
   })
@@ -362,40 +364,68 @@ describe('the keys Zod and Valibot objects read (#281, #314)', () => {
 
 describe('key patterns read \\p{…} with the u flag (#135)', () => {
   it.each([
-    ['zod', zod],
-    ['valibot', valibot],
-    ['effect', effect],
-    ['arktype', arktype],
-  ] as const)('%s', (_, generate) => {
+    [
+      'zod',
+      zod,
+      'z.looseObject({}).refine((val)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(val).every(([key,value])=>!($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(key)||z.string().safeParse(value).success))(undefined)).refine((val)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.keys(val).every((key)=>($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(key)))(undefined))',
+    ],
+    [
+      'valibot',
+      valibot,
+      'v.pipe(v.looseObject({}),v.check((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(input).every(([key,value])=>!($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(key)||v.safeParse(v.string(),value).success))(undefined)),v.check((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.keys(input).every((key)=>($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(key)))(undefined)))',
+    ],
+    [
+      'effect',
+      effect,
+      'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(input).every(([key,value])=>!($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(key)||Schema.is(Schema.toEncoded(Schema.String))(value)))(undefined)),Schema.makeFilter((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.keys(input).every((key)=>($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(key)))(undefined)))',
+    ],
+    [
+      'arktype',
+      arktype,
+      'type({}).narrow((data) => (($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(data).every(([key, value]) => !($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(key) || type("string").allows(value)))(undefined)).narrow((data) => (($re0:globalThis.RegExp|undefined)=>globalThis.Object.keys(data).every((key) => ($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(key)))(undefined)).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+    ],
+  ] as const)('%s', (_, generate, expected) => {
     const out = generate({
       type: 'object',
       patternProperties: { '^\\p{L}+$': { type: 'string' } },
       additionalProperties: false,
     })
-    expect(out).toContain('new globalThis.RegExp("^\\\\p{L}+$","u")')
-    expect(out).not.toContain('new globalThis.RegExp("^\\\\p{L}+$")')
+    expect(out).toBe(expected)
   })
 })
 
 describe('evaluated-key checks read \\p{…} with the u flag (#135)', () => {
   it.each([
-    ['zod', zod],
-    ['valibot', valibot],
-    ['effect', effect],
-  ] as const)('%s with unevaluatedProperties: false', (_, generate) => {
+    [
+      'zod',
+      zod,
+      '(()=>{const Schema=z.object({});return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!==\'object\'||o===null||globalThis.Array.isArray(o))return;let $re0:globalThis.RegExp|undefined;for(const [k,v] of globalThis.Object.entries(o)){if(($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(k)){const result=z.number().safeParse(v);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({code:\'custom\',input:v,path:[k,...issue.path],message:issue.message})}}}if(!(($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(k))){ctx.issues.push({code:\'custom\',input:o,path:[k],message:`Unrecognized key: "${k}"`})}}}).pipe(Schema)})()',
+    ],
+    [
+      'valibot',
+      valibot,
+      "v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;let $re0:globalThis.RegExp|undefined;for(const [k,val] of globalThis.Object.entries(o)){if(($re0??=new globalThis.RegExp(\"^\\\\p{L}+$\",\"u\")).test(k)){const result=v.safeParse(v.number(),val);if(!result.success){for(const issue of result.issues){addIssue({message:issue.message,path:[{type:'object' as const,origin:'value' as const,input:o as Record<string,unknown>,key:k,value:val},...(issue.path??[])]})}}}if(!(($re0??=new globalThis.RegExp(\"^\\\\p{L}+$\",\"u\")).test(k))){addIssue({message:'Unevaluated property: '+k,path:[{type:'object' as const,origin:'value' as const,input:o as Record<string,unknown>,key:k,value:val}]})}}}),v.object({}))",
+    ],
+    [
+      'effect',
+      effect,
+      'Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!==\'object\'||input===null||globalThis.Array.isArray(input))return true;let $re0:globalThis.RegExp|undefined;for(const [k,v] of globalThis.Object.entries(input)){if(($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(k)){const result=Schema.decodeUnknownResult(Schema.toEncoded(Schema.Number))(v);if(result._tag===\'Failure\')return {path:[k],issue:result.failure.issue}}}return true}),Schema.makeFilter((input)=>{if(typeof input!==\'object\'||input===null||globalThis.Array.isArray(input))return true;let $re0:globalThis.RegExp|undefined;for(const k of globalThis.Object.keys(input)){if(!(($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(k))){return {path:[k],issue:"Unexpected key"}}}return true})).pipe(Schema.decodeTo(Schema.Struct({})))',
+    ],
+  ] as const)('%s with unevaluatedProperties: false', (_, generate, expected) => {
     const out = generate({
       type: 'object',
       allOf: [{ type: 'object' }],
       patternProperties: { '^\\p{L}+$': { type: 'number' } },
       unevaluatedProperties: false,
     })
-    expect(out).toContain('new globalThis.RegExp("^\\\\p{L}+$","u")')
-    expect(out).not.toContain('new globalThis.RegExp("^\\\\p{L}+$")')
+    expect(out).toBe(expected)
   })
 
   it('arktype builds a string pattern with a message as the key patterns are', () => {
     const out = arktype({ type: 'string', pattern: '^\\p{L}+$', 'x-pattern-message': 'letters' })
-    expect(out).toContain('new globalThis.RegExp("^\\\\p{L}+$","u").test(data)')
+    expect(out).toBe(
+      'type("string").narrow((data, ctx) => new globalThis.RegExp("^\\\\p{L}+$","u").test(data) || ctx.mustBe("letters"))',
+    )
   })
 })
 
@@ -414,29 +444,54 @@ describe('each pattern compiled once per check (#257)', () => {
   const compiled = '($re0??=new globalThis.RegExp("^x-")).test('
 
   it.each([
-    ['zod', () => zod({ ...beside, allOf: [{ type: 'object' }] })],
-    ['valibot', () => valibot({ ...beside, allOf: [{ type: 'object' }] })],
-  ])('declares the pattern ahead of the key loop and compiles it on first use in %s', (_, emit) => {
-    const out = emit()
-    expect(out).toContain('let $re0:globalThis.RegExp|undefined;for(const [k,')
-    expect(out.split(compiled).length - 1).toBe(2)
-    expect(out.split('new globalThis.RegExp(').length - 1).toBe(2)
-  })
+    [
+      'zod',
+      () => zod({ ...beside, allOf: [{ type: 'object' }] }),
+      '(()=>{const Schema=z.object({});return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!==\'object\'||o===null||globalThis.Array.isArray(o))return;let $re0:globalThis.RegExp|undefined;for(const [k,v] of globalThis.Object.entries(o)){if(($re0??=new globalThis.RegExp("^x-")).test(k)){const result=z.string().safeParse(v);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({code:\'custom\',input:v,path:[k,...issue.path],message:issue.message})}}}if(!(($re0??=new globalThis.RegExp("^x-")).test(k))){ctx.issues.push({code:\'custom\',input:o,path:[k],message:`Unrecognized key: "${k}"`})}}}).pipe(Schema)})()',
+    ],
+    [
+      'valibot',
+      () => valibot({ ...beside, allOf: [{ type: 'object' }] }),
+      "v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;let $re0:globalThis.RegExp|undefined;for(const [k,val] of globalThis.Object.entries(o)){if(($re0??=new globalThis.RegExp(\"^x-\")).test(k)){const result=v.safeParse(v.string(),val);if(!result.success){for(const issue of result.issues){addIssue({message:issue.message,path:[{type:'object' as const,origin:'value' as const,input:o as Record<string,unknown>,key:k,value:val},...(issue.path??[])]})}}}if(!(($re0??=new globalThis.RegExp(\"^x-\")).test(k))){addIssue({message:'Unevaluated property: '+k,path:[{type:'object' as const,origin:'value' as const,input:o as Record<string,unknown>,key:k,value:val}]})}}}),v.object({}))",
+    ],
+  ])(
+    'declares the pattern ahead of the key loop and compiles it on first use in %s',
+    (_, emit, expected) => {
+      const out = emit()
+      expect(out).toBe(expected)
+      expect(out.split(compiled).length - 1).toBe(2)
+      expect(out.split('new globalThis.RegExp(').length - 1).toBe(2)
+    },
+  )
 
   it.each([
-    ['zod', () => zod(schema)],
-    ['valibot', () => valibot(schema)],
-    ['effect', () => effect(schema)],
-    ['arktype', () => arktype(schema)],
-  ])('binds the pattern around the check and compiles it on first use in %s', (_, emit) => {
-    const out = emit()
-    expect(out).toContain('(($re0:globalThis.RegExp|undefined)=>')
-    expect(out).toContain(compiled)
-    // Every construction is the cached one, so none runs once per key.
-    expect(out.split('new globalThis.RegExp(')).toHaveLength(
-      out.split('??=new globalThis.RegExp(').length,
-    )
-  })
+    [
+      'zod',
+      () => zod(schema),
+      'z.looseObject({a:z.string().exactOptional()}).refine((val)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(val).every(([key,value])=>!($re0??=new globalThis.RegExp("^x-")).test(key)||z.string().safeParse(value).success))(undefined)).refine((val)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.keys(val).every((key)=>["a"].includes(key)||($re0??=new globalThis.RegExp("^x-")).test(key)))(undefined))',
+    ],
+    [
+      'valibot',
+      () => valibot(schema),
+      'v.pipe(v.looseObject({a:v.exactOptional(v.string())}),v.check((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(input).every(([key,value])=>!($re0??=new globalThis.RegExp("^x-")).test(key)||v.safeParse(v.string(),value).success))(undefined)),v.check((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.keys(input).every((key)=>["a"].includes(key)||($re0??=new globalThis.RegExp("^x-")).test(key)))(undefined)))',
+    ],
+    [
+      'effect',
+      () => effect(schema),
+      'Schema.StructWithRest(Schema.Struct({a:Schema.optionalKey(Schema.String)}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(input).every(([key,value])=>!($re0??=new globalThis.RegExp("^x-")).test(key)||Schema.is(Schema.toEncoded(Schema.String))(value)))(undefined)),Schema.makeFilter((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.keys(input).every((key)=>["a"].includes(key)||($re0??=new globalThis.RegExp("^x-")).test(key)))(undefined)))',
+    ],
+    [
+      'arktype',
+      () => arktype(schema),
+      'type({"a?":"string"}).narrow((data) => (($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(data).every(([key, value]) => !($re0??=new globalThis.RegExp("^x-")).test(key) || type("string").allows(value)))(undefined)).narrow((data) => (($re0:globalThis.RegExp|undefined)=>globalThis.Object.keys(data).every((key) => ["a"].includes(key)||($re0??=new globalThis.RegExp("^x-")).test(key)))(undefined)).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+    ],
+  ])(
+    'binds the pattern around the check and compiles it on first use in %s',
+    (_, emit, expected) => {
+      // Every construction is the cached one (`??=`), so none runs once per key.
+      expect(emit()).toBe(expected)
+    },
+  )
 
   it('runs a check whose pattern the engine rejects, throwing only once a key reaches it', () => {
     const regexes = regexScope()
@@ -459,8 +514,9 @@ describe('each pattern compiled once per check (#257)', () => {
       additionalProperties: false,
     })
     // A pattern the engine rejects throws only when a key is tested against it.
-    expect(check).toContain('($re0??=new globalThis.RegExp("("))')
-    expect(check).not.toContain(')(new globalThis.RegExp(')
+    expect(check).toBe(
+      'z.looseObject({}).refine((val)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(val).every(([key,value])=>!($re0??=new globalThis.RegExp("(")).test(key)||z.any().safeParse(value).success))(undefined)).refine((val)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.keys(val).every((key)=>($re0??=new globalThis.RegExp("(")).test(key)))(undefined))',
+    )
   })
 })
 
@@ -472,9 +528,9 @@ describe('a pattern variable beside a schema named like one (#305 review)', () =
       false,
       { definitions: { __re0: { type: 'string' } } },
     )
-    expect(out).toContain('z.lazy(() => __re0)')
-    expect(out).toContain('(($re0:globalThis.RegExp|undefined)=>')
-    expect(out).not.toContain('(__re0:globalThis.RegExp|undefined)')
+    expect(out).toBe(
+      'z.looseObject({}).refine((val)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(val).every(([key,value])=>!($re0??=new globalThis.RegExp("^x-")).test(key)||z.lazy(() => __re0).safeParse(value).success))(undefined))',
+    )
   })
 })
 
@@ -533,9 +589,10 @@ describe('the if-test binding cannot collide with a schema identifier (#306)', (
       then: { properties: { x: { type: 'string' } } },
       unevaluatedProperties: false,
     })
-    expect(out).toContain('$ifPassed')
-    expect(out).not.toContain('__ifPassed')
-    expect(toPascalCase('$ifPassed')).not.toBe('$ifPassed')
+    expect(out).toBe(
+      'z.looseObject({kind:z.string().exactOptional()}).refine((val)=>(($ifPassed)=>globalThis.Object.keys(val).every((key)=>["kind"].includes(key)||($ifPassed&&(["x"].includes(key)))))(z.object({kind:z.literal("a").exactOptional()}).safeParse(val).success)).refine((val)=>!z.object({kind:z.literal("a").exactOptional()}).safeParse(val).success||z.object({x:z.string().exactOptional()}).safeParse(val).success)',
+    )
+    expect(toPascalCase('$ifPassed')).toBe('IfPassed')
     expect(toPascalCase('__ifPassed')).toBe('__ifPassed')
   })
 })

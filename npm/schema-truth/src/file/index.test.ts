@@ -39,7 +39,9 @@ describe('file', () => {
       await fsp.mkdir(TEST_DIR, { recursive: true })
       await fsp.writeFile(filePath, 'dummy')
       const result = await runGeneratorError(mkdir(path.join(filePath, 'bar')))
-      expect(result.message.length).toBeGreaterThan(0)
+      expect(result.message).toBe(
+        `BadResource: FileSystem.makeDirectory (${path.join(filePath, 'bar')})`,
+      )
     })
   })
 
@@ -83,7 +85,7 @@ describe('file', () => {
 
     it('fails when the path is a directory', async () => {
       const result = await runGeneratorError(readFile(TEST_DIR))
-      expect(result.message.length).toBeGreaterThan(0)
+      expect(result.message).toBe(`BadResource: FileSystem.readFile (${TEST_DIR})`)
     })
   })
 

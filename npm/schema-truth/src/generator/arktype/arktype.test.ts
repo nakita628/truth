@@ -1209,7 +1209,9 @@ describe('a prefixItems tuple follows JSON Schema 2020-12 (#106)', () => {
   it('checks contains beside prefixItems', () => {
     expect(
       arktype({ type: 'array', prefixItems: [{ type: 'string' }], contains: { const: 1 } }),
-    ).toContain('data.some((item) =>')
+    ).toBe(
+      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("an array containing a matching item"))',
+    )
   })
 
   it('reads a wire tuple through the scope', () => {
@@ -1285,14 +1287,17 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
     }
     const out = arktype(schema, 'Schema')
     expect(out.startsWith('type([["string","?"],"...","unknown[]"])')).toBe(true)
-    expect(out).toContain('data.slice(1).every((item) => type("1").allows(item) || ')
+    expect(out).toBe(
+      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[], ctx) => data.some((item) => type("1").allows(item)) || ctx.mustBe("an array containing a matching item")).narrow((data: unknown[], ctx) => data.slice(1).every((item) => type("1").allows(item) || type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data, ctx) => (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe("an int64")).allows(item)) || ctx.mustBe("an array with no unevaluated items"))',
+    )
   })
 
   it('keeps a keyword-only wire union branch out of the scope', () => {
     const schema: JSONSchema = { anyOf: [{ type: 'integer' }, { type: 'string' }] }
     const out = arktype(schema, 'Schema', true, { paramIn: 'query' })
-    expect(out).toContain('type("unknown").pipe((data, ctx) => {')
-    expect(out).not.toContain('$.type(')
+    expect(out).toBe(
+      'type("unknown").pipe((data, ctx) => { for (const branch of [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),type("string")]) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") })',
+    )
   })
 
   it('reaches a scoped wire array in a wire union through the scope', () => {
@@ -1300,8 +1305,8 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
       anyOf: [{ type: 'integer' }, { type: 'array', items: { $ref: '#/$defs/A' } }],
     }
     const out = arktype(schema, 'Schema', true, { paramIn: 'query' })
-    expect(out).toContain(
-      '$.type([["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","A[]"])',
+    expect(out).toBe(
+      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),$.type([["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","A[]"])]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
     )
   })
 
@@ -1315,7 +1320,9 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
         '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [',
       ),
     ).toBe(true)
-    expect(out).toContain('for (const branch of branches) {')
+    expect(out).toBe(
+      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),$.type([["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","A[]"])]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
+    )
   })
 })
 
@@ -1400,8 +1407,9 @@ describe('ArkType keys beside an allOf (#175)', () => {
       allOf: [{ type: 'object' }],
       patternProperties: { '^\\p{L}+$': { type: 'number' } },
     })
-    expect(out).toContain('($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(key)')
-    expect(out).not.toContain('[/^\\\\p{L}+$/]')
+    expect(out).toBe(
+      'type(type(type(type(type(type(type("string").or("number")).or("boolean")).or("null")).or("unknown[]")).or("bigint")).or(type({}).narrow((data) => (($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(data).every(([key, value]) => !($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(key) || type("number").allows(value)))(undefined)).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))))).and(type({}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))))',
+    )
   })
 
   it('does not escape a slash the pattern already escapes', () => {
@@ -1412,7 +1420,9 @@ describe('ArkType keys beside an allOf (#175)', () => {
       // or `{}` no longer keeps it beside, #285).
       unevaluatedProperties: { type: 'string' },
     })
-    expect(out).toContain('"[/^a\\\\/b$/]"')
+    expect(out).toBe(
+      'type(type(type({}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))).and({"[/^a\\\\/b$/]":"string"})).and({"[/^(?![\\\\s\\\\S]*?(?:^a\\\\/b$))/]":"string"})',
+    )
   })
 })
 
@@ -1439,16 +1449,23 @@ describe('evaluated patterns with numbered backreferences (#259)', () => {
 
 describe('wire unions and objects in a scope (#242)', () => {
   it('leaves the null of a wire union member to that member', () => {
-    for (const isArktype of [false, true]) {
+    for (const [isArktype, expected] of [
+      [
+        false,
+        'type("unknown").pipe((data)=>(data===\'null\'?null:data),type("unknown").pipe((data, ctx) => { for (const branch of [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),type(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i).pipe((data) => /^(?:true|1|yes|on|y|enabled)$/i.test(data)),type("unknown").pipe((data)=>(data===\'null\'?null:data),type("null").brand("N"))]) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }))',
+      ],
+      [
+        true,
+        'type("unknown").pipe((data)=>(data===\'null\'?null:data),(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),type(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i).pipe((data) => /^(?:true|1|yes|on|y|enabled)$/i.test(data)),$.type([["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",() => $.type("null").brand("N")])]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })())',
+      ],
+    ] as const) {
       const out = arktype(
         { oneOf: [{ type: 'integer' }, { type: 'boolean' }, { type: 'null', 'x-brand': 'N' }] },
         'Schema',
         isArktype,
         { paramIn: 'query' },
       )
-      expect(out).not.toContain('if (data === null) return null')
-      expect(out).not.toContain('.or("null")')
-      expect(out).toContain('.brand("N")')
+      expect(out).toBe(expected)
     }
   })
 
@@ -1458,8 +1475,9 @@ describe('wire unions and objects in a scope (#242)', () => {
   ])('takes null inside a nullable wire union: %o', (schema) => {
     for (const isArktype of [false, true]) {
       const out = arktype(schema, 'Schema', isArktype, { paramIn: 'query' })
-      expect(out).toContain('if (data === null) return null; for (const branch of ')
-      expect(out).not.toContain('.or("null")')
+      expect(out).toBe(
+        'type("unknown").pipe((data)=>(data===\'null\'?null:data),type("unknown").pipe((data, ctx) => { if (data === null) return null; for (const branch of [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),type(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i).pipe((data) => /^(?:true|1|yes|on|y|enabled)$/i.test(data))]) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }))',
+      )
     }
   })
 
@@ -1467,7 +1485,7 @@ describe('wire unions and objects in a scope (#242)', () => {
     const out = arktype({ $ref: '#/$defs/X', anyOf: [{ type: 'null' }] }, 'Schema', true, {
       paramIn: 'query',
     })
-    expect(out).toContain('"X | null"')
+    expect(out).toBe('[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>","X | null"]')
   })
 
   it('holds a wire oneOf to its own members, not a sibling anyOf', () => {
@@ -1480,16 +1498,18 @@ describe('wire unions and objects in a scope (#242)', () => {
       false,
       { paramIn: 'query' },
     )
-    expect(out).not.toContain('if (data === null) return null')
-    expect(out).not.toContain('.or("null")')
+    expect(out).toBe(
+      'type("unknown").pipe((data)=>(data===\'null\'?null:data),type("unknown").pipe((data, ctx) => { for (const branch of [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),type(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i).pipe((data) => /^(?:true|1|yes|on|y|enabled)$/i.test(data))]) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }))',
+    )
   })
 
   it('reaches a quoted alias in a scoped wire union through the scope', () => {
     const out = arktype({ anyOf: [{ $ref: '#/$defs/A' }, { type: 'integer' }] }, 'Schema', true, {
       paramIn: 'query',
     })
-    expect(out).toContain('branches ??= [$.type("A"),')
-    expect(out).not.toContain('type("A")),')
+    expect(out).toBe(
+      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [$.type("A"),type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
+    )
   })
 
   it.each<[JSONSchema, boolean]>([
@@ -1515,17 +1535,27 @@ describe('wire unions and objects in a scope (#242)', () => {
     )
     expect(out.startsWith('() => $.type([["object","=>",')).toBe(true)
     expect(out.endsWith('"t?":"Tag"}]).pipe((data) => ({ ...data }))')).toBe(true)
-    expect(out).not.toContain('.to(')
+    expect(out).toBe(
+      '() => $.type([["object","=>",(data)=>(typeof data==="object"&&data!==null&&!globalThis.Array.isArray(data)?globalThis.Object.assign(globalThis.Object.create(null),data):data)],"|>",{"constructor?":"string","t?":"Tag"}]).pipe((data) => ({ ...data }))',
+    )
   })
 
-  it.each<[JSONSchema]>([
-    [{ type: ['array', 'null'], items: { $ref: '#/$defs/Tag' }, 'x-brand': 'B' }],
-    [{ type: 'array', items: { $ref: '#/$defs/Tag' }, 'x-readonly': true }],
-  ])('reaches a branded or readonly scoped wire array through the scope: %o', (schema) => {
-    const out = arktype(schema, 'Schema', true, { paramIn: 'query' })
-    expect(out).toContain('() => $.type([')
-    expect(out).not.toMatch(/(?<![$.])type\(\[\["unknown"/u)
-  })
+  it.each<[JSONSchema, string]>([
+    [
+      { type: ['array', 'null'], items: { $ref: '#/$defs/Tag' }, 'x-brand': 'B' },
+      '[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",() => $.type([["unknown","=>",(data)=>(data===undefined||data===null||globalThis.Array.isArray(data)?data:[data])],"|>","Tag[] | null"]).brand("B")]',
+    ],
+    [
+      { type: 'array', items: { $ref: '#/$defs/Tag' }, 'x-readonly': true },
+      '() => $.type([["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","Tag[]"]).readonly()',
+    ],
+  ])(
+    'reaches a branded or readonly scoped wire array through the scope: %o',
+    (schema, expected) => {
+      const out = arktype(schema, 'Schema', true, { paramIn: 'query' })
+      expect(out).toBe(expected)
+    },
+  )
 })
 
 describe('readonly in a scope and beside null (#285)', () => {
@@ -1552,7 +1582,9 @@ describe('readonly before null, and empty unevaluatedProperties beside a combina
       false,
       { readonly: true },
     )
-    expect(out).toContain('.readonly()).or("null")')
+    expect(out).toBe(
+      'type(type({"a?":"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).readonly()).or("null")',
+    )
     expect(out.endsWith('.readonly()')).toBe(false)
   })
 
@@ -1563,8 +1595,9 @@ describe('readonly before null, and empty unevaluatedProperties beside a combina
       true,
       { readonly: true },
     )
-    expect(out).not.toContain('$.type(() =>')
-    expect(out).toContain('.readonly().brand("B")')
+    expect(out).toBe(
+      '() => $.type([{"a?":"A"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly().brand("B")',
+    )
   })
 
   it('applies the keywords beside a combinator with unevaluatedProperties: {}', () => {
@@ -1574,7 +1607,9 @@ describe('readonly before null, and empty unevaluatedProperties beside a combina
       required: ['a'],
       unevaluatedProperties: {},
     })
-    expect(out).toContain('a:"string"')
+    expect(out).toBe(
+      'type(type(type(type(type(type(type("string").or("number")).or("boolean")).or("null")).or("unknown[]")).or("bigint")).or(type({a:"string"}))).and(type(type({}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))).and({"[/^/]":"unknown"}))',
+    )
   })
 })
 
@@ -1586,15 +1621,17 @@ describe('readonly option beside x-readonly (#322 review)', () => {
       true,
       { readonly: true },
     )
-    expect(out).not.toContain('.readonly().readonly()')
+    expect(out).toBe(
+      '() => $.type([{"a?":"A"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly()',
+    )
   })
 })
 
 describe('array guard beside untyped members, and shadowed globals (#320)', () => {
   it('guards a typed object whose fields sit in an untyped allOf member', () => {
-    expect(
-      arktype({ type: 'object', allOf: [{ properties: { a: { type: 'string' } } }] }),
-    ).toContain('!globalThis.Array.isArray(data)')
+    expect(arktype({ type: 'object', allOf: [{ properties: { a: { type: 'string' } } }] })).toBe(
+      'type(type({"a?":"string"})).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+    )
   })
 
   it('guards a typed object whose untyped anyOf members hold the fields', () => {
@@ -1606,19 +1643,22 @@ describe('array guard beside untyped members, and shadowed globals (#320)', () =
           { properties: { b: { type: 'number' } } },
         ],
       }),
-    ).toContain('!globalThis.Array.isArray(data)')
+    ).toBe(
+      'type(type(type({"a?":"string"})).or(type({"b?":"number"}))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+    )
   })
 
   it('leaves a node that also takes a string unguarded', () => {
     expect(
       arktype({ type: ['object', 'string'], anyOf: [{ type: 'string' }, { properties: {} }] }),
-    ).not.toContain('ctx.mustBe("an object")')
+    ).toBe('type("string").or(type({}))')
   })
 
   it('reads Object through globalThis in generated checks', () => {
     const out = arktype({ type: 'object', properties: { a: {} }, minProperties: 1 })
-    expect(out).toContain('globalThis.Object.keys(data)')
-    expect(out).not.toMatch(/(?<![.\w])Object\.keys\(data\)/u)
+    expect(out).toBe(
+      'type({"a?":"unknown"}).narrow((data) => globalThis.Object.keys(data).length >= 1).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+    )
   })
 })
 
@@ -1632,7 +1672,9 @@ describe('#338 review', () => {
           { properties: { b: { type: 'number' } } },
         ],
       }),
-    ).toContain('.or(type({"b?":"number"}))).and(type("object").narrow(')
+    ).toBe(
+      'type(type(type({"a?":"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))).or(type({"b?":"number"}))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+    )
   })
 
   it('keeps the description outside the guarded union', () => {
@@ -1647,19 +1689,33 @@ describe('#338 review', () => {
   it('reads Object.values through globalThis', () => {
     expect(
       arktype({ type: 'object', minProperties: 1, additionalProperties: { type: 'string' } }),
-    ).not.toMatch(/(?<![.\w])Object\.values\(/u)
+    ).toBe(
+      'type({}).narrow((data) => globalThis.Object.keys(data).length >= 1).narrow((data) => globalThis.Object.values(data).every((value) => type("string").allows(value))).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+    )
   })
 })
 
 describe('#338 review, round 2', () => {
   const allOf: JSONSchema[] = [{ properties: { a: { type: 'string' } } }]
-  it.each<JSONSchema>([
-    { type: 'object', nullable: true, allOf },
-    { type: ['object', 'null'], allOf },
-    { type: ['object'], allOf },
-    { type: 'object', allOf: [...allOf, { type: ['object', 'array'] }] },
-  ])('guards %j', (schema) => {
-    expect(arktype(schema)).toContain('!globalThis.Array.isArray(data)')
+  it.each<[JSONSchema, string]>([
+    [
+      { type: 'object', nullable: true, allOf },
+      'type(type(type({"a?":"string"})).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))).or("null")',
+    ],
+    [
+      { type: ['object', 'null'], allOf },
+      'type(type(type({"a?":"string"})).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))).or("null")',
+    ],
+    [
+      { type: ['object'], allOf },
+      'type(type({"a?":"string"})).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+    ],
+    [
+      { type: 'object', allOf: [...allOf, { type: ['object', 'array'] }] },
+      'type(type(type({"a?":"string"})).and("unknown[]")).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+    ],
+  ])('guards %j', (schema, expected) => {
+    expect(arktype(schema)).toBe(expected)
   })
 })
 
@@ -1672,8 +1728,9 @@ describe('narrow message fallbacks (#344)', () => {
       'x-minItems-message': '',
       'x-maxItems-message': 'too many',
     })
-    expect(out).not.toContain('ctx.mustBe("")')
-    expect(out).toContain('ctx.mustBe("an array of at least 2 items")')
+    expect(out).toBe(
+      'type("unknown[]").narrow((data: unknown[], ctx) => data.length >= 2 || ctx.mustBe("an array of at least 2 items")).narrow((data: unknown[], ctx) => data.length <= 5 || ctx.mustBe("too many"))',
+    )
   })
 
   it('treats an empty string length message as none, and skips the required message', () => {
@@ -1683,18 +1740,22 @@ describe('narrow message fallbacks (#344)', () => {
       'x-minLength-message': '',
       'x-required-message': 'name is required',
     })
-    expect(out).toContain('ctx.mustBe("at least 3 characters")')
+    expect(out).toBe(
+      'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 3 || ctx.mustBe("at least 3 characters")).describe("name is required")',
+    )
   })
 
   it('reads per-keyword messages on a bigint', () => {
     expect(
       arktype({ type: 'integer', format: 'int64', minimum: 1, 'x-minimum-message': 'too small' }),
-    ).toContain('ctx.mustBe("too small")')
+    ).toBe(
+      'type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data, ctx) => (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe("an int64")).narrow((data, ctx) => data >= 1n || ctx.mustBe("too small"))',
+    )
   })
 
   it('treats an empty x-error-message on a fractional step as none', () => {
-    expect(arktype({ type: 'number', multipleOf: 0.1, 'x-error-message': '' })).toContain(
-      'ctx.mustBe("a multiple of 0.1")',
+    expect(arktype({ type: 'number', multipleOf: 0.1, 'x-error-message': '' })).toBe(
+      'type("number").narrow((data, ctx) => ((q) => globalThis.Math.abs(q - globalThis.Math.round(q)) < 4 * globalThis.Number.EPSILON * globalThis.Math.max(globalThis.Math.abs(q), 1))(data / 0.1) || ctx.mustBe("a multiple of 0.1"))',
     )
   })
 })
@@ -1703,31 +1764,37 @@ describe('#346 review', () => {
   it('keeps the required message in describe when x-error-message is empty', () => {
     expect(
       arktype({ type: 'string', minLength: 3, 'x-error-message': '', 'x-required-message': 'req' }),
-    ).toContain('.describe("req")')
+    ).toBe(
+      'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 3 || ctx.mustBe("at least 3 characters")).describe("req")',
+    )
   })
 
   it('reads x-error-message for a fixed string length', () => {
-    expect(
-      arktype({ type: 'string', minLength: 3, maxLength: 3, 'x-error-message': 'bad' }),
-    ).toContain('ctx.mustBe("bad")')
+    expect(arktype({ type: 'string', minLength: 3, maxLength: 3, 'x-error-message': 'bad' })).toBe(
+      'type("string").narrow((data, ctx) => globalThis.Array.from(data).length === 3 || ctx.mustBe("bad")).describe("bad")',
+    )
   })
 
   it('reads x-error-message for the int64 range', () => {
     expect(
       arktype({ type: 'integer', format: 'int64', minimum: 1, 'x-error-message': 'bad' }),
-    ).not.toContain('ctx.mustBe("an int64")')
+    ).toBe(
+      'type("bigint | number.integer").or(/^-?\\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data, ctx) => (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe("bad")).narrow((data, ctx) => data >= 1n || ctx.mustBe("bad")).describe("bad")',
+    )
   })
 })
 
 describe('remaining empty messages and the array fallback (#347)', () => {
   it('drops an empty x-error-message on an untyped object-key check', () => {
-    expect(arktype({ minProperties: 1, 'x-error-message': '' })).not.toContain('ctx.mustBe("")')
+    expect(arktype({ minProperties: 1, 'x-error-message': '' })).toBe(
+      'type("unknown").narrow((data) => typeof data !== \'object\' || data === null || globalThis.Array.isArray(data) || type({}).narrow((data) => globalThis.Object.keys(data).length >= 1).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).allows(data))',
+    )
   })
 
   it('writes no empty describe for an empty x-items-message', () => {
-    expect(
-      arktype({ type: 'array', items: { type: 'string' }, 'x-items-message': '' }),
-    ).not.toContain('.describe("")')
+    expect(arktype({ type: 'array', items: { type: 'string' }, 'x-items-message': '' })).toBe(
+      '"string[]"',
+    )
   })
 
   it('falls back to x-error-message for an array bound', () => {
@@ -1739,26 +1806,28 @@ describe('remaining empty messages and the array fallback (#347)', () => {
         'x-maxItems-message': 'too many',
         'x-error-message': 'bad',
       }),
-    ).toContain('data.length >= 2 || ctx.mustBe("bad")')
+    ).toBe(
+      'type("unknown[]").narrow((data: unknown[], ctx) => data.length >= 2 || ctx.mustBe("bad")).narrow((data: unknown[], ctx) => data.length <= 5 || ctx.mustBe("too many")).describe("bad")',
+    )
   })
 
   it('lets x-error-message through an empty const message', () => {
-    expect(arktype({ const: 'a', 'x-const-message': '', 'x-error-message': 'bad' })).toContain(
-      '"bad"',
+    expect(arktype({ const: 'a', 'x-const-message': '', 'x-error-message': 'bad' })).toBe(
+      'type("\'a\'").describe("bad")',
     )
   })
 })
 
 describe('#349 review', () => {
   it('reports x-error-message for an array bound when it is the only message', () => {
-    expect(arktype({ type: 'array', minItems: 2, 'x-error-message': 'bad' })).toContain(
-      'data.length >= 2 || ctx.mustBe("bad")',
+    expect(arktype({ type: 'array', minItems: 2, 'x-error-message': 'bad' })).toBe(
+      'type("unknown[]").narrow((data: unknown[], ctx) => data.length >= 2 || ctx.mustBe("bad")).describe("bad")',
     )
   })
 
   it('reports x-error-message for uniqueItems', () => {
-    expect(arktype({ type: 'array', uniqueItems: true, 'x-error-message': 'bad' })).toContain(
-      'new globalThis.Set(data).size === data.length || ctx.mustBe("bad")',
+    expect(arktype({ type: 'array', uniqueItems: true, 'x-error-message': 'bad' })).toBe(
+      'type("unknown[]").narrow((data: unknown[], ctx) => new globalThis.Set(data).size === data.length || ctx.mustBe("bad")).describe("bad")',
     )
   })
 })
@@ -1772,9 +1841,15 @@ describe('Date in a scope and in Effect allOf merges (#353)', () => {
 
 describe('object bounds and empty messages (#350)', () => {
   it.each([
-    ['minProperties', '>='],
-    ['maxProperties', '<='],
-  ] as const)('falls back to x-error-message for %s on a typed object', (keyword, op) => {
+    [
+      'minProperties',
+      'type({a:"string"}).narrow((data, ctx) => globalThis.Object.keys(data).length >= 1 || ctx.mustBe("bad"))',
+    ],
+    [
+      'maxProperties',
+      'type({a:"string"}).narrow((data, ctx) => globalThis.Object.keys(data).length <= 1 || ctx.mustBe("bad"))',
+    ],
+  ] as const)('falls back to x-error-message for %s on a typed object', (keyword, expected) => {
     expect(
       arktype({
         type: 'object',
@@ -1783,7 +1858,7 @@ describe('object bounds and empty messages (#350)', () => {
         [keyword]: 1,
         'x-error-message': 'bad',
       }),
-    ).toContain(`globalThis.Object.keys(data).length ${op} 1 || ctx.mustBe("bad")`)
+    ).toBe(expected)
   })
 
   it('falls back to x-error-message for patternProperties and propertyNames', () => {
@@ -1808,7 +1883,9 @@ describe('object bounds and empty messages (#350)', () => {
         'x-minProperties-message': 'few',
         'x-error-message': 'bad',
       }),
-    ).toContain('ctx.mustBe("few")')
+    ).toBe(
+      'type({a:"string"}).narrow((data, ctx) => globalThis.Object.keys(data).length >= 1 || ctx.mustBe("few"))',
+    )
     expect(
       arktype({
         type: 'object',
@@ -1818,7 +1895,9 @@ describe('object bounds and empty messages (#350)', () => {
         'x-minProperties-message': '',
         'x-error-message': 'bad',
       }),
-    ).toContain('ctx.mustBe("bad")')
+    ).toBe(
+      'type({a:"string"}).narrow((data, ctx) => globalThis.Object.keys(data).length >= 1 || ctx.mustBe("bad"))',
+    )
   })
 
   it('writes no empty describe for an empty x-properties-message', () => {
@@ -1829,15 +1908,7 @@ describe('object bounds and empty messages (#350)', () => {
         required: ['a'],
         'x-properties-message': '',
       }),
-    ).not.toContain('"@",""')
-    expect(
-      arktype({
-        type: 'object',
-        properties: { a: { type: 'string' } },
-        required: ['a'],
-        'x-properties-message': '',
-      }),
-    ).not.toContain('.describe("")')
+    ).toBe('type({a:"string"})')
   })
 
   it('adds no extra-keys narrow for an empty x-additionalProperties-message', () => {
@@ -1860,9 +1931,9 @@ describe('object bounds and empty messages (#350)', () => {
   })
 
   it('describes a non-array with x-error-message', () => {
-    expect(
-      arktype({ type: 'array', items: { type: 'string' }, 'x-error-message': 'bad' }),
-    ).toContain('.describe("bad")')
+    expect(arktype({ type: 'array', items: { type: 'string' }, 'x-error-message': 'bad' })).toBe(
+      'type("string[]").describe("bad")',
+    )
   })
 
   it('keeps x-items-message ahead of x-error-message', () => {
@@ -1872,8 +1943,7 @@ describe('object bounds and empty messages (#350)', () => {
       'x-items-message': 'items',
       'x-error-message': 'bad',
     })
-    expect(out).toContain('.describe("items")')
-    expect(out).not.toContain('.describe("bad")')
+    expect(out).toBe('type("string[]").describe("items")')
   })
 
   it('falls back to x-error-message for the unevaluated-items narrow', () => {
@@ -1890,8 +1960,8 @@ describe('object bounds and empty messages (#350)', () => {
         false,
         { unsafeCodeExtensions: true },
       ),
-    ).toContain(
-      'data.slice(1).every((item) => type("number").pipe((n) => n).allows(item)) || ctx.mustBe("bad")',
+    ).toBe(
+      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[], ctx) => data.some((item) => type("number").pipe((n) => n).allows(item)) || ctx.mustBe("bad")).narrow((data: unknown[], ctx) => data.slice(1).every((item) => type("number").pipe((n) => n).allows(item)) || ctx.mustBe("bad")).describe("bad")',
     )
   })
 
@@ -1902,10 +1972,9 @@ describe('object bounds and empty messages (#350)', () => {
       description: 'Tags',
       'x-error-message': 'bad',
     })
-    expect(out).toContain('.describe("bad")')
-    expect(out).not.toContain('.describe("Tags")')
-    expect(arktype({ type: 'array', items: { type: 'string' }, description: 'Tags' })).toContain(
-      '.describe("Tags")',
+    expect(out).toBe('type("string[]").describe("bad")')
+    expect(arktype({ type: 'array', items: { type: 'string' }, description: 'Tags' })).toBe(
+      'type("string[]").describe("Tags")',
     )
   })
 
@@ -1929,7 +1998,9 @@ describe('object bounds and empty messages (#350)', () => {
         unevaluatedProperties: false,
         'x-error-message': 'bad',
       }),
-    ).toContain('ctx.mustBe("bad")')
+    ).toBe(
+      'type({a:"string"}).narrow((data, ctx) => globalThis.Object.keys(data).every((key) => ["a"].includes(key)) || ctx.mustBe("bad"))',
+    )
   })
 
   it('keeps a tuple x-prefixItems-message ahead of x-error-message (#359 review)', () => {
@@ -1940,9 +2011,7 @@ describe('object bounds and empty messages (#350)', () => {
       'x-prefixItems-message': 'pfx',
       'x-error-message': 'bad',
     })
-    expect(out).toContain('.describe("pfx")')
-    expect(out).not.toContain('.describe("bad")')
-    expect(out).not.toContain('.describe("Pair")')
+    expect(out).toBe('type([["string","?"],["number","?"],"...","unknown[]"]).describe("pfx")')
   })
 })
 
@@ -1970,34 +2039,50 @@ describe('extra-keys and object messages (#361)', () => {
   }
 
   it.each([
-    ['x-additionalProperties-message', 'extra'],
-    ['x-error-message', 'bad'],
-  ] as const)('refuses extra keys in a narrow carrying %s', (keyword, text) => {
+    [
+      'x-additionalProperties-message',
+      'extra',
+      'type({a:"string"}).and(type("object").narrow((data, ctx) => globalThis.Object.keys(data).every((key) => ["a"].includes(key)) || ctx.mustBe("extra")))',
+    ],
+    [
+      'x-error-message',
+      'bad',
+      'type({a:"string"}).and(type("object").narrow((data, ctx) => globalThis.Object.keys(data).every((key) => ["a"].includes(key)) || ctx.mustBe("bad")))',
+    ],
+  ] as const)('refuses extra keys in a narrow carrying %s', (keyword, text, expected) => {
     const out = arktype({ ...closed, [keyword]: text })
-    expect(out).not.toContain('"+":"reject"')
-    expect(out).toContain(`["a"].includes(key)) || ctx.mustBe("${text}")`)
+    expect(out).toBe(expected)
   })
 
   it('keeps ArkType rejecting extra keys without a message', () => {
-    expect(arktype(closed)).toContain('"+":"reject"')
+    expect(arktype(closed)).toBe('type({a:"string","+":"reject"})')
   })
 
   it('keeps x-properties-message ahead of an OpenAPI description', () => {
     const out = arktype({ ...closed, description: 'Desc', 'x-properties-message': 'props' })
-    expect(out).toContain('.describe("props")')
-    expect(out).not.toContain('"Desc"')
-    expect(arktype({ ...closed, description: 'Desc' })).toContain('.describe("Desc")')
+    expect(out).toBe('type({a:"string","+":"reject"}).describe("props")')
+    expect(arktype({ ...closed, description: 'Desc' })).toBe(
+      'type({a:"string","+":"reject"}).describe("Desc")',
+    )
   })
 
-  it.each<JSONSchema>([
-    { type: 'object', additionalProperties: { type: 'string' } },
-    { type: 'object' },
-    { additionalProperties: { type: 'string' } },
-  ])('describes an object with no properties by x-properties-message: %j (#367 review)', (base) => {
-    const out = arktype({ ...base, description: 'D', 'x-properties-message': 'm' })
-    expect(out).toContain('.describe("m")')
-    expect(out).not.toContain('"D"')
-  })
+  it.each<[JSONSchema, string]>([
+    [
+      { type: 'object', additionalProperties: { type: 'string' } },
+      'type({"[string]":"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).describe("m")',
+    ],
+    [
+      { type: 'object' },
+      'type({}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).describe("m")',
+    ],
+    [{ additionalProperties: { type: 'string' } }, 'type({"[string]":"string"}).describe("m")'],
+  ])(
+    'describes an object with no properties by x-properties-message: %j (#367 review)',
+    (base, expected) => {
+      const out = arktype({ ...base, description: 'D', 'x-properties-message': 'm' })
+      expect(out).toBe(expected)
+    },
+  )
 })
 
 describe('closed objects and untyped object messages (#369)', () => {
@@ -2009,10 +2094,11 @@ describe('closed objects and untyped object messages (#369)', () => {
       additionalProperties: false,
     }
     const bare = arktype(closed)
-    expect(bare).not.toContain('"+":"reject"')
-    expect(bare).toContain('globalThis.Object.keys(data).every((key) => ["a"].includes(key))')
-    expect(arktype({ ...closed, 'x-error-message': 'm' })).toContain(
-      '["a"].includes(key)) || ctx.mustBe("m")',
+    expect(bare).toBe(
+      'type({a:"string",b:"unknown"}).and(type("object").narrow((data) => globalThis.Object.keys(data).every((key) => ["a"].includes(key))))',
+    )
+    expect(arktype({ ...closed, 'x-error-message': 'm' })).toBe(
+      'type({a:"string",b:"unknown"}).and(type("object").narrow((data, ctx) => globalThis.Object.keys(data).every((key) => ["a"].includes(key)) || ctx.mustBe("m")))',
     )
   })
 
@@ -2024,13 +2110,14 @@ describe('closed objects and untyped object messages (#369)', () => {
         required: ['a'],
         additionalProperties: false,
       }),
-    ).toContain('"+":"reject"')
+    ).toBe('type({a:"string","+":"reject"})')
   })
 
   it('reports x-properties-message on an untyped key check, ahead of the description', () => {
     const out = arktype({ minProperties: 1, description: 'D', 'x-properties-message': 'm' })
-    expect(out).toContain('.allows(data) || ctx.mustBe("m")')
-    expect(out).not.toContain('"D"')
+    expect(out).toBe(
+      'type("unknown").narrow((data, ctx) => typeof data !== \'object\' || data === null || globalThis.Array.isArray(data) || type({}).narrow((data) => globalThis.Object.keys(data).length >= 1).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).describe("m").allows(data) || ctx.mustBe("m"))',
+    )
   })
 })
 
@@ -2077,7 +2164,9 @@ describe('an allOf member with x-coerce: false on the string wire', () => {
       arktype({ allOf: [{ type: 'integer' }, { minimum: 1 }] }, 'Schema', false, {
         paramIn: 'query',
       }),
-    ).toMatch(/^type\("string"\)\.pipe\(.*\.to\("number\.integer >= 1"\)$/u)
+    ).toBe(
+      'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 1")',
+    )
   })
 })
 
@@ -2091,14 +2180,26 @@ describe('a wire union whose morph members sit behind $refs', () => {
   const emit = (schema: JSONSchema, options?: EmitOptions) =>
     arktype(schema, 'Schema', true, { paramIn: 'query', definitions, ...options })
 
-  it.each<[JSONSchema]>([
-    [{ anyOf: [{ const: '1' }, { $ref: '#/$defs/Num' }] }],
-    [{ anyOf: [{ $ref: '#/$defs/One' }, { $ref: '#/$defs/Num' }] }],
-    [{ oneOf: [{ $ref: '#/$defs/One' }, { $ref: '#/$defs/Num' }] }],
+  it.each<[JSONSchema, string]>([
+    [
+      { anyOf: [{ const: '1' }, { $ref: '#/$defs/Num' }] },
+      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [type("\'1\'"),$.type("Num")]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
+    ],
+    [
+      { anyOf: [{ $ref: '#/$defs/One' }, { $ref: '#/$defs/Num' }] },
+      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [$.type("One"),$.type("Num")]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
+    ],
+    [
+      { oneOf: [{ $ref: '#/$defs/One' }, { $ref: '#/$defs/Num' }] },
+      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [$.type("One"),$.type("Num")]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
+    ],
     // A definition not at hand may hold a morph.
-    [{ anyOf: [{ const: '1' }, { $ref: '#/$defs/Missing' }] }],
-  ])('%o is read in member order', (schema) => {
-    expect(emit(schema)).toContain('for (const branch of branches)')
+    [
+      { anyOf: [{ const: '1' }, { $ref: '#/$defs/Missing' }] },
+      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [type("\'1\'"),$.type("Missing")]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
+    ],
+  ])('%o is read in member order', (schema, expected) => {
+    expect(emit(schema)).toBe(expected)
   })
 
   it('stays a plain union when every definition takes the text as it is', () => {

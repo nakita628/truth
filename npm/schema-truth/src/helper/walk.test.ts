@@ -13,20 +13,39 @@ describe('walkSchema', () => {
     // root, properties, a, b, the two oneOf members, $defs, D
     const nodes = [...walkSchema(schema)]
     expect(nodes[0]).toBe(schema)
-    expect(nodes).toHaveLength(8)
+    expect(nodes).toStrictEqual([
+      {
+        type: 'object',
+        properties: { a: { type: 'string' }, b: { oneOf: [{ type: 'number' }, { type: 'null' }] } },
+        $defs: { D: { type: 'integer' } },
+      },
+      { D: { type: 'integer' } },
+      { type: 'integer' },
+      { a: { type: 'string' }, b: { oneOf: [{ type: 'number' }, { type: 'null' }] } },
+      { oneOf: [{ type: 'number' }, { type: 'null' }] },
+      { type: 'null' },
+      { type: 'number' },
+      { type: 'string' },
+    ])
     expect(nodes.every((node) => !Array.isArray(node))).toBe(true)
   })
 
   it('leaves definitions alone when asked', () => {
     const types = [...walkSchema(schema, { skipDefinitions: true })].map((node) => node.type)
-    expect(types).not.toContain('integer')
-    expect(types).toContain('string')
+    expect(types).toStrictEqual(['object', undefined, undefined, 'null', 'number', 'string'])
   })
 
   it('descends into the root without yielding it when asked', () => {
     const nodes = [...walkSchema(schema, { skipRoot: true })]
-    expect(nodes).not.toContain(schema)
-    expect(nodes).toHaveLength(7)
+    expect(nodes).toStrictEqual([
+      { D: { type: 'integer' } },
+      { type: 'integer' },
+      { a: { type: 'string' }, b: { oneOf: [{ type: 'number' }, { type: 'null' }] } },
+      { oneOf: [{ type: 'number' }, { type: 'null' }] },
+      { type: 'null' },
+      { type: 'number' },
+      { type: 'string' },
+    ])
   })
 
   it('yields a pruned node but not its children', () => {

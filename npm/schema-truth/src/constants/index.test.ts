@@ -36,10 +36,74 @@ describe('constants', () => {
     expect([...strings].filter((format) => numbers.has(format))).toStrictEqual([])
   })
 
-  it('names every format a generator switches on', () => {
-    for (const format of ['email', 'uuid', 'date-time', 'hash', 'mac', 'jwt', 'int64', 'bigint']) {
-      expect([...STRING_FORMATS, ...NUMBER_FORMATS]).toContain(format)
-    }
+  it('lists the string formats, then the number formats', () => {
+    expect([...STRING_FORMATS, ...NUMBER_FORMATS]).toStrictEqual([
+      'date-time',
+      'date',
+      'time',
+      'duration',
+      'email',
+      'idn-email',
+      'hostname',
+      'idn-hostname',
+      'ipv4',
+      'ipv6',
+      'uri',
+      'uri-reference',
+      'iri',
+      'iri-reference',
+      'uuid',
+      'uri-template',
+      'json-pointer',
+      'relative-json-pointer',
+      'regex',
+      'binary',
+      'byte',
+      'password',
+      'url',
+      'httpUrl',
+      'uuidv4',
+      'uuidv6',
+      'uuidv7',
+      'guid',
+      'emoji',
+      'base64',
+      'base64url',
+      'hex',
+      'nanoid',
+      'cuid',
+      'cuid2',
+      'ulid',
+      'ksuid',
+      'xid',
+      'ip',
+      'cidrv4',
+      'cidrv6',
+      'mac',
+      'jwt',
+      'hash',
+      'e164',
+      'creditCard',
+      'iban',
+      'currencyCode',
+      'httpurl',
+      'creditcard',
+      'currencycode',
+      'toLowerCase',
+      'toUpperCase',
+      'trim',
+      'slugify',
+      'int32',
+      'uint32',
+      'int64',
+      'uint64',
+      'bigint',
+      'float',
+      'float32',
+      'float64',
+      'double',
+      'decimal',
+    ])
   })
 
   it('sorts the code-extension keys and removes the shared ones once', () => {
@@ -58,7 +122,11 @@ describe('constants', () => {
   it('maps every definition prefix to the Schema suffix', () => {
     const schemas = OPENAPI_COMPONENT_SUFFIX_MAP.find(({ prefix }) => prefix.endsWith('schemas/'))
     expect(schemas?.suffix).toBe('Schema')
-    expect(DEFINITION_REF_PREFIXES).toContain(schemas?.prefix)
+    expect(DEFINITION_REF_PREFIXES).toStrictEqual([
+      '#/components/schemas/',
+      '#/definitions/',
+      '#/$defs/',
+    ])
   })
 
   it.concurrent.each<[string, boolean]>([

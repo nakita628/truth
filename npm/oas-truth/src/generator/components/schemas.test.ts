@@ -274,8 +274,9 @@ describe('makeSchemaDeclarations', () => {
     const code = makeSchemaDeclarations(filters as never, makeAdapter('zod'))
       .map((d) => d.code)
       .join(';')
-    expect(code).toContain('z.object({type:z.enum(["eq","ne"])})')
-    expect(code).toContain('z.object({type:z.literal("Open")})')
+    expect(code).toBe(
+      'export const EqSchema=z.object({type:z.enum(["eq","ne"])});export const OpenSchema=z.object({type:z.string().exactOptional()});export const FilterSchema=z.xor([z.intersection(EqSchema,z.object({type:z.enum(["eq","ne"])})),z.intersection(OpenSchema,z.object({type:z.literal("Open")}))])',
+    )
   })
 
   it('arktype: readonly cycle members also take their own values', () => {
@@ -308,8 +309,9 @@ describe('makeSchemaDeclarations', () => {
     })
       .map((d) => d.code)
       .join(';')
-    expect(code).toContain(`{"type":"'eq' | 'ne'"}`)
-    expect(code).toContain(`{"type":"'and' | 'or'"}`)
+    expect(code).toBe(
+      'export const ComparisonFilterSchema=type({type:"\'eq\' | \'ne\'"}).readonly();export const CompoundFilterSchema=scope({ComparisonFilterSchema:ComparisonFilterSchema,CompoundFilterSchema:{type:"\'and\' | \'or\'",filters:[[["ComparisonFilterSchema","&",{"type":"\'eq\' | \'ne\'"}],"|",["CompoundFilterSchema","&",{"type":"\'and\' | \'or\'"}]],"[]"]}}).export().CompoundFilterSchema.readonly()',
+    )
   })
 
   it('zod: members that share a discriminator value keep their schema names', () => {
@@ -324,8 +326,9 @@ describe('makeSchemaDeclarations', () => {
     const code = makeSchemaDeclarations(pets as never, makeAdapter('zod'))
       .map((d) => d.code)
       .join(';')
-    expect(code).toContain('z.object({petType:z.literal("Cat")})')
-    expect(code).toContain('z.object({petType:z.literal("Dog")})')
+    expect(code).toBe(
+      'export const CatSchema=z.object({petType:z.enum(["Cat","Dog"]).exactOptional()});export const DogSchema=z.object({petType:z.enum(["Cat","Dog"]).exactOptional()});export const PetSchema=z.xor([z.intersection(CatSchema,z.object({petType:z.literal("Cat")})),z.intersection(DogSchema,z.object({petType:z.literal("Dog")}))])',
+    )
   })
 
   it('zod: a member keeps its distinct own values and a fallback name is claimed', () => {
@@ -344,10 +347,9 @@ describe('makeSchemaDeclarations', () => {
     const code = makeSchemaDeclarations(pets as never, makeAdapter('zod'))
       .map((d) => d.code)
       .join(';')
-    expect(code).toContain('z.object({petType:z.literal("cat")})')
-    expect(code).toContain('z.object({petType:z.literal("dog")})')
-    expect(code).toContain('z.object({petType:z.literal("Cmp")})')
-    expect(code).toContain('z.object({petType:z.literal("Open")})')
+    expect(code).toBe(
+      'export const CatSchema=z.object({petType:z.enum(["cat","animal"]).exactOptional()});export const DogSchema=z.object({petType:z.enum(["dog","animal"]).exactOptional()});export const CmpSchema=z.object({petType:z.literal("Open").exactOptional()});export const OpenSchema=z.object({petType:z.string().exactOptional()});export const PetSchema=z.xor([z.intersection(CatSchema,z.object({petType:z.literal("cat")})),z.intersection(DogSchema,z.object({petType:z.literal("dog")})),z.intersection(CmpSchema,z.object({petType:z.literal("Cmp")})),z.intersection(OpenSchema,z.object({petType:z.literal("Open")}))])',
+    )
   })
 
   it('does not throw on a malformed discriminated union', () => {
@@ -400,15 +402,13 @@ describe('makeSchemaDeclarations', () => {
     const cyclic = makeSchemaDeclarations(filters as never, makeAdapter('typebox')).map(
       (d) => d.code,
     )[1]
-    expect(cyclic).toContain(
-      `Type.Union([Type.Intersect([ComparisonFilterSchema,Type.Object({type:Type.Literal("CompoundFilter")})]),Type.Ref('CompoundFilterSchema')])`,
-    )
-    expect(cyclic).not.toContain('CompoundFilterSchema")')
-    expect(
-      makeSchemaDeclarations(filters as never, makeAdapter('zod')).map((d) => d.code)[1],
-    ).toContain(
-      'z.xor([z.intersection(ComparisonFilterSchema,z.object({type:z.literal("CompoundFilter")})),z.lazy(() => CompoundFilterSchema)])',
-    )
+    expect(cyclic).toBe(`export const CompoundFilterSchema=Type.Cyclic({
+CompoundFilterSchema: Type.Object({type:Type.String(),filters:Type.Array(Type.Union([Type.Intersect([ComparisonFilterSchema,Type.Object({type:Type.Literal("CompoundFilter")})]),Type.Ref('CompoundFilterSchema')]))})
+},'CompoundFilterSchema')`)
+    expect(makeSchemaDeclarations(filters as never, makeAdapter('zod')).map((d) => d.code)[1])
+      .toBe(`type CompoundFilterType={"type":string;"filters":((z.infer<typeof ComparisonFilterSchema>|CompoundFilterType))[]}
+
+export const CompoundFilterSchema:z.ZodType<CompoundFilterType>=z.object({type:z.string(),filters:z.array(z.xor([z.intersection(ComparisonFilterSchema,z.object({type:z.literal("CompoundFilter")})),z.lazy(() => CompoundFilterSchema)]))})`)
   })
 
   it('arktype: a bare schema name in the mapping names a cycle member', () => {
@@ -432,13 +432,25 @@ describe('makeSchemaDeclarations', () => {
     const code = makeSchemaDeclarations(nodes as never, makeAdapter('arktype')).map(
       (d) => d.code,
     )[1]
-    expect(code).toContain(`["LeafSchema","&",{"type":"'leaf'"}]`)
-    expect(code).toContain(`["NodeSchema","&",{"type":"'Node'"}]`)
+    expect(code).toBe(
+      'export const NodeSchema=scope({LeafSchema:LeafSchema,NodeSchema:{type:"string","children?":[[["LeafSchema","&",{"type":"\'leaf\'"}],"|",["NodeSchema","&",{"type":"\'Node\'"}]],"[]"]}}).export().NodeSchema',
+    )
   })
 
-  it.each(['arktype', 'typebox'] as const)(
+  it.each([
+    [
+      'arktype',
+      'export const NodeSchema=scope({LeafSchema:LeafSchema,NodeSchema:{type:"string","children?":[[["LeafSchema","&",{"type":"\'leaf\'"}],"|","NodeSchema"],"[]"]}}).export().NodeSchema',
+    ],
+    [
+      'typebox',
+      `export const NodeSchema=Type.Cyclic({
+NodeSchema: Type.Object({type:Type.String(),children:Type.Optional(Type.Array(Type.Union([Type.Intersect([LeafSchema,Type.Object({type:Type.Literal("leaf")})]),Type.Ref('NodeSchema')])))})
+},'NodeSchema')`,
+    ],
+  ] as const)(
     '%s: a cycle member whose name is a mapping key that resolves to no schema has no value of its own (#150)',
-    (lib) => {
+    (lib, expected) => {
       const nodes = {
         Leaf: { type: 'object', required: ['type'], properties: { type: { type: 'string' } } },
         Node: {
@@ -463,11 +475,8 @@ describe('makeSchemaDeclarations', () => {
         },
       }
       const code = makeSchemaDeclarations(nodes as never, makeAdapter(lib)).map((d) => d.code)[1]
-      expect(code).not.toContain(`"type":"'NodeSchema'"`)
-      expect(code).not.toContain('Literal("NodeSchema")')
+      expect(code).toBe(expected)
       // The explicit entry keeps the key, so the local member is left unconstrained.
-      expect(code).not.toContain(lib === 'arktype' ? `{"type":"'Node'"}` : 'Type.Literal("Node")')
-      expect(code).toContain(lib === 'arktype' ? `{"type":"'leaf'"}` : 'Type.Literal("leaf")')
     },
   )
 
@@ -535,9 +544,25 @@ describe('makeSchemaDeclarations', () => {
     expect(makeAdapter('arktype').renderImport({ code: 'export const ASchema=BSchema' })).toBe('')
   })
 
-  it.each(['zod', 'valibot', 'effect'] as const)(
+  it.each([
+    [
+      'zod',
+      'type FooBar2Type={"child"?:FooBar2Type;"baz"?:z.infer<typeof BazSchema>}',
+      'type BazType={"back"?:z.infer<typeof FooBar2Schema>}',
+    ],
+    [
+      'valibot',
+      'type FooBar2Type={"child"?:FooBar2Type|undefined;"baz"?:v.InferOutput<typeof BazSchema>|undefined}',
+      'type BazType={"back"?:v.InferOutput<typeof FooBar2Schema>|undefined}',
+    ],
+    [
+      'effect',
+      'type FooBar2Type={"child"?:FooBar2Type;"baz"?:Schema.Schema.Type<typeof BazSchema>}',
+      'type BazType={"back"?:Schema.Schema.Type<typeof FooBar2Schema>}',
+    ],
+  ] as const)(
     '%s: a renamed self-recursive schema refers to itself in its cyclic type (#149)',
-    (lib) => {
+    (lib, expected1, expected2) => {
       const code = makeSchemaDeclarations(
         {
           'foo-bar': { type: 'string' },
@@ -557,13 +582,10 @@ describe('makeSchemaDeclarations', () => {
         .join('\n')
       // `FooBar` is renamed `FooBar2` beside `foo-bar`; its child is itself, not `FooBar22`.
       const typeLine = code.split('\n').find((line) => line.startsWith('type FooBar2Type'))
-      expect(typeLine).toContain('"child"?:FooBar2Type')
-      expect(typeLine).not.toContain('FooBar22')
+      expect(typeLine).toBe(expected1)
       // A peer in the same cycle reads the renamed member as `FooBar2`, not `FooBar22`.
       const peerLine = code.split('\n').find((line) => line.startsWith('type BazType'))
-      expect(peerLine).toContain('"back"?:')
-      expect(peerLine).toContain('FooBar2')
-      expect(peerLine).not.toContain('FooBar22')
+      expect(peerLine).toBe(expected2)
     },
   )
 
@@ -623,8 +645,9 @@ describe('makeSchemaDeclarations', () => {
       exportTypes: true,
       typeAlias: 'key',
     })[0]?.code
-    expect(code).toContain('export type CompileType=Static<typeof CompileSchema>')
-    expect(code).not.toContain('export type Compile=')
+    expect(code).toBe(`export const CompileSchema=Type.String()
+
+export type CompileType=Static<typeof CompileSchema>`)
   })
 
   it('puts a TypeBox ref in the outermost builder when ref is requested', () => {
@@ -739,6 +762,50 @@ describe('generated schemas type-check and run', () => {
     },
   )
 
+  // What each library writes for the two components: no lazy reference, no cycle.
+  const extensionCycleCode: { readonly [lib: string]: string } = {
+    zod: `import * as z from 'zod'
+
+export const NodeSchema=z.object({childHash:z.int().exactOptional()})
+
+export type NodeSchema=z.infer<typeof NodeSchema>;export const ChildSchema=z.object({parent:NodeSchema.exactOptional()})
+
+export type ChildSchema=z.infer<typeof ChildSchema>
+`,
+    valibot: `import * as v from 'valibot'
+
+export const NodeSchema=v.object({childHash:v.exactOptional(v.pipe(v.number(),v.integer()))})
+
+export type NodeSchema=v.InferOutput<typeof NodeSchema>;export const ChildSchema=v.object({parent:v.exactOptional(NodeSchema)})
+
+export type ChildSchema=v.InferOutput<typeof ChildSchema>
+`,
+    arktype: `import { type } from 'arktype'
+
+export const NodeSchema=type({"childHash?":"number.integer"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+
+export type NodeSchema=typeof NodeSchema.infer;export const ChildSchema=type({"parent?":NodeSchema}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+
+export type ChildSchema=typeof ChildSchema.infer
+`,
+    typebox: `import { Type, type Static } from 'typebox'
+
+export const NodeSchema=Type.Object({childHash:Type.Optional(Type.Integer())})
+
+export type NodeSchema=Static<typeof NodeSchema>;export const ChildSchema=Type.Object({parent:Type.Optional(NodeSchema)})
+
+export type ChildSchema=Static<typeof ChildSchema>
+`,
+    effect: `import { Schema } from 'effect'
+
+export const NodeSchema=Schema.Struct({childHash:Schema.optionalKey(Schema.Number.check(Schema.isInt()))})
+
+export type NodeSchema=Schema.Schema.Type<typeof NodeSchema>;export const ChildSchema=Schema.Struct({parent:Schema.optionalKey(NodeSchema)})
+
+export type ChildSchema=Schema.Schema.Type<typeof ChildSchema>
+`,
+  }
+
   it.each(libs)(
     '%s: a reference inside an extension makes no cycle',
     { timeout: 30_000 },
@@ -750,7 +817,7 @@ describe('generated schemas type-check and run', () => {
         'export const NodeSchema',
         'export const ChildSchema',
       ])
-      expect(code).not.toMatch(/lazy|suspend|Cyclic|scope\(/u)
+      expect(code).toBe(extensionCycleCode[lib])
       expect(typecheck(`${lib}-extension.ts`, code)).toBe('')
     },
   )
@@ -792,14 +859,22 @@ describe('generated schemas type-check and run', () => {
       const code = makeSchemasCode({ schemas } as never, makeAdapter('arktype'), {
         exportTypes: true,
       })
-      expect(code).toContain('(()=>{const $=scope({')
+      expect(code).toBe(`import { scope } from 'arktype'
+
+export const NodeSchema=(()=>{const $=scope({NodeSchema:[{"kids?":() => $.type("NodeSchema[]").brand("Kids")},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]});return $.export().NodeSchema})()
+
+export type NodeSchema=typeof NodeSchema.infer
+`)
       expect(typecheck('arktype-scope-wrapper.ts', code)).toBe('')
     },
   )
 
   it('zod without the cyclic annotation fails TS7022', () => {
     const code = makeSchemasCode({ schemas: selfCycle }, zod).replace(':z.ZodType<NodeType>', '')
-    expect(typecheck('zod-no-annotation.ts', code)).toContain('TS7022')
+    expect(typecheck('zod-no-annotation.ts', code))
+      .toBe(`tmp-schemas/zod-no-annotation.ts(5,14): error TS7022: 'NodeSchema' implicitly has type 'any' because it does not have a type annotation and is referenced directly or indirectly in its own initializer.
+tmp-schemas/zod-no-annotation.ts(5,59): error TS7024: Function implicitly has return type 'any' because it does not have a return type annotation and is referenced directly or indirectly in one of its return expressions.
+`)
   })
 
   it.each(helperLibs)(
@@ -828,7 +903,14 @@ describe('generated schemas type-check and run', () => {
     const code = makeSchemasCode({ schemas: commentCycle }, makeAdapter('effect'), {
       exportTypes: true,
     })
-    expect(code).toContain('Schema.Codec<CommentType, unknown>')
+    expect(code).toBe(`import { Schema } from 'effect'
+
+type CommentType={"body":string;"replies"?:readonly (CommentType)[]}
+
+export const CommentSchema:Schema.Codec<CommentType, unknown>=Schema.Struct({body:Schema.String,replies:Schema.optionalKey(Schema.Array(Schema.suspend(() => CommentSchema)))})
+
+export type CommentSchema=Schema.Schema.Type<typeof CommentSchema>
+`)
     expect(typecheck('effect-comment.ts', code, exactOptional)).toBe('')
     expect(
       typecheck(
@@ -836,7 +918,9 @@ describe('generated schemas type-check and run', () => {
         `${code}\nconst _bad: CommentSchema = { body: 123 }\n`,
         exactOptional,
       ),
-    ).toContain('TS2322')
+    )
+      .toBe(`tmp-schemas/effect-comment-bad.ts(9,31): error TS2322: Type 'number' is not assignable to type 'string'.
+`)
   })
 
   // Hosts bridge a declaration to Standard Schema (hono-openapi's `resolver`, Hono's validators),
@@ -1019,7 +1103,16 @@ describe('declarations that carry more than the default import', () => {
         exportTypes: true,
       })
       expect(code.split('\n')[0]).toBe("import { Effect, Schema } from 'effect'")
-      expect(code).toContain('export const NodeSchema:Schema.Codec<NodeType, unknown>=')
+      expect(code).toBe(`import { Effect, Schema } from 'effect'
+
+export const LeafSchema=Schema.Struct({op:Schema.Literals(["eq","ne"]).pipe(Schema.withDecodingDefault(Effect.succeed("eq")))})
+
+export type LeafSchema=Schema.Schema.Type<typeof LeafSchema>;type NodeType={"children":readonly ((Schema.Schema.Type<typeof LeafSchema>|NodeType))[]}
+
+export const NodeSchema:Schema.Codec<NodeType, unknown>=Schema.Struct({children:Schema.Array(Schema.Union([LeafSchema,Schema.suspend(() => NodeSchema)]))})
+
+export type NodeSchema=Schema.Schema.Type<typeof NodeSchema>
+`)
       expect(typecheck('effect-default-cycle.ts', code, exactOptional)).toBe('')
     },
   )
@@ -1106,6 +1199,33 @@ describe('recursive 64-bit integer property types (#219)', () => {
 })
 
 describe('recursive 64-bit integer input types in Valibot (#219)', () => {
+  const inputHelperCode: { readonly [format: string]: string } = {
+    int64: `import * as v from 'valibot'
+
+type NodeType={"size"?:bigint|undefined;"child"?:NodeType|undefined}
+
+type NodeInput={"size"?:(bigint|number|string)|undefined;"child"?:NodeInput|undefined}
+
+export const NodeSchema:v.GenericSchema<NodeInput,NodeType>=v.object({size:v.exactOptional(v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>globalThis.BigInt(input)),v.minValue(-9223372036854775808n),v.maxValue(9223372036854775807n))),child:v.exactOptional(v.lazy(() => NodeSchema))})
+`,
+    uint64: `import * as v from 'valibot'
+
+type NodeType={"size"?:bigint|undefined;"child"?:NodeType|undefined}
+
+type NodeInput={"size"?:(bigint|number|string)|undefined;"child"?:NodeInput|undefined}
+
+export const NodeSchema:v.GenericSchema<NodeInput,NodeType>=v.object({size:v.exactOptional(v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>globalThis.BigInt(input)),v.minValue(0n),v.maxValue(18446744073709551615n))),child:v.exactOptional(v.lazy(() => NodeSchema))})
+`,
+    bigint: `import * as v from 'valibot'
+
+type NodeType={"size"?:bigint|undefined;"child"?:NodeType|undefined}
+
+type NodeInput={"size"?:(bigint|number|string)|undefined;"child"?:NodeInput|undefined}
+
+export const NodeSchema:v.GenericSchema<NodeInput,NodeType>=v.object({size:v.exactOptional(v.bigint()),child:v.exactOptional(v.lazy(() => NodeSchema))})
+`,
+  }
+
   it.each(['int64', 'uint64', 'bigint'])(
     'format %s: the input helper takes a bigint, a number or a string',
     { timeout: 30_000 },
@@ -1129,7 +1249,7 @@ describe('recursive 64-bit integer input types in Valibot (#219)', () => {
         '// @ts-expect-error the input takes no boolean',
         'const invalid: v.InferInput<typeof NodeSchema> = { size: true }',
       ].join('\n')
-      expect(code).toContain('v.GenericSchema<NodeInput,NodeType>')
+      expect(code).toBe(inputHelperCode[format])
       expect(typecheck(`int64-input-${format}.ts`, source, exactOptional)).toBe('')
     },
   )
@@ -1161,8 +1281,9 @@ describe('discriminators across collision renames and cycles (#103)', () => {
     const code = makeSchemaDeclarations(schemas as never, makeAdapter('arktype')).map(
       (d) => d.code,
     )[2]
-    expect(code).toContain(`["FooBar2Schema","&",{"type":"'FooBar'"}]`)
-    expect(code).not.toContain(`'FooBar2'`)
+    expect(code).toBe(
+      'export const CSchema=scope({FooBar2Schema:FooBar2Schema,CSchema:[{"type?":"string","f?":[[["FooBar2Schema","&",{"type":"\'FooBar\'"}],"|",["CSchema","&",{"type":"\'C\'"}]],"[]"]},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export().CSchema',
+    )
   })
 
   it('zod: a mapping target follows the collision rename of the schema it names', () => {
@@ -1188,8 +1309,9 @@ describe('discriminators across collision renames and cycles (#103)', () => {
       },
     }
     const code = makeSchemaDeclarations(schemas as never, makeAdapter('zod')).map((d) => d.code)[3]
-    expect(code).not.toContain('FooBar2"')
-    expect(code).toContain('z.literal("FooBar")')
+    expect(code).toBe(
+      'export const USchema=z.xor([FooBar2Schema,z.intersection(OtherSchema,z.object({type:z.literal("FooBar")}))])',
+    )
   })
 
   it('zod: a plain member whose name is an external mapping key has no value of its own (#150)', () => {
@@ -1207,10 +1329,10 @@ describe('discriminators across collision renames and cycles (#103)', () => {
       },
     }
     const code = makeSchemaDeclarations(schemas as never, makeAdapter('zod')).map((d) => d.code)[2]
-    expect(code).not.toContain('z.literal("B")')
-    expect(code).toContain('z.literal("A")')
+    expect(code).toBe(
+      'export const USchema=z.xor([z.intersection(ASchema,z.object({type:z.literal("A")})),BSchema])',
+    )
     // The member keeps no constraint of its own, and the external entry is not replaced.
-    expect(code).not.toContain('z.intersection(BSchema')
   })
 
   it('zod: a renamed member whose name is an external mapping key has no value of its own (#150)', () => {
@@ -1222,8 +1344,7 @@ describe('discriminators across collision renames and cycles (#103)', () => {
       },
     }
     const code = makeSchemaDeclarations(schemas as never, makeAdapter('zod')).map((d) => d.code)[2]
-    expect(code).not.toContain('FooBar2"')
-    expect(code).not.toContain('z.literal("FooBar")')
+    expect(code).toBe('export const USchema=z.xor([FooBar2Schema])')
   })
 
   it('renames a mapping target once inside a cycle, beside an outside $ref', () => {
@@ -1249,8 +1370,9 @@ describe('discriminators across collision renames and cycles (#103)', () => {
     }
     makeSchemaDeclarations(schemas as never, capturing)
     const text = JSON.stringify(seen)
-    expect(text).toContain('"f":"#/components/schemas/FooBar2"')
-    expect(text).not.toContain('"f":"#/components/schemas/FooBar22"')
+    expect(text).toBe(
+      '[{"type":"object","title":"FooBarSchema"},{"type":"object","properties":{"type":{"type":"string"}},"title":"FooBar2Schema"},{"type":"object","title":"FooBar22Schema"},{"title":"ASchema","$defs":{"ASchema":{"type":"object","properties":{"next":{"$ref":"#/$defs/USchema"}}},"USchema":{"$ref":"#/components/schemas/FooBar22","oneOf":[{"$ref":"#/components/schemas/FooBar2"},{"$ref":"#/$defs/ASchema"}],"discriminator":{"propertyName":"type","mapping":{"f":"#/components/schemas/FooBar2","A":"#/$defs/ASchema"}}}}},{"title":"USchema","$defs":{"ASchema":{"type":"object","properties":{"next":{"$ref":"#/$defs/USchema"}}},"USchema":{"$ref":"#/components/schemas/FooBar22","oneOf":[{"$ref":"#/components/schemas/FooBar2"},{"$ref":"#/$defs/ASchema"}],"discriminator":{"propertyName":"type","mapping":{"f":"#/components/schemas/FooBar2","A":"#/$defs/ASchema"}}}}}]',
+    )
   })
 
   it('arktype: a type call spelled inside a string literal does not import type', () => {
@@ -1285,7 +1407,9 @@ describe('discriminators across collision renames and cycles (#103)', () => {
       Base: { type: 'object' },
     }
     makeSchemaDeclarations(schemas as never, capturing)
-    expect(JSON.stringify(seen)).toContain('"mapping":{"A":"#/$defs/ASchema"}')
+    expect(JSON.stringify(seen)).toBe(
+      '[{"type":"object","title":"BaseSchema"},{"title":"ASchema","$defs":{"ASchema":{"type":"object","properties":{"type":{"type":"string"},"next":{"$ref":"#/$defs/USchema"}}},"USchema":{"$ref":"#/components/schemas/Base","oneOf":[{"$ref":"#/$defs/ASchema"}],"discriminator":{"propertyName":"type","mapping":{"A":"#/$defs/ASchema"}}}}},{"title":"USchema","$defs":{"ASchema":{"type":"object","properties":{"type":{"type":"string"},"next":{"$ref":"#/$defs/USchema"}}},"USchema":{"$ref":"#/components/schemas/Base","oneOf":[{"$ref":"#/$defs/ASchema"}],"discriminator":{"propertyName":"type","mapping":{"A":"#/$defs/ASchema"}}}}}]',
+    )
   })
 })
 
@@ -1344,8 +1468,10 @@ describe('a default beside a component reference', () => {
       },
     } as const
     const code = makeSchemasCode({ schemas: renamed }, makeAdapter('zod'))
-    expect(code).toContain('count:User2Schema.exactOptional()')
-    expect(code).toContain('label:UserSchema.default("label").exactOptional()')
+    expect(code).toBe(`import * as z from 'zod'
+
+export const UserSchema=z.string();export const User2Schema=z.int();export const FieldsSchema=z.object({count:User2Schema.exactOptional(),label:UserSchema.default("label").exactOptional()})
+`)
   })
 })
 

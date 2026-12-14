@@ -19,6 +19,8 @@ alone will not tell you.
 - **An `Effect.gen` is the return value of a `function`** (`custom/effect-gen-return`):
   `function name(input) { return Effect.gen(function* () { ... }) }`, optionally followed by
   `.pipe(...)`. Not a curried arrow, not an inline argument.
+- **A test states the whole value it expects** (`custom/exact-matcher`): `toBe` /
+  `toStrictEqual`, not `toContain`, `toMatch` or `expect.any(...)`. See [tests.md](./tests.md).
 - **Bindings are camelCase, PascalCase or UPPER_SNAKE_CASE** (`custom/identifier-case`).
 - **`src` imports only what `package.json` declares** as a `dependency` or
   `peerDependency` (`custom/no-undeclared-dependency`); a `devDependency` there fails at the

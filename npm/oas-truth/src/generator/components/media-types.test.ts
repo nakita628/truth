@@ -83,8 +83,6 @@ const filter = {
   ],
   discriminator: { propertyName: 'type' },
 }
-const ownValues = 'z.intersection(ComparisonFilterSchema,z.object({type:z.enum(["eq","ne"])}))'
-
 describe("an inline discriminator takes its members' own values (#109)", () => {
   it('pins them from components.schemas', () => {
     const components = {
@@ -92,8 +90,10 @@ describe("an inline discriminator takes its members' own values (#109)", () => {
       mediaTypes: { Filter: { schema: filter } },
     } as unknown as Components
     const code = makeMediaTypesCode(components, zod)
-    expect(code).toContain(ownValues)
-    expect(code).not.toContain('"ComparisonFilter"')
+    expect(code).toBe(`import * as z from 'zod'
+
+export const FilterMediaTypeSchema=z.xor([z.intersection(ComparisonFilterSchema,z.object({type:z.enum(["eq","ne"])})),z.intersection(CompoundFilterSchema,z.object({type:z.enum(["and","or"])}))])
+`)
   })
 })
 
@@ -103,9 +103,12 @@ describe('a media type declaration carries the comments schema-truth wrote for i
     const components = {
       mediaTypes: { Odd: { schema: { not: { type: 'string' } } } },
     } as unknown as Components
-    expect(makeMediaTypesCode(components, makeAdapter('typebox'))).toMatch(
-      /\n\/\/ FIXME: JSON Schema `not` is not enforced[^\n]*\nexport const OddMediaTypeSchema=Type\.Any\(\)/u,
-    )
+    expect(makeMediaTypesCode(components, makeAdapter('typebox')))
+      .toBe(`import { Type } from 'typebox'
+
+// FIXME: JSON Schema \`not\` is not enforced by this generator; TypeBox v1 has no runtime \`Type.Not\` and \`Value.Check\` ignores the keyword (the schema is generated without it)
+export const OddMediaTypeSchema=Type.Any()
+`)
   })
 })
 

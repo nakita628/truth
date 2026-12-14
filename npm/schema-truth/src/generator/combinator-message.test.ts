@@ -65,7 +65,9 @@ describe('typebox: the node properties beside an allOf with unevaluatedPropertie
   it('leaves them out beside members that take other values too', () => {
     expect(
       typebox({ allOf: [{ minLength: 1 }], properties: { b: {} }, unevaluatedProperties: false }),
-    ).not.toContain('Type.Object({b:')
+    ).toBe(
+      'Type.Intersect([Type.Unsafe<any>(Type.Union([Type.Array(Type.Unknown()),Type.String({minLength:1}),Type.Number(),Type.Boolean(),Type.Null(),Type.Object({})]))],{unevaluatedProperties:false})',
+    )
   })
 })
 
@@ -78,12 +80,14 @@ describe('effect: object keywords beside an allOf with unevaluatedProperties (#3
   }
 
   it('merges them when unevaluatedProperties holds nothing', () => {
-    expect(effect({ ...schema, unevaluatedProperties: true })).not.toContain('Schema.decodeTo(')
+    expect(effect({ ...schema, unevaluatedProperties: true })).toBe(
+      'Schema.StructWithRest(Schema.Struct({...Schema.Struct({b:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({a:Schema.optionalKey(Schema.String)}).fields}),[Schema.Record(Schema.String,Schema.Unknown)])',
+    )
   })
 
   it('joins them to the decoded combinator when it refuses keys', () => {
-    expect(effect({ ...schema, unevaluatedProperties: false })).toContain(
-      '...Schema.Struct({a:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({b:Schema.optionalKey(Schema.String)}).fields',
+    expect(effect({ ...schema, unevaluatedProperties: false })).toBe(
+      'Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.toEncoded(Schema.StructWithRest(Schema.Struct({b:Schema.optionalKey(Schema.String)}),[Schema.Record(Schema.String,Schema.Unknown)])))(input))).pipe(Schema.decodeTo(Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!==\'object\'||input===null||globalThis.Array.isArray(input))return true;for(const k of globalThis.Object.keys(input)){if(!(["b","a"].includes(k))){return {path:[k],issue:"Unexpected key"}}}return true})).pipe(Schema.decodeTo(Schema.Struct({...Schema.Struct({a:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({b:Schema.optionalKey(Schema.String)}).fields})))))',
     )
   })
 })

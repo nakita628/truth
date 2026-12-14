@@ -10,25 +10,33 @@ import { zod } from './zod/zod.js'
 // object; they compiled to "any value" before (#170).
 describe('an untyped node of object keywords is an object check (#170)', () => {
   it.each([
-    ['zod', zod, "typeof val!=='object'||val===null||globalThis.Array.isArray(val)||"],
+    [
+      'zod',
+      zod,
+      'z.any().refine((val)=>typeof val!==\'object\'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>["b"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success)',
+    ],
     [
       'valibot',
       valibot,
-      "typeof input!=='object'||input===null||globalThis.Array.isArray(input)||",
+      'v.pipe(v.any(),v.check((input)=>typeof input!==\'object\'||input===null||globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.looseObject({}),v.check((input)=>["b"].every((key)=>globalThis.Object.hasOwn(input,key)))),input).success))',
     ],
-    ['effect', effect, "typeof input!=='object'||input===null||globalThis.Array.isArray(input)||"],
+    [
+      'effect',
+      effect,
+      'Schema.Unknown.check(Schema.makeFilter((input)=>typeof input!==\'object\'||input===null||globalThis.Array.isArray(input)||Schema.is(Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>["b"].every((key)=>globalThis.Object.hasOwn(input,key)))))(input)))',
+    ],
     [
       'arktype',
       arktype,
-      "typeof data !== 'object' || data === null || globalThis.Array.isArray(data) ||",
+      'type("unknown").narrow((data) => typeof data !== \'object\' || data === null || globalThis.Array.isArray(data) || type({b:"unknown"}).allows(data))',
     ],
     [
       'typebox',
       typebox,
-      'Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Unknown())])',
+      'Type.Unsafe<any>(Type.Union([Type.Object({b:Type.Any()}),Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Unknown())]))',
     ],
-  ] as const)('%s', (_, generate, expected) => {
-    expect(generate({ required: ['b'] })).toContain(expected)
+  ] as const)('%s', (_, generate, whole) => {
+    expect(generate({ required: ['b'] })).toBe(whole)
   })
 
   it('typebox: an open object with no properties keeps its key keywords', () => {
@@ -43,8 +51,9 @@ describe('an untyped node of object keywords is an object check (#170)', () => {
       'Schema',
     )
     expect(code.startsWith('Type.Unsafe<any>(Type.Union([')).toBe(true)
-    expect(code).toContain('description:"d"')
-    expect(code).not.toContain('"$ref"')
+    expect(code).toBe(
+      'Type.Unsafe<any>(Type.Union([Type.Object({},{minProperties:1}),Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Unknown())],{description:"d"}))',
+    )
   })
 
   it.each([
@@ -92,22 +101,39 @@ describe('Effect: an allOf with an open object member (#170 review)', () => {
 describe('the untyped object check, second review of #170', () => {
   it('zod: keeps the node wrappers out of the inner object', () => {
     const code = zod({ required: ['b'], 'x-catch': {} })
-    expect(code.split('.catch(')).toHaveLength(2)
+    expect(code.split('.catch(')).toStrictEqual([
+      'z.any().refine((val)=>typeof val!==\'object\'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>["b"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success)',
+      '{})',
+    ])
   })
 
   it.each([
-    ['zod', zod, 'strictObject'],
-    ['valibot', valibot, 'strictObject'],
-    ['arktype', arktype, '"+":"reject"'],
+    [
+      'zod',
+      zod,
+      'z.any().refine((val)=>typeof val!==\'object\'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>["x"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success)',
+    ],
+    [
+      'valibot',
+      valibot,
+      'v.pipe(v.any(),v.check((input)=>typeof input!==\'object\'||input===null||globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.looseObject({}),v.check((input)=>["x"].every((key)=>globalThis.Object.hasOwn(input,key)))),input).success))',
+    ],
+    [
+      'arktype',
+      arktype,
+      'type("unknown").narrow((data) => typeof data !== \'object\' || data === null || globalThis.Array.isArray(data) || type({x:"unknown"}).allows(data))',
+    ],
   ] as const)(
     '%s: leaves additionalProperties out of the object a key keyword checks',
-    (_, generate, closed) => {
-      expect(generate({ required: ['x'], additionalProperties: false })).not.toContain(closed)
+    (_, generate, expected) => {
+      expect(generate({ required: ['x'], additionalProperties: false })).toBe(expected)
     },
   )
 
   it('typebox: reports the node message on the union', () => {
-    expect(typebox({ required: ['b'], 'x-error-message': 'boom' })).toContain('errorMessage:"boom"')
+    expect(typebox({ required: ['b'], 'x-error-message': 'boom' })).toBe(
+      'Type.Unsafe<any>(Type.Union([Type.Object({b:Type.Any()}),Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Unknown())],{errorMessage:"boom"}))',
+    )
   })
 
   it('effect: merges an open member that carries an annotation', () => {

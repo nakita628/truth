@@ -559,9 +559,13 @@ export type AnyObj = typeof AnyObj.infer`
         },
         { readonly: true, exportType: false },
       )
-      expect(code).toContain('Node:[{"children?":"Node[]"},')
-      expect(code).toContain('Label:() => $.type([{"text?":"string"},')
-      expect(code).toContain('Tree:() => $.type([{"root?":"Node","label?":"Label"},')
+      expect(code).toBe(`import { scope } from "arktype"
+
+const $ = scope({Label:() => $.type([{"text?":"string"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly(),Node:[{"children?":"Node[]"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],Tree:() => $.type([{"root?":"Node","label?":"Label"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly()})
+
+const types = $.export()
+
+export const Tree = types.Tree`)
     })
 
     it('should generate readonly object schema', () => {

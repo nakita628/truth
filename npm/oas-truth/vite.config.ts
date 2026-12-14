@@ -56,6 +56,7 @@ export default defineConfig({
       'custom/predicate-is-name': 'error',
       'custom/identifier-case': 'error',
       'custom/no-undeclared-dependency': 'error',
+      'custom/exact-matcher': 'error',
       // `@internal` and friends are modifiers, so their text belongs to the description;
       // `check-tag-names` is what catches a tag that is merely misspelled.
       'jsdoc/empty-tags': 'error',

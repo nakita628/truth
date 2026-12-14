@@ -826,15 +826,15 @@ describe('typebox', () => {
           false,
           { paramIn: 'query' },
         ),
-      ).toMatch(
-        /^Codec\(Type\.String\(\{description:"on or off",deprecated:true,pattern:"[^"]+",errorMessage:\{pattern:"say yes or no",_:"bad flag"\}\}\)\)/,
+      ).toBe(
+        'Codec(Type.String({description:"on or off",deprecated:true,pattern:"^(?:[Tt][Rr][Uu][Ee]|1|[Yy][Ee][Ss]|[Oo][Nn]|[Yy]|[Ee][Nn][Aa][Bb][Ll][Ee][Dd]|[Ff][Aa][Ll][Ss][Ee]|0|[Nn][Oo]|[Oo][Ff][Ff]|[Nn]|[Dd][Ii][Ss][Aa][Bb][Ll][Ee][Dd])$",errorMessage:{pattern:"say yes or no",_:"bad flag"}})).Decode((value)=>/^(?:true|1|yes|on|y|enabled)$/i.test(value)).Encode((value)=>value?\'true\':\'false\')',
       )
       expect(
         typebox({ type: 'integer', examples: [1], 'x-error-message': 'bad' }, 'Schema', false, {
           paramIn: 'path',
         }),
-      ).toContain(
-        'Type.String({examples:["1"],pattern:"^-?(?:0|[1-9]\\\\d*)$",errorMessage:"bad"})',
+      ).toBe(
+        'Codec(Type.Refine(Type.String({examples:["1"],pattern:"^-?(?:0|[1-9]\\\\d*)$",errorMessage:"bad"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"bad")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
       )
     })
 
@@ -1150,18 +1150,18 @@ describe('required keys beside unevaluatedProperties (#261)', () => {
   it('does not declare a required key, which TypeBox would count as evaluated', () => {
     expect(
       typebox({ type: 'object', required: ['a'], unevaluatedProperties: false }, 'Schema', false),
-    ).not.toContain('a:Type.Any()')
+    ).toBe('Type.Object({},{required:["a"],unevaluatedProperties:false})')
   })
 })
 
 describe('a 64-bit digit-string default (#312)', () => {
   it('stays a number for Type.Integer, and is left out of a Type.BigInt', () => {
-    expect(typebox({ type: 'integer', format: 'int64', default: '9223372036854775807' })).toContain(
-      'default:9223372036854776000',
+    expect(typebox({ type: 'integer', format: 'int64', default: '9223372036854775807' })).toBe(
+      'Type.Optional(Type.Integer({default:9223372036854776000}))',
     )
-    expect(
-      typebox({ type: 'integer', format: 'bigint', default: '123456789012345678901' }),
-    ).not.toContain('default:')
+    expect(typebox({ type: 'integer', format: 'bigint', default: '123456789012345678901' })).toBe(
+      'Type.BigInt()',
+    )
   })
 
   it('stays a number for a Type.Integer with an allOf beside it (#336 review)', () => {
@@ -1172,7 +1172,9 @@ describe('a 64-bit digit-string default (#312)', () => {
         allOf: [{ minimum: 0 }],
         default: '9223372036854775807',
       }),
-    ).toContain('default:9223372036854776000')
+    ).toBe(
+      'Type.Optional(Type.Intersect([Type.Unsafe<any>(Type.Union([Type.Array(Type.Unknown()),Type.String(),Type.Number({minimum:0}),Type.Boolean(),Type.Null(),Type.Object({})]))],{default:9223372036854776000}))',
+    )
   })
 })
 
@@ -1222,13 +1224,15 @@ describe('additionalProperties beside a combinator', () => {
         anyOf: [{ type: 'object' }, { type: 'string' }],
         additionalProperties: { type: 'string' },
       }),
-    ).toContain(`Type.Union([Type.Record(Type.String(),Type.String()),${others}])`)
+    ).toBe(
+      'Type.Intersect([Type.Union([Type.Object({}),Type.String()]),Type.Union([Type.Record(Type.String(),Type.String()),Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Any())])])',
+    )
   })
 
   it('leaves an additionalProperties that refuses nothing', () => {
     expect(
       typebox({ allOf: [{ type: 'object', properties: { a: {} } }], additionalProperties: true }),
-    ).not.toContain('Type.Union(')
+    ).toBe('Type.Object({a:Type.Optional(Type.Any())})')
   })
 })
 

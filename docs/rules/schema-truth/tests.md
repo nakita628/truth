@@ -28,6 +28,13 @@ or `x-*` extension gets a row per target library it affects.
 
 - Assert on **exact strings**. Substring matching hides a malformed expression that still
   contains the fragment you looked for.
+- The matchers are `toBe` and `toStrictEqual` (`custom/exact-matcher`), with `toThrow` for
+  the error a call throws and `toBeUndefined` / `toBeNull` / `toBeNaN`, which
+  `vitest/prefer-to-be` asks for. `toContain`, `toMatch`, `toMatchObject`, `toHaveLength`,
+  `toBeGreaterThan`, `.not.toBe(...)` and `expect.any(...)` are reported: each passes on more
+  than one value. When several rows share a test, the whole expected value is a column of
+  the table. A value the environment decides (a temporary directory) is written into the
+  expected string with a template literal, not matched around.
 - `it`, not `test` (`vitest/consistent-test-it`). No `expect` outside a test case.
 - Snapshots are a last resort and stay small (`vitest/no-large-snapshots`); the golden
   files in `fixtures/` are this repository's snapshot mechanism.

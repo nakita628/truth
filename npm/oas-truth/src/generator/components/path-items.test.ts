@@ -109,8 +109,6 @@ const filter = {
   ],
   discriminator: { propertyName: 'type' },
 }
-const ownValues = 'z.intersection(ComparisonFilterSchema,z.object({type:z.enum(["eq","ne"])}))'
-
 describe("an inline discriminator takes its members' own values (#109)", () => {
   it('pins them from components.schemas', () => {
     const components = {
@@ -125,8 +123,9 @@ describe("an inline discriminator takes its members' own values (#109)", () => {
       },
     } as unknown as Components
     const code = makePathItemsCode(components, zod, false)
-    expect(code).toContain(ownValues)
-    expect(code).not.toContain('"ComparisonFilter"')
+    expect(code).toBe(
+      'export const PPathItem={post:{requestBody:{content:{"application/json":{schema:z.xor([z.intersection(ComparisonFilterSchema,z.object({type:z.enum(["eq","ne"])})),z.intersection(CompoundFilterSchema,z.object({type:z.enum(["and","or"])}))])}}},responses:{"200":{description:"OK"}}}}',
+    )
   })
 })
 
@@ -147,23 +146,19 @@ describe('headers and parameters given by content in a path item (#246)', () => 
       },
     } as unknown as Components
     const code = makePathItemsCode(components, zod, false)
-    expect(code.match(/JSON\.parse/gu)).toHaveLength(2)
-    const component = (
-      makeParametersDeclarations(
-        {
-          parameters: { Filter: { name: 'filter', in: 'query', content } },
-        } as unknown as Components,
-        zod,
-      )[0]?.code ?? ''
-    ).replace('export const FilterParamsSchema=', '')
-    expect(code).toContain(component)
+    expect(code.match(/JSON\.parse/gu)).toStrictEqual(['JSON.parse', 'JSON.parse'])
+    expect(code).toBe(
+      'export const ItemPathItem={parameters:[{name:"filter",in:"query",content:{"application/json":{schema:z.preprocess((val)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({a:z.int().exactOptional()}))}}}],get:{responses:{"200":{description:"OK",headers:{"X-Meta":{content:{"application/json":{schema:z.preprocess((val)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({a:z.int().exactOptional()}))}}}}}}}}',
+    )
   })
 
   it('keeps the schema slot of a parameter given by content for an adapter that cannot parse it', () => {
     const components = {
       pathItems: { Item: { parameters: [{ name: 'filter', in: 'query', content }] } },
     } as unknown as Components
-    expect(makePathItemsCode(components, makeAdapter('typebox'), false)).not.toContain('JSON.parse')
+    expect(makePathItemsCode(components, makeAdapter('typebox'), false)).toBe(
+      'export const ItemPathItem={parameters:[{name:"filter",in:"query",content:{"application/json":{schema:{type:"object",properties:{a:{type:"integer"}}}}}}]}',
+    )
   })
 })
 
@@ -194,9 +189,9 @@ describe('headers and parameters given by content in a path item (#300 review)',
       },
     } as unknown as Components
     const code = makePathItemsCode(components, zod, false)
-    expect(code).toContain('JSON.parse')
-    expect(code).toContain('example:{a:1}')
-    expect(code).not.toContain('$ref')
+    expect(code).toBe(
+      'export const ItemPathItem={get:{responses:{"200":{description:"OK",headers:{"X-Meta":{content:{"application/json":{example:{a:1},schema:z.preprocess((val)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({a:z.int().exactOptional()}))}}}}}}}}',
+    )
   })
 
   it('reads an empty value of a content parameter with allowEmptyValue as absent', () => {
@@ -214,7 +209,9 @@ describe('headers and parameters given by content in a path item (#300 review)',
         },
       },
     } as unknown as Components
-    expect(makePathItemsCode(components, zod, false)).toContain("val===''?undefined:val")
+    expect(makePathItemsCode(components, zod, false)).toBe(
+      'export const ItemPathItem={parameters:[{name:"filter",in:"query",allowEmptyValue:true,content:{"application/json":{schema:z.preprocess((val)=>(val===\'\'?undefined:val),z.preprocess((val)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({})))}}}]}',
+    )
   })
 
   it('reads a schema shared with a body as JSON text only in the content slot', () => {
@@ -235,9 +232,11 @@ describe('headers and parameters given by content in a path item (#300 review)',
       },
     } as unknown as Components
     const code = makePathItemsCode(components, zod, false)
-    expect(code.match(/JSON\.parse/gu)).toHaveLength(1)
+    expect(code.match(/JSON\.parse/gu)).toStrictEqual(['JSON.parse'])
     const body = code.slice(code.indexOf('requestBody'), code.indexOf('responses'))
-    expect(body).not.toContain('JSON.parse')
+    expect(body).toBe(
+      'requestBody:{content:{"application/json":{schema:z.object({a:z.int().exactOptional()})}}},',
+    )
   })
 })
 
@@ -261,7 +260,7 @@ describe('headers and parameters given by content in a path item (#300 second re
       },
     } as unknown as Components
     const code = makePathItemsCode(components, zod, false)
-    expect(code.match(/JSON\.parse/gu)).toHaveLength(1)
+    expect(code.match(/JSON\.parse/gu)).toStrictEqual(['JSON.parse'])
   })
 
   it('replaces the schemas under the media entry, an encoding header among them', () => {
@@ -289,7 +288,9 @@ describe('headers and parameters given by content in a path item (#300 second re
       },
     } as unknown as Components
     const code = makePathItemsCode(components, zod, false)
-    expect(code).toContain('H:{schema:z.int()}')
+    expect(code).toBe(
+      'export const ItemPathItem={get:{responses:{"200":{description:"OK",headers:{"X-Parts":{content:{"application/json":{encoding:{a:{headers:{H:{schema:z.int()}}}},schema:z.preprocess((val)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({}))}}}}}}}}',
+    )
   })
 
   it("keeps a $ref content entry's own keys over the media type it names", () => {
@@ -310,8 +311,9 @@ describe('headers and parameters given by content in a path item (#300 second re
       },
     } as unknown as Components
     const code = makePathItemsCode(components, zod, false)
-    expect(code).toContain('description:"own"')
-    expect(code).not.toContain('target')
+    expect(code).toBe(
+      'export const ItemPathItem={parameters:[{name:"m",in:"query",content:{"application/json":{description:"own",schema:z.preprocess((val)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({}))}}}]}',
+    )
   })
 
   it("leaves a Link Object's parameters and an example's value as data", () => {
@@ -333,7 +335,9 @@ describe('headers and parameters given by content in a path item (#300 second re
         },
       },
     } as unknown as Components
-    expect(makePathItemsCode(components, zod, false)).not.toContain('JSON.parse')
+    expect(makePathItemsCode(components, zod, false)).toBe(
+      'export const ItemPathItem={get:{responses:{"200":{description:"OK",links:{L:{operationId:"op",parameters:{p:{name:"x",content:{"application/json":{schema:{type:"object"}}}}}}},content:{"application/json":{examples:{E:{value:{headers:{h:{name:"x",content:{"application/json":{schema:{type:"object"}}}}}}}}}}}}}}',
+    )
   })
 })
 
@@ -378,15 +382,17 @@ describe('inline parameters in a path item (#301)', () => {
       zod,
     )
     const expression = declared?.code.replace('export const IdsParamsSchema=', '')
-    expect(expression).toContain('text.split(",")')
-    expect(makePathItemsCode(components, zod, false)).toContain(
-      `{name:"ids",in:"query",style:"form",explode:false,schema:${expression}}`,
+    expect(expression).toBe(
+      "z.preprocess((val)=>{if(typeof val!=='string')return val;const text=val;return (text===''?[]:text.split(\",\"))},z.preprocess((val)=>(val===undefined||globalThis.Array.isArray(val)?val:[val]),z.array(z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()))))",
+    )
+    expect(makePathItemsCode(components, zod, false)).toBe(
+      'export const PPathItem={get:{parameters:[{name:"ids",in:"query",style:"form",explode:false,schema:z.preprocess((val)=>{if(typeof val!==\'string\')return val;const text=val;return (text===\'\'?[]:text.split(","))},z.preprocess((val)=>(val===undefined||globalThis.Array.isArray(val)?val:[val]),z.array(z.preprocess((val)=>typeof val===\'string\'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()))))},{name:"filter",in:"query",content:{"application/json":{schema:z.preprocess((val)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({count:CountSchema.exactOptional()}))}}}]}}',
     )
   })
 
   it('leaves a content parameter TypeBox does not read as data, references included', () => {
-    expect(makePathItemsCode(components, makeAdapter('typebox'), false)).toContain(
-      'content:{"application/json":{schema:{type:"object",properties:{count:{$ref:"#/components/schemas/Count"}}}}}',
+    expect(makePathItemsCode(components, makeAdapter('typebox'), false)).toBe(
+      'export const PPathItem={get:{parameters:[{name:"ids",in:"query",style:"form",explode:false,schema:Type.Array(Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value)))},{name:"filter",in:"query",content:{"application/json":{schema:{type:"object",properties:{count:{$ref:"#/components/schemas/Count"}}}}}}]}}',
     )
   })
 })

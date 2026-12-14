@@ -57,7 +57,9 @@ describe('parseSchemaFile', () => {
     )
 
     const schema = await runGenerator(parseSchemaFile(schemaPath))
-    expect(schema.$defs).toBeDefined()
+    expect(schema.$defs).toStrictEqual({
+      Address: { type: 'object', properties: { street: { type: 'string' } } },
+    })
   })
 
   it('fails for a missing file', async () => {
@@ -83,7 +85,9 @@ describe('parseSchemaFile', () => {
 
   it('fails with a message for a missing deep path', async () => {
     const error = await runGeneratorError(parseSchemaFile('/non/existent/path/deep/file.json'))
-    expect(error.message).toContain('Failed to parse schema:')
+    expect(error.message).toBe(
+      "Failed to parse schema: Error opening file /non/existent/path/deep/file.json: ENOENT: no such file or directory, open '/non/existent/path/deep/file.json'",
+    )
   })
 })
 
@@ -91,7 +95,7 @@ describe('JSONSchema type', () => {
   it('names every keyword, so a misspelled one does not compile', () => {
     // @ts-expect-error -- `minimumLength` is not a keyword, and no index signature hides that
     const schema: JSONSchema = { type: 'string', minimumLength: 3 }
-    expect(schema).toBeDefined()
+    expect(schema).toStrictEqual({ type: 'string', minimumLength: 3 })
   })
 
   it('types $ref as a document reference, so a bare definition name does not compile', () => {

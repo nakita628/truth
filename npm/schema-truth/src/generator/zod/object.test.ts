@@ -344,6 +344,6 @@ describe('dependentRequired with an empty list (#94)', () => {
         'Schema',
         false,
       ),
-    ).not.toContain('||()')
+    ).toBe('z.looseObject({a:z.string().exactOptional()})')
   })
 })

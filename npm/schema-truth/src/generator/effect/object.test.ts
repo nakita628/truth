@@ -266,8 +266,8 @@ describe('object', () => {
           'Schema',
           false,
         ),
-      ).toContain(
-        '(($re0:globalThis.RegExp|undefined)=>globalThis.Object.keys(input).every((key)=>($re0??=new globalThis.RegExp("^x-")).test(key)))(undefined)',
+      ).toBe(
+        'Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(input).every(([key,value])=>!($re0??=new globalThis.RegExp("^x-")).test(key)||Schema.is(Schema.toEncoded(Schema.Unknown))(value)))(undefined)),Schema.makeFilter((input)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.keys(input).every((key)=>($re0??=new globalThis.RegExp("^x-")).test(key)))(undefined)))',
       )
     })
   })

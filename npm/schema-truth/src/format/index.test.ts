@@ -20,7 +20,7 @@ describe('fmt', () => {
 
   it('fails in the error channel for invalid code', async () => {
     const error = await runGeneratorError(fmt('const x = {'))
-    expect(error.message.length).toBeGreaterThan(0)
+    expect(error.message).toBe('Expected `}` but found `EOF`')
   })
 
   it('formats with default printWidth (no wrap at 100)', async () => {
