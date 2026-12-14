@@ -26,6 +26,7 @@ import {
   isPrimitiveUnion,
   itemsSchemaOf,
   isBigintFormat,
+  conditionalOutsideObject,
   notPredicate,
   soleKeyword,
   valueListLiteral,
@@ -254,7 +255,26 @@ function node(
   rootName: string,
   isValibot: boolean,
   options: EmitOptions | undefined,
-) {
+): string {
+  // A conditional on a node that is not an object is checked on the value the node read.
+  const conditional = conditionalOutsideObject(schema)
+  if (conditional !== undefined) {
+    const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
+    const ifSchema = valibot(condition, rootName, isValibot, options)
+    const checks = [
+      ...(consequent === undefined
+        ? []
+        : [
+            `v.check((input)=>!v.safeParse(${ifSchema},input).success||v.safeParse(${valibot(consequent, rootName, isValibot, options)},input).success${valibotErrorPart(thenMessage)})`,
+          ]),
+      ...(alternative === undefined
+        ? []
+        : [
+            `v.check((input)=>v.safeParse(${ifSchema},input).success||v.safeParse(${valibot(alternative, rootName, isValibot, options)},input).success${valibotErrorPart(elseMessage)})`,
+          ]),
+    ]
+    return appendPipe(node(rest, rootName, isValibot, options), checks)
+  }
   // `additionalProperties` beside a combinator holds the keys the node itself leaves.
   const split = additionalBesideCombinator(schema, options?.definitions, 'input')
   if (split !== undefined) return node(split, rootName, isValibot, options)

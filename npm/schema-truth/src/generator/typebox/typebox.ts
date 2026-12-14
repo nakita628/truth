@@ -34,6 +34,7 @@ import {
   tupleShape,
   untypedChecks,
   additionalBesideCombinator,
+  conditionalOutsideObject,
   objectBesideCombinator,
   combinatorTakesObjectsOnly,
   evaluatedProperties,
@@ -476,6 +477,32 @@ export function typebox(
       ? undefined
       : additionalBesideCombinator(schema, options?.definitions, 'plain')
   if (additional !== undefined) return typebox(additional, rootName, isTypebox, options)
+  // A conditional on a node that is not an object: the node and its conditional are the
+  // two members of an intersection (`allOf`), which TypeBox checks as JSON Schema reads it.
+  const conditional = conditionalOutsideObject(schema)
+  if (conditional !== undefined) {
+    const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
+    const branchOptions = nestedTypeboxOptions(options)
+    const messages = [
+      ...(typeof thenMessage === 'string' && consequent !== undefined
+        ? [`then:${JSON.stringify(thenMessage)}`]
+        : []),
+      ...(typeof elseMessage === 'string' && alternative !== undefined
+        ? [`else:${JSON.stringify(elseMessage)}`]
+        : []),
+    ]
+    const keywords = [
+      `if:${typebox(condition, rootName, isTypebox, branchOptions)}`,
+      ...(consequent === undefined
+        ? []
+        : [`then:${typebox(consequent, rootName, isTypebox, branchOptions)}`]),
+      ...(alternative === undefined
+        ? []
+        : [`else:${typebox(alternative, rootName, isTypebox, branchOptions)}`]),
+      ...(messages.length > 0 ? [`errorMessage:{${messages.join(',')}}`] : []),
+    ]
+    return `Type.Intersect([${typebox(rest, rootName, isTypebox, options)},Type.Unsafe<unknown>({${keywords.join(',')}})])`
+  }
   const split = isWireUnion ? undefined : objectBesideCombinator(schema, options?.definitions, true)
   if (split !== undefined) return typebox(split, rootName, isTypebox, options)
   const readonly = (v: string) => (options?.readonly ? `Type.Readonly(${v})` : v)

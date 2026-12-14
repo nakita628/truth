@@ -1,5 +1,6 @@
 import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
+import { Conditionals as ScalarConditionals } from '../conditional-scalar/output.ts'
 import { Nots as NotKeywords } from '../not-keywords/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
@@ -2288,5 +2289,15 @@ describe('not-keywords: a not is refused only by a value its whole schema takes 
 
   it.each([{ short: 'a' }, { short: '' }, { name: 'root' }, { small: 0 }, { small: 3 }])('rejects %j', (value) => {
     expect(!(NotKeywords(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('conditional-scalar: if / then / else hold on a string, a number and an array (#592)', () => {
+  it.each([{ code: 'x' }, { code: 'ab' }, { level: 10 }, { level: 2 }, { tags: [1] }, { tags: [1, 2] }])('accepts %j', (value) => {
+    expect(!(ScalarConditionals(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ code: 'a' }, { code: '' }, { level: 11 }, { level: 4 }, { tags: [] }])('rejects %j', (value) => {
+    expect(!(ScalarConditionals(value) instanceof type.errors)).toBe(false)
   })
 })

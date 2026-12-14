@@ -24,6 +24,7 @@ import {
   isPrimitiveUnion,
   itemsSchemaOf,
   isBigintFormat,
+  conditionalOutsideObject,
   notPredicate,
   soleKeyword,
   valueListLiteral,
@@ -429,6 +430,25 @@ function node(
   isEffect: boolean,
   options: EmitOptions | undefined,
 ): string {
+  // A conditional on a node that is not an object is checked on the value the node read.
+  const conditional = conditionalOutsideObject(schema)
+  if (conditional !== undefined) {
+    const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
+    const ifSchema = effect(condition, rootName, isEffect, options)
+    const filters = [
+      ...(consequent === undefined
+        ? []
+        : [
+            `Schema.makeFilter((input)=>!Schema.is(${ifSchema})(input)||Schema.is(${effect(consequent, rootName, isEffect, options)})(input)${effectErrorPart(thenMessage)})`,
+          ]),
+      ...(alternative === undefined
+        ? []
+        : [
+            `Schema.makeFilter((input)=>Schema.is(${ifSchema})(input)||Schema.is(${effect(alternative, rootName, isEffect, options)})(input)${effectErrorPart(elseMessage)})`,
+          ]),
+    ]
+    return `${node(rest, rootName, isEffect, options)}.check(${filters.join(',')})`
+  }
   const isStringWireParam = isStringWireLocation(options?.paramIn)
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
   const codeExtOpts: EffectWrapOptions =
