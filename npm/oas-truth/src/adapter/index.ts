@@ -260,8 +260,28 @@ function effectModules(code: string) {
   ]
 }
 
+/** What a host chooses once for every schema an adapter emits. */
+export type AdapterOptions = {
+  /**
+   * Read the code extensions of schema-truth (`x-transform`, `x-codec`, `x-pipe`,
+   * `x-preprocess`, `x-refine`, ...): their text is written into the generated code as it
+   * stands. Off by default, as it is in schema-truth, and unsafe for a document from outside
+   * the host's trust boundary (a document read from a URL, say): leave it off there.
+   * Honoured by Zod, Valibot, ArkType and Effect; a no-op for TypeBox, for which schema-truth
+   * reads no code extension.
+   */
+  readonly unsafeCodeExtensions?: boolean
+}
+
+/** The opt-in schema-truth reads, without a member when the host leaves it off. */
+function codeExtensionOptions(options: AdapterOptions | undefined) {
+  return options?.unsafeCodeExtensions === true ? { unsafeCodeExtensions: true } : {}
+}
+
 /** One factory per library; the mapped type makes a missing library a compile error. */
-const ADAPTERS: { readonly [K in SchemaLib]: () => ComponentAdapter } = {
+const ADAPTERS: {
+  readonly [K in SchemaLib]: (options?: AdapterOptions) => ComponentAdapter
+} = {
   zod: makeZodAdapter,
   valibot: makeValibotAdapter,
   arktype: makeArktypeAdapter,
@@ -269,8 +289,12 @@ const ADAPTERS: { readonly [K in SchemaLib]: () => ComponentAdapter } = {
   effect: makeEffectAdapter,
 }
 
-export function makeAdapter(lib: SchemaLib) {
-  return ADAPTERS[lib]()
+/**
+ * The adapter of `lib`. `options` hold for every schema it emits, through `toExpression`,
+ * `toExpressionParts` and `makeSchemaDeclarations` alike.
+ */
+export function makeAdapter(lib: SchemaLib, options?: AdapterOptions) {
+  return ADAPTERS[lib](options)
 }
 
 /** Inline `z.lazy(() => XSchema)` back to the bare `XSchema` reference. */
@@ -324,7 +348,7 @@ function renderArktypeCyclicContainer(containerExpr: string, externals: readonly
   return body === undefined ? undefined : `scope({${[...aliases, body].join(',')}}).export()`
 }
 
-function makeZodAdapter(): ComponentAdapter {
+function makeZodAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   return {
     readsContentType: true,
     ...expressionMethods(
@@ -333,6 +357,7 @@ function makeZodAdapter(): ComponentAdapter {
           exportType: false,
           openapi: true,
           readonly: false,
+          ...codeExtensionOptions(adapterOptions),
           ...wireOptions(paramIn, options),
         }),
       stripZodLazy,
@@ -355,7 +380,7 @@ function makeZodAdapter(): ComponentAdapter {
   }
 }
 
-function makeValibotAdapter(): ComponentAdapter {
+function makeValibotAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   return {
     readsContentType: true,
     ...expressionMethods(
@@ -364,6 +389,7 @@ function makeValibotAdapter(): ComponentAdapter {
           exportType: false,
           openapi: true,
           readonly: false,
+          ...codeExtensionOptions(adapterOptions),
           ...wireOptions(paramIn, options),
         }),
       stripValibotLazy,
@@ -392,13 +418,14 @@ function makeValibotAdapter(): ComponentAdapter {
   }
 }
 
-function makeArktypeAdapter(): ComponentAdapter {
+function makeArktypeAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   return {
     ...expressionMethods((schema, paramIn, options) =>
       schemaToArktype(toJsonSchema(schema), {
         exportType: false,
         openapi: true,
         readonly: false,
+        ...codeExtensionOptions(adapterOptions),
         ...wireOptions(paramIn, options),
       }),
     ),
@@ -452,7 +479,7 @@ function makeTypeboxAdapter(): ComponentAdapter {
   }
 }
 
-function makeEffectAdapter(): ComponentAdapter {
+function makeEffectAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   return {
     ...expressionMethods(
       (schema, paramIn, options) =>
@@ -460,6 +487,7 @@ function makeEffectAdapter(): ComponentAdapter {
           exportType: false,
           openapi: true,
           readonly: false,
+          ...codeExtensionOptions(adapterOptions),
           ...wireOptions(paramIn, options),
         }),
       stripEffectSuspend,
