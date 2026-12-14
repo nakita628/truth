@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.17.4
+
+### Patch Changes
+
+- [#601](https://github.com/nakita628/truth/pull/601) [`a7fb424`](https://github.com/nakita628/truth/commit/a7fb424b7820086e3cec3c8af7100fd1c24efe68) Thanks [@nakita628](https://github.com/nakita628)! - Leave out of the generated code what a linter reports as unused or redundant: `unknown` in a declared intersection type (`_Tags & unknown` is `_Tags`), in Effect Schema the `unknown` member of a decoded intersection's guard, and the value of an entry loop that reads only the key (Zod, ArkType).
+
 ## 0.17.3
 
 ### Patch Changes
