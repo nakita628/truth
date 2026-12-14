@@ -629,6 +629,11 @@ export type Schema = {
   readonly 'x-preprocess'?: string
   readonly 'x-transform'?: string
   readonly 'x-pipe'?: string
+  /** Valibot's, Effect's and ArkType's own code extensions, as schema-truth reads them. */
+  readonly 'x-check'?: string
+  readonly 'x-filter'?: string
+  readonly 'x-narrow'?: string
+  readonly 'x-morph'?: string
 }
 
 export type Parameter = {

@@ -136,6 +136,46 @@ On the Figma API schemas (a `oneOf` of 26 node schemas, 13 of which hold an arra
 shared scope takes about 1 GB and 2.5 s to build with ArkType 2.2.10, and `type.or` of that
 union with two more node schemas runs out of memory at 2.5 GB, however it is written.
 
+## Code extensions
+
+schema-truth reads its code extensions (`x-refine`, `x-transform`, `x-pipe`, `x-codec`,
+`x-preprocess` for Zod; `x-check`, `x-transform`, `x-pipe` for Valibot; `x-filter`,
+`x-transform`, `x-pipe` for Effect; `x-narrow`, `x-morph`, `x-pipe` for ArkType) only when it
+is told to, since their text is written into the generated code as it stands. A host opts
+in on the adapter, and the choice holds for every schema that adapter emits, through
+`toExpression`, `toExpressionParts` and `makeSchemaDeclarations` alike:
+
+```ts
+const adapter = makeAdapter('zod', { unsafeCodeExtensions: true })
+```
+
+```yaml
+Todo:
+  type: object
+  required: [createdAt]
+  properties:
+    createdAt:
+      type: string
+      format: date-time
+      x-codec: z.date().transform((date) => date.toISOString())
+```
+
+```ts
+// makeAdapter('zod', { unsafeCodeExtensions: true })
+// @generated-with-unsafe-code-extensions
+export const TodoSchema = z.object({ createdAt: z.date().transform((date) => date.toISOString()) })
+
+// makeAdapter('zod'), the default
+export const TodoSchema = z.object({ createdAt: z.iso.datetime({ offset: true }) })
+```
+
+Each extension means what it means in schema-truth: `x-codec` and `x-preprocess` replace the
+schema with their expression, the others are appended to it (`x-transform:
+.transform((val) => val.trim())`). It is off by default. Leave it off for a document from
+outside your trust boundary, such as one read from a URL: the opt-in is the only control,
+and a host can build one adapter with it and one without. TypeBox has no code extension, so
+the option changes nothing there.
+
 ## Discriminator values
 
 A `discriminator` member that no `mapping` entry names takes its own discriminator property's `const` / `enum` values before its schema name, as in schema-truth; when that name is already a `mapping` key for another schema, the member keeps no discriminator constraint. Components inside a cycle (ArkType `scope`, TypeBox `Type.Cyclic`) get the same values as the rest, and a scope alias such as `CompoundFilterSchema` is never one of them. This departs from the specification's implicit mapping on purpose, so that documents such as OpenAI's `CompoundFilter` validate as intended.
