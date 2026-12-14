@@ -2306,6 +2306,9 @@ describe("library-errors: a failed check reports ArkType's own error (#595)", ()
     expect(
       LibraryErrors({ big: 5n, rate: 1.5, tags: ['a', 'b'], name: 'ab' }) instanceof type.errors,
     ).toBe(false)
+  })
+})
+
 describe('not-keywords: a not is refused only by a value its whole schema takes (#591)', () => {
   it.each([{ short: 'ab' }, { short: 5 }, { name: 'x' }, { small: -1 }, { small: 'x' }])('accepts %j', (value) => {
     expect(!(NotKeywords(value) instanceof type.errors)).toBe(true)
