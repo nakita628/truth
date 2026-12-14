@@ -39,6 +39,7 @@ import {
   itemsSchemaOf,
   isBigintFormat,
   notPredicate,
+  soleKeyword,
   valueListLiteral,
   parameterReaders,
   schemaNamer,
@@ -838,10 +839,17 @@ function node(
       const bigint = isBigintFormat(withoutNot)
       const shared = notPredicate(inner, 'data', 'data: unknown', bigint)
       if (shared !== undefined) return shared
-      if (Array.isArray(inner.enum)) {
+      if (soleKeyword(inner) === 'enum' && Array.isArray(inner.enum)) {
         return `(data: unknown) => !${valueListLiteral(inner.enum, bigint)}.includes(data as never)`
       }
-      return undefined
+      if (inner.$ref) return undefined
+      // Anything else is refused when the inner schema, read whole, takes the value. An
+      // inner schema read as any value (an unknown keyword, a `format` with no type) is
+      // left out: refusing every value for a keyword it cannot check would be worse.
+      const whole = arktype(inner, rootName, isArktype, options)
+      return whole === '"unknown"'
+        ? undefined
+        : `(data: unknown) => !${callbackType(whole, isArktype)}.allows(data)`
     })()
     // A `type` beside `not` still holds: the predicate narrows that type, not any value.
     if (withoutNot.type !== undefined) {

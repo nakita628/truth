@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { Nots as NotKeywords } from '../not-keywords/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { Upload as BinaryStringKeywords } from '../binary-string-keywords/output.ts'
@@ -1882,3 +1883,12 @@ describe('wire-union-bigint-default: a default for a 64-bit union member (#424)'
   })
 })
 
+describe('not-keywords: a not is refused only by a value its whole schema takes (#591)', () => {
+  it.each([{ short: 'ab' }, { short: 5 }, { name: 'x' }, { small: -1 }, { small: 'x' }])('accepts %j', (value) => {
+    expect(NotKeywords.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ short: 'a' }, { short: '' }, { name: 'root' }, { small: 0 }, { small: 3 }])('rejects %j', (value) => {
+    expect(NotKeywords.safeParse(value).success).toBe(false)
+  })
+})

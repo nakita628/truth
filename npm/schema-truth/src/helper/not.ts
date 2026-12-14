@@ -43,13 +43,42 @@ function notTypeBody(type: string, param: string) {
   }
 }
 
+/** The keys of a schema that say nothing about which values it takes. */
+const ANNOTATION_KEYS: ReadonlySet<string> = new Set([
+  'title',
+  'description',
+  '$comment',
+  '$id',
+  '$schema',
+  'default',
+  'deprecated',
+  'example',
+  'examples',
+  'readOnly',
+  'writeOnly',
+])
+
+/**
+ * The one keyword of `schema` that decides which values it takes, or `undefined` when it
+ * has none or several. A `not` is refused only by a value its whole schema takes (JSON
+ * Schema 2020-12 core §10.2.1.4), so a shortcut that reads one keyword (`type`, `const`,
+ * `enum`) holds only when that keyword stands alone: `{ type: 'string', maxLength: 1 }`
+ * takes `"a"` and not `"ab"` (#591).
+ */
+export function soleKeyword(schema: JSONSchema) {
+  const keys = Object.keys(schema).filter(
+    (key) => !ANNOTATION_KEYS.has(key) && !key.startsWith('x-'),
+  )
+  return keys.length === 1 ? keys[0] : undefined
+}
+
 /**
  * The predicate refusing what a `not` schema describes, as the source of an arrow over
  * `param` (declared as `parameter`, which may carry a type annotation): a `const` is
  * refused by value, a `type` by its runtime check, a list of types by every check at
  * once. `bigint` spells a numeric `const` as a bigint literal. `undefined` for a `not`
- * these shared cases do not cover — an `enum` or a combinator, which each generator
- * spells with its own parser.
+ * these shared cases do not cover: an `enum`, a combinator, or a keyword with others
+ * beside it ({@link soleKeyword}), which each generator reads through its own parser.
  */
 export function notPredicate(
   inner: JSONSchema,
@@ -57,7 +86,9 @@ export function notPredicate(
   parameter: string = param,
   bigint = false,
 ) {
-  if ('const' in inner) return `(${parameter}) => ${param} !== ${literal(inner.const, bigint)}`
+  const sole = soleKeyword(inner)
+  if (sole === 'const') return `(${parameter}) => ${param} !== ${literal(inner.const, bigint)}`
+  if (sole !== 'type') return undefined
   if (typeof inner.type === 'string') {
     const body = notTypeBody(inner.type, param)
     return body === undefined ? undefined : `(${parameter}) => ${body}`

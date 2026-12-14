@@ -30,6 +30,7 @@ import {
   isEvaluatedKeyExpression,
   unlessEvaluated,
   notPredicate,
+  soleKeyword,
   valueListLiteral,
   refTarget,
   unionPrimitiveTypes,
@@ -91,7 +92,7 @@ function zodNotPredicate(inner: JSONSchema, parent: JSONSchema) {
   const bigint = isBigintFormat(parent)
   const shared = notPredicate(inner, 'val', 'val', bigint)
   if (shared !== undefined) return shared
-  if (Array.isArray(inner.enum)) {
+  if (soleKeyword(inner) === 'enum' && Array.isArray(inner.enum)) {
     const list = valueListLiteral(inner.enum, bigint)
     // On a nullable parent `val` may be `null`, which a list without `null` does not take as
     // an argument of `includes`; `null` is not among those values, so it passes the `not`.
@@ -99,10 +100,11 @@ function zodNotPredicate(inner: JSONSchema, parent: JSONSchema) {
       ? `(val) => val === null || !${list}.includes(val)`
       : `(val) => !${list}.includes(val)`
   }
-  if (inner.oneOf || inner.anyOf || inner.allOf) {
-    return `(val) => !${zod(inner)}.safeParse(val).success`
-  }
-  return undefined
+  // Anything else is refused when the inner schema, read whole, takes the value. An inner
+  // schema this generator reads as any value (an unknown keyword, a `format` with no type)
+  // is left out: refusing every value for a keyword it cannot check would be worse.
+  const whole = zod(inner)
+  return whole === 'z.any()' ? undefined : `(val) => !${whole}.safeParse(val).success`
 }
 
 /**

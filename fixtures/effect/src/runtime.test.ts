@@ -1,5 +1,6 @@
 import { Result, Schema, SchemaIssue } from 'effect'
 import { describe, expect, it } from 'vite-plus/test'
+import { Nots as NotKeywords } from '../not-keywords/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
@@ -1703,5 +1704,15 @@ describe('string-length-code-points: minLength / maxLength count characters, not
 
   it.each([{ max: 'ab' }, { max: '😀😀' }, { min: '😀' }, { nonEmpty: '' }, { empty: 'a' }, { exact: '😀' }, { exact: 'abc' }, { messages: '😀' }, { messages: 'abcd' }, { member: 'ab' }])('rejects %j', (value) => {
     expect(Schema.decodeUnknownResult(CodePointLengths)(value)._tag === 'Success').toBe(false)
+  })
+})
+
+describe('not-keywords: a not is refused only by a value its whole schema takes (#591)', () => {
+  it.each([{ short: 'ab' }, { short: 5 }, { name: 'x' }, { small: -1 }, { small: 'x' }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(NotKeywords)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ short: 'a' }, { short: '' }, { name: 'root' }, { small: 0 }, { small: 3 }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(NotKeywords)(value)._tag === 'Success').toBe(false)
   })
 })
