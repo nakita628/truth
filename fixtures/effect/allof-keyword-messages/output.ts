@@ -17,7 +17,7 @@ export const Messaged = Schema.Struct({
     Schema.Unknown.check(
       Schema.makeFilter(
         (input) =>
-          (typeof input !== 'string' || [...input].length >= 3) &&
+          (typeof input !== 'string' || globalThis.Array.from(input).length >= 3) &&
           (typeof input !== 'string' || new globalThis.RegExp('^a').test(input)),
         { message: 'bad' },
       ),

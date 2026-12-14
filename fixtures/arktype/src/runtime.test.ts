@@ -1,5 +1,6 @@
 import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
+import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Document as ScopeUnionLarge } from '../scope-union-large/output.ts'
 import { Request as DefaultInUnion } from '../default-in-union/output.ts'
@@ -264,7 +265,7 @@ describe('message-fallbacks: an empty message is none, and a keyword with none r
   })
 
   it('reports the validator\'s own text where every message is empty', () => {
-    expect(message({ code: 'a' })).toBe('code must be at least 2 characters (was "a")')
+    expect(message({ code: 'a' })).toBe('code must be at least length 2 (was 1)')
   })
 
   it('takes a value that meets them', () => {
@@ -526,8 +527,8 @@ describe('nested', () => {
       },
       {
         path: ['customer', 'name'],
-        code: 'predicate',
-        message: 'customer.name must be at least 1 character (was "")',
+        code: 'minLength',
+        message: 'customer.name must be non-empty (was 0)',
       },
       { path: ['id'], code: 'divisor', message: 'id must be an integer (was 1.5)' },
       {
@@ -1017,7 +1018,7 @@ describe('deep-nested-validation', () => {
     const result = DeepUser({ name: '', email: 'bad', address: { zip: 'x' } })
     expect(issues(result)).toStrictEqual([
       { path: ['email'], code: 'pattern', message: 'email must be an email address (was "bad")' },
-      { path: ['name'], code: 'predicate', message: 'name must be at least 1 character (was "")' },
+      { path: ['name'], code: 'minLength', message: 'name must be non-empty (was 0)' },
       {
         path: ['address', 'zip'],
         code: 'pattern',
@@ -2269,3 +2270,12 @@ describe('wire-union-ref-morph: a union whose morph members sit behind $refs (#4
   })
 })
 
+describe('string-length-code-points: minLength / maxLength count characters, not UTF-16 units (#296, #588)', () => {
+  it.each([{ max: '😀' }, { min: '😀a' }, { nonEmpty: '😀' }, { empty: '' }, { exact: '😀😀' }, { messages: '😀😀😀' }, { member: '😀' }])('accepts %j', (value) => {
+    expect(!(CodePointLengths(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ max: 'ab' }, { max: '😀😀' }, { min: '😀' }, { nonEmpty: '' }, { empty: 'a' }, { exact: '😀' }, { exact: 'abc' }, { messages: '😀' }, { messages: 'abcd' }, { member: 'ab' }])('rejects %j', (value) => {
+    expect(!(CodePointLengths(value) instanceof type.errors)).toBe(false)
+  })
+})

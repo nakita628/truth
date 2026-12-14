@@ -33,7 +33,7 @@ export const RefSiblings: z.ZodType<_RefSiblings> = z.object({
       z.lazy(() => Code),
       z
         .any()
-        .refine((val) => typeof val !== 'string' || [...val].length <= 3, {
+        .refine((val) => typeof val !== 'string' || globalThis.Array.from(val).length <= 3, {
           error: 'At most 3 characters',
         }),
     )

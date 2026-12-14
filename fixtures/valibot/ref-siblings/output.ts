@@ -31,7 +31,7 @@ export const RefSiblings: v.GenericSchema<unknown, _RefSiblings> = v.object({
       v.pipe(
         v.any(),
         v.check(
-          (input) => typeof input !== 'string' || [...input].length <= 3,
+          (input) => typeof input !== 'string' || globalThis.Array.from(input).length <= 3,
           'At most 3 characters',
         ),
       ),

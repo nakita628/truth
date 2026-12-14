@@ -10,10 +10,16 @@ export const Fallbacks = type({
     )
     .describe('bad tags'),
   'name?': type('string')
-    .narrow((data, ctx) => [...data].length >= 2 || ctx.mustBe('bad name'))
+    .narrow((data, ctx) => globalThis.Array.from(data).length >= 2 || ctx.mustBe('bad name'))
     .describe('bad name'),
   'code?': type('string').narrow(
-    (data, ctx) => [...data].length >= 2 || ctx.mustBe('at least 2 characters'),
+    (data, ctx) =>
+      globalThis.Array.from(data).length >= 2 ||
+      ctx.reject({
+        code: 'minLength',
+        rule: 2,
+        actual: globalThis.String(globalThis.Array.from(data).length),
+      }),
   ),
 }).and(
   type('object').narrow(

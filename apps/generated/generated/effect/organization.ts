@@ -49,11 +49,9 @@ export const Organization: Schema.Schema<_Organization> = Schema.StructWithRest(
     id: Schema.String.check(Schema.isUUID()).annotate({
       description: 'The UUID of the organization.',
     }),
-    name: Schema.String.check(
-      Schema.makeFilter((input) => [...input].length >= 1, {
-        expected: 'a string of at least 1 character',
-      }),
-    ).annotate({ description: 'The name of the organization.' }),
+    name: Schema.String.check(Schema.isMinCodePoints(1)).annotate({
+      description: 'The name of the organization.',
+    }),
     members: Schema.optionalKey(
       Schema.Array(Schema.suspend(() => Member)).annotate({
         description: 'A list of members belonging to the organization.',

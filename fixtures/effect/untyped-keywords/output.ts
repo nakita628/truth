@@ -43,13 +43,7 @@ export const Untyped: Schema.Schema<_Untyped> = Schema.Struct({
       Schema.makeFilter(
         (input) =>
           typeof input !== 'string' ||
-          Schema.is(
-            Schema.String.check(
-              Schema.makeFilter((input) => [...input].length <= 3, {
-                expected: 'a string of at most 3 characters',
-              }),
-            ),
-          )(input),
+          Schema.is(Schema.String.check(Schema.isMaxCodePoints(3)))(input),
       ),
     ),
   ),
@@ -69,13 +63,7 @@ export const Untyped: Schema.Schema<_Untyped> = Schema.Struct({
           (!globalThis.Array.isArray(input) ||
             Schema.is(Schema.Array(Schema.Unknown).check(Schema.isMinLength(1)))(input)) &&
           (typeof input !== 'string' ||
-            Schema.is(
-              Schema.String.check(
-                Schema.makeFilter((input) => [...input].length >= 2, {
-                  expected: 'a string of at least 2 characters',
-                }),
-              ),
-            )(input)),
+            Schema.is(Schema.String.check(Schema.isMinCodePoints(2)))(input)),
         { message: 'Too small' },
       ),
     ),

@@ -42,19 +42,19 @@ describe('arktype string', () => {
     ],
     [
       { type: 'string', minLength: 3 },
-      'type("string").narrow((data, ctx) => [...data].length >= 3 || ctx.mustBe("at least 3 characters"))',
+      'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 3 || ctx.reject({ code: "minLength", rule: 3, actual: globalThis.String(globalThis.Array.from(data).length) }))',
     ],
     [
       { type: 'string', maxLength: 20 },
-      'type("string").narrow((data, ctx) => [...data].length <= 20 || ctx.mustBe("at most 20 characters"))',
+      'type("string").narrow((data, ctx) => globalThis.Array.from(data).length <= 20 || ctx.reject({ code: "maxLength", rule: 20, actual: globalThis.String(globalThis.Array.from(data).length) }))',
     ],
     [
       { type: 'string', minLength: 3, maxLength: 20 },
-      'type("string").narrow((data, ctx) => [...data].length >= 3 || ctx.mustBe("at least 3 characters")).narrow((data, ctx) => [...data].length <= 20 || ctx.mustBe("at most 20 characters"))',
+      'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 3 || ctx.reject({ code: "minLength", rule: 3, actual: globalThis.String(globalThis.Array.from(data).length) })).narrow((data, ctx) => globalThis.Array.from(data).length <= 20 || ctx.reject({ code: "maxLength", rule: 20, actual: globalThis.String(globalThis.Array.from(data).length) }))',
     ],
     [
       { type: 'string', minLength: 5, maxLength: 5 },
-      'type("string").narrow((data, ctx) => [...data].length === 5 || ctx.mustBe("exactly 5 characters"))',
+      'type("string").narrow((data, ctx) => globalThis.Array.from(data).length === 5 || ctx.reject({ code: "exactLength", rule: 5, actual: globalThis.String(globalThis.Array.from(data).length) }))',
     ],
     [{ type: 'string', pattern: '^[a-z]+$' }, 'type("string").and(/^[a-z]+$/)'],
   ])('string(%o) → %s', (input, expected) => {
@@ -78,7 +78,7 @@ describe('arktype string', () => {
           maxLength: 20,
           'x-error-message': 'Invalid name length',
         },
-        'type("string").narrow((data, ctx) => [...data].length >= 3 || ctx.mustBe("Invalid name length")).narrow((data, ctx) => [...data].length <= 20 || ctx.mustBe("Invalid name length")).describe("Invalid name length")',
+        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 3 || ctx.mustBe("Invalid name length")).narrow((data, ctx) => globalThis.Array.from(data).length <= 20 || ctx.mustBe("Invalid name length")).describe("Invalid name length")',
       ],
       [
         {
@@ -87,7 +87,7 @@ describe('arktype string', () => {
           maxLength: 5,
           'x-error-message': 'Exact 5',
         },
-        'type("string").narrow((data, ctx) => [...data].length === 5 || ctx.mustBe("Exact 5")).describe("Exact 5")',
+        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length === 5 || ctx.mustBe("Exact 5")).describe("Exact 5")',
       ],
       [
         {

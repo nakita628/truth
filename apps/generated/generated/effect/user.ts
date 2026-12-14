@@ -5,11 +5,9 @@ export const User = Schema.StructWithRest(
     id: Schema.String.check(Schema.isUUID()).annotate({
       description: 'Unique identifier for the user',
     }),
-    name: Schema.String.check(
-      Schema.makeFilter((input) => [...input].length >= 1, {
-        expected: 'a string of at least 1 character',
-      }),
-    ).annotate({ description: 'Name of the user' }),
+    name: Schema.String.check(Schema.isMinCodePoints(1)).annotate({
+      description: 'Name of the user',
+    }),
     age: Schema.optionalKey(
       Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0)).annotate({
         description: 'Age of the user',

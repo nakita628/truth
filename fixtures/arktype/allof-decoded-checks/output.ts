@@ -31,7 +31,9 @@ const types = scope({
     'name?': [
       'Name',
       '&',
-      type('unknown').narrow((data) => typeof data !== 'string' || [...data].length <= 3),
+      type('unknown').narrow(
+        (data) => typeof data !== 'string' || globalThis.Array.from(data).length <= 3,
+      ),
     ],
   },
 }).export()

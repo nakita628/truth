@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { describe, expect, it } from 'vite-plus/test'
+import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
@@ -2478,5 +2479,15 @@ describe('an optional property is left out, not set to undefined', () => {
 
   it('refuses the key set to undefined', () => {
     expect(v.safeParse(SelfSchema, { name: 'root', children: undefined }).success).toBe(false)
+  })
+})
+
+describe('string-length-code-points: minLength / maxLength count characters, not UTF-16 units (#296, #588)', () => {
+  it.each([{ max: '😀' }, { min: '😀a' }, { nonEmpty: '😀' }, { empty: '' }, { exact: '😀😀' }, { messages: '😀😀😀' }, { member: '😀' }])('accepts %j', (value) => {
+    expect(v.safeParse(CodePointLengths, value).success).toBe(true)
+  })
+
+  it.each([{ max: 'ab' }, { max: '😀😀' }, { min: '😀' }, { nonEmpty: '' }, { empty: 'a' }, { exact: '😀' }, { exact: 'abc' }, { messages: '😀' }, { messages: 'abcd' }, { member: 'ab' }])('rejects %j', (value) => {
+    expect(v.safeParse(CodePointLengths, value).success).toBe(false)
   })
 })

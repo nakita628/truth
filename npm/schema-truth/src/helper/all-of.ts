@@ -143,12 +143,20 @@ export function constraintChecks(schema: JSONSchema, param: string): readonly Co
   }
   if (typeof schema.minLength === 'number') {
     checks.push(
-      check('string', `[...${param}].length >= ${schema.minLength}`, schema['x-minLength-message']),
+      check(
+        'string',
+        `globalThis.Array.from(${param}).length >= ${schema.minLength}`,
+        schema['x-minLength-message'],
+      ),
     )
   }
   if (typeof schema.maxLength === 'number') {
     checks.push(
-      check('string', `[...${param}].length <= ${schema.maxLength}`, schema['x-maxLength-message']),
+      check(
+        'string',
+        `globalThis.Array.from(${param}).length <= ${schema.maxLength}`,
+        schema['x-maxLength-message'],
+      ),
     )
   }
   if (typeof schema.pattern === 'string') {

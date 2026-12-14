@@ -14,7 +14,7 @@ export const Messaged = z.object({
     .any()
     .refine(
       (val) =>
-        (typeof val !== 'string' || [...val].length >= 3) &&
+        (typeof val !== 'string' || globalThis.Array.from(val).length >= 3) &&
         (typeof val !== 'string' || new globalThis.RegExp('^a').test(val)),
       { error: 'bad' },
     )

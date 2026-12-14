@@ -20,7 +20,15 @@ const $ = scope({
         (data) =>
           typeof data !== 'string' ||
           type('string')
-            .narrow((data, ctx) => [...data].length <= 3 || ctx.mustBe('at most 3 characters'))
+            .narrow(
+              (data, ctx) =>
+                globalThis.Array.from(data).length <= 3 ||
+                ctx.reject({
+                  code: 'maxLength',
+                  rule: 3,
+                  actual: globalThis.String(globalThis.Array.from(data).length),
+                }),
+            )
             .allows(data),
       ),
       'positive?': type('unknown').narrow(
@@ -32,7 +40,15 @@ const $ = scope({
             $.type(['unknown[]', '&', 'unknown[] >= 1']).allows(data)) &&
             (typeof data !== 'string' ||
               type('string')
-                .narrow((data, ctx) => [...data].length >= 2 || ctx.mustBe('at least 2 characters'))
+                .narrow(
+                  (data, ctx) =>
+                    globalThis.Array.from(data).length >= 2 ||
+                    ctx.reject({
+                      code: 'minLength',
+                      rule: 2,
+                      actual: globalThis.String(globalThis.Array.from(data).length),
+                    }),
+                )
                 .allows(data))) ||
           ctx.mustBe('Too small'),
       ),

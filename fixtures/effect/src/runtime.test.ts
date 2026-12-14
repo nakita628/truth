@@ -1,5 +1,6 @@
 import { Result, Schema, SchemaIssue } from 'effect'
 import { describe, expect, it } from 'vite-plus/test'
+import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
@@ -144,7 +145,7 @@ describe('message-fallbacks: an empty message is none, and a keyword with none r
   })
 
   it('reports the validator\'s own text where every message is empty', () => {
-    expect(message({ code: 'a' })).toBe('Expected a string of at least 2 characters')
+    expect(message({ code: 'a' })).toBe('Expected a string with at least 2 code points')
   })
 
   it('takes a value that meets them', () => {
@@ -1695,3 +1696,12 @@ describe('wire-union-bigint-default: a default for a 64-bit union member (#424)'
   })
 })
 
+describe('string-length-code-points: minLength / maxLength count characters, not UTF-16 units (#296, #588)', () => {
+  it.each([{ max: '😀' }, { min: '😀a' }, { nonEmpty: '😀' }, { empty: '' }, { exact: '😀😀' }, { messages: '😀😀😀' }, { member: '😀' }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(CodePointLengths)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ max: 'ab' }, { max: '😀😀' }, { min: '😀' }, { nonEmpty: '' }, { empty: 'a' }, { exact: '😀' }, { exact: 'abc' }, { messages: '😀' }, { messages: 'abcd' }, { member: 'ab' }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(CodePointLengths)(value)._tag === 'Success').toBe(false)
+  })
+})

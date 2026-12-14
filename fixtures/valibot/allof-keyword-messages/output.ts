@@ -19,7 +19,7 @@ export const Messaged = v.object({
       v.any(),
       v.check(
         (input) =>
-          (typeof input !== 'string' || [...input].length >= 3) &&
+          (typeof input !== 'string' || globalThis.Array.from(input).length >= 3) &&
           (typeof input !== 'string' || new globalThis.RegExp('^a').test(input)),
         'bad',
       ),

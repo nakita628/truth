@@ -2,7 +2,13 @@ import { scope, type } from 'arktype'
 
 const types = scope({
   Code: type('string').narrow(
-    (data, ctx) => [...data].length >= 1 || ctx.mustBe('at least 1 character'),
+    (data, ctx) =>
+      globalThis.Array.from(data).length >= 1 ||
+      ctx.reject({
+        code: 'minLength',
+        rule: 1,
+        actual: globalThis.String(globalThis.Array.from(data).length),
+      }),
   ),
   Person: [
     { name: 'string' },
@@ -23,7 +29,9 @@ const types = scope({
         '&',
         type('unknown').narrow(
           (data, ctx) =>
-            typeof data !== 'string' || [...data].length <= 3 || ctx.mustBe('At most 3 characters'),
+            typeof data !== 'string' ||
+            globalThis.Array.from(data).length <= 3 ||
+            ctx.mustBe('At most 3 characters'),
         ),
       ],
       'owner?': ['Person', '&', { email: 'string' }],

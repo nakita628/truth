@@ -1,5 +1,6 @@
 import { Value } from 'typebox/value'
 import { describe, expect, it } from 'vite-plus/test'
+import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { Held as UnevaluatedUnionSchema } from '../unevaluated-union-schema/output.ts'
@@ -1431,3 +1432,12 @@ describe('additional-beside-allof: additionalProperties beside a combinator (#30
   })
 })
 
+describe('string-length-code-points: minLength / maxLength count characters, not UTF-16 units (#296, #588)', () => {
+  it.each([{ max: '😀' }, { min: '😀a' }, { nonEmpty: '😀' }, { empty: '' }, { exact: '😀😀' }, { messages: '😀😀😀' }, { member: '😀' }])('accepts %j', (value) => {
+    expect(Value.Check(CodePointLengths, value)).toBe(true)
+  })
+
+  it.each([{ max: 'ab' }, { max: '😀😀' }, { min: '😀' }, { nonEmpty: '' }, { empty: 'a' }, { exact: '😀' }, { exact: 'abc' }, { messages: '😀' }, { messages: 'abcd' }, { member: 'ab' }])('rejects %j', (value) => {
+    expect(Value.Check(CodePointLengths, value)).toBe(false)
+  })
+})

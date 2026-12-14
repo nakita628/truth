@@ -402,21 +402,15 @@ describe('effect', () => {
       [{ type: 'string' }, 'Schema.String'],
       [{ type: ['string'], nullable: true }, 'Schema.NullOr(Schema.String)'],
       [{ type: ['string', 'null'] }, 'Schema.NullOr(Schema.String)'],
-      [
-        { type: 'string', minLength: 1 },
-        'Schema.String.check(Schema.makeFilter((input)=>[...input].length>=1,{expected:"a string of at least 1 character"}))',
-      ],
-      [
-        { type: 'string', maxLength: 10 },
-        'Schema.String.check(Schema.makeFilter((input)=>[...input].length<=10,{expected:"a string of at most 10 characters"}))',
-      ],
+      [{ type: 'string', minLength: 1 }, 'Schema.String.check(Schema.isMinCodePoints(1))'],
+      [{ type: 'string', maxLength: 10 }, 'Schema.String.check(Schema.isMaxCodePoints(10))'],
       [
         { type: 'string', minLength: 1, maxLength: 10 },
-        'Schema.String.check(Schema.makeFilter((input)=>[...input].length>=1,{expected:"a string of at least 1 character"}),Schema.makeFilter((input)=>[...input].length<=10,{expected:"a string of at most 10 characters"}))',
+        'Schema.String.check(Schema.isMinCodePoints(1),Schema.isMaxCodePoints(10))',
       ],
       [
         { type: 'string', minLength: 5, maxLength: 5 },
-        'Schema.String.check(Schema.makeFilter((input)=>[...input].length===5,{expected:"a string of 5 characters"}))',
+        'Schema.String.check(Schema.isBetweenCodePoints(5,5))',
       ],
       [{ type: 'string', pattern: '^\\w+$' }, 'Schema.String.check(Schema.isPattern(/^\\w+$/))'],
       [
@@ -1424,12 +1418,12 @@ describe('effect contains / minContains / maxContains', () => {
       [
         { type: 'string', minLength: 2, maxLength: 4 },
         undefined,
-        'Schema.String.check(Schema.makeFilter((input)=>[...input].length>=2,{expected:"a string of at least 2 characters"}),Schema.makeFilter((input)=>[...input].length<=4,{expected:"a string of at most 4 characters"}))',
+        'Schema.String.check(Schema.isMinCodePoints(2),Schema.isMaxCodePoints(4))',
       ],
       [
         { type: 'string', minLength: 1, 'x-minLength-message': 'Name too short' },
         undefined,
-        'Schema.String.check(Schema.makeFilter((input)=>[...input].length>=1,{expected:"a string of at least 1 character",message:"Name too short"}))',
+        'Schema.String.check(Schema.isMinCodePoints(1,{message:"Name too short"}))',
       ],
     ])('effect(%o, %o) → %s', (schema, options, expected) => {
       expect(effect(schema, 'Schema', false, options)).toBe(expected)

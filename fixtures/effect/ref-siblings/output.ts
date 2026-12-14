@@ -15,11 +15,7 @@ type _Person = { readonly name: string }
 
 type _Tags = readonly string[]
 
-const Code: Schema.Schema<_Code> = Schema.String.check(
-  Schema.makeFilter((input) => [...input].length >= 1, {
-    expected: 'a string of at least 1 character',
-  }),
-)
+const Code: Schema.Schema<_Code> = Schema.String.check(Schema.isMinCodePoints(1))
 
 const Person: Schema.Schema<_Person> = Schema.Struct({ name: Schema.String })
 
@@ -73,9 +69,10 @@ export const RefSiblings: Schema.Schema<_RefSiblings> = Schema.Struct({
     (() => {
       const M0 = Schema.suspend(() => Code)
       const M1 = Schema.Unknown.check(
-        Schema.makeFilter((input) => typeof input !== 'string' || [...input].length <= 3, {
-          message: 'At most 3 characters',
-        }),
+        Schema.makeFilter(
+          (input) => typeof input !== 'string' || globalThis.Array.from(input).length <= 3,
+          { message: 'At most 3 characters' },
+        ),
       )
       const isAll = (input: unknown): input is typeof M0.Type & typeof M1.Type =>
         Schema.is(M0)(input) && Schema.is(M1)(input)
