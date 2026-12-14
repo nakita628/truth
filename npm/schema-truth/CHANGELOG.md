@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.17.2
+
+### Patch Changes
+
+- [#598](https://github.com/nakita628/truth/pull/598) [`a11e730`](https://github.com/nakita628/truth/commit/a11e7307ef720b8fd78bce19cc26f20b37ca6d12) Thanks [@nakita628](https://github.com/nakita628)! - Check `if` / `then` / `else` on a node that is not an object in Zod, Valibot, Effect Schema, ArkType and TypeBox. A conditional on a string, a number or an array was left out, so values the document refuses were accepted.
+
 ## 0.17.1
 
 ### Patch Changes
