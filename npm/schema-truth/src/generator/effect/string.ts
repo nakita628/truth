@@ -2,7 +2,7 @@ import { hasFixedLength } from '../../guard/index.js'
 import { formatPattern } from '../../helper/format.js'
 import { regexLiteral } from '../../helper/regex.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { effectError, effectErrorPart, effectMessage } from '../../utils/index.js'
+import { effectError, effectErrorPart } from '../../utils/index.js'
 
 /**
  * Formats whose Effect Schema v4 equivalent is a check on `Schema.String`.
@@ -82,21 +82,15 @@ function stringBase(schema: JSONSchema, transformFormat: string | undefined) {
   return `Schema.String.pipe(Schema.decodeTo(Schema.String,SchemaTransformation.transform({decode:(input)=>input${chain},encode:(output)=>output})))`
 }
 
-/** A count of characters, as the filter annotations spell it. */
-function characters(count: number | undefined) {
-  return `${count} ${count === 1 ? 'character' : 'characters'}`
-}
-
-/** The annotations of a length filter: what it expects, and the message it reports. */
-function lengthAnnotations(expected: string, message: string | undefined) {
-  const messagePart = message === undefined ? '' : `,message:${effectMessage(message)}`
-  return `{expected:${JSON.stringify(expected)}${messagePart}}`
+/** The message of a length check as its trailing argument, or nothing: Effect's own message then stands. */
+function lengthMessagePart(message: string | undefined) {
+  return message === undefined ? '' : `,${effectError(message)}`
 }
 
 /**
  * The Effect schema of a string node. `minLength` / `maxLength` count code points, as
- * JSON Schema does, so a filter over `Array.from(input)` stands in for `Schema.isMinLength`,
- * which counts UTF-16 units.
+ * JSON Schema does, so they are `Schema.isMinCodePoints` / `Schema.isMaxCodePoints` /
+ * `Schema.isBetweenCodePoints` rather than `Schema.isMinLength`, which counts UTF-16 units.
  */
 export function string(schema: JSONSchema) {
   // v3.0: x-required-message falls back to base annotation when no
@@ -134,13 +128,13 @@ export function string(schema: JSONSchema) {
       ? `Schema.isPattern(${regexLiteral(schema.pattern)}${patternErrorPart})`
       : undefined,
     isFixedLength
-      ? `Schema.makeFilter((input)=>globalThis.Array.from(input).length===${schema.minLength},${lengthAnnotations(`a string of ${characters(schema.minLength)}`, lengthMessage)})`
+      ? `Schema.isBetweenCodePoints(${schema.minLength},${schema.minLength}${lengthMessagePart(lengthMessage)})`
       : undefined,
     !isFixedLength && schema.minLength !== undefined
-      ? `Schema.makeFilter((input)=>globalThis.Array.from(input).length>=${schema.minLength},${lengthAnnotations(`a string of at least ${characters(schema.minLength)}`, minimumMessage)})`
+      ? `Schema.isMinCodePoints(${schema.minLength}${lengthMessagePart(minimumMessage)})`
       : undefined,
     !isFixedLength && schema.maxLength !== undefined
-      ? `Schema.makeFilter((input)=>globalThis.Array.from(input).length<=${schema.maxLength},${lengthAnnotations(`a string of at most ${characters(schema.maxLength)}`, maximumMessage)})`
+      ? `Schema.isMaxCodePoints(${schema.maxLength}${lengthMessagePart(maximumMessage)})`
       : undefined,
   ].filter((v) => v !== undefined)
   const checks = [

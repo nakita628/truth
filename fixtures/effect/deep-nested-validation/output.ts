@@ -1,22 +1,10 @@
 import { Schema } from 'effect'
 
 export const User = Schema.Struct({
-  name: Schema.String.check(
-    Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
-      expected: 'a string of at least 1 character',
-    }),
-  ),
+  name: Schema.String.check(Schema.isMinCodePoints(1)),
   address: Schema.Struct({
-    street: Schema.String.check(
-      Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
-        expected: 'a string of at least 1 character',
-      }),
-    ),
-    city: Schema.String.check(
-      Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
-        expected: 'a string of at least 1 character',
-      }),
-    ),
+    street: Schema.String.check(Schema.isMinCodePoints(1)),
+    city: Schema.String.check(Schema.isMinCodePoints(1)),
     geo: Schema.Struct({
       lat: Schema.Number.check(Schema.isGreaterThanOrEqualTo(-90), Schema.isLessThanOrEqualTo(90)),
       lng: Schema.Number.check(

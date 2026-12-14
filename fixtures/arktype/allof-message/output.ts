@@ -3,7 +3,13 @@ import { type } from 'arktype'
 const MergedInner = type(
   type({
     name: type('string').narrow(
-      (data, ctx) => globalThis.Array.from(data).length >= 3 || ctx.mustBe('at least 3 characters'),
+      (data, ctx) =>
+        globalThis.Array.from(data).length >= 3 ||
+        ctx.reject({
+          code: 'minLength',
+          rule: 3,
+          actual: globalThis.String(globalThis.Array.from(data).length),
+        }),
     ),
   }).and(
     type('object').narrow(

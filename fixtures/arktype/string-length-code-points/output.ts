@@ -5,23 +5,49 @@ const types = scope({
   Lengths: [
     {
       'max?': type('string').narrow(
-        (data, ctx) => globalThis.Array.from(data).length <= 1 || ctx.mustBe('at most 1 character'),
+        (data, ctx) =>
+          globalThis.Array.from(data).length <= 1 ||
+          ctx.reject({
+            code: 'maxLength',
+            rule: 1,
+            actual: globalThis.String(globalThis.Array.from(data).length),
+          }),
       ),
       'min?': type('string').narrow(
         (data, ctx) =>
-          globalThis.Array.from(data).length >= 2 || ctx.mustBe('at least 2 characters'),
+          globalThis.Array.from(data).length >= 2 ||
+          ctx.reject({
+            code: 'minLength',
+            rule: 2,
+            actual: globalThis.String(globalThis.Array.from(data).length),
+          }),
       ),
       'nonEmpty?': type('string').narrow(
         (data, ctx) =>
-          globalThis.Array.from(data).length >= 1 || ctx.mustBe('at least 1 character'),
+          globalThis.Array.from(data).length >= 1 ||
+          ctx.reject({
+            code: 'minLength',
+            rule: 1,
+            actual: globalThis.String(globalThis.Array.from(data).length),
+          }),
       ),
       'empty?': type('string').narrow(
         (data, ctx) =>
-          globalThis.Array.from(data).length <= 0 || ctx.mustBe('at most 0 characters'),
+          globalThis.Array.from(data).length <= 0 ||
+          ctx.reject({
+            code: 'maxLength',
+            rule: 0,
+            actual: globalThis.String(globalThis.Array.from(data).length),
+          }),
       ),
       'exact?': type('string').narrow(
         (data, ctx) =>
-          globalThis.Array.from(data).length === 2 || ctx.mustBe('exactly 2 characters'),
+          globalThis.Array.from(data).length === 2 ||
+          ctx.reject({
+            code: 'exactLength',
+            rule: 2,
+            actual: globalThis.String(globalThis.Array.from(data).length),
+          }),
       ),
       'messages?': type('string')
         .narrow((data, ctx) => globalThis.Array.from(data).length >= 2 || ctx.mustBe('too short'))

@@ -48,9 +48,23 @@ function formatDefinition(schema: JSONSchema, format: string | undefined, inScop
   return pattern === undefined ? '"string"' : `type(${pattern})`
 }
 
-/** A count of characters, as the predicate messages spell it. */
-function characters(count: number | undefined) {
-  return `${count} ${count === 1 ? 'character' : 'characters'}`
+/**
+ * A narrow holding a string to a count of code points. The `string >= n` DSL counts UTF-16
+ * units, so the count is taken here; a failure is the error ArkType's own bound raises
+ * (`minLength` / `maxLength` / `exactLength`), with its message, unless the schema gives one.
+ */
+function lengthNarrow(
+  code: 'minLength' | 'maxLength' | 'exactLength',
+  length: number | undefined,
+  message: string | undefined,
+) {
+  const count = 'globalThis.Array.from(data).length'
+  const operator = code === 'minLength' ? '>=' : code === 'maxLength' ? '<=' : '==='
+  const failure =
+    message === undefined
+      ? `ctx.reject({ code: ${JSON.stringify(code)}, rule: ${length}, actual: globalThis.String(${count}) })`
+      : `ctx.mustBe(${JSON.stringify(message)})`
+  return `.narrow((data, ctx) => ${count} ${operator} ${length} || ${failure})`
 }
 
 /** `expr` validated against `definition` after its morphs: `.to()` for a definition, `.pipe()` for a type. */
@@ -64,8 +78,7 @@ function validateWith(expr: string, definition: string) {
  * The ArkType definition of a string node. A transform — `x-trim`, `format: trim` and
  * their siblings — is a morph keyword the format and the checks follow, so the value is
  * normalised before it is checked. `minLength` / `maxLength` count code points, as JSON
- * Schema does, so a narrow over `Array.from(data)` stands in for the `string >= n` DSL, which
- * counts UTF-16 units. A `format: binary` string is a `File` and takes none of these.
+ * Schema does, so a narrow counts them (see {@link lengthNarrow}) in place of the `string >= n` DSL. A `format: binary` string is a `File` and takes none of these.
  */
 export function string(schema: JSONSchema, inScope = false) {
   const errorMessage = nonEmptyMessage(schema['x-error-message']) ?? schema['x-required-message']
@@ -117,22 +130,13 @@ export function string(schema: JSONSchema, inScope = false) {
     )
   }
   if (hasFixedLength(schema)) {
-    const msg = lengthMessage ?? boundMessage ?? `exactly ${characters(schema.minLength)}`
-    narrows.push(
-      `.narrow((data, ctx) => globalThis.Array.from(data).length === ${schema.minLength} || ctx.mustBe(${JSON.stringify(msg)}))`,
-    )
+    narrows.push(lengthNarrow('exactLength', schema.minLength, lengthMessage ?? boundMessage))
   } else {
     if (schema.minLength !== undefined) {
-      const msg = minLengthMessage ?? boundMessage ?? `at least ${characters(schema.minLength)}`
-      narrows.push(
-        `.narrow((data, ctx) => globalThis.Array.from(data).length >= ${schema.minLength} || ctx.mustBe(${JSON.stringify(msg)}))`,
-      )
+      narrows.push(lengthNarrow('minLength', schema.minLength, minLengthMessage ?? boundMessage))
     }
     if (schema.maxLength !== undefined) {
-      const msg = maxLengthMessage ?? boundMessage ?? `at most ${characters(schema.maxLength)}`
-      narrows.push(
-        `.narrow((data, ctx) => globalThis.Array.from(data).length <= ${schema.maxLength} || ctx.mustBe(${JSON.stringify(msg)}))`,
-      )
+      narrows.push(lengthNarrow('maxLength', schema.maxLength, maxLengthMessage ?? boundMessage))
     }
   }
   if (typeof schema['x-startsWith'] === 'string') {

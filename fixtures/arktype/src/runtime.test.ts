@@ -265,7 +265,7 @@ describe('message-fallbacks: an empty message is none, and a keyword with none r
   })
 
   it('reports the validator\'s own text where every message is empty', () => {
-    expect(message({ code: 'a' })).toBe('code must be at least 2 characters (was "a")')
+    expect(message({ code: 'a' })).toBe('code must be at least length 2 (was 1)')
   })
 
   it('takes a value that meets them', () => {
@@ -527,8 +527,8 @@ describe('nested', () => {
       },
       {
         path: ['customer', 'name'],
-        code: 'predicate',
-        message: 'customer.name must be at least 1 character (was "")',
+        code: 'minLength',
+        message: 'customer.name must be non-empty (was 0)',
       },
       { path: ['id'], code: 'divisor', message: 'id must be an integer (was 1.5)' },
       {
@@ -1018,7 +1018,7 @@ describe('deep-nested-validation', () => {
     const result = DeepUser({ name: '', email: 'bad', address: { zip: 'x' } })
     expect(issues(result)).toStrictEqual([
       { path: ['email'], code: 'pattern', message: 'email must be an email address (was "bad")' },
-      { path: ['name'], code: 'predicate', message: 'name must be at least 1 character (was "")' },
+      { path: ['name'], code: 'minLength', message: 'name must be non-empty (was 0)' },
       {
         path: ['address', 'zip'],
         code: 'pattern',

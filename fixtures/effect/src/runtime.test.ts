@@ -145,7 +145,7 @@ describe('message-fallbacks: an empty message is none, and a keyword with none r
   })
 
   it('reports the validator\'s own text where every message is empty', () => {
-    expect(message({ code: 'a' })).toBe('Expected a string of at least 2 characters')
+    expect(message({ code: 'a' })).toBe('Expected a string with at least 2 code points')
   })
 
   it('takes a value that meets them', () => {

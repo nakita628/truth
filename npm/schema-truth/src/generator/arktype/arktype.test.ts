@@ -220,19 +220,19 @@ describe('arktype', () => {
       ],
       [
         { type: 'string', minLength: 1 },
-        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 1 || ctx.mustBe("at least 1 character"))',
+        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 1 || ctx.reject({ code: "minLength", rule: 1, actual: globalThis.String(globalThis.Array.from(data).length) }))',
       ],
       [
         { type: 'string', maxLength: 100 },
-        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length <= 100 || ctx.mustBe("at most 100 characters"))',
+        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length <= 100 || ctx.reject({ code: "maxLength", rule: 100, actual: globalThis.String(globalThis.Array.from(data).length) }))',
       ],
       [
         { type: 'string', minLength: 3, maxLength: 20 },
-        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 3 || ctx.mustBe("at least 3 characters")).narrow((data, ctx) => globalThis.Array.from(data).length <= 20 || ctx.mustBe("at most 20 characters"))',
+        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 3 || ctx.reject({ code: "minLength", rule: 3, actual: globalThis.String(globalThis.Array.from(data).length) })).narrow((data, ctx) => globalThis.Array.from(data).length <= 20 || ctx.reject({ code: "maxLength", rule: 20, actual: globalThis.String(globalThis.Array.from(data).length) }))',
       ],
       [
         { type: 'string', minLength: 5, maxLength: 5 },
-        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length === 5 || ctx.mustBe("exactly 5 characters"))',
+        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length === 5 || ctx.reject({ code: "exactLength", rule: 5, actual: globalThis.String(globalThis.Array.from(data).length) }))',
       ],
       [{ type: 'string', pattern: '^\\w+$' }, 'type("string").and(/^\\w+$/)'],
     ])('arktype(%o) → %s', (input, expected) => {
@@ -966,7 +966,7 @@ describe('arktype', () => {
       [
         { type: 'string', minLength: 2, maxLength: 4 },
         undefined,
-        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 2 || ctx.mustBe("at least 2 characters")).narrow((data, ctx) => globalThis.Array.from(data).length <= 4 || ctx.mustBe("at most 4 characters"))',
+        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 2 || ctx.reject({ code: "minLength", rule: 2, actual: globalThis.String(globalThis.Array.from(data).length) })).narrow((data, ctx) => globalThis.Array.from(data).length <= 4 || ctx.reject({ code: "maxLength", rule: 4, actual: globalThis.String(globalThis.Array.from(data).length) }))',
       ],
       [
         { type: 'string', minLength: 1, 'x-minLength-message': 'Name too short' },
@@ -1683,7 +1683,9 @@ describe('narrow message fallbacks (#344)', () => {
       'x-minLength-message': '',
       'x-required-message': 'name is required',
     })
-    expect(out).toContain('ctx.mustBe("at least 3 characters")')
+    expect(out).toBe(
+      'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 3 || ctx.reject({ code: "minLength", rule: 3, actual: globalThis.String(globalThis.Array.from(data).length) })).describe("name is required")',
+    )
   })
 
   it('reads per-keyword messages on a bigint', () => {

@@ -17,13 +17,7 @@ export const Beside = Schema.Struct({
   filled: Schema.Union([Schema.Number.check(Schema.isInt()), Schema.String]).pipe(
     Schema.withDecodingDefault(Effect.succeed(1)),
   ),
-  text: Schema.optionalKey(
-    Schema.String.check(
-      Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
-        expected: 'a string of at least 1 character',
-      }),
-    ),
-  ),
+  text: Schema.optionalKey(Schema.String.check(Schema.isMinCodePoints(1))),
   list: Schema.optionalKey(
     Schema.Array(Schema.Number.check(Schema.isInt())).check(
       Schema.makeFilter((input) =>

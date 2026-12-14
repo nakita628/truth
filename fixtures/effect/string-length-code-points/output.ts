@@ -15,51 +15,15 @@ type _Text = string
 const Text: Schema.Schema<_Text> = Schema.String
 
 export const Lengths: Schema.Schema<_Lengths> = Schema.Struct({
-  max: Schema.optionalKey(
-    Schema.String.check(
-      Schema.makeFilter((input) => globalThis.Array.from(input).length <= 1, {
-        expected: 'a string of at most 1 character',
-      }),
-    ),
-  ),
-  min: Schema.optionalKey(
-    Schema.String.check(
-      Schema.makeFilter((input) => globalThis.Array.from(input).length >= 2, {
-        expected: 'a string of at least 2 characters',
-      }),
-    ),
-  ),
-  nonEmpty: Schema.optionalKey(
-    Schema.String.check(
-      Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
-        expected: 'a string of at least 1 character',
-      }),
-    ),
-  ),
-  empty: Schema.optionalKey(
-    Schema.String.check(
-      Schema.makeFilter((input) => globalThis.Array.from(input).length <= 0, {
-        expected: 'a string of at most 0 characters',
-      }),
-    ),
-  ),
-  exact: Schema.optionalKey(
-    Schema.String.check(
-      Schema.makeFilter((input) => globalThis.Array.from(input).length === 2, {
-        expected: 'a string of 2 characters',
-      }),
-    ),
-  ),
+  max: Schema.optionalKey(Schema.String.check(Schema.isMaxCodePoints(1))),
+  min: Schema.optionalKey(Schema.String.check(Schema.isMinCodePoints(2))),
+  nonEmpty: Schema.optionalKey(Schema.String.check(Schema.isMinCodePoints(1))),
+  empty: Schema.optionalKey(Schema.String.check(Schema.isMaxCodePoints(0))),
+  exact: Schema.optionalKey(Schema.String.check(Schema.isBetweenCodePoints(2, 2))),
   messages: Schema.optionalKey(
     Schema.String.check(
-      Schema.makeFilter((input) => globalThis.Array.from(input).length >= 2, {
-        expected: 'a string of at least 2 characters',
-        message: 'too short',
-      }),
-      Schema.makeFilter((input) => globalThis.Array.from(input).length <= 3, {
-        expected: 'a string of at most 3 characters',
-        message: 'too long',
-      }),
+      Schema.isMinCodePoints(2, { message: 'too short' }),
+      Schema.isMaxCodePoints(3, { message: 'too long' }),
     ),
   ),
   member: Schema.optionalKey(

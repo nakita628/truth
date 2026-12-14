@@ -15,11 +15,7 @@ type _Person = { readonly name: string }
 
 type _Tags = readonly string[]
 
-const Code: Schema.Schema<_Code> = Schema.String.check(
-  Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
-    expected: 'a string of at least 1 character',
-  }),
-)
+const Code: Schema.Schema<_Code> = Schema.String.check(Schema.isMinCodePoints(1))
 
 const Person: Schema.Schema<_Person> = Schema.Struct({ name: Schema.String })
 
