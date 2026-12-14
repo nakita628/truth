@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.17.0
+
+### Minor Changes
+
+- [#609](https://github.com/nakita628/truth/pull/609) [`a59a3f0`](https://github.com/nakita628/truth/commit/a59a3f05b422fd4b6cac2180e65937b633371944) Thanks [@nakita628](https://github.com/nakita628)! - Let a host turn on schema-truth's code extensions through the adapter: `makeAdapter(lib, { unsafeCodeExtensions: true })`. The option is handed on to every schema the adapter emits (`toExpression`, `toExpressionParts`, `makeSchemaDeclarations`), is off by default, and changes nothing for TypeBox.
+
 ## 0.16.1
 
 ### Patch Changes
