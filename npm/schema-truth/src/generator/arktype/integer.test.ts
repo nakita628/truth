@@ -107,7 +107,7 @@ describe('arktype integer per-keyword message', () => {
     ],
     [
       { type: 'integer', minimum: 0, maximum: 9, 'x-minimum-message': 'only-min' },
-      'type("number.integer").narrow((data, ctx) => data >= 0 || ctx.mustBe("only-min")).narrow((data, ctx) => data <= 9 || ctx.mustBe("at most 9"))',
+      'type("number.integer").narrow((data, ctx) => data >= 0 || ctx.mustBe("only-min")).narrow((data, ctx) => data <= 9 || ctx.reject({ code: "max", rule: 9 }))',
     ],
     [
       { type: 'integer', minimum: 0, 'x-minimum-message': 'min!', 'x-error-message': 'E' },
@@ -126,24 +126,24 @@ describe('arktype integer: bigint bounds and divisors a bigint can take', () => 
   it.concurrent.each<[JSONSchema, string]>([
     [
       { type: 'integer', format: 'bigint', minimum: 0.5, maximum: 2.5 },
-      'type("bigint").narrow((data, ctx) => data >= globalThis.BigInt(1) || ctx.mustBe("at least 1")).narrow((data, ctx) => data <= globalThis.BigInt(2) || ctx.mustBe("at most 2"))',
+      'type("bigint").narrow((data, ctx) => data >= globalThis.BigInt(1) || ctx.reject({ code: "min", rule: 1 })).narrow((data, ctx) => data <= globalThis.BigInt(2) || ctx.reject({ code: "max", rule: 2 }))',
     ],
     [
       { type: 'integer', format: 'bigint', exclusiveMinimum: 0.5, exclusiveMaximum: 2.5 },
-      'type("bigint").narrow((data, ctx) => data > globalThis.BigInt(0) || ctx.mustBe("more than 0")).narrow((data, ctx) => data < globalThis.BigInt(3) || ctx.mustBe("less than 3"))',
+      'type("bigint").narrow((data, ctx) => data > globalThis.BigInt(0) || ctx.reject({ code: "min", rule: 0, exclusive: true })).narrow((data, ctx) => data < globalThis.BigInt(3) || ctx.reject({ code: "max", rule: 3, exclusive: true }))',
     ],
     [
       { type: 'integer', format: 'bigint', multipleOf: 0.5 },
-      'type("bigint").narrow((data, ctx) => data % globalThis.BigInt(1) === 0n || ctx.mustBe("a multiple of 1"))',
+      'type("bigint").narrow((data, ctx) => data % globalThis.BigInt(1) === 0n || ctx.reject({ code: "divisor", rule: 1 }))',
     ],
     [{ type: 'integer', format: 'bigint', multipleOf: 0, 'x-multipleOf-message': 'm' }, '"bigint"'],
     [
       { type: 'integer', format: 'int64', minimum: 0.5, multipleOf: 2.5 },
-      String.raw`type("bigint | number.integer").or(/^-?\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data, ctx) => (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe("an int64")).narrow((data, ctx) => data >= 1n || ctx.mustBe("at least 1")).narrow((data, ctx) => data % 5n === 0n || ctx.mustBe("a multiple of 5"))`,
+      String.raw`type("bigint | number.integer").or(/^-?\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data) => (data >= -9223372036854775808n && data <= 9223372036854775807n)).narrow((data, ctx) => data >= 1n || ctx.reject({ code: "min", rule: 1 })).narrow((data, ctx) => data % 5n === 0n || ctx.reject({ code: "divisor", rule: 5 }))`,
     ],
     [
       { type: 'integer', format: 'int64', maximum: 1e21 },
-      String.raw`type("bigint | number.integer").or(/^-?\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data, ctx) => (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe("an int64")).narrow((data, ctx) => data <= 1000000000000000000000n || ctx.mustBe("at most 1000000000000000000000"))`,
+      String.raw`type("bigint | number.integer").or(/^-?\d+$/).pipe((data) => globalThis.BigInt(data)).narrow((data) => (data >= -9223372036854775808n && data <= 9223372036854775807n)).narrow((data) => data <= 1000000000000000000000n)`,
     ],
   ])('integer(%o) -> %s', (schema, expected) => {
     expect(integer(schema)).toBe(expected)

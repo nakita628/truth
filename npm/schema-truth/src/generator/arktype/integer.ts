@@ -6,6 +6,7 @@ import type { JSONSchema } from '../../parser/index.js'
 import {
   constraintDefinition,
   fractionalStepNarrow,
+  narrowOr,
   hasPerKeywordMessage,
   nonEmptyMessage,
   methodChain,
@@ -34,15 +35,31 @@ export function bigintMorph(isWire: boolean) {
 }
 
 /**
+ * The argument of `ctx.reject` for a bigint bound. ArkType's own bound errors take a number
+ * as their `rule`, so a bound past the safe integers, which a number cannot spell, has none
+ * and is a bare predicate.
+ */
+function rejection(code: 'min' | 'max' | 'divisor', value: number | bigint, exclusive = false) {
+  return Number.isSafeInteger(Number(value))
+    ? `{ code: "${code}", rule: ${Number(value)}${exclusive ? ', exclusive: true' : ''} }`
+    : undefined
+}
+
+/**
  * The `.narrow(...)` chain holding a bigint within its bounds: ArkType's DSL has no
- * bigint comparators, so each is a predicate with `ctx.mustBe`.
+ * bigint comparators, so each is a predicate that fails with ArkType's own bound error.
  */
 function bigintNarrows(schema: BigintSchema, lit: (n: number | bigint) => string) {
   const range = schema.format === undefined ? undefined : NUMBER_RANGES[schema.format]
   // Each bound reads its own message, else `x-error-message`, else the default (#344).
   const errorMessage = nonEmptyMessage(schema['x-error-message'])
-  const say = (own: string | undefined, fallback: string) =>
-    JSON.stringify(nonEmptyMessage(own) ?? errorMessage ?? fallback)
+  const messageOf = (own: string | undefined) => nonEmptyMessage(own) ?? errorMessage
+  const bound = (
+    operator: '>' | '>=' | '<' | '<=',
+    value: number | bigint,
+    message: string | undefined,
+  ) =>
+    `.narrow(${narrowOr('data', `data ${operator} ${lit(value)}`, messageOf(message), rejection(operator.startsWith('>') ? 'min' : 'max', value, operator.length === 1))})`
   const minimumMessage = schema['x-minimum-message']
   const maximumMessage = schema['x-maximum-message']
   const exclusiveMinimumMessage = schema['x-exclusiveMinimum-message']
@@ -50,26 +67,26 @@ function bigintNarrows(schema: BigintSchema, lit: (n: number | bigint) => string
   const narrows = [
     range === undefined
       ? undefined
-      : `.narrow((data, ctx) => (data >= ${range.minimum} && data <= ${range.maximum}) || ctx.mustBe(${JSON.stringify(errorMessage ?? (schema.format === 'uint64' ? 'a uint64' : 'an int64'))}))`,
+      : `.narrow(${narrowOr('data', `(data >= ${range.minimum} && data <= ${range.maximum})`, errorMessage)})`,
     schema.minimum === undefined
       ? undefined
       : schema.exclusiveMinimum === true
-        ? `.narrow((data, ctx) => data > ${lit(schema.minimum)} || ctx.mustBe(${say(exclusiveMinimumMessage, `more than ${BigInt(schema.minimum)}`)}))`
-        : `.narrow((data, ctx) => data >= ${lit(schema.minimum)} || ctx.mustBe(${say(minimumMessage, `at least ${BigInt(schema.minimum)}`)}))`,
+        ? bound('>', schema.minimum, exclusiveMinimumMessage)
+        : bound('>=', schema.minimum, minimumMessage),
     typeof schema.exclusiveMinimum === 'number'
-      ? `.narrow((data, ctx) => data > ${lit(schema.exclusiveMinimum)} || ctx.mustBe(${say(exclusiveMinimumMessage, `more than ${BigInt(schema.exclusiveMinimum)}`)}))`
+      ? bound('>', schema.exclusiveMinimum, exclusiveMinimumMessage)
       : undefined,
     schema.maximum === undefined
       ? undefined
       : schema.exclusiveMaximum === true
-        ? `.narrow((data, ctx) => data < ${lit(schema.maximum)} || ctx.mustBe(${say(exclusiveMaximumMessage, `less than ${BigInt(schema.maximum)}`)}))`
-        : `.narrow((data, ctx) => data <= ${lit(schema.maximum)} || ctx.mustBe(${say(maximumMessage, `at most ${BigInt(schema.maximum)}`)}))`,
+        ? bound('<', schema.maximum, exclusiveMaximumMessage)
+        : bound('<=', schema.maximum, maximumMessage),
     typeof schema.exclusiveMaximum === 'number'
-      ? `.narrow((data, ctx) => data < ${lit(schema.exclusiveMaximum)} || ctx.mustBe(${say(exclusiveMaximumMessage, `less than ${BigInt(schema.exclusiveMaximum)}`)}))`
+      ? bound('<', schema.exclusiveMaximum, exclusiveMaximumMessage)
       : undefined,
     schema.multipleOf === undefined
       ? undefined
-      : `.narrow((data, ctx) => data % ${lit(schema.multipleOf)} === 0n || ctx.mustBe(${say(schema['x-multipleOf-message'], `a multiple of ${BigInt(schema.multipleOf)}`)}))`,
+      : `.narrow(${narrowOr('data', `data % ${lit(schema.multipleOf)} === 0n`, messageOf(schema['x-multipleOf-message']), rejection('divisor', schema.multipleOf))})`,
   ].filter((v) => v !== undefined)
   return narrows.join('')
 }

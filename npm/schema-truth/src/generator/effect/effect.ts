@@ -24,7 +24,9 @@ import {
   isPrimitiveUnion,
   itemsSchemaOf,
   isBigintFormat,
+  conditionalOutsideObject,
   notPredicate,
+  soleKeyword,
   valueListLiteral,
   parameterReaders,
   refTarget,
@@ -140,6 +142,15 @@ function leadingChecks(chain: string): readonly string[] {
 }
 
 /**
+ * Whether `source` is `Schema.Unknown`, bare or with checks alone, so that its type is
+ * `unknown`. A `.pipe(...)` anywhere in it may give another type, and is read as one that does.
+ */
+function isCheckedUnknown(source: string) {
+  if (source === 'Schema.Unknown') return true
+  return source.startsWith('Schema.Unknown.check(') && !source.includes('.pipe(')
+}
+
+/**
  * The Effect Schema v4 spelling of an `allOf` intersection.
  *
  * v4 has no general `Schema.extend`. Structs intersect by spreading `.fields`,
@@ -179,7 +190,13 @@ function intersect(
   // schema says the value has every member's type.
   if (schemas.some((s) => s.startsWith('Schema.suspend('))) {
     const members = schemas.map((s, i) => `const M${i}=${s}`).join(';')
-    const type = schemas.map((_, i) => `typeof M${i}.Type`).join('&')
+    // A member that is `Schema.Unknown` with checks has the type `unknown`, which adds
+    // nothing to the intersection and is reported there by a linter
+    // (`typescript/no-redundant-type-constituents`, #593).
+    const typed = schemas
+      .map((source, i) => (isCheckedUnknown(source) ? undefined : `typeof M${i}.Type`))
+      .filter((member) => member !== undefined)
+    const type = typed.length === 0 ? 'unknown' : typed.join('&')
     const test = schemas.map((_, i) => `Schema.is(M${i})(input)`).join('&&')
     const decoded = schemas.map((_, i) => `Schema.decodeUnknownEffect(M${i})(input)`).join(',')
     // Each member's own enumerable keys (symbols too, as `Object.assign` copies) are defined, not
@@ -381,10 +398,16 @@ function objectKeysFilters(
             const body = unlessEvaluated(
               isEvaluatedKeyExpression(evaluated, 'k', regexes),
               unevaluatedSchema === undefined
-                ? `return {path:[k],issue:${JSON.stringify(message ?? 'Unexpected key')}}`
+                ? // With no message of the schema's, the issue Effect's own struct reports for a
+                  // key it does not know.
+                  `return {path:[k],issue:${message === undefined ? 'new SchemaIssue.UnexpectedKey(Schema.Never.ast,v)' : JSON.stringify(message)}}`
                 : held(unevaluatedSchema, message),
             )
-            return keysFilter(regexes.declare(), body, unevaluatedSchema !== undefined)
+            return keysFilter(
+              regexes.declare(),
+              body,
+              unevaluatedSchema !== undefined || message === undefined,
+            )
           })(),
         ]),
   ]
@@ -428,6 +451,25 @@ function node(
   isEffect: boolean,
   options: EmitOptions | undefined,
 ): string {
+  // A conditional on a node that is not an object is checked on the value the node read.
+  const conditional = conditionalOutsideObject(schema)
+  if (conditional !== undefined) {
+    const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
+    const ifSchema = effect(condition, rootName, isEffect, options)
+    const filters = [
+      ...(consequent === undefined
+        ? []
+        : [
+            `Schema.makeFilter((input)=>!Schema.is(${ifSchema})(input)||Schema.is(${effect(consequent, rootName, isEffect, options)})(input)${effectErrorPart(thenMessage)})`,
+          ]),
+      ...(alternative === undefined
+        ? []
+        : [
+            `Schema.makeFilter((input)=>Schema.is(${ifSchema})(input)||Schema.is(${effect(alternative, rootName, isEffect, options)})(input)${effectErrorPart(elseMessage)})`,
+          ]),
+    ]
+    return `${node(rest, rootName, isEffect, options)}.check(${filters.join(',')})`
+  }
   const isStringWireParam = isStringWireLocation(options?.paramIn)
   const isWireCoerced = isStringWireParam && schema['x-coerce'] !== false
   const codeExtOpts: EffectWrapOptions =
@@ -699,12 +741,17 @@ function node(
       const bigint = isBigintFormat(withoutNot)
       const shared = notPredicate(inner, 'input', 'input', bigint)
       if (shared !== undefined) return shared
-      if (Array.isArray(inner.enum)) {
+      if (soleKeyword(inner) === 'enum' && Array.isArray(inner.enum)) {
         // `Array<string>.includes(unknown)` is a type error (the predicate's `input`
         // is `unknown`); compare via `.some(===)` which accepts any operand.
         return `(input) => !${valueListLiteral(inner.enum, bigint)}.some((item) => item === input)`
       }
-      return undefined
+      if (inner.$ref) return undefined
+      // Anything else is refused when the inner schema, read whole, takes the value. An
+      // inner schema read as any value (an unknown keyword, a `format` with no type) is
+      // left out: refusing every value for a keyword it cannot check would be worse.
+      const whole = effect(inner, rootName, isEffect, options)
+      return whole === 'Schema.Unknown' ? undefined : `(input) => !Schema.is(${whole})(input)`
     })()
     // A `type` beside `not` still holds: the predicate narrows that type, not any value.
     if (withoutNot.type !== undefined) {

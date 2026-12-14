@@ -1,6 +1,8 @@
 import * as v from 'valibot'
 import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { describe, expect, it } from 'vite-plus/test'
+import { Conditionals as ScalarConditionals } from '../conditional-scalar/output.ts'
+import { Nots as NotKeywords } from '../not-keywords/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
@@ -204,7 +206,7 @@ describe('additional-beside-issues: a key refused beside a combinator is reporte
     [{ named: { k: 'x', extra: 's' } }, [['named', 'extra'], 'extras are integers']],
     [{ untyped: 'text' }, 'ok'],
     [{ untyped: { k: 'x' } }, 'ok'],
-    [{ untyped: { k: 'x', extra: 1 } }, [['untyped', 'extra'], 'Unevaluated property: extra']],
+    [{ untyped: { k: 'x', extra: 1 } }, [['untyped', 'extra'], 'Invalid key: Expected never but received "extra"']],
   ])('reads %j', (value, expected) => {
     expect(first(value)).toStrictEqual(expected)
   })
@@ -2489,5 +2491,25 @@ describe('string-length-code-points: minLength / maxLength count characters, not
 
   it.each([{ max: 'ab' }, { max: '😀😀' }, { min: '😀' }, { nonEmpty: '' }, { empty: 'a' }, { exact: '😀' }, { exact: 'abc' }, { messages: '😀' }, { messages: 'abcd' }, { member: 'ab' }])('rejects %j', (value) => {
     expect(v.safeParse(CodePointLengths, value).success).toBe(false)
+  })
+})
+
+describe('not-keywords: a not is refused only by a value its whole schema takes (#591)', () => {
+  it.each([{ short: 'ab' }, { short: 5 }, { name: 'x' }, { small: -1 }, { small: 'x' }])('accepts %j', (value) => {
+    expect(v.safeParse(NotKeywords, value).success).toBe(true)
+  })
+
+  it.each([{ short: 'a' }, { short: '' }, { name: 'root' }, { small: 0 }, { small: 3 }])('rejects %j', (value) => {
+    expect(v.safeParse(NotKeywords, value).success).toBe(false)
+  })
+})
+
+describe('conditional-scalar: if / then / else hold on a string, a number and an array (#592)', () => {
+  it.each([{ code: 'x' }, { code: 'ab' }, { level: 10 }, { level: 2 }, { tags: [1] }, { tags: [1, 2] }])('accepts %j', (value) => {
+    expect(v.safeParse(ScalarConditionals, value).success).toBe(true)
+  })
+
+  it.each([{ code: 'a' }, { code: '' }, { level: 11 }, { level: 4 }, { tags: [] }])('rejects %j', (value) => {
+    expect(v.safeParse(ScalarConditionals, value).success).toBe(false)
   })
 })

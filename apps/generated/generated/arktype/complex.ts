@@ -8,7 +8,7 @@ const types = scope({
       'flags?': [
         'string[]',
         ':',
-        (data: unknown[], ctx) => new globalThis.Set(data).size === data.length,
+        (data: unknown[]) => new globalThis.Set(data).size === data.length,
       ],
       'meta?': [
         { '[string]': 'string' },

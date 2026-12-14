@@ -6,8 +6,8 @@ type _Untyped = {
   readonly short?: unknown
   readonly positive?: unknown
   readonly mixed?: unknown
-  readonly refSized?: _Tags & unknown
-  readonly bounded?: readonly string[] & unknown
+  readonly refSized?: _Tags
+  readonly bounded?: readonly string[]
 }
 
 type _Tags = readonly string[]
@@ -78,7 +78,7 @@ export const Untyped: Schema.Schema<_Untyped> = Schema.Struct({
             Schema.is(Schema.Array(Schema.Unknown).check(Schema.isMinLength(1)))(input),
         ),
       )
-      const isAll = (input: unknown): input is typeof M0.Type & typeof M1.Type =>
+      const isAll = (input: unknown): input is typeof M0.Type =>
         Schema.is(M0)(input) && Schema.is(M1)(input)
       return Schema.Unknown.pipe(
         Schema.decodeTo(Schema.declare(isAll), {

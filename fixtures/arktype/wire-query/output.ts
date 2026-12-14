@@ -55,9 +55,7 @@ export const Query = type('object')
         .pipe((data, ctx) =>
           /^-?\d+$/.test(data) ? globalThis.BigInt(data) : ctx.error('an integer'),
         )
-        .narrow(
-          (data, ctx) => (data >= 0n && data <= 18446744073709551615n) || ctx.mustBe('a uint64'),
-        ),
+        .narrow((data) => data >= 0n && data <= 18446744073709551615n),
       'offset?': type('string')
         .pipe((data, ctx) => {
           const value = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(data)

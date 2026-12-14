@@ -2,7 +2,7 @@ import * as z from 'zod'
 
 type _RefSiblings = {
   tags?: _Tags & unknown[]
-  code?: _Code & unknown
+  code?: _Code
   owner?: _Person & { email: string }
   leaves?: _Tags & _Code[]
   plain?: _Code

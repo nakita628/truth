@@ -21,7 +21,10 @@ export const Beside = v.object({
           for (const [k, val] of globalThis.Object.entries(o)) {
             if (!['b', 'a'].includes(k)) {
               addIssue({
-                message: 'Unevaluated property: ' + k,
+                label: 'key',
+                input: k,
+                expected: 'never',
+                received: globalThis.JSON.stringify(k),
                 path: [
                   {
                     type: 'object' as const,

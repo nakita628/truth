@@ -25,8 +25,8 @@ export const Keys = type(
 ).and(
   type('object').narrow((data, ctx) =>
     (($re0: globalThis.RegExp | undefined, $re1: globalThis.RegExp | undefined) =>
-      globalThis.Object.entries(data).every(
-        ([key, value]) =>
+      globalThis.Object.keys(data).every(
+        (key) =>
           ($re0 ??= new globalThis.RegExp('^\\p{L}+$', 'u')).test(key) ||
           ($re1 ??= new globalThis.RegExp('^a\\/b$')).test(key) ||
           ctx.reject({ relativePath: [key], expected: 'removed', actual: '' }),

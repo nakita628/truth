@@ -38,7 +38,9 @@ import {
   isPrimitiveUnion,
   itemsSchemaOf,
   isBigintFormat,
+  conditionalOutsideObject,
   notPredicate,
+  soleKeyword,
   valueListLiteral,
   parameterReaders,
   schemaNamer,
@@ -74,7 +76,7 @@ import type { JSONSchema } from '../../parser/index.js'
 import { normalizeTypes, resolveOpenAPIRef } from '../../utils/index.js'
 import { _enum, isDslLiteralUnion } from './enum.js'
 import { bigintMorph, integer, isInt64 } from './integer.js'
-import { nonEmptyMessage, number, numberMorph } from './number.js'
+import { narrowOr, nonEmptyMessage, number, numberMorph } from './number.js'
 import { object, objectGuardMember } from './object.js'
 import { string } from './string.js'
 
@@ -137,11 +139,6 @@ function unionStr(schemas: string[], inScope = false) {
 /** A quoted definition that can be written into a longer string as it is, unparenthesized. */
 function isPlainOperand(source: string, withIntersection = false) {
   return isQuoted(source) && !dslNeedsGroup(source.slice(1, -1), withIntersection)
-}
-
-/** A count of items in words: `1 item`, `2 items` (`1 matching item`). */
-function itemCount(count: number, kind = '') {
-  return `${count} ${kind}${count === 1 ? 'item' : 'items'}`
 }
 
 function intersectionStr(schemas: string[], inScope = false) {
@@ -464,12 +461,16 @@ function objectKeysMembers(
       unevaluated === false
         ? rejectKey('"removed"')
         : `${callbackType(value, isArktype)}.allows(value) || ${rejectKey(`${callbackType(value, isArktype)}.description`)}`
+    // A key that is refused outright is walked without its value: an unread `value` is
+    // reported by a linter (`no-unused-vars`, #593).
+    const walk =
+      unevaluated === false
+        ? 'globalThis.Object.keys(data).every((key) =>'
+        : 'globalThis.Object.entries(data).every(([key, value]) =>'
     return [
       ...patternMembers,
       objectNarrow(
-        regexes.wrap(
-          `globalThis.Object.entries(data).every(([key, value]) => ${isEvaluated === undefined ? '' : `${isEvaluated} || `}${rest})`,
-        ),
+        regexes.wrap(`${walk} ${isEvaluated === undefined ? '' : `${isEvaluated} || `}${rest})`),
       ),
     ]
   }
@@ -535,12 +536,55 @@ function isEmittedUnion(schema: JSONSchema, options: EmitOptions | undefined) {
   return (schema.oneOf ?? schema.anyOf ?? []).length > 0
 }
 
+/** A `.narrow(...)` argument over any value, reporting `message` when it has one. */
+function valueNarrow(predicate: string, message: string | undefined) {
+  return message === undefined
+    ? callbackReturn('(data: unknown)', predicate)
+    : callbackReturn(
+        '(data: unknown, ctx)',
+        `${predicate} || ctx.mustBe(${JSON.stringify(message)})`,
+      )
+}
+
 function node(
   schema: JSONSchema,
   rootName: string,
   isArktype: boolean,
   options: EmitOptions | undefined,
-) {
+): string {
+  // A conditional on a node that is not an object is checked on the value the node read.
+  const conditional = conditionalOutsideObject(schema)
+  if (conditional !== undefined) {
+    const { rest, condition, consequent, alternative } = conditional
+    const member = (s: JSONSchema) =>
+      callbackType(arktype(s, rootName, isArktype, options), isArktype)
+    const ifS = member(condition)
+    const narrows = [
+      ...(consequent === undefined
+        ? []
+        : [
+            valueNarrow(
+              `!${ifS}.allows(data) || ${member(consequent)}.allows(data)`,
+              nonEmptyMessage(conditional.thenMessage),
+            ),
+          ]),
+      ...(alternative === undefined
+        ? []
+        : [
+            valueNarrow(
+              `${ifS}.allows(data) || ${member(alternative)}.allows(data)`,
+              nonEmptyMessage(conditional.elseMessage),
+            ),
+          ]),
+    ]
+    return narrows.reduce(
+      (base, predicate) =>
+        isArktype && isArktypeDefinition(base)
+          ? `[${base},":",${predicate}]`
+          : `${asRuntime(base)}.narrow(${predicate})`,
+      node(rest, rootName, isArktype, options),
+    )
+  }
   // `additionalProperties` beside a combinator holds the keys the node itself leaves.
   const split = additionalBesideCombinator(schema, options?.definitions)
   if (split !== undefined) {
@@ -838,10 +882,17 @@ function node(
       const bigint = isBigintFormat(withoutNot)
       const shared = notPredicate(inner, 'data', 'data: unknown', bigint)
       if (shared !== undefined) return shared
-      if (Array.isArray(inner.enum)) {
+      if (soleKeyword(inner) === 'enum' && Array.isArray(inner.enum)) {
         return `(data: unknown) => !${valueListLiteral(inner.enum, bigint)}.includes(data as never)`
       }
-      return undefined
+      if (inner.$ref) return undefined
+      // Anything else is refused when the inner schema, read whole, takes the value. An
+      // inner schema read as any value (an unknown keyword, a `format` with no type) is
+      // left out: refusing every value for a keyword it cannot check would be worse.
+      const whole = arktype(inner, rootName, isArktype, options)
+      return whole === '"unknown"'
+        ? undefined
+        : `(data: unknown) => !${callbackType(whole, isArktype)}.allows(data)`
     })()
     // A `type` beside `not` still holds: the predicate narrows that type, not any value.
     if (withoutNot.type !== undefined) {
@@ -1053,7 +1104,12 @@ function node(
       ? isLengthNarrowed
         ? narrowWith(
             base,
-            `(data: unknown[], ctx) => data.length === ${minItems} || ctx.mustBe(${JSON.stringify(fixedItemsMessage ?? arrayError ?? `an array of exactly ${itemCount(minItems ?? 0)}`)})`,
+            narrowOr(
+              'data: unknown[]',
+              `data.length === ${minItems}`,
+              fixedItemsMessage ?? arrayError,
+              `{ code: "exactLength", rule: ${minItems} }`,
+            ),
           )
         : andWith(base, `"unknown[] == ${minItems}"`)
       : typeof minItems === 'number' && typeof maxItems === 'number'
@@ -1061,23 +1117,43 @@ function node(
           ? narrowWith(
               narrowWith(
                 base,
-                `(data: unknown[], ctx) => data.length >= ${minItems} || ctx.mustBe(${JSON.stringify(minItemsMessage ?? arrayError ?? `an array of at least ${itemCount(minItems)}`)})`,
+                narrowOr(
+                  'data: unknown[]',
+                  `data.length >= ${minItems}`,
+                  minItemsMessage ?? arrayError,
+                  `{ code: "minLength", rule: ${minItems} }`,
+                ),
               ),
-              `(data: unknown[], ctx) => data.length <= ${maxItems} || ctx.mustBe(${JSON.stringify(maxItemsMessage ?? arrayError ?? `an array of at most ${itemCount(maxItems)}`)})`,
+              narrowOr(
+                'data: unknown[]',
+                `data.length <= ${maxItems}`,
+                maxItemsMessage ?? arrayError,
+                `{ code: "maxLength", rule: ${maxItems} }`,
+              ),
             )
           : andWith(base, `"${minItems} <= unknown[] <= ${maxItems}"`)
         : typeof minItems === 'number'
           ? isLengthNarrowed
             ? narrowWith(
                 base,
-                `(data: unknown[], ctx) => data.length >= ${minItems} || ctx.mustBe(${JSON.stringify(minItemsMessage ?? arrayError ?? `an array of at least ${itemCount(minItems)}`)})`,
+                narrowOr(
+                  'data: unknown[]',
+                  `data.length >= ${minItems}`,
+                  minItemsMessage ?? arrayError,
+                  `{ code: "minLength", rule: ${minItems} }`,
+                ),
               )
             : andWith(base, `"unknown[] >= ${minItems}"`)
           : typeof maxItems === 'number'
             ? isLengthNarrowed
               ? narrowWith(
                   base,
-                  `(data: unknown[], ctx) => data.length <= ${maxItems} || ctx.mustBe(${JSON.stringify(maxItemsMessage ?? arrayError ?? `an array of at most ${itemCount(maxItems)}`)})`,
+                  narrowOr(
+                    'data: unknown[]',
+                    `data.length <= ${maxItems}`,
+                    maxItemsMessage ?? arrayError,
+                    `{ code: "maxLength", rule: ${maxItems} }`,
+                  ),
                 )
               : andWith(base, `"unknown[] <= ${maxItems}"`)
             : base
@@ -1085,7 +1161,11 @@ function node(
       schema.uniqueItems === true
         ? narrowWith(
             lengthExpr,
-            `(data: unknown[], ctx) => new globalThis.Set(data).size === data.length${(uniqueItemsMessage ?? arrayError) ? ` || ctx.mustBe(${JSON.stringify(uniqueItemsMessage ?? arrayError)})` : ''}`,
+            narrowOr(
+              'data: unknown[]',
+              'new globalThis.Set(data).size === data.length',
+              uniqueItemsMessage ?? arrayError,
+            ),
           )
         : lengthExpr
     const containsRt = schema.contains
@@ -1097,11 +1177,13 @@ function node(
       const restRt = isSchemaObject(restSchema)
         ? ` || ${callbackType(arktype(restSchema, rootName, isArktype, options), isArktype)}.allows(item)`
         : ''
-      const msg = unevalItemsMessage ?? arrayError ?? 'an array with no unevaluated items'
       return [
-        callbackReturn(
-          '(data: unknown[], ctx)',
-          `data.slice(${prefixItems.length}).every((item) => ${containsRt}.allows(item)${restRt}) || ctx.mustBe(${JSON.stringify(msg)})`,
+        narrowOr(
+          'data: unknown[]',
+          `data.slice(${prefixItems.length}).every((item) => ${containsRt}.allows(item)${restRt})`,
+          unevalItemsMessage ?? arrayError,
+          undefined,
+          callbackReturn,
         ),
       ]
     })()
@@ -1110,27 +1192,35 @@ function node(
       const minC = schema.minContains
       const maxC = schema.maxContains
       if (minC === undefined && maxC === undefined) {
-        const msg = containsMessage ?? arrayError ?? 'an array containing a matching item'
         return [
-          callbackReturn(
-            '(data: unknown[], ctx)',
-            `data.some((item) => ${containsRt}.allows(item)) || ctx.mustBe(${JSON.stringify(msg)})`,
+          narrowOr(
+            'data: unknown[]',
+            `data.some((item) => ${containsRt}.allows(item))`,
+            containsMessage ?? arrayError,
+            undefined,
+            callbackReturn,
           ),
         ]
       }
       const effectiveMin = minC ?? 1
       const minNarrow =
         effectiveMin > 0
-          ? callbackReturn(
-              '(data: unknown[], ctx)',
-              `data.filter((item) => ${containsRt}.allows(item)).length >= ${effectiveMin} || ctx.mustBe(${JSON.stringify(minContainsMessage ?? arrayError ?? `an array containing at least ${itemCount(effectiveMin, 'matching ')}`)})`,
+          ? narrowOr(
+              'data: unknown[]',
+              `data.filter((item) => ${containsRt}.allows(item)).length >= ${effectiveMin}`,
+              minContainsMessage ?? arrayError,
+              undefined,
+              callbackReturn,
             )
           : undefined
       const maxNarrow =
         maxC !== undefined
-          ? callbackReturn(
-              '(data: unknown[], ctx)',
-              `data.filter((item) => ${containsRt}.allows(item)).length <= ${maxC} || ctx.mustBe(${JSON.stringify(maxContainsMessage ?? arrayError ?? `an array containing at most ${itemCount(maxC, 'matching ')}`)})`,
+          ? narrowOr(
+              'data: unknown[]',
+              `data.filter((item) => ${containsRt}.allows(item)).length <= ${maxC}`,
+              maxContainsMessage ?? arrayError,
+              undefined,
+              callbackReturn,
             )
           : undefined
       return [minNarrow, maxNarrow].filter((v): v is string => v !== undefined)

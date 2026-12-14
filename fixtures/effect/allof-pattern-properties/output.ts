@@ -1,4 +1,4 @@
-import { Schema } from 'effect'
+import { Schema, SchemaIssue } from 'effect'
 
 export const Extended = Schema.Unknown.check(
   Schema.makeFilter((input) => {
@@ -15,9 +15,9 @@ export const Extended = Schema.Unknown.check(
   Schema.makeFilter((input) => {
     if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input)) return true
     let $re0: globalThis.RegExp | undefined
-    for (const k of globalThis.Object.keys(input)) {
+    for (const [k, v] of globalThis.Object.entries(input)) {
       if (!(['a'].includes(k) || ($re0 ??= new globalThis.RegExp('^x-')).test(k))) {
-        return { path: [k], issue: 'Unexpected key' }
+        return { path: [k], issue: new SchemaIssue.UnexpectedKey(Schema.Never.ast, v) }
       }
     }
     return true
