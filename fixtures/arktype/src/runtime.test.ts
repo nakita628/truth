@@ -1,5 +1,6 @@
 import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
+import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Document as ScopeUnionLarge } from '../scope-union-large/output.ts'
 import { Request as DefaultInUnion } from '../default-in-union/output.ts'
@@ -2269,3 +2270,12 @@ describe('wire-union-ref-morph: a union whose morph members sit behind $refs (#4
   })
 })
 
+describe('string-length-code-points: minLength / maxLength count characters, not UTF-16 units (#296, #588)', () => {
+  it.each([{ max: '😀' }, { min: '😀a' }, { nonEmpty: '😀' }, { empty: '' }, { exact: '😀😀' }, { messages: '😀😀😀' }, { member: '😀' }])('accepts %j', (value) => {
+    expect(!(CodePointLengths(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ max: 'ab' }, { max: '😀😀' }, { min: '😀' }, { nonEmpty: '' }, { empty: 'a' }, { exact: '😀' }, { exact: 'abc' }, { messages: '😀' }, { messages: 'abcd' }, { member: 'ab' }])('rejects %j', (value) => {
+    expect(!(CodePointLengths(value) instanceof type.errors)).toBe(false)
+  })
+})
