@@ -7,32 +7,8 @@ export const Fallbacks = z.object({
     .max(2, { error: 'too many tags' })
     .refine((val) => new globalThis.Set(val).size === val.length)
     .exactOptional(),
-  name: z
-    .string({ error: 'bad name' })
-    .check((ctx) => {
-      if ([...ctx.value].length < 2)
-        ctx.issues.push({
-          code: 'too_small',
-          minimum: 2,
-          origin: 'string',
-          inclusive: true,
-          input: ctx.value,
-        })
-    })
-    .exactOptional(),
-  code: z
-    .string()
-    .check((ctx) => {
-      if ([...ctx.value].length < 2)
-        ctx.issues.push({
-          code: 'too_small',
-          minimum: 2,
-          origin: 'string',
-          inclusive: true,
-          input: ctx.value,
-        })
-    })
-    .exactOptional(),
+  name: z.string({ error: 'bad name' }).min(2).exactOptional(),
+  code: z.string().min(2).exactOptional(),
 })
 
 export type Fallbacks = z.infer<typeof Fallbacks>

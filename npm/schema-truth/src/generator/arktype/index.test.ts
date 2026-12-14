@@ -715,7 +715,7 @@ export type NullableId = typeof NullableId.infer`
       })
       const expected = `import { type } from "arktype"
 
-export const Username = type("string").narrow((data, ctx) => [...data].length >= 3 || ctx.mustBe("at least 3 characters")).narrow((data, ctx) => [...data].length <= 20 || ctx.mustBe("at most 20 characters")).brand("Username")
+export const Username = type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 3 || ctx.mustBe("at least 3 characters")).narrow((data, ctx) => globalThis.Array.from(data).length <= 20 || ctx.mustBe("at most 20 characters")).brand("Username")
 
 export type Username = typeof Username.infer`
       expect(result).toBe(expected)

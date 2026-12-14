@@ -2,18 +2,18 @@ import { Schema } from 'effect'
 
 export const User = Schema.Struct({
   name: Schema.String.check(
-    Schema.makeFilter((input) => [...input].length >= 1, {
+    Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
       expected: 'a string of at least 1 character',
     }),
   ),
   address: Schema.Struct({
     street: Schema.String.check(
-      Schema.makeFilter((input) => [...input].length >= 1, {
+      Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
         expected: 'a string of at least 1 character',
       }),
     ),
     city: Schema.String.check(
-      Schema.makeFilter((input) => [...input].length >= 1, {
+      Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
         expected: 'a string of at least 1 character',
       }),
     ),

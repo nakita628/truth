@@ -459,7 +459,7 @@ describe('x-error-message: schema-truth-effect', () => {
 
 export const UserForm = Schema.Struct({
   name: Schema.String.check(
-    Schema.makeFilter((input) => [...input].length >= 1, {
+    Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
       expected: 'a string of at least 1 character',
     }),
   ).annotate({ message: 'Name is required' }),
@@ -511,7 +511,9 @@ describe('x-error-message: schema-truth-arktype', () => {
 
 export const UserForm = type({
   name: type('string')
-    .narrow((data, ctx) => [...data].length >= 1 || ctx.mustBe('Name is required'))
+    .narrow(
+      (data, ctx) => globalThis.Array.from(data).length >= 1 || ctx.mustBe('Name is required'),
+    )
     .describe('Name is required'),
   email: type('string.email').describe('Invalid email'),
   'age?': type('number.integer >= 0 & number.integer <= 150').describe('Invalid age'),
@@ -530,20 +532,7 @@ describe('granular messages: schema-truth-zod', () => {
     expect(result.code).toBe(`import * as z from 'zod'
 
 export const Product = z.object({
-  name: z
-    .string()
-    .min(1, { error: 'Name cannot be empty' })
-    .check((ctx) => {
-      if ([...ctx.value].length > 100)
-        ctx.issues.push({
-          code: 'too_big',
-          maximum: 100,
-          origin: 'string',
-          inclusive: true,
-          input: ctx.value,
-          message: 'Name too long',
-        })
-    }),
+  name: z.string().min(1, { error: 'Name cannot be empty' }).max(100, { error: 'Name too long' }),
   sku: z.string().regex(/^[A-Z]{3}-[0-9]{4}$/, { error: 'SKU must be like ABC-1234' }),
   price: z.number().min(0, { error: 'Price cannot be negative' }),
   quantity: z
@@ -595,11 +584,11 @@ describe('granular messages: schema-truth-effect', () => {
 
 export const Product = Schema.Struct({
   name: Schema.String.check(
-    Schema.makeFilter((input) => [...input].length >= 1, {
+    Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
       expected: 'a string of at least 1 character',
       message: 'Name cannot be empty',
     }),
-    Schema.makeFilter((input) => [...input].length <= 100, {
+    Schema.makeFilter((input) => globalThis.Array.from(input).length <= 100, {
       expected: 'a string of at most 100 characters',
       message: 'Name too long',
     }),

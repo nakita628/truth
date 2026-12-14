@@ -6,7 +6,7 @@ export const User = Schema.StructWithRest(
       description: 'Unique identifier for the user',
     }),
     name: Schema.String.check(
-      Schema.makeFilter((input) => [...input].length >= 1, {
+      Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
         expected: 'a string of at least 1 character',
       }),
     ).annotate({ description: 'Name of the user' }),

@@ -18,7 +18,10 @@ const types = scope({
     {
       id: ['string.uuid', '@', 'The UUID of the organization.'],
       name: type('string')
-        .narrow((data, ctx) => [...data].length >= 1 || ctx.mustBe('at least 1 character'))
+        .narrow(
+          (data, ctx) =>
+            globalThis.Array.from(data).length >= 1 || ctx.mustBe('at least 1 character'),
+        )
         .describe('The name of the organization.'),
       'members?': ['Member[]', '@', 'A list of members belonging to the organization.'],
       'parent?': [

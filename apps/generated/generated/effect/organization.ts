@@ -50,7 +50,7 @@ export const Organization: Schema.Schema<_Organization> = Schema.StructWithRest(
       description: 'The UUID of the organization.',
     }),
     name: Schema.String.check(
-      Schema.makeFilter((input) => [...input].length >= 1, {
+      Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
         expected: 'a string of at least 1 character',
       }),
     ).annotate({ description: 'The name of the organization.' }),

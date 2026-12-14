@@ -4,7 +4,7 @@ export const Order = Schema.Struct({
   id: Schema.Number.check(Schema.isInt()),
   customer: Schema.Struct({
     name: Schema.String.check(
-      Schema.makeFilter((input) => [...input].length >= 1, {
+      Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
         expected: 'a string of at least 1 character',
       }),
     ),

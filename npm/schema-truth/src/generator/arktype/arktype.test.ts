@@ -220,19 +220,19 @@ describe('arktype', () => {
       ],
       [
         { type: 'string', minLength: 1 },
-        'type("string").narrow((data, ctx) => [...data].length >= 1 || ctx.mustBe("at least 1 character"))',
+        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 1 || ctx.mustBe("at least 1 character"))',
       ],
       [
         { type: 'string', maxLength: 100 },
-        'type("string").narrow((data, ctx) => [...data].length <= 100 || ctx.mustBe("at most 100 characters"))',
+        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length <= 100 || ctx.mustBe("at most 100 characters"))',
       ],
       [
         { type: 'string', minLength: 3, maxLength: 20 },
-        'type("string").narrow((data, ctx) => [...data].length >= 3 || ctx.mustBe("at least 3 characters")).narrow((data, ctx) => [...data].length <= 20 || ctx.mustBe("at most 20 characters"))',
+        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 3 || ctx.mustBe("at least 3 characters")).narrow((data, ctx) => globalThis.Array.from(data).length <= 20 || ctx.mustBe("at most 20 characters"))',
       ],
       [
         { type: 'string', minLength: 5, maxLength: 5 },
-        'type("string").narrow((data, ctx) => [...data].length === 5 || ctx.mustBe("exactly 5 characters"))',
+        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length === 5 || ctx.mustBe("exactly 5 characters"))',
       ],
       [{ type: 'string', pattern: '^\\w+$' }, 'type("string").and(/^\\w+$/)'],
     ])('arktype(%o) → %s', (input, expected) => {
@@ -966,12 +966,12 @@ describe('arktype', () => {
       [
         { type: 'string', minLength: 2, maxLength: 4 },
         undefined,
-        'type("string").narrow((data, ctx) => [...data].length >= 2 || ctx.mustBe("at least 2 characters")).narrow((data, ctx) => [...data].length <= 4 || ctx.mustBe("at most 4 characters"))',
+        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 2 || ctx.mustBe("at least 2 characters")).narrow((data, ctx) => globalThis.Array.from(data).length <= 4 || ctx.mustBe("at most 4 characters"))',
       ],
       [
         { type: 'string', minLength: 1, 'x-minLength-message': 'Name too short' },
         undefined,
-        'type("string").narrow((data, ctx) => [...data].length >= 1 || ctx.mustBe("Name too short"))',
+        'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 1 || ctx.mustBe("Name too short"))',
       ],
     ])('arktype(%o, %o) → %s', (schema, options, expected) => {
       expect(arktype(schema, 'Schema', false, options)).toBe(expected)
@@ -2211,7 +2211,7 @@ describe('keyword-only allOf members beside a 64-bit member read the decoded val
         definitions,
       }),
     ).toBe(
-      `["Name","&",type("unknown").narrow((data) => (typeof data !== 'string' || [...data].length <= 3))]`,
+      `["Name","&",type("unknown").narrow((data) => (typeof data !== 'string' || globalThis.Array.from(data).length <= 3))]`,
     )
   })
 })

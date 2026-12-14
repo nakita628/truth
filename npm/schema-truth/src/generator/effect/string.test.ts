@@ -25,19 +25,19 @@ describe('effect string', () => {
     ],
     [
       { type: 'string', minLength: 1 },
-      'Schema.String.check(Schema.makeFilter((input)=>[...input].length>=1,{expected:"a string of at least 1 character"}))',
+      'Schema.String.check(Schema.makeFilter((input)=>globalThis.Array.from(input).length>=1,{expected:"a string of at least 1 character"}))',
     ],
     [
       { type: 'string', maxLength: 100 },
-      'Schema.String.check(Schema.makeFilter((input)=>[...input].length<=100,{expected:"a string of at most 100 characters"}))',
+      'Schema.String.check(Schema.makeFilter((input)=>globalThis.Array.from(input).length<=100,{expected:"a string of at most 100 characters"}))',
     ],
     [
       { type: 'string', minLength: 3, maxLength: 20 },
-      'Schema.String.check(Schema.makeFilter((input)=>[...input].length>=3,{expected:"a string of at least 3 characters"}),Schema.makeFilter((input)=>[...input].length<=20,{expected:"a string of at most 20 characters"}))',
+      'Schema.String.check(Schema.makeFilter((input)=>globalThis.Array.from(input).length>=3,{expected:"a string of at least 3 characters"}),Schema.makeFilter((input)=>globalThis.Array.from(input).length<=20,{expected:"a string of at most 20 characters"}))',
     ],
     [
       { type: 'string', minLength: 5, maxLength: 5 },
-      'Schema.String.check(Schema.makeFilter((input)=>[...input].length===5,{expected:"a string of 5 characters"}))',
+      'Schema.String.check(Schema.makeFilter((input)=>globalThis.Array.from(input).length===5,{expected:"a string of 5 characters"}))',
     ],
     [{ type: 'string', pattern: '^[a-z]+$' }, 'Schema.String.check(Schema.isPattern(/^[a-z]+$/))'],
   ])('string(%o) → %s', (input, expected) => {
@@ -70,7 +70,7 @@ describe('effect string', () => {
           'x-minLength-message': 'Min 3 chars',
           'x-maxLength-message': 'Max 20 chars',
         },
-        'Schema.String.check(Schema.makeFilter((input)=>[...input].length>=3,{expected:"a string of at least 3 characters",message:"Min 3 chars"}),Schema.makeFilter((input)=>[...input].length<=20,{expected:"a string of at most 20 characters",message:"Max 20 chars"}))',
+        'Schema.String.check(Schema.makeFilter((input)=>globalThis.Array.from(input).length>=3,{expected:"a string of at least 3 characters",message:"Min 3 chars"}),Schema.makeFilter((input)=>globalThis.Array.from(input).length<=20,{expected:"a string of at most 20 characters",message:"Max 20 chars"}))',
       ],
       [
         {
@@ -80,7 +80,7 @@ describe('effect string', () => {
           'x-minLength-message': 'Must be exactly 10 characters',
           'x-maxLength-message': 'Must be exactly 10 characters',
         },
-        'Schema.String.check(Schema.makeFilter((input)=>[...input].length===10,{expected:"a string of 10 characters",message:"Must be exactly 10 characters"}))',
+        'Schema.String.check(Schema.makeFilter((input)=>globalThis.Array.from(input).length===10,{expected:"a string of 10 characters",message:"Must be exactly 10 characters"}))',
       ],
       [
         {
@@ -89,7 +89,7 @@ describe('effect string', () => {
           'x-error-message': 'Invalid string',
           'x-minLength-message': 'Min 3 chars',
         },
-        'Schema.String.check(Schema.makeFilter((input)=>[...input].length>=3,{expected:"a string of at least 3 characters",message:"Min 3 chars"})).annotate({message:"Invalid string"})',
+        'Schema.String.check(Schema.makeFilter((input)=>globalThis.Array.from(input).length>=3,{expected:"a string of at least 3 characters",message:"Min 3 chars"})).annotate({message:"Invalid string"})',
       ],
     ])('string(%o) → %s', (input, expected) => {
       expect(string(input)).toBe(expected)
@@ -99,13 +99,13 @@ describe('effect string', () => {
   describe('FORMAT_MAP with length constraints', () => {
     it('should handle uuid with minLength', () => {
       expect(string({ type: 'string', format: 'uuid', minLength: 1 })).toBe(
-        'Schema.String.check(Schema.isUUID(),Schema.makeFilter((input)=>[...input].length>=1,{expected:"a string of at least 1 character"}))',
+        'Schema.String.check(Schema.isUUID(),Schema.makeFilter((input)=>globalThis.Array.from(input).length>=1,{expected:"a string of at least 1 character"}))',
       )
     })
 
     it('should handle ulid with minLength and maxLength', () => {
       expect(string({ type: 'string', format: 'ulid', minLength: 1, maxLength: 50 })).toBe(
-        'Schema.String.check(Schema.isULID(),Schema.makeFilter((input)=>[...input].length>=1,{expected:"a string of at least 1 character"}),Schema.makeFilter((input)=>[...input].length<=50,{expected:"a string of at most 50 characters"}))',
+        'Schema.String.check(Schema.isULID(),Schema.makeFilter((input)=>globalThis.Array.from(input).length>=1,{expected:"a string of at least 1 character"}),Schema.makeFilter((input)=>globalThis.Array.from(input).length<=50,{expected:"a string of at most 50 characters"}))',
       )
     })
 
@@ -113,7 +113,7 @@ describe('effect string', () => {
       expect(
         string({ type: 'string', format: 'uuid', minLength: 1, 'x-error-message': 'Bad' }),
       ).toBe(
-        'Schema.String.check(Schema.isUUID(),Schema.makeFilter((input)=>[...input].length>=1,{expected:"a string of at least 1 character"})).annotate({message:"Bad"})',
+        'Schema.String.check(Schema.isUUID(),Schema.makeFilter((input)=>globalThis.Array.from(input).length>=1,{expected:"a string of at least 1 character"})).annotate({message:"Bad"})',
       )
     })
   })
@@ -135,7 +135,7 @@ describe('effect string', () => {
 
     it('should handle email with length constraints', () => {
       expect(string({ type: 'string', format: 'email', minLength: 5, maxLength: 100 })).toBe(
-        'Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$/),Schema.makeFilter((input)=>[...input].length>=5,{expected:"a string of at least 5 characters"}),Schema.makeFilter((input)=>[...input].length<=100,{expected:"a string of at most 100 characters"}))',
+        'Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$/),Schema.makeFilter((input)=>globalThis.Array.from(input).length>=5,{expected:"a string of at least 5 characters"}),Schema.makeFilter((input)=>globalThis.Array.from(input).length<=100,{expected:"a string of at most 100 characters"}))',
       )
     })
   })

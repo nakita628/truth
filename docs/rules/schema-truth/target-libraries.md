@@ -34,6 +34,12 @@ The pins live in `fixtures/zod/package.json` and its siblings — those are what
 
 - **Zod 4** exposes formats at the top level — `z.email()`, `z.uuid()`, `z.iso.datetime()`
   — not `z.string().email()`. Optional properties are emitted as `.exactOptional()`.
+  `.min()` / `.max()` / `.length()` on a string count code points, as JSON Schema's
+  `minLength` / `maxLength` do, from 4.5 on; below it they count UTF-16 units (#296, #588).
+- **A string is never spread** to count its characters: `[...value].length` is what
+  `typescript/no-misused-spread` reports in the code a user commits. Where the library has
+  no code point check of its own (ArkType, Effect, an untyped `allOf` member) emit
+  `globalThis.Array.from(value).length` (#588).
 - **Valibot** composes with `v.pipe(base, ...actions)`; a base validator never chains.
   Optional properties are emitted as `v.exactOptional()`, never through `v.partial()`,
   which wraps each entry in `v.optional()`.

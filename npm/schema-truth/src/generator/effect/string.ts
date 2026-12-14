@@ -95,7 +95,7 @@ function lengthAnnotations(expected: string, message: string | undefined) {
 
 /**
  * The Effect schema of a string node. `minLength` / `maxLength` count code points, as
- * JSON Schema does, so a filter over `[...input]` stands in for `Schema.isMinLength`,
+ * JSON Schema does, so a filter over `Array.from(input)` stands in for `Schema.isMinLength`,
  * which counts UTF-16 units.
  */
 export function string(schema: JSONSchema) {
@@ -134,13 +134,13 @@ export function string(schema: JSONSchema) {
       ? `Schema.isPattern(${regexLiteral(schema.pattern)}${patternErrorPart})`
       : undefined,
     isFixedLength
-      ? `Schema.makeFilter((input)=>[...input].length===${schema.minLength},${lengthAnnotations(`a string of ${characters(schema.minLength)}`, lengthMessage)})`
+      ? `Schema.makeFilter((input)=>globalThis.Array.from(input).length===${schema.minLength},${lengthAnnotations(`a string of ${characters(schema.minLength)}`, lengthMessage)})`
       : undefined,
     !isFixedLength && schema.minLength !== undefined
-      ? `Schema.makeFilter((input)=>[...input].length>=${schema.minLength},${lengthAnnotations(`a string of at least ${characters(schema.minLength)}`, minimumMessage)})`
+      ? `Schema.makeFilter((input)=>globalThis.Array.from(input).length>=${schema.minLength},${lengthAnnotations(`a string of at least ${characters(schema.minLength)}`, minimumMessage)})`
       : undefined,
     !isFixedLength && schema.maxLength !== undefined
-      ? `Schema.makeFilter((input)=>[...input].length<=${schema.maxLength},${lengthAnnotations(`a string of at most ${characters(schema.maxLength)}`, maximumMessage)})`
+      ? `Schema.makeFilter((input)=>globalThis.Array.from(input).length<=${schema.maxLength},${lengthAnnotations(`a string of at most ${characters(schema.maxLength)}`, maximumMessage)})`
       : undefined,
   ].filter((v) => v !== undefined)
   const checks = [

@@ -64,7 +64,7 @@ function validateWith(expr: string, definition: string) {
  * The ArkType definition of a string node. A transform — `x-trim`, `format: trim` and
  * their siblings — is a morph keyword the format and the checks follow, so the value is
  * normalised before it is checked. `minLength` / `maxLength` count code points, as JSON
- * Schema does, so a narrow over `[...data]` stands in for the `string >= n` DSL, which
+ * Schema does, so a narrow over `Array.from(data)` stands in for the `string >= n` DSL, which
  * counts UTF-16 units. A `format: binary` string is a `File` and takes none of these.
  */
 export function string(schema: JSONSchema, inScope = false) {
@@ -119,19 +119,19 @@ export function string(schema: JSONSchema, inScope = false) {
   if (hasFixedLength(schema)) {
     const msg = lengthMessage ?? boundMessage ?? `exactly ${characters(schema.minLength)}`
     narrows.push(
-      `.narrow((data, ctx) => [...data].length === ${schema.minLength} || ctx.mustBe(${JSON.stringify(msg)}))`,
+      `.narrow((data, ctx) => globalThis.Array.from(data).length === ${schema.minLength} || ctx.mustBe(${JSON.stringify(msg)}))`,
     )
   } else {
     if (schema.minLength !== undefined) {
       const msg = minLengthMessage ?? boundMessage ?? `at least ${characters(schema.minLength)}`
       narrows.push(
-        `.narrow((data, ctx) => [...data].length >= ${schema.minLength} || ctx.mustBe(${JSON.stringify(msg)}))`,
+        `.narrow((data, ctx) => globalThis.Array.from(data).length >= ${schema.minLength} || ctx.mustBe(${JSON.stringify(msg)}))`,
       )
     }
     if (schema.maxLength !== undefined) {
       const msg = maxLengthMessage ?? boundMessage ?? `at most ${characters(schema.maxLength)}`
       narrows.push(
-        `.narrow((data, ctx) => [...data].length <= ${schema.maxLength} || ctx.mustBe(${JSON.stringify(msg)}))`,
+        `.narrow((data, ctx) => globalThis.Array.from(data).length <= ${schema.maxLength} || ctx.mustBe(${JSON.stringify(msg)}))`,
       )
     }
   }

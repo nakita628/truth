@@ -4,10 +4,10 @@ export const Schema_ = Schema.Struct({
   review_target: Schema.optionalKey(
     Schema.Union([
       Schema.String.check(
-        Schema.makeFilter((input) => [...input].length >= 1, {
+        Schema.makeFilter((input) => globalThis.Array.from(input).length >= 1, {
           expected: 'a string of at least 1 character',
         }),
-        Schema.makeFilter((input) => [...input].length <= 96, {
+        Schema.makeFilter((input) => globalThis.Array.from(input).length <= 96, {
           expected: 'a string of at most 96 characters',
         }),
       ),

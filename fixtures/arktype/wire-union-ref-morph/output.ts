@@ -21,7 +21,7 @@ const $ = scope({
     })
     .to('2'),
   Word: type('string').narrow(
-    (data, ctx) => [...data].length >= 3 || ctx.mustBe('at least 3 characters'),
+    (data, ctx) => globalThis.Array.from(data).length >= 3 || ctx.mustBe('at least 3 characters'),
   ),
   Query: {
     'level?': (() => {

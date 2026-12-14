@@ -2,7 +2,7 @@ import { scope, type } from 'arktype'
 
 const types = scope({
   Tag: type('string').narrow(
-    (data, ctx) => [...data].length >= 1 || ctx.mustBe('at least 1 character'),
+    (data, ctx) => globalThis.Array.from(data).length >= 1 || ctx.mustBe('at least 1 character'),
   ),
   Tags: [
     [

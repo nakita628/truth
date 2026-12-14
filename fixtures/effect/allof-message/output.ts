@@ -7,7 +7,7 @@ export const Merged = Schema.Unknown.check(
         Schema.Struct({
           ...Schema.Struct({
             name: Schema.String.check(
-              Schema.makeFilter((input) => [...input].length >= 3, {
+              Schema.makeFilter((input) => globalThis.Array.from(input).length >= 3, {
                 expected: 'a string of at least 3 characters',
               }),
             ),
@@ -24,7 +24,7 @@ export const Merged = Schema.Unknown.check(
     Schema.Struct({
       ...Schema.Struct({
         name: Schema.String.check(
-          Schema.makeFilter((input) => [...input].length >= 3, {
+          Schema.makeFilter((input) => globalThis.Array.from(input).length >= 3, {
             expected: 'a string of at least 3 characters',
           }),
         ),

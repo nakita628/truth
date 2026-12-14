@@ -45,7 +45,7 @@ export const Untyped: Schema.Schema<_Untyped> = Schema.Struct({
           typeof input !== 'string' ||
           Schema.is(
             Schema.String.check(
-              Schema.makeFilter((input) => [...input].length <= 3, {
+              Schema.makeFilter((input) => globalThis.Array.from(input).length <= 3, {
                 expected: 'a string of at most 3 characters',
               }),
             ),
@@ -71,7 +71,7 @@ export const Untyped: Schema.Schema<_Untyped> = Schema.Struct({
           (typeof input !== 'string' ||
             Schema.is(
               Schema.String.check(
-                Schema.makeFilter((input) => [...input].length >= 2, {
+                Schema.makeFilter((input) => globalThis.Array.from(input).length >= 2, {
                   expected: 'a string of at least 2 characters',
                 }),
               ),
