@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.17.3
+
+### Patch Changes
+
+- [#599](https://github.com/nakita628/truth/pull/599) [`ec932a1`](https://github.com/nakita628/truth/commit/ec932a167eb681645219f3cec14b6aa9e1a72019) Thanks [@nakita628](https://github.com/nakita628)! - Report each library's own error where the generator wrote a sentence. ArkType bounds, divisors and array lengths checked in a narrow fail with ArkType's `min` / `max` / `divisor` / `minLength` / `maxLength` / `exactLength` errors, and a check ArkType has no error for (`contains`, `x-startsWith`, a 64-bit range) is a bare predicate. A key `unevaluatedProperties` refuses is Valibot's `Invalid key: Expected never but received "k"` and Effect Schema's unexpected-key issue. A message the schema gives (`x-*-message`) is reported as before.
+
 ## 0.17.2
 
 ### Patch Changes
