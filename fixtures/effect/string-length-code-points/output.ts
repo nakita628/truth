@@ -7,7 +7,7 @@ type _Lengths = {
   readonly empty?: string
   readonly exact?: string
   readonly messages?: string
-  readonly member?: _Text & unknown
+  readonly member?: _Text
 }
 
 type _Text = string
@@ -34,7 +34,7 @@ export const Lengths: Schema.Schema<_Lengths> = Schema.Struct({
           (input) => typeof input !== 'string' || globalThis.Array.from(input).length <= 1,
         ),
       )
-      const isAll = (input: unknown): input is typeof M0.Type & typeof M1.Type =>
+      const isAll = (input: unknown): input is typeof M0.Type =>
         Schema.is(M0)(input) && Schema.is(M1)(input)
       return Schema.Unknown.pipe(
         Schema.decodeTo(Schema.declare(isAll), {

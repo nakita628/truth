@@ -82,10 +82,13 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
     const members = written
       .filter((member, index) => hostAt === -1 || index === hostAt || !isPlainIntegerMember(member))
       .map(type)
-    const [member, ...others] = members
+    // `unknown` adds nothing to an intersection, and a linter reports it there
+    // (`typescript/no-redundant-type-constituents`, #593).
+    const known = members.filter((member) => member !== 'unknown')
+    const [member, ...others] = known
     if (member === undefined) return 'unknown'
     if (others.length === 0) return member
-    return `(${members.join(' & ')})`
+    return `(${known.join(' & ')})`
   }
 
   if (schema.not) return 'unknown'

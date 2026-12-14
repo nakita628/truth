@@ -8,7 +8,7 @@ export const Unevaluated = z.object({
       .check((ctx) => {
         const o = ctx.value
         if (typeof o !== 'object' || o === null || globalThis.Array.isArray(o)) return
-        for (const [k, v] of globalThis.Object.entries(o)) {
+        for (const k of globalThis.Object.keys(o)) {
           if (!['a', 'd'].includes(k)) {
             ctx.issues.push({
               code: 'custom',
@@ -28,7 +28,7 @@ export const Unevaluated = z.object({
       .check((ctx) => {
         const o = ctx.value
         if (typeof o !== 'object' || o === null || globalThis.Array.isArray(o)) return
-        for (const [k, v] of globalThis.Object.entries(o)) {
+        for (const k of globalThis.Object.keys(o)) {
           if (!['a'].includes(k)) {
             ctx.issues.push({
               code: 'custom',
@@ -59,7 +59,7 @@ export const Unevaluated = z.object({
           .check((ctx) => {
             const o = ctx.value
             if (typeof o !== 'object' || o === null || globalThis.Array.isArray(o)) return
-            for (const [k, v] of globalThis.Object.entries(o)) {
+            for (const k of globalThis.Object.keys(o)) {
               if (!['b', 'a', 'c'].includes(k)) {
                 ctx.issues.push({
                   code: 'custom',

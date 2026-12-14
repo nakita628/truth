@@ -48,7 +48,7 @@ export const Amounts: Schema.Schema<_Amounts> = Schema.Struct({
           (input) => (typeof input !== 'number' && typeof input !== 'bigint') || input >= 0,
         ),
       )
-      const isAll = (input: unknown): input is typeof M0.Type & typeof M1.Type =>
+      const isAll = (input: unknown): input is typeof M0.Type =>
         Schema.is(M0)(input) && Schema.is(M1)(input)
       return Schema.Unknown.pipe(
         Schema.decodeTo(Schema.declare(isAll), {

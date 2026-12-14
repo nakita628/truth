@@ -7,7 +7,7 @@ type _Lengths = {
   empty?: string
   exact?: string
   messages?: string
-  member?: _Text & unknown
+  member?: _Text
 }
 
 type _Text = string
