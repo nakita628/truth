@@ -68,6 +68,8 @@ import {
   untypedChecks,
   untypedGuard,
   sanitizeSchema,
+  isChainFragment,
+  readCodeExtension,
 } from '../../helper/index.js'
 import type { ArktypeWrapOptions } from '../../helper/index.js'
 import { literalBody, regexParts, regexScope, withRegex } from '../../helper/regex.js'
@@ -552,6 +554,11 @@ function node(
   isArktype: boolean,
   options: EmitOptions | undefined,
 ): string {
+  // ArkType has no codec, so the type that replaces a node is its `x-morph`: a complete type
+  // there (`type("Date").pipe(...)`) replaces the node, whatever the node is, and a chain
+  // fragment (`.pipe(...)`, which starts with a dot) is appended to the node, as before (#610).
+  const replacement = readCodeExtension(schema, 'x-morph', options)
+  if (replacement !== undefined && !isChainFragment(replacement)) return replacement
   // A conditional on a node that is not an object is checked on the value the node read.
   const conditional = conditionalOutsideObject(schema)
   if (conditional !== undefined) {

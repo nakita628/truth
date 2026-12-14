@@ -361,11 +361,57 @@ describe('makeAdapter hands unsafeCodeExtensions on to schema-truth (#608)', () 
     expect(makeAdapter(lib, {}).toExpression(schema)).toBe(off)
   })
 
-  it('is a no-op for TypeBox, for which schema-truth reads no code extension', () => {
-    const schema: Schema = { type: 'string', 'x-transform': '.transform((val) => val.trim())' }
+  it('reads x-codec, the one code extension TypeBox has', () => {
+    const schema: Schema = {
+      type: 'string',
+      'x-codec':
+        'Codec(Type.String()).Decode((text) => new Date(text)).Encode((date) => date.toISOString())',
+    }
     expect(
       makeAdapter('typebox', { unsafeCodeExtensions: true }).toExpressionParts?.(schema),
-    ).toStrictEqual({ expression: 'Type.String()', comments: [] })
+    ).toStrictEqual({
+      expression:
+        'Codec(Type.String()).Decode((text) => new Date(text)).Encode((date) => date.toISOString())',
+      comments: ['// @generated-with-unsafe-code-extensions'],
+    })
+    expect(makeAdapter('typebox').toExpressionParts?.(schema)).toStrictEqual({
+      expression: 'Type.String()',
+      comments: [],
+    })
+  })
+
+  // Valibot and ArkType have no codec: a complete `x-transform` / `x-morph` replaces the node.
+  it.each<[SchemaLib, Schema, string]>([
+    [
+      'valibot',
+      {
+        type: 'string',
+        'x-transform': 'v.pipe(v.date(), v.transform((date) => date.toISOString()))',
+      },
+      'v.object({createdAt:v.pipe(v.date(), v.transform((date) => date.toISOString()))})',
+    ],
+    [
+      'arktype',
+      { type: 'string', 'x-morph': 'type("Date").pipe((date) => date.toISOString())' },
+      'type({createdAt:type("Date").pipe((date) => date.toISOString())})',
+    ],
+    [
+      'effect',
+      {
+        type: 'string',
+        'x-codec':
+          'Schema.Date.pipe(Schema.decodeTo(Schema.String, { decode: SchemaGetter.transform((date) => date.toISOString()), encode: SchemaGetter.transform((text) => new Date(text)) }))',
+      },
+      'Schema.Struct({createdAt:Schema.Date.pipe(Schema.decodeTo(Schema.String, { decode: SchemaGetter.transform((date) => date.toISOString()), encode: SchemaGetter.transform((text) => new Date(text)) }))})',
+    ],
+  ])('%s replaces a property with the extension its library names', (lib, createdAt, expected) => {
+    expect(
+      makeAdapter(lib, { unsafeCodeExtensions: true }).toExpression({
+        type: 'object',
+        required: ['createdAt'],
+        properties: { createdAt },
+      }),
+    ).toBe(expected)
   })
 
   it('holds for the declarations makeSchemaDeclarations builds', () => {

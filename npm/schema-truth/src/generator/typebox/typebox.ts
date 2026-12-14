@@ -41,6 +41,7 @@ import {
   isEvaluatedKeyInline,
   hasRestrictiveUnevaluated,
   sanitizeSchema,
+  readCodeExtension,
 } from '../../helper/index.js'
 import type { SchemaDefinitions } from '../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../helper/meta.js'
@@ -73,6 +74,8 @@ export type TypeboxOptions = {
   readonly ref?: string
   /** Definitions a `default` beside a `$ref` is checked against. */
   readonly definitions?: SchemaDefinitions
+  /** Read `x-codec`, the one code extension TypeBox has. Unsafe: see `helper/code-extensions.ts`. */
+  readonly unsafeCodeExtensions?: boolean
 }
 
 /**
@@ -87,6 +90,9 @@ export function nestedTypeboxOptions(options?: TypeboxOptions) {
     ...(options.paramIn !== undefined && { paramIn: options.paramIn }),
     ...(options.cyclicRefs !== undefined && { cyclicRefs: options.cyclicRefs }),
     ...(options.definitions !== undefined && { definitions: options.definitions }),
+    ...(options.unsafeCodeExtensions !== undefined && {
+      unsafeCodeExtensions: options.unsafeCodeExtensions,
+    }),
   }
 }
 
@@ -460,6 +466,10 @@ export function typebox(
   isTypebox = false,
   options?: TypeboxOptions,
 ): string {
+  // `x-codec` is a complete expression of the library that replaces the node, whatever the
+  // node is (#610). Read only with `unsafeCodeExtensions`.
+  const codec = readCodeExtension(schema, 'x-codec', options)
+  if (codec !== undefined) return codec
   // Object keywords beside a combinator hold the keys the node names.
   const isStringWireParam = isStringWireLocation(options?.paramIn) && schema['x-coerce'] !== false
   // On the wire the alternatives for other values coerce the text, so a union beside

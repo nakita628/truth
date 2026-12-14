@@ -55,6 +55,7 @@ import {
   sanitizeSchema,
   unlessEvaluated,
   wireInputOf,
+  readCodeExtension,
 } from '../../helper/index.js'
 import type { EffectWrapOptions, SchemaDefinitions } from '../../helper/index.js'
 import { regexScope } from '../../helper/regex.js'
@@ -451,6 +452,10 @@ function node(
   isEffect: boolean,
   options: EmitOptions | undefined,
 ): string {
+  // `x-codec` is a complete expression of the library that replaces the node, whatever the
+  // node is (#610). Read only with `unsafeCodeExtensions`.
+  const codec = readCodeExtension(schema, 'x-codec', options)
+  if (codec !== undefined) return codec
   // A conditional on a node that is not an object is checked on the value the node read.
   const conditional = conditionalOutsideObject(schema)
   if (conditional !== undefined) {

@@ -138,12 +138,10 @@ union with two more node schemas runs out of memory at 2.5 GB, however it is wri
 
 ## Code extensions
 
-schema-truth reads its code extensions (`x-refine`, `x-transform`, `x-pipe`, `x-codec`,
-`x-preprocess` for Zod; `x-check`, `x-transform`, `x-pipe` for Valibot; `x-filter`,
-`x-transform`, `x-pipe` for Effect; `x-narrow`, `x-morph`, `x-pipe` for ArkType) only when it
-is told to, since their text is written into the generated code as it stands. A host opts
-in on the adapter, and the choice holds for every schema that adapter emits, through
-`toExpression`, `toExpressionParts` and `makeSchemaDeclarations` alike:
+schema-truth reads its code extensions only when it is told to, since their text is written
+into the generated code as it stands. A host opts in on the adapter, and the choice holds
+for every schema that adapter emits, through `toExpression`, `toExpressionParts` and
+`makeSchemaDeclarations` alike:
 
 ```ts
 const adapter = makeAdapter('zod', { unsafeCodeExtensions: true })
@@ -169,12 +167,31 @@ export const TodoSchema = z.object({ createdAt: z.date().transform((date) => dat
 export const TodoSchema = z.object({ createdAt: z.iso.datetime({ offset: true }) })
 ```
 
-Each extension means what it means in schema-truth: `x-codec` and `x-preprocess` replace the
-schema with their expression, the others are appended to it (`x-transform:
-.transform((val) => val.trim())`). It is off by default. Leave it off for a document from
-outside your trust boundary, such as one read from a URL: the opt-in is the only control,
-and a host can build one adapter with it and one without. TypeBox has no code extension, so
-the option changes nothing there.
+Each extension means what it means in schema-truth:
+
+| extension                                     | targets                                     | what it does                                                                                                                         |
+| --------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `x-codec`                                     | Zod, Effect, TypeBox                        | a complete expression that replaces the schema of the node it sits on                                                                |
+| `x-transform`                                 | Valibot                                     | a complete schema (`v.pipe(v.date(), v.transform(...))`) replaces the node; a bare `v.transform(...)` action is appended to its pipe |
+| `x-morph`                                     | ArkType                                     | a complete type (`type("Date").pipe(...)`) replaces the node; a chain fragment that starts with a dot (`.pipe(...)`) is appended     |
+| `x-preprocess`                                | Zod                                         | a complete `z.preprocess(...)` that replaces the schema                                                                              |
+| `x-transform`                                 | Zod, Effect                                 | appended to the schema (`.transform((val) => val.trim())`)                                                                           |
+| `x-pipe`                                      | Zod, Valibot, Effect, ArkType               | appended to the schema                                                                                                               |
+| `x-refine`, `x-check`, `x-filter`, `x-narrow` | Zod, Valibot, Effect, ArkType in that order | a check appended to the schema                                                                                                       |
+
+The extension that replaces a node is named after the library's own concept. Zod, Effect and
+TypeBox have a codec; Valibot and ArkType do not, so theirs is a transform and a morph:
+
+```yaml
+x-codec: z.date().transform((date) => date.toISOString()) # zod
+x-transform: v.pipe(v.date(), v.transform((date) => date.toISOString())) # valibot
+x-morph: type("Date").pipe((date) => date.toISOString()) # arktype
+x-codec: Codec(Type.String()).Decode((text) => new Date(text)).Encode((date) => date.toISOString()) # typebox
+```
+
+It is off by default. Leave it off for a document from outside your trust boundary, such as
+one read from a URL: the opt-in is the only control, and a host can build one adapter with
+it and one without.
 
 ## Discriminator values
 
