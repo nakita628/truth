@@ -141,21 +141,15 @@ export function string(schema: JSONSchema, inScope = false) {
   }
   if (typeof schema['x-startsWith'] === 'string') {
     const prefix = schema['x-startsWith']
-    narrows.push(
-      `.narrow((data: string, ctx) => data.startsWith(${JSON.stringify(prefix)}) || ctx.mustBe(${JSON.stringify(`a string starting with ${JSON.stringify(prefix)}`)}))`,
-    )
+    narrows.push(`.narrow((data: string) => data.startsWith(${JSON.stringify(prefix)}))`)
   }
   if (typeof schema['x-endsWith'] === 'string') {
     const suffix = schema['x-endsWith']
-    narrows.push(
-      `.narrow((data: string, ctx) => data.endsWith(${JSON.stringify(suffix)}) || ctx.mustBe(${JSON.stringify(`a string ending with ${JSON.stringify(suffix)}`)}))`,
-    )
+    narrows.push(`.narrow((data: string) => data.endsWith(${JSON.stringify(suffix)}))`)
   }
   if (typeof schema['x-includes'] === 'string') {
     const sub = schema['x-includes']
-    narrows.push(
-      `.narrow((data: string, ctx) => data.includes(${JSON.stringify(sub)}) || ctx.mustBe(${JSON.stringify(`a string including ${JSON.stringify(sub)}`)}))`,
-    )
+    narrows.push(`.narrow((data: string) => data.includes(${JSON.stringify(sub)}))`)
   }
 
   // The morphs first, then the format they feed, then the pattern and the narrows.

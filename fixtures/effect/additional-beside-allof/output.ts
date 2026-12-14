@@ -1,4 +1,4 @@
-import { Effect, Schema } from 'effect'
+import { Effect, Schema, SchemaIssue } from 'effect'
 
 export const Closed = Schema.Struct({
   box: Schema.optionalKey(
@@ -6,9 +6,9 @@ export const Closed = Schema.Struct({
       Schema.makeFilter((input) => {
         if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
           return true
-        for (const k of globalThis.Object.keys(input)) {
+        for (const [k, v] of globalThis.Object.entries(input)) {
           if (!['a', 'b'].includes(k)) {
-            return { path: [k], issue: 'Unexpected key' }
+            return { path: [k], issue: new SchemaIssue.UnexpectedKey(Schema.Never.ast, v) }
           }
         }
         return true
@@ -47,9 +47,9 @@ export const Closed = Schema.Struct({
       Schema.makeFilter((input) => {
         if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
           return true
-        for (const k of globalThis.Object.keys(input)) {
+        for (const [k, v] of globalThis.Object.entries(input)) {
           if (!['a'].includes(k)) {
-            return { path: [k], issue: 'Unexpected key' }
+            return { path: [k], issue: new SchemaIssue.UnexpectedKey(Schema.Never.ast, v) }
           }
         }
         return true
@@ -83,8 +83,8 @@ export const Closed = Schema.Struct({
     Schema.makeFilter((input) => {
       if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
         return true
-      for (const k of globalThis.Object.keys(input)) {
-        return { path: [k], issue: 'Unexpected key' }
+      for (const [k, v] of globalThis.Object.entries(input)) {
+        return { path: [k], issue: new SchemaIssue.UnexpectedKey(Schema.Never.ast, v) }
       }
       return true
     }),
@@ -162,9 +162,9 @@ export const Closed = Schema.Struct({
         Schema.makeFilter((input) => {
           if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
             return true
-          for (const k of globalThis.Object.keys(input)) {
+          for (const [k, v] of globalThis.Object.entries(input)) {
             if (!['a'].includes(k)) {
-              return { path: [k], issue: 'Unexpected key' }
+              return { path: [k], issue: new SchemaIssue.UnexpectedKey(Schema.Never.ast, v) }
             }
           }
           return true

@@ -4,21 +4,14 @@ const types = scope({
   Int64: type('bigint | number.integer')
     .or(/^-?\d+$/)
     .pipe((data) => globalThis.BigInt(data))
-    .narrow(
-      (data, ctx) =>
-        (data >= -9223372036854775808n && data <= 9223372036854775807n) || ctx.mustBe('an int64'),
-    ),
+    .narrow((data) => data >= -9223372036854775808n && data <= 9223372036854775807n),
   Amounts: [
     {
       'inline?': type('bigint | number.integer')
         .or(/^-?\d+$/)
         .pipe((data) => globalThis.BigInt(data))
-        .narrow(
-          (data, ctx) =>
-            (data >= -9223372036854775808n && data <= 9223372036854775807n) ||
-            ctx.mustBe('an int64'),
-        )
-        .narrow((data, ctx) => data >= 0n || ctx.mustBe('at least 0')),
+        .narrow((data) => data >= -9223372036854775808n && data <= 9223372036854775807n)
+        .narrow((data, ctx) => data >= 0n || ctx.reject({ code: 'min', rule: 0 })),
       'ref?': [
         'Int64',
         '=>',

@@ -45,7 +45,12 @@ The pins live in `fixtures/zod/package.json` and its siblings — those are what
   wherever it has one, so a failure reads as the library words it. Where the check has to
   be a predicate, report the library's own error (ArkType:
   `ctx.reject({ code: 'minLength', rule: n })`) rather than a sentence written here. The
-  only messages in the output are the ones the schema gives (`x-*-message`).
+  only messages in the output are the ones the schema gives (`x-*-message`). A check the
+  library has no error for (ArkType: `contains`, `x-startsWith`, a 64-bit range) is a bare
+  predicate, which the library reports in its own words. An unknown key is the library's
+  own issue for one (Valibot: `label: 'key'`, `expected: 'never'`; Effect:
+  `SchemaIssue.UnexpectedKey`). Text that repeats the library's own sentence for the same
+  failure stays: ArkType's `an object`, TypeBox's locale strings in a `Type.Refine` (#595).
 - **Valibot** composes with `v.pipe(base, ...actions)`; a base validator never chains.
   Optional properties are emitted as `v.exactOptional()`, never through `v.partial()`,
   which wraps each entry in `v.optional()`.

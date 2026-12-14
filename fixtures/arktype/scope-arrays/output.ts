@@ -14,9 +14,7 @@ const $ = scope({
       'marked?': [
         [['Leaf', '?'], '...', '1[]'],
         ':',
-        (data: unknown[], ctx): boolean =>
-          data.some((item) => $.type('1').allows(item)) ||
-          ctx.mustBe('an array containing a matching item'),
+        (data: unknown[]): boolean => data.some((item) => $.type('1').allows(item)),
       ],
       'refList?': 'Leaves & Leaf[]',
       'empty?': [],

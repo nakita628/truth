@@ -1,4 +1,4 @@
-import { Schema } from 'effect'
+import { Schema, SchemaIssue } from 'effect'
 
 export const Beside = Schema.Struct({
   closed: Schema.optionalKey(
@@ -26,9 +26,9 @@ export const Beside = Schema.Struct({
           Schema.makeFilter((input) => {
             if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
               return true
-            for (const k of globalThis.Object.keys(input)) {
+            for (const [k, v] of globalThis.Object.entries(input)) {
               if (!['b', 'a'].includes(k)) {
-                return { path: [k], issue: 'Unexpected key' }
+                return { path: [k], issue: new SchemaIssue.UnexpectedKey(Schema.Never.ast, v) }
               }
             }
             return true

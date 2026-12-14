@@ -204,7 +204,7 @@ describe('additional-beside-issues: a key refused beside a combinator is reporte
     [{ named: { k: 'x', extra: 's' } }, [['named', 'extra'], 'extras are integers']],
     [{ untyped: 'text' }, 'ok'],
     [{ untyped: { k: 'x' } }, 'ok'],
-    [{ untyped: { k: 'x', extra: 1 } }, [['untyped', 'extra'], 'Unevaluated property: extra']],
+    [{ untyped: { k: 'x', extra: 1 } }, [['untyped', 'extra'], 'Invalid key: Expected never but received "extra"']],
   ])('reads %j', (value, expected) => {
     expect(first(value)).toStrictEqual(expected)
   })

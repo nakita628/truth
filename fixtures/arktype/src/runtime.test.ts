@@ -1,5 +1,6 @@
 import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
+import { Bounds as LibraryErrors } from '../library-errors/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Document as ScopeUnionLarge } from '../scope-union-large/output.ts'
@@ -819,7 +820,7 @@ describe('contains-min-max', () => {
       {
         path: [],
         code: 'predicate',
-        message: 'must be an array containing at least 2 matching items (was [1])',
+        message: 'must be valid according to an anonymous predicate (was [1])',
       },
     ])
   })
@@ -830,7 +831,7 @@ describe('contains-min-max', () => {
       {
         path: [],
         code: 'predicate',
-        message: 'must be an array containing at most 3 matching items (was [1,2,3,4])',
+        message: 'must be valid according to an anonymous predicate (was [1,2,3,4])',
       },
     ])
   })
@@ -2277,5 +2278,31 @@ describe('string-length-code-points: minLength / maxLength count characters, not
 
   it.each([{ max: 'ab' }, { max: '😀😀' }, { min: '😀' }, { nonEmpty: '' }, { empty: 'a' }, { exact: '😀' }, { exact: 'abc' }, { messages: '😀' }, { messages: 'abcd' }, { member: 'ab' }])('rejects %j', (value) => {
     expect(!(CodePointLengths(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe("library-errors: a failed check reports ArkType's own error (#595)", () => {
+  it.each<[string, string, unknown]>([
+    ['min', 'big must be at least 5 (was 1n)', { big: 1n }],
+    ['max', 'big must be at most 10 (was 20n)', { big: 20n }],
+    ['divisor', 'big must be a multiple of 5 (was 7n)', { big: 7n }],
+    ['min', 'rate must be at least 1 (was 0)', { rate: 0 }],
+    ['divisor', 'rate must be a multiple of 0.5 (was 1.25)', { rate: 1.25 }],
+    ['minLength', 'tags must be at least length 2 (was 1)', { tags: ['a'] }],
+    // The schema's own message, where it gives one.
+    ['predicate', 'rate must be too big (was 10)', { rate: 10 }],
+    // A check ArkType has no error for is a bare predicate, reported in ArkType's words.
+    ['predicate', 'name must be valid according to an anonymous predicate (was "b")', { name: 'b' }],
+  ])('%s: %s', (code, message, value) => {
+    const result = LibraryErrors(value as never)
+    expect(issues(result).map((issue) => [issue.code, issue.message])).toStrictEqual([
+      [code, message],
+    ])
+  })
+
+  it('accepts a value every check holds', () => {
+    expect(
+      LibraryErrors({ big: 5n, rate: 1.5, tags: ['a', 'b'], name: 'ab' }) instanceof type.errors,
+    ).toBe(false)
   })
 })

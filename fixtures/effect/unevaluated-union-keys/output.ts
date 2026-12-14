@@ -1,4 +1,4 @@
-import { Schema } from 'effect'
+import { Schema, SchemaIssue } from 'effect'
 
 export const UnionKeys = Schema.Struct({
   mixed: Schema.optionalKey(
@@ -6,9 +6,9 @@ export const UnionKeys = Schema.Struct({
       Schema.makeFilter((input) => {
         if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
           return true
-        for (const k of globalThis.Object.keys(input)) {
+        for (const [k, v] of globalThis.Object.entries(input)) {
           if (!['b', 'a'].includes(k)) {
-            return { path: [k], issue: 'Unexpected key' }
+            return { path: [k], issue: new SchemaIssue.UnexpectedKey(Schema.Never.ast, v) }
           }
         }
         return true
@@ -56,9 +56,9 @@ export const UnionKeys = Schema.Struct({
         if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input))
           return true
         let $re0: globalThis.RegExp | undefined
-        for (const k of globalThis.Object.keys(input)) {
+        for (const [k, v] of globalThis.Object.entries(input)) {
           if (!(['a', 'd'].includes(k) || ($re0 ??= new globalThis.RegExp('^x')).test(k))) {
-            return { path: [k], issue: 'Unexpected key' }
+            return { path: [k], issue: new SchemaIssue.UnexpectedKey(Schema.Never.ast, v) }
           }
         }
         return true
