@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.18.0
+
+### Minor Changes
+
+- [#612](https://github.com/nakita628/truth/pull/612) [`9085a2d`](https://github.com/nakita628/truth/commit/9085a2d5261e00494eb29a111618befa8b433a99) Thanks [@nakita628](https://github.com/nakita628)! - Give every target a code extension that replaces the schema of the node it sits on, named after the library's own concept and read only with `unsafeCodeExtensions: true`. Effect Schema and TypeBox read `x-codec`, as Zod does; Valibot and ArkType have no codec, so a complete `x-transform` (`v.pipe(v.date(), v.transform(...))`) and a complete `x-morph` (`type("Date").pipe(...)`) replace the node. A bare `v.transform(...)` action and an ArkType chain fragment that starts with a dot are appended as before. Zod now reads `x-codec` on any node (an object, an array). `schemaToTypebox` takes `unsafeCodeExtensions`, and oas-truth's TypeBox adapter hands it on.
+
 ## 0.17.5
 
 ### Patch Changes
