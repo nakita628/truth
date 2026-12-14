@@ -1,5 +1,6 @@
 import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
+import { Nots as NotKeywords } from '../not-keywords/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Document as ScopeUnionLarge } from '../scope-union-large/output.ts'
@@ -2277,5 +2278,15 @@ describe('string-length-code-points: minLength / maxLength count characters, not
 
   it.each([{ max: 'ab' }, { max: '😀😀' }, { min: '😀' }, { nonEmpty: '' }, { empty: 'a' }, { exact: '😀' }, { exact: 'abc' }, { messages: '😀' }, { messages: 'abcd' }, { member: 'ab' }])('rejects %j', (value) => {
     expect(!(CodePointLengths(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('not-keywords: a not is refused only by a value its whole schema takes (#591)', () => {
+  it.each([{ short: 'ab' }, { short: 5 }, { name: 'x' }, { small: -1 }, { small: 'x' }])('accepts %j', (value) => {
+    expect(!(NotKeywords(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ short: 'a' }, { short: '' }, { name: 'root' }, { small: 0 }, { small: 3 }])('rejects %j', (value) => {
+    expect(!(NotKeywords(value) instanceof type.errors)).toBe(false)
   })
 })

@@ -1241,10 +1241,8 @@ describe('valibot not: $ref / type arrays / combinators / message', () => {
       { not: { type: 'string' }, 'x-not-message': 'no strings' },
       `v.custom<unknown>((input) => typeof input !== 'string',"no strings")`,
     ],
-    [
-      { not: { format: 'email' } },
-      'v.custom<unknown>((input) => !v.safeParse(v.any(),input).success)',
-    ],
+    // A `format` with no type is read as any value, so the `not` is left out.
+    [{ not: { format: 'email' } }, 'v.any()'],
   ])('valibot(%o) → %s', (input, expected) => {
     expect(valibot(input)).toBe(expected)
   })

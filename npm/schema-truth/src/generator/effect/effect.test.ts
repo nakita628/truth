@@ -1102,7 +1102,10 @@ describe('effect not: type arrays / message', () => {
       'Schema.Unknown.check(Schema.makeFilter((input) => input !== null))',
     ],
     [{ not: { $ref: '#/components/schemas/Foo' } }, 'Schema.Unknown'],
-    [{ not: { oneOf: [{ type: 'string' }, { type: 'number' }] } }, 'Schema.Unknown'],
+    [
+      { not: { oneOf: [{ type: 'string' }, { type: 'number' }] } },
+      'Schema.Unknown.check(Schema.makeFilter((input) => !Schema.is(Schema.Union([Schema.String,Schema.Number]))(input)))',
+    ],
     [
       { not: { type: 'string' }, 'x-not-message': 'no strings' },
       `Schema.Unknown.check(Schema.makeFilter((input) => typeof input !== 'string',{message:"no strings"}))`,

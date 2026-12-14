@@ -25,6 +25,7 @@ import {
   itemsSchemaOf,
   isBigintFormat,
   notPredicate,
+  soleKeyword,
   valueListLiteral,
   parameterReaders,
   refTarget,
@@ -699,12 +700,17 @@ function node(
       const bigint = isBigintFormat(withoutNot)
       const shared = notPredicate(inner, 'input', 'input', bigint)
       if (shared !== undefined) return shared
-      if (Array.isArray(inner.enum)) {
+      if (soleKeyword(inner) === 'enum' && Array.isArray(inner.enum)) {
         // `Array<string>.includes(unknown)` is a type error (the predicate's `input`
         // is `unknown`); compare via `.some(===)` which accepts any operand.
         return `(input) => !${valueListLiteral(inner.enum, bigint)}.some((item) => item === input)`
       }
-      return undefined
+      if (inner.$ref) return undefined
+      // Anything else is refused when the inner schema, read whole, takes the value. An
+      // inner schema read as any value (an unknown keyword, a `format` with no type) is
+      // left out: refusing every value for a keyword it cannot check would be worse.
+      const whole = effect(inner, rootName, isEffect, options)
+      return whole === 'Schema.Unknown' ? undefined : `(input) => !Schema.is(${whole})(input)`
     })()
     // A `type` beside `not` still holds: the predicate narrows that type, not any value.
     if (withoutNot.type !== undefined) {
