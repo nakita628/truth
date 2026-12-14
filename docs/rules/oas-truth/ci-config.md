@@ -106,8 +106,9 @@ merge anything. `release.yml` runs after Test passes on a push to `main`:
 
 1. **version** — while changesets are pending, opens or updates the Version Packages pull
    request (versions, `CHANGELOG.md`, changesets deleted);
-2. **merge** — squash-merges it with the workflow's token and starts `release.yml` on `main`,
-   since GitHub starts no workflow for that merge;
+2. **merge** — reports the checks `main` requires on it (no workflow runs on it; only when it
+   changes changesets, versions and changelogs alone), squash-merges it with the workflow's
+   token and starts `release.yml` on `main`, since GitHub starts no workflow for that merge;
 3. **test** — in the run started on `main` only, Test itself (`workflow_call`) on the merge;
 4. **publish** — for the public packages whose version npm does not have, builds and
    `pnpm -r publish`es with npm trusted publishing (OIDC, `id-token: write`, environment
@@ -123,6 +124,7 @@ merge anything. `release.yml` runs after Test passes on a push to `main`:
 - If a job fails (an npm outage, a missing trusted publisher), fix the cause and re-run the
   failed jobs, or start `release.yml` on `main` by hand; both publish and release skip what is
   already done.
-- The repository settings this relies on (Actions may create pull requests, squash merging, no
-  required review or status check on `main`, the `release` environment limited to `main`) are
+- The repository settings this relies on (Actions may create pull requests, squash merging, the
+  `main: required checks` ruleset and nothing else that requires a review or a status check on
+  `main`, the `release` environment limited to `main`) are
   listed under Repository settings in the root `README.md`.

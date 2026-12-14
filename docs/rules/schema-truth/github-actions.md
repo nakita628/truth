@@ -68,16 +68,24 @@ waiting to publish.
 
 `release.yml` is five jobs, each with only the permissions it needs:
 
-| Job              | Does                                                                                                                                                                                                                       | Permissions                                                 |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `version`        | `changesets/action`: opens or updates the Version Packages pull request while changesets are pending                                                                                                                       | `contents: write`, `pull-requests: write`                   |
-| `merge`          | runs nothing but `gh`: merges that pull request (only the Actions bot's own, from `changeset-release/main` in this repository) and starts `release` on `main`, so the npm code `version` runs never holds `actions: write` | `actions: write`, `contents: write`, `pull-requests: write` |
-| `test`           | only in a run started on `main`: `test.yml`, on the commit about to be published                                                                                                                                           | `contents: read`                                            |
-| `publish`        | lists the public packages whose version npm lacks, builds them with Bazel and `pnpm -r publish`es them with provenance, from the `release` environment                                                                     | `contents: read`, `id-token: write`                         |
-| `github-release` | for each package `publish` released, `gh release create <name>@<version>` on that commit with its CHANGELOG section                                                                                                        | `contents: write`                                           |
+| Job              | Does                                                                                                                                                                                                                                                                                                                                     | Permissions                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `version`        | `changesets/action`: opens or updates the Version Packages pull request while changesets are pending                                                                                                                                                                                                                                     | `contents: write`, `pull-requests: write`                                    |
+| `merge`          | runs nothing but `gh`: reports the checks `main` requires on that pull request (only the Actions bot's own, from `changeset-release/main` in this repository, and only when it changes changesets, versions and changelogs alone), merges it and starts `release` on `main`, so the npm code `version` runs never holds `actions: write` | `actions: write`, `checks: write`, `contents: write`, `pull-requests: write` |
+| `test`           | only in a run started on `main`: `test.yml`, on the commit about to be published                                                                                                                                                                                                                                                         | `contents: read`                                                             |
+| `publish`        | lists the public packages whose version npm lacks, builds them with Bazel and `pnpm -r publish`es them with provenance, from the `release` environment                                                                                                                                                                                   | `contents: read`, `id-token: write`                                          |
+| `github-release` | for each package `publish` released, `gh release create <name>@<version>` on that commit with its CHANGELOG section                                                                                                                                                                                                                      | `contents: write`                                                            |
 
 `test` is skipped after an ordinary Test run, so `publish` and `github-release` state their
 own `!cancelled()` condition: left to the default `success()`, they would be skipped with it.
+
+The `main: required checks` ruleset requires `Lint the repository`, `Build, type-check and
+test` and `Check the pull request title` before a pull request merges. No workflow runs on the
+Version Packages pull request, and the Actions token cannot be on a ruleset's bypass list, so
+`merge` creates those three check runs on its head commit itself (`REQUIRED_CHECKS` in
+`release.yml`; a check added to the ruleset is added there). It does so only after verifying
+that the pull request changes nothing but `.changeset/*.md` and each package's `package.json`
+and `CHANGELOG.md`; otherwise the job fails and the pull request waits for a person.
 
 A registry or API query that _fails_ stops the run rather than being read as "not published
 yet" or "no release yet". Everything else is idempotent: `publish` skips versions already on
