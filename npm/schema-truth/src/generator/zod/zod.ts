@@ -212,7 +212,13 @@ function objectKeysCheck(
             ? `ctx.issues.push({code:'custom',input:o,path:[k],message:${message === undefined ? '`Unrecognized key: "${k}"`' : JSON.stringify(message)}})`
             : `const result=${zod(unevaluatedSchema, rootName, isZod, options)}.safeParse(v);if(!result.success){${forwardKeyIssues(message)}}`,
         )
-  return `(()=>{const Schema=${inner};return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;${regexes.declare()}for(const [k,v] of globalThis.Object.entries(o)){${patternChecks}${unevaluatedCheck}}}).pipe(Schema)})()`
+  // A loop that reads no value walks the keys alone: an unread `v` is reported by a linter
+  // (`no-unused-vars`, #593).
+  const body = `${patternChecks}${unevaluatedCheck}`
+  const entries = /\bv\b/.test(body)
+    ? 'const [k,v] of globalThis.Object.entries(o)'
+    : 'const k of globalThis.Object.keys(o)'
+  return `(()=>{const Schema=${inner};return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;${regexes.declare()}for(${entries}){${body}}}).pipe(Schema)})()`
 }
 
 function node(

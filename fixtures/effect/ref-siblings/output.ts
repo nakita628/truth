@@ -2,7 +2,7 @@ import { Effect, Schema, SchemaGetter, SchemaIssue } from 'effect'
 
 type _RefSiblings = {
   readonly tags?: _Tags & readonly unknown[]
-  readonly code?: _Code & unknown
+  readonly code?: _Code
   readonly owner?: _Person & { readonly email: string }
   readonly leaves?: _Tags & readonly _Code[]
   readonly plain?: _Code
@@ -74,7 +74,7 @@ export const RefSiblings: Schema.Schema<_RefSiblings> = Schema.Struct({
           { message: 'At most 3 characters' },
         ),
       )
-      const isAll = (input: unknown): input is typeof M0.Type & typeof M1.Type =>
+      const isAll = (input: unknown): input is typeof M0.Type =>
         Schema.is(M0)(input) && Schema.is(M1)(input)
       return Schema.Unknown.pipe(
         Schema.decodeTo(Schema.declare(isAll), {

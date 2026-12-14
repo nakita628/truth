@@ -6,8 +6,8 @@ type _Untyped = {
   short?: unknown
   positive?: unknown
   mixed?: unknown
-  refSized?: _Tags & unknown
-  bounded?: string[] & unknown
+  refSized?: _Tags
+  bounded?: string[]
 }
 
 type _Tags = string[]

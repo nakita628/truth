@@ -461,12 +461,16 @@ function objectKeysMembers(
       unevaluated === false
         ? rejectKey('"removed"')
         : `${callbackType(value, isArktype)}.allows(value) || ${rejectKey(`${callbackType(value, isArktype)}.description`)}`
+    // A key that is refused outright is walked without its value: an unread `value` is
+    // reported by a linter (`no-unused-vars`, #593).
+    const walk =
+      unevaluated === false
+        ? 'globalThis.Object.keys(data).every((key) =>'
+        : 'globalThis.Object.entries(data).every(([key, value]) =>'
     return [
       ...patternMembers,
       objectNarrow(
-        regexes.wrap(
-          `globalThis.Object.entries(data).every(([key, value]) => ${isEvaluated === undefined ? '' : `${isEvaluated} || `}${rest})`,
-        ),
+        regexes.wrap(`${walk} ${isEvaluated === undefined ? '' : `${isEvaluated} || `}${rest})`),
       ),
     ]
   }

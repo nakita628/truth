@@ -142,6 +142,15 @@ function leadingChecks(chain: string): readonly string[] {
 }
 
 /**
+ * Whether `source` is `Schema.Unknown`, bare or with checks alone, so that its type is
+ * `unknown`. A `.pipe(...)` anywhere in it may give another type, and is read as one that does.
+ */
+function isCheckedUnknown(source: string) {
+  if (source === 'Schema.Unknown') return true
+  return source.startsWith('Schema.Unknown.check(') && !source.includes('.pipe(')
+}
+
+/**
  * The Effect Schema v4 spelling of an `allOf` intersection.
  *
  * v4 has no general `Schema.extend`. Structs intersect by spreading `.fields`,
@@ -181,7 +190,13 @@ function intersect(
   // schema says the value has every member's type.
   if (schemas.some((s) => s.startsWith('Schema.suspend('))) {
     const members = schemas.map((s, i) => `const M${i}=${s}`).join(';')
-    const type = schemas.map((_, i) => `typeof M${i}.Type`).join('&')
+    // A member that is `Schema.Unknown` with checks has the type `unknown`, which adds
+    // nothing to the intersection and is reported there by a linter
+    // (`typescript/no-redundant-type-constituents`, #593).
+    const typed = schemas
+      .map((source, i) => (isCheckedUnknown(source) ? undefined : `typeof M${i}.Type`))
+      .filter((member) => member !== undefined)
+    const type = typed.length === 0 ? 'unknown' : typed.join('&')
     const test = schemas.map((_, i) => `Schema.is(M${i})(input)`).join('&&')
     const decoded = schemas.map((_, i) => `Schema.decodeUnknownEffect(M${i})(input)`).join(',')
     // Each member's own enumerable keys (symbols too, as `Object.assign` copies) are defined, not
