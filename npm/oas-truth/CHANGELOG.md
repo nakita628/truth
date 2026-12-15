@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.19.0
+
+### Minor Changes
+
+- [#618](https://github.com/nakita628/truth/pull/618) [`9e44ca8`](https://github.com/nakita628/truth/commit/9e44ca82ca59f54b6bb22481fdf6b40cb88193bf) Thanks [@nakita628](https://github.com/nakita628)! - Every adapter now reads schema-truth's code extensions (`x-codec`, `x-transform`, `x-pipe`, `x-refine`, ...) without an opt-in, and no longer writes the `// @generated-with-unsafe-code-extensions` marker. `makeAdapter` takes the library alone: the `unsafeCodeExtensions` option and the `AdapterOptions` type are removed.
+
 ## 0.18.0
 
 ### Minor Changes
