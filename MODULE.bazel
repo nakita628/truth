@@ -16,9 +16,11 @@ bazel_dep(name = "rules_nodejs", version = "6.7.7")
 node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node", dev_dependency = True)
 node.toolchain(node_version = "24.22.1")
 
-# The same pnpm that package.json#packageManager names, for `bazel run @pnpm -- install`.
+# The pnpm that package.json#packageManager names, for
+# `bazel run @pnpm -- --dir "$PWD" install`. The version is read from that field, so there is
+# no second pin here to move with it.
 pnpm = use_extension("@aspect_rules_js//npm:extensions.bzl", "pnpm", dev_dependency = True)
-pnpm.pnpm(name = "pnpm", pnpm_version = "12.15.0")
+pnpm.pnpm(name = "pnpm", pnpm_version_from = "//:package.json")
 use_repo(pnpm, "pnpm")
 
 npm = use_extension("@aspect_rules_js//npm:extensions.bzl", "npm", dev_dependency = True)
