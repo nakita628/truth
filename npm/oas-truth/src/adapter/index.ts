@@ -212,15 +212,22 @@ function wireOptions(paramIn: ParamIn | undefined, options: ToExpressionOptions 
 }
 
 /**
+ * The line schema-truth writes above a declaration that carries a code extension. oas-truth
+ * always reads the code extensions, so the line says nothing here and is left out.
+ */
+const CODE_EXTENSIONS_MARKER = '// @generated-with-unsafe-code-extensions'
+
+/**
  * Pull the bare expression out of a `export const X = <expr>` wrapper, then strip
  * cross-schema refs. The `//` comment lines above the declaration are returned apart, so a
- * marker never lands between `=` and the expression.
+ * marker never lands between `=` and the expression; the marker of the code extensions is
+ * dropped.
  */
 function extractParts(code: string, stripRefs: (expr: string) => string = (s) => s) {
   const lines = code.split('\n').filter((line) => !line.startsWith('import '))
   const firstCode = lines.findIndex((line) => line.trim() !== '' && !line.startsWith('//'))
   const head = firstCode === -1 ? lines : lines.slice(0, firstCode)
-  const comments = head.filter((line) => line.startsWith('//'))
+  const comments = head.filter((line) => line.startsWith('//') && line !== CODE_EXTENSIONS_MARKER)
   const joined = (firstCode === -1 ? [] : lines.slice(firstCode)).join('\n').trim()
   const match = /^export const \w+ = (.+)$/su.exec(joined)
   const expr = match?.[1]
@@ -260,26 +267,9 @@ function effectModules(code: string) {
   ]
 }
 
-/** What a host chooses once for every schema an adapter emits. */
-export type AdapterOptions = {
-  /**
-   * Read the code extensions of schema-truth (`x-transform`, `x-codec`, `x-pipe`,
-   * `x-preprocess`, `x-refine`, ...): their text is written into the generated code as it
-   * stands. Off by default, as it is in schema-truth, and unsafe for a document from outside
-   * the host's trust boundary (a document read from a URL, say): leave it off there.
-   * Honoured by every library; for TypeBox the one code extension is `x-codec`.
-   */
-  readonly unsafeCodeExtensions?: boolean
-}
-
-/** The opt-in schema-truth reads, without a member when the host leaves it off. */
-function codeExtensionOptions(options: AdapterOptions | undefined) {
-  return options?.unsafeCodeExtensions === true ? { unsafeCodeExtensions: true } : {}
-}
-
 /** One factory per library; the mapped type makes a missing library a compile error. */
 const ADAPTERS: {
-  readonly [K in SchemaLib]: (options?: AdapterOptions) => ComponentAdapter
+  readonly [K in SchemaLib]: () => ComponentAdapter
 } = {
   zod: makeZodAdapter,
   valibot: makeValibotAdapter,
@@ -289,11 +279,13 @@ const ADAPTERS: {
 }
 
 /**
- * The adapter of `lib`. `options` hold for every schema it emits, through `toExpression`,
- * `toExpressionParts` and `makeSchemaDeclarations` alike.
+ * The adapter of `lib`. It reads the code extensions of schema-truth (`x-transform`,
+ * `x-codec`, `x-pipe`, `x-preprocess`, `x-refine`, ...) in every schema it emits: their text
+ * is written into the generated code as it stands, so the document has to be one the host
+ * trusts.
  */
-export function makeAdapter(lib: SchemaLib, options?: AdapterOptions) {
-  return ADAPTERS[lib](options)
+export function makeAdapter(lib: SchemaLib) {
+  return ADAPTERS[lib]()
 }
 
 /** Inline `z.lazy(() => XSchema)` back to the bare `XSchema` reference. */
@@ -347,7 +339,7 @@ function renderArktypeCyclicContainer(containerExpr: string, externals: readonly
   return body === undefined ? undefined : `scope({${[...aliases, body].join(',')}}).export()`
 }
 
-function makeZodAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
+function makeZodAdapter(): ComponentAdapter {
   return {
     readsContentType: true,
     ...expressionMethods(
@@ -356,7 +348,7 @@ function makeZodAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
           exportType: false,
           openapi: true,
           readonly: false,
-          ...codeExtensionOptions(adapterOptions),
+          unsafeCodeExtensions: true,
           ...wireOptions(paramIn, options),
         }),
       stripZodLazy,
@@ -379,7 +371,7 @@ function makeZodAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   }
 }
 
-function makeValibotAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
+function makeValibotAdapter(): ComponentAdapter {
   return {
     readsContentType: true,
     ...expressionMethods(
@@ -388,7 +380,7 @@ function makeValibotAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
           exportType: false,
           openapi: true,
           readonly: false,
-          ...codeExtensionOptions(adapterOptions),
+          unsafeCodeExtensions: true,
           ...wireOptions(paramIn, options),
         }),
       stripValibotLazy,
@@ -417,14 +409,14 @@ function makeValibotAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   }
 }
 
-function makeArktypeAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
+function makeArktypeAdapter(): ComponentAdapter {
   return {
     ...expressionMethods((schema, paramIn, options) =>
       schemaToArktype(toJsonSchema(schema), {
         exportType: false,
         openapi: true,
         readonly: false,
-        ...codeExtensionOptions(adapterOptions),
+        unsafeCodeExtensions: true,
         ...wireOptions(paramIn, options),
       }),
     ),
@@ -451,14 +443,14 @@ function makeArktypeAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   }
 }
 
-function makeTypeboxAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
+function makeTypeboxAdapter(): ComponentAdapter {
   return {
     ...expressionMethods((schema, paramIn, options) =>
       schemaToTypebox(toJsonSchema(schema), {
         exportType: false,
         openapi: true,
         readonly: false,
-        ...codeExtensionOptions(adapterOptions),
+        unsafeCodeExtensions: true,
         ...wireOptions(paramIn, options),
         ...(options?.ref !== undefined && { ref: options.ref }),
       }),
@@ -479,7 +471,7 @@ function makeTypeboxAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   }
 }
 
-function makeEffectAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
+function makeEffectAdapter(): ComponentAdapter {
   return {
     ...expressionMethods(
       (schema, paramIn, options) =>
@@ -487,7 +479,7 @@ function makeEffectAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
           exportType: false,
           openapi: true,
           readonly: false,
-          ...codeExtensionOptions(adapterOptions),
+          unsafeCodeExtensions: true,
           ...wireOptions(paramIn, options),
         }),
       stripEffectSuspend,

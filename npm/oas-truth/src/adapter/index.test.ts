@@ -317,48 +317,38 @@ describe('toExpression forwards the wire options', () => {
   })
 })
 
-// schema-truth reads its code extensions only with `unsafeCodeExtensions: true`, and the
-// adapter is where a host says so (#608).
-describe('makeAdapter hands unsafeCodeExtensions on to schema-truth (#608)', () => {
-  it.each<[SchemaLib, Schema, string, string]>([
+// schema-truth reads its code extensions only with `unsafeCodeExtensions: true`; the adapter
+// always says so, and leaves out the marker schema-truth writes for it.
+describe('makeAdapter always reads the code extensions of schema-truth', () => {
+  it.each<[SchemaLib, Schema, string]>([
     [
       'zod',
       { type: 'string', 'x-transform': '.transform((val) => val.trim())' },
       'z.string().transform((val) => val.trim())',
-      'z.string()',
     ],
     [
       'valibot',
       { type: 'string', 'x-transform': 'v.transform((input) => input.trim())' },
       'v.pipe(v.string(),v.transform((input) => input.trim()))',
-      'v.string()',
     ],
     [
       'arktype',
       { type: 'string', 'x-morph': '.pipe((data) => data.trim())' },
       'type("string").pipe((data) => data.trim())',
-      'type("string")',
     ],
     [
       'effect',
       { type: 'string', 'x-transform': '.pipe(Schema.decodeTo(Schema.String))' },
       'Schema.String.pipe(Schema.decodeTo(Schema.String))',
-      'Schema.String',
     ],
-  ])('%s reads a code extension only when the host opts in', (lib, schema, on, off) => {
-    const optedIn = makeAdapter(lib, { unsafeCodeExtensions: true })
-    expect(optedIn.toExpression(schema)).toBe(on)
-    expect(optedIn.toExpression(schema, 'query')).toBe(on)
-    expect(optedIn.toExpressionParts?.(schema)).toStrictEqual({
-      expression: on,
-      comments: ['// @generated-with-unsafe-code-extensions'],
-    })
-    expect(makeAdapter(lib).toExpressionParts?.(schema)).toStrictEqual({
-      expression: off,
+  ])('%s reads a code extension and writes no marker', (lib, schema, expected) => {
+    const adapter = makeAdapter(lib)
+    expect(adapter.toExpression(schema)).toBe(expected)
+    expect(adapter.toExpression(schema, 'query')).toBe(expected)
+    expect(adapter.toExpressionParts?.(schema)).toStrictEqual({
+      expression: expected,
       comments: [],
     })
-    expect(makeAdapter(lib, { unsafeCodeExtensions: false }).toExpression(schema)).toBe(off)
-    expect(makeAdapter(lib, {}).toExpression(schema)).toBe(off)
   })
 
   it('reads x-codec, the one code extension TypeBox has', () => {
@@ -367,15 +357,9 @@ describe('makeAdapter hands unsafeCodeExtensions on to schema-truth (#608)', () 
       'x-codec':
         'Codec(Type.String()).Decode((text) => new Date(text)).Encode((date) => date.toISOString())',
     }
-    expect(
-      makeAdapter('typebox', { unsafeCodeExtensions: true }).toExpressionParts?.(schema),
-    ).toStrictEqual({
+    expect(makeAdapter('typebox').toExpressionParts?.(schema)).toStrictEqual({
       expression:
         'Codec(Type.String()).Decode((text) => new Date(text)).Encode((date) => date.toISOString())',
-      comments: ['// @generated-with-unsafe-code-extensions'],
-    })
-    expect(makeAdapter('typebox').toExpressionParts?.(schema)).toStrictEqual({
-      expression: 'Type.String()',
       comments: [],
     })
   })
@@ -406,7 +390,7 @@ describe('makeAdapter hands unsafeCodeExtensions on to schema-truth (#608)', () 
     ],
   ])('%s replaces a property with the extension its library names', (lib, createdAt, expected) => {
     expect(
-      makeAdapter(lib, { unsafeCodeExtensions: true }).toExpression({
+      makeAdapter(lib).toExpression({
         type: 'object',
         required: ['createdAt'],
         properties: { createdAt },
@@ -428,24 +412,13 @@ describe('makeAdapter hands unsafeCodeExtensions on to schema-truth (#608)', () 
         },
       },
     }
-    expect(
-      makeSchemaDeclarations(schemas, makeAdapter('zod', { unsafeCodeExtensions: true })),
-    ).toStrictEqual([
-      {
-        name: 'Todo',
-        varName: 'TodoSchema',
-        fileName: 'todo',
-        importLine: "import * as z from 'zod'",
-        code: '// @generated-with-unsafe-code-extensions\nexport const TodoSchema=z.object({createdAt:z.date().transform((date) => date.toISOString())})',
-      },
-    ])
     expect(makeSchemaDeclarations(schemas, makeAdapter('zod'))).toStrictEqual([
       {
         name: 'Todo',
         varName: 'TodoSchema',
         fileName: 'todo',
         importLine: "import * as z from 'zod'",
-        code: 'export const TodoSchema=z.object({createdAt:z.iso.datetime({offset:true})})',
+        code: 'export const TodoSchema=z.object({createdAt:z.date().transform((date) => date.toISOString())})',
       },
     ])
   })
