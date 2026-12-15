@@ -16,14 +16,13 @@ import { ajv } from './ajv.js'
  * off.
  *
  * @param schema - JSON Schema object to convert
- * @param options - Accepted for CLI compatibility; `exportType` and `readonly` are ignored
+ * @param _options - Accepted for CLI compatibility; `exportType` and `readonly` are ignored
  * @returns Generated TypeScript/Ajv code string
  */
 export function schemaToAjv(
   schema: JSONSchema,
-  options?: { exportType?: boolean; readonly?: boolean },
+  _options?: { exportType?: boolean; readonly?: boolean },
 ) {
-  void options
   const expression = ajv(sanitizeSchema(schema))
   const withFormats = expression.includes("format:'email'")
   const importBlock = withFormats
