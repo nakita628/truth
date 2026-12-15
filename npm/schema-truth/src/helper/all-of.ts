@@ -592,31 +592,23 @@ function boundMessage(schema: JSONSchema, bound: Bound, direction: 'lower' | 'up
 
 function dropLower(schema: JSONSchema) {
   const {
-    minimum,
-    exclusiveMinimum,
-    'x-minimum-message': minimumMessage,
-    'x-exclusiveMinimum-message': exclusiveMinimumMessage,
+    minimum: _minimum,
+    exclusiveMinimum: _exclusiveMinimum,
+    'x-minimum-message': _minimumMessage,
+    'x-exclusiveMinimum-message': _exclusiveMinimumMessage,
     ...rest
   } = schema
-  void minimum
-  void exclusiveMinimum
-  void minimumMessage
-  void exclusiveMinimumMessage
   return rest
 }
 
 function dropUpper(schema: JSONSchema) {
   const {
-    maximum,
-    exclusiveMaximum,
-    'x-maximum-message': maximumMessage,
-    'x-exclusiveMaximum-message': exclusiveMaximumMessage,
+    maximum: _maximum,
+    exclusiveMaximum: _exclusiveMaximum,
+    'x-maximum-message': _maximumMessage,
+    'x-exclusiveMaximum-message': _exclusiveMaximumMessage,
     ...rest
   } = schema
-  void maximum
-  void exclusiveMaximum
-  void maximumMessage
-  void exclusiveMaximumMessage
   return rest
 }
 

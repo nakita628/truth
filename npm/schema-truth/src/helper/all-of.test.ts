@@ -64,6 +64,43 @@ describe('foldAllOfMembers with both bounds in one member (#69)', () => {
   })
 })
 
+describe('foldAllOfMembers replaces one bound and keeps the other (#614)', () => {
+  it.each<[readonly JSONSchema[], readonly JSONSchema[]]>([
+    [
+      [
+        {
+          type: 'number',
+          minimum: 0,
+          'x-minimum-message': 'low',
+          exclusiveMinimum: -1,
+          'x-exclusiveMinimum-message': 'above -1',
+          maximum: 9,
+          'x-maximum-message': 'high',
+        },
+        { exclusiveMinimum: 5 },
+      ],
+      [{ type: 'number', maximum: 9, 'x-maximum-message': 'high', exclusiveMinimum: 5 }],
+    ],
+    [
+      [
+        {
+          type: 'number',
+          minimum: 0,
+          'x-minimum-message': 'low',
+          maximum: 9,
+          'x-maximum-message': 'high',
+          exclusiveMaximum: 10,
+          'x-exclusiveMaximum-message': 'below 10',
+        },
+        { maximum: 5 },
+      ],
+      [{ type: 'number', minimum: 0, 'x-minimum-message': 'low', maximum: 5 }],
+    ],
+  ])('drops the replaced bound with its messages: %j → %j', (members, expected) => {
+    expect(foldAllOfMembers(members, false)).toStrictEqual(expected)
+  })
+})
+
 describe('foldAllOfMembers keeps a member message (#100)', () => {
   it.each<[readonly JSONSchema[], readonly JSONSchema[]]>([
     [
