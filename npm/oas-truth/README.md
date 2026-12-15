@@ -138,14 +138,10 @@ union with two more node schemas runs out of memory at 2.5 GB, however it is wri
 
 ## Code extensions
 
-schema-truth reads its code extensions only when it is told to, since their text is written
-into the generated code as it stands. A host opts in on the adapter, and the choice holds
-for every schema that adapter emits, through `toExpression`, `toExpressionParts` and
-`makeSchemaDeclarations` alike:
-
-```ts
-const adapter = makeAdapter('zod', { unsafeCodeExtensions: true })
-```
+Every adapter reads schema-truth's code extensions, in every schema it emits, through
+`toExpression`, `toExpressionParts` and `makeSchemaDeclarations` alike. There is nothing to
+turn on. Their text is written into the generated code as it stands, so generate only from a
+document you trust:
 
 ```yaml
 Todo:
@@ -159,12 +155,8 @@ Todo:
 ```
 
 ```ts
-// makeAdapter('zod', { unsafeCodeExtensions: true })
-// @generated-with-unsafe-code-extensions
+// makeAdapter('zod')
 export const TodoSchema = z.object({ createdAt: z.date().transform((date) => date.toISOString()) })
-
-// makeAdapter('zod'), the default
-export const TodoSchema = z.object({ createdAt: z.iso.datetime({ offset: true }) })
 ```
 
 Each extension means what it means in schema-truth:
@@ -189,9 +181,8 @@ x-morph: type("Date").pipe((date) => date.toISOString()) # arktype
 x-codec: Codec(Type.String()).Decode((text) => new Date(text)).Encode((date) => date.toISOString()) # typebox
 ```
 
-It is off by default. Leave it off for a document from outside your trust boundary, such as
-one read from a URL: the opt-in is the only control, and a host can build one adapter with
-it and one without.
+There is no switch to turn them off. Do not generate from a document from outside your trust
+boundary, such as one read from a URL, without checking its `x-*` code extensions first.
 
 ## Discriminator values
 
