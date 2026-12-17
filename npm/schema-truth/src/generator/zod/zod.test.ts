@@ -2201,6 +2201,19 @@ describe('zod parameter serialization', () => {
       { paramIn: 'query', contentType: 'application/json' },
       `z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({a:z.int().exactOptional()}))`,
     ],
+    // A property given by JSON content is read as the document it holds, the others from text.
+    [
+      {
+        type: 'object',
+        required: ['filter'],
+        properties: {
+          filter: { type: 'object', properties: { id: { type: 'integer' } } },
+          page: { type: 'integer' },
+        },
+      },
+      { paramIn: 'query', properties: { filter: { contentType: 'application/json' } } },
+      `z.object({filter:z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({id:z.int().exactOptional()})),page:z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()).exactOptional()})`,
+    ],
     [
       { type: 'integer' },
       { paramIn: 'query', contentType: 'application/problem+json; charset=utf-8' },

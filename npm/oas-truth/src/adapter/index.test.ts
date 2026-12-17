@@ -308,6 +308,22 @@ describe('toExpression forwards the wire options', () => {
     )
   })
 
+  it('reads a property given by JSON content as the document it holds (zod)', () => {
+    expect(
+      makeAdapter('zod').toExpression(
+        {
+          type: 'object',
+          required: ['filter'],
+          properties: { filter: { type: 'object', properties: { id: { type: 'integer' } } } },
+        },
+        'query',
+        { properties: { filter: { contentType: 'application/json' } } },
+      ),
+    ).toBe(
+      "z.object({filter:z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({id:z.int().exactOptional()}))})",
+    )
+  })
+
   it('leaves TypeBox output unchanged', () => {
     const typebox = makeAdapter('typebox')
     const schema: Schema = { type: 'array', items: { type: 'string' } }

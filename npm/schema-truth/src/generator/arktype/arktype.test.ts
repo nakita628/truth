@@ -956,6 +956,19 @@ describe('arktype', () => {
         { paramIn: 'query', contentType: 'application/json' },
         'type("unknown").pipe((data)=>{if(typeof data!==\'string\')return data;try{return globalThis.JSON.parse(data)}catch{return data}},type({"id?":"number.integer"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))))',
       ],
+      // A property given by JSON content is read as the document it holds, the others from text.
+      [
+        {
+          type: 'object',
+          required: ['filter'],
+          properties: {
+            filter: { type: 'object', properties: { id: { type: 'integer' } } },
+            page: { type: 'integer' },
+          },
+        },
+        { paramIn: 'query', properties: { filter: { contentType: 'application/json' } } },
+        `type({filter:type("unknown").pipe((data)=>{if(typeof data!=='string')return data;try{return globalThis.JSON.parse(data)}catch{return data}},type({"id?":"number.integer"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))),"page?":type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })})`,
+      ],
     ])('arktype(%o, %o) → %s', (schema, options, expected) => {
       expect(arktype(schema, 'Schema', false, options)).toBe(expected)
     })
