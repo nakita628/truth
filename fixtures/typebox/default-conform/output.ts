@@ -15,7 +15,7 @@ export const Settings = Type.Object({
   ratio: Type.Optional(Type.Number({ default: 0.5 })),
   count: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
   attachments: Type.Optional(
-    Type.Union([Type.Literal('cover'), Type.Boolean()], { default: false }),
+    Type.Intersect([Type.Union([Type.Literal('cover'), Type.Boolean()]), Type.String()]),
   ),
 })
 

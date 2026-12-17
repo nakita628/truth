@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { sanitizeSchema } from './sanitize.js'
+import { sanitizeSchema, typeBesideUnion } from './sanitize.js'
 
 /** A document read from the wild, whose keyword values are of any type. */
 function wild(document: unknown): JSONSchema {
@@ -285,6 +285,144 @@ describe('sanitizeSchema keywords beside an allOf', () => {
     [{ description: 'd', nullable: true, allOf: [{ type: 'string' }] }],
   ])('leaves %j as it is', (schema) => {
     expect(sanitizeSchema(wild(schema))).toStrictEqual(schema)
+  })
+
+  it("takes the node's x-error-message with every member, and keeps it on the node", () => {
+    expect(
+      sanitizeSchema(
+        wild({
+          type: 'string',
+          anyOf: [{ maxLength: 1 }, { minLength: 3 }],
+          'x-implication-message': 'implied',
+          allOf: [{ pattern: '^a' }],
+          'x-error-message': 'bad',
+        }),
+      ),
+    ).toStrictEqual({
+      'x-error-message': 'bad',
+      allOf: [
+        { type: 'string', 'x-error-message': 'bad' },
+        {
+          anyOf: [{ maxLength: 1 }, { minLength: 3 }],
+          'x-implication-message': 'implied',
+          'x-error-message': 'bad',
+        },
+        { pattern: '^a' },
+      ],
+    })
+  })
+
+  it('leaves a type beside a union with no allOf to the generators', () => {
+    const schema = { type: 'string', anyOf: [{ maxLength: 1 }, { minLength: 3 }] }
+    expect(sanitizeSchema(wild(schema))).toStrictEqual(schema)
+  })
+})
+
+// #622: a type beside a union applies with it, as the two members of an allOf.
+describe('typeBesideUnion', () => {
+  it('reads an array and an anyOf beside it as the members of an allOf', () => {
+    expect(
+      typeBesideUnion({
+        title: 'Batch',
+        type: 'array',
+        minItems: 1,
+        items: { type: 'object', required: ['sku'] },
+        anyOf: [{ maxItems: 1 }, { minItems: 3 }],
+      }),
+    ).toStrictEqual({
+      title: 'Batch',
+      allOf: [
+        { type: 'array', minItems: 1, items: { type: 'object', required: ['sku'] } },
+        { anyOf: [{ maxItems: 1 }, { minItems: 3 }] },
+      ],
+    })
+  })
+
+  it("takes each keyword's message with it, and the node's x-error-message with both", () => {
+    expect(
+      typeBesideUnion(
+        wild({
+          type: 'integer',
+          minimum: 0,
+          'x-minimum-message': 'negative',
+          oneOf: [{ multipleOf: 2 }, { multipleOf: 3 }],
+          'x-oneOf-message': 'one of them',
+          'x-error-message': 'bad',
+          default: 4,
+        }),
+      ),
+    ).toStrictEqual({
+      'x-error-message': 'bad',
+      default: 4,
+      allOf: [
+        { type: 'integer', minimum: 0, 'x-minimum-message': 'negative', 'x-error-message': 'bad' },
+        {
+          oneOf: [{ multipleOf: 2 }, { multipleOf: 3 }],
+          'x-oneOf-message': 'one of them',
+          'x-error-message': 'bad',
+        },
+      ],
+    })
+  })
+
+  it('puts the union first when every branch says its own type', () => {
+    const union: JSONSchema = { oneOf: [{ type: 'string', enum: ['cover'] }, { type: 'boolean' }] }
+    expect(typeBesideUnion({ type: 'string', ...union })).toStrictEqual({
+      allOf: [union, { type: 'string' }],
+    })
+  })
+
+  it('splits a type that adds a message of its own, as the message is then reported', () => {
+    expect(
+      typeBesideUnion(
+        wild({ type: 'string', 'x-type-message': 'text', oneOf: [{ const: 'a' }, { const: 'b' }] }),
+      ),
+    ).toStrictEqual({
+      allOf: [
+        { oneOf: [{ const: 'a' }, { const: 'b' }] },
+        { type: 'string', 'x-type-message': 'text' },
+      ],
+    })
+  })
+
+  it('splits a type whose branch takes a value the type refuses', () => {
+    expect(
+      typeBesideUnion({ type: 'integer', oneOf: [{ type: 'number' }, { const: 1 }] }),
+    ).toStrictEqual({ allOf: [{ oneOf: [{ type: 'number' }, { const: 1 }] }, { type: 'integer' }] })
+    expect(
+      typeBesideUnion({ type: 'string', anyOf: [{ type: 'string' }, { type: 'null' }] }),
+    ).toStrictEqual({
+      allOf: [{ anyOf: [{ type: 'string' }, { type: 'null' }] }, { type: 'string' }],
+    })
+  })
+
+  it('reads a $ref branch as the definition it names, once', () => {
+    const oneOf: readonly JSONSchema[] = [{ $ref: '#/$defs/A' }, { $ref: '#/$defs/B' }]
+    const schema: JSONSchema = { type: 'string', oneOf }
+    const split = { allOf: [{ oneOf }, { type: 'string' }] }
+    expect(typeBesideUnion(schema, { A: { type: 'string' }, B: { enum: ['b'] } })).toBeUndefined()
+    expect(
+      typeBesideUnion(schema, { A: { type: 'string' }, B: { type: 'boolean' } }),
+    ).toStrictEqual(split)
+    expect(typeBesideUnion(schema)).toStrictEqual(split)
+    expect(
+      typeBesideUnion(schema, { A: { $ref: '#/$defs/A' }, B: { type: 'string' } }),
+    ).toStrictEqual(split)
+  })
+
+  it.each([
+    [{ type: 'object', properties: { a: {} }, anyOf: [{ required: ['a'] }] }],
+    [{ type: ['string', 'null'], anyOf: [{ minLength: 1 }] }],
+    [{ minLength: 1, anyOf: [{ type: 'string' }] }],
+    [{ type: 'string', minLength: 1 }],
+    [{ type: 'string', anyOf: [{ maxLength: 1 }], allOf: [{ minLength: 1 }] }],
+    // The type adds nothing: every branch keeps to it already.
+    [{ type: 'string', oneOf: [{ const: 'a' }, { enum: ['b', 'c'] }] }],
+    [{ type: 'number', anyOf: [{ type: 'integer' }, { const: 1.5 }] }],
+    [{ type: 'string', nullable: true, anyOf: [{ type: 'string' }, { type: 'null' }] }],
+    [{ type: 'string', 'x-error-message': 'bad', oneOf: [{ const: 'a' }, { const: 'b' }] }],
+  ])('leaves %j to be read as it is', (schema) => {
+    expect(typeBesideUnion(wild(schema))).toBeUndefined()
   })
 })
 

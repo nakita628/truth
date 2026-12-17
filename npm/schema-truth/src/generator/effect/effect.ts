@@ -56,6 +56,7 @@ import {
   unlessEvaluated,
   wireInputOf,
   readCodeExtension,
+  typeBesideUnion,
 } from '../../helper/index.js'
 import type { EffectWrapOptions, SchemaDefinitions } from '../../helper/index.js'
 import { regexScope } from '../../helper/regex.js'
@@ -164,6 +165,7 @@ function intersect(
   schemas: readonly string[],
   shadowChecks: readonly string[] = [],
   shadowFields?: string,
+  messages: readonly (string | undefined)[] = [],
 ) {
   const [first, ...rest] = schemas
   if (first === undefined) return 'Schema.Unknown'
@@ -206,7 +208,25 @@ function intersect(
     const decode = `SchemaGetter.transformEffect((input)=>Effect.all([${decoded}]).pipe(Effect.mapError((error)=>error.issue),Effect.flatMap(${merge})))`
     return `(()=>{${members};const isAll=(input:unknown):input is ${type}=>${test};return Schema.Unknown.pipe(Schema.decodeTo(Schema.declare(isAll),{decode:${decode},encode:SchemaGetter.passthrough({strict:false})}))})()`
   }
-  return `${first}.check(${rest.map((s) => `Schema.makeFilter((input)=>Schema.is(${s})(input))`).join(',')})`
+  // A member checked on the first one's value reports its own message there: the check only
+  // says whether the member takes the value, so a message inside it would go unseen.
+  const checks = rest.map(
+    (s, i) =>
+      `Schema.makeFilter((input)=>Schema.is(${s})(input)${effectErrorPart(messages[i + 1])})`,
+  )
+  return `${first}.check(${checks.join(',')})`
+}
+
+/**
+ * The message an `allOf` member reports as a whole: a union's is its keyword's, as it
+ * reports on its own, and any other member's is its `x-error-message`.
+ */
+function memberMessage(member: JSONSchema) {
+  if (member.oneOf !== undefined) return member['x-oneOf-message'] ?? member['x-error-message']
+  if (member.anyOf !== undefined) {
+    return member['x-implication-message'] ?? member['x-anyOf-message'] ?? member['x-error-message']
+  }
+  return member['x-error-message']
 }
 
 /** The properties a struct built from `schema` declares, with the names it requires. */
@@ -639,6 +659,11 @@ function node(
     return node({ ...schema, type: impliedType }, rootName, isEffect, options)
   }
 
+  // A type beside a union applies with it: the two are the members of an `allOf` (#622).
+  // On the string wire the node is read as it is written (see `typeBesideUnion`).
+  const typed = isStringWireParam ? undefined : typeBesideUnion(schema, options?.definitions)
+  if (typed !== undefined) return node(typed, rootName, isEffect, options)
+
   if (schema.oneOf) {
     if (schema.oneOf.length === 0) return effectWrap('Schema.Unknown', schema)
     // A referenced member is held to the discriminator values that select it, so members
@@ -723,6 +748,7 @@ function node(
                   keys === undefined ? [] : [effect(keys, rootName, isEffect, options)],
                 ),
             shadowFieldsOf(members),
+            members.map(memberMessage),
           )
     const allOfMessage = schema['x-allOf-message']
     const messaged = allOfMessage ? wholeValueMessage(intersected, allOfMessage) : intersected

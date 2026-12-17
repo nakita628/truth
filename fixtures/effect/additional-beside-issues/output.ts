@@ -50,13 +50,15 @@ export const Extras = Schema.Struct({
         Schema.StructWithRest(Schema.Struct({ k: Schema.optionalKey(Schema.String) }), [
           Schema.Record(Schema.String, Schema.Unknown),
         ]).check(
-          Schema.makeFilter((input) =>
-            Schema.is(
-              Schema.Union([
-                Schema.Struct({ k: Schema.Literal('x') }),
-                Schema.Struct({ k: Schema.Literal('y') }),
-              ]).annotate({ message: 'not this shape' }),
-            )(input),
+          Schema.makeFilter(
+            (input) =>
+              Schema.is(
+                Schema.Union([
+                  Schema.Struct({ k: Schema.Literal('x') }),
+                  Schema.Struct({ k: Schema.Literal('y') }),
+                ]).annotate({ message: 'not this shape' }),
+              )(input),
+            { message: 'not this shape' },
           ),
         ),
       ),
@@ -82,45 +84,47 @@ export const Extras = Schema.Struct({
         Schema.StructWithRest(Schema.Struct({ k: Schema.optionalKey(Schema.String) }), [
           Schema.Record(Schema.String, Schema.Unknown),
         ]).check(
-          Schema.makeFilter((input) =>
-            Schema.is(
-              Schema.Union([
-                Schema.Unknown.check(
-                  Schema.makeFilter(
-                    (input) =>
-                      typeof input !== 'object' ||
-                      input === null ||
-                      globalThis.Array.isArray(input) ||
-                      Schema.is(
-                        Schema.StructWithRest(Schema.Struct({}), [
-                          Schema.Record(Schema.String, Schema.Unknown),
-                        ]).check(
-                          Schema.makeFilter((input) =>
-                            ['k'].every((key) => globalThis.Object.hasOwn(input, key)),
+          Schema.makeFilter(
+            (input) =>
+              Schema.is(
+                Schema.Union([
+                  Schema.Unknown.check(
+                    Schema.makeFilter(
+                      (input) =>
+                        typeof input !== 'object' ||
+                        input === null ||
+                        globalThis.Array.isArray(input) ||
+                        Schema.is(
+                          Schema.StructWithRest(Schema.Struct({}), [
+                            Schema.Record(Schema.String, Schema.Unknown),
+                          ]).check(
+                            Schema.makeFilter((input) =>
+                              ['k'].every((key) => globalThis.Object.hasOwn(input, key)),
+                            ),
                           ),
-                        ),
-                      )(input),
+                        )(input),
+                    ),
                   ),
-                ),
-                Schema.Unknown.check(
-                  Schema.makeFilter(
-                    (input) =>
-                      typeof input !== 'object' ||
-                      input === null ||
-                      globalThis.Array.isArray(input) ||
-                      Schema.is(
-                        Schema.StructWithRest(Schema.Struct({}), [
-                          Schema.Record(Schema.String, Schema.Unknown),
-                        ]).check(
-                          Schema.makeFilter((input) =>
-                            ['j'].every((key) => globalThis.Object.hasOwn(input, key)),
+                  Schema.Unknown.check(
+                    Schema.makeFilter(
+                      (input) =>
+                        typeof input !== 'object' ||
+                        input === null ||
+                        globalThis.Array.isArray(input) ||
+                        Schema.is(
+                          Schema.StructWithRest(Schema.Struct({}), [
+                            Schema.Record(Schema.String, Schema.Unknown),
+                          ]).check(
+                            Schema.makeFilter((input) =>
+                              ['j'].every((key) => globalThis.Object.hasOwn(input, key)),
+                            ),
                           ),
-                        ),
-                      )(input),
+                        )(input),
+                    ),
                   ),
-                ),
-              ]).annotate({ message: 'not this shape' }),
-            )(input),
+                ]).annotate({ message: 'not this shape' }),
+              )(input),
+            { message: 'not this shape' },
           ),
         ),
       ),

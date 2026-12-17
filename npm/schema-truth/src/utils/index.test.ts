@@ -297,13 +297,38 @@ describe('helper', () => {
       })
     })
 
-    it('keeps a default a union member takes, whatever type sits beside it (#396)', () => {
+    it('reads a default through a type beside a union, then through the union (#622)', () => {
+      const cover = {
+        type: 'string',
+        oneOf: [{ type: 'string', enum: ['cover'] }, { type: 'boolean' }],
+      }
+      expect(coerceDefault(cover, false)).toStrictEqual({ keep: false, value: false })
+      expect(coerceDefault(cover, 'cover')).toStrictEqual({ keep: true, value: 'cover' })
+      expect(
+        coerceDefault({ type: 'integer', anyOf: [{ const: 1 }, { const: 2 }] }, '2'),
+      ).toStrictEqual({ keep: true, value: 2 })
       expect(
         coerceDefault(
-          { type: 'string', oneOf: [{ type: 'string', enum: ['cover'] }, { type: 'boolean' }] },
+          { type: 'integer', nullable: true, anyOf: [{ const: 1 }, { const: 2 }] },
+          null,
+        ),
+      ).toStrictEqual({ keep: true, value: null })
+    })
+
+    it('drops a default the allOf members read to different values', () => {
+      // `false` is read as the text `'false'` by the first member, and as `false` again by
+      // the boolean branch: no value is kept by both.
+      expect(
+        coerceDefault(
+          {
+            allOf: [
+              { type: 'string' },
+              { oneOf: [{ type: 'string', enum: ['cover'] }, { type: 'boolean' }] },
+            ],
+          },
           false,
         ),
-      ).toStrictEqual({ keep: true, value: false })
+      ).toStrictEqual({ keep: false, value: false })
     })
 
     it('checks array items and required object keys', () => {
