@@ -37,6 +37,11 @@ export type XExtMessages = {
    * is silently ignored on schemas without `anyOf`.
    */
   readonly 'x-implication-message'?: string
+  /**
+   * The message of a required key left out of its object. Zod reads it for an `undefined`
+   * value, which a missing key is, unless `x-coerce` reads one first. Valibot gives it to the
+   * object, which reports a missing key itself (#175).
+   */
   readonly 'x-required-message'?: string
   readonly 'x-additionalProperties-message'?: string
   readonly 'x-uniqueItems-message'?: string

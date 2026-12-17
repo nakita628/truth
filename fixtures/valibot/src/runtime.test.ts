@@ -87,6 +87,7 @@ import { Settings as AllOfMemberDefault } from '../allof-member-default/output.t
 import { Transformed as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { Steps as MultipleOfFraction } from '../multiple-of-fraction/output.ts'
 import { Object as ShadowedObject } from '../shadowed-globals/output.ts'
+import { Survey as RequiredMessage } from '../required-message/output.ts'
 
 // valibot 1.3.x internals exposed in issue objects.
 const NAME_REGEX = /^[a-zA-Z]+$/
@@ -136,6 +137,37 @@ describe('enum-int64-mixed-body: a JSON value is read into a mixed 64-bit enum (
     [{ rank: 2.5 }, null],
   ])('reads %o', (value, expected) => {
     expect(read(value)).toStrictEqual(expected)
+  })
+})
+
+describe('required-message: a missing required key reports its x-required-message (#175)', () => {
+  const messages = (value: unknown) => {
+    const result = v.safeParse(RequiredMessage, value)
+    return result.success ? [] : result.issues.map((issue) => issue.message)
+  }
+
+  it.each<[unknown, readonly string[]]>([
+    [{ body: 'b', note: 'n' }, ['Enter a title']],
+    [{ title: 't', note: 'n' }, ['Enter a body']],
+    [{ title: 't', body: 'b' }, ['Invalid key: Expected "note" but received undefined']],
+    [{}, ['Enter a title', 'Enter a body', 'Invalid key: Expected "note" but received undefined']],
+    [1, ['Invalid type: Expected Object but received 1']],
+    [{ title: 't', body: 'b', note: 'n' }, []],
+  ])('reports %j', (value, expected) => {
+    expect(messages(value)).toStrictEqual(expected)
+  })
+
+  it.each<[string, () => void, () => void]>([
+    ['for v.object', () => v.setSpecificMessage(v.object, 'Set'), () => v.deleteSpecificMessage(v.object)],
+    ['for every schema', () => v.setSchemaMessage('Set'), () => v.deleteSchemaMessage()],
+    ['for every issue', () => v.setGlobalMessage('Set'), () => v.deleteGlobalMessage()],
+  ])('keeps a message set %s on the issues of the other keys', (_, set, remove) => {
+    set()
+    try {
+      expect(messages({})).toStrictEqual(['Enter a title', 'Enter a body', 'Set'])
+    } finally {
+      remove()
+    }
   })
 })
 

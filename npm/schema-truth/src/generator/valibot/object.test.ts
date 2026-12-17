@@ -301,6 +301,88 @@ describe('object', () => {
   })
 })
 
+// valibot reports a missing key with the message of the object, never with that of the key's
+// schema, so a required key's `x-required-message` is given to the object for that key (#175).
+describe('the x-required-message of a required key, for its missing key (#175)', () => {
+  const fallback =
+    "const message=v.getSpecificMessage(v.object,issue.lang)??v.getSchemaMessage(issue.lang)??v.getGlobalMessage(issue.lang);return message===undefined?issue.message:typeof message==='function'?message(issue):message"
+
+  it.concurrent.each<[string, JSONSchema, string]>([
+    [
+      'a required key',
+      {
+        type: 'object',
+        properties: { title: { type: 'string', 'x-required-message': 'Enter a title' } },
+        required: ['title'],
+      },
+      `v.object({title:v.string()},(issue)=>{if(issue.expected==="\\"title\\"")return "Enter a title";${fallback}})`,
+    ],
+    [
+      'one key of two, and an arrow message',
+      {
+        type: 'object',
+        properties: {
+          title: { type: 'string', 'x-required-message': '(issue) => `${issue.received}`' },
+          body: { type: 'string' },
+        },
+        required: ['title', 'body'],
+      },
+      `v.object({title:v.string(),body:v.string()},(issue)=>{if(issue.expected==="\\"title\\"")return ((issue) => \`\${issue.received}\`)(issue);${fallback}})`,
+    ],
+    [
+      'an optional key, which is never missing',
+      {
+        type: 'object',
+        properties: { title: { type: 'string', 'x-required-message': 'Enter a title' } },
+      },
+      'v.object({title:v.exactOptional(v.string())})',
+    ],
+    [
+      'an empty message, which is none',
+      {
+        type: 'object',
+        properties: { title: { type: 'string', 'x-required-message': '' } },
+        required: ['title'],
+      },
+      'v.object({title:v.string()})',
+    ],
+    [
+      'a strict object, whose other issues keep its message',
+      {
+        type: 'object',
+        properties: { title: { type: 'string', 'x-required-message': 'Enter a title' } },
+        required: ['title'],
+        additionalProperties: false,
+        'x-additionalProperties-message': 'No other keys',
+      },
+      'v.strictObject({title:v.string()},(issue)=>{if(issue.expected==="\\"title\\"")return "Enter a title";return "No other keys"})',
+    ],
+  ])('%s', (_, schema, expected) => {
+    expect(object(schema, 'Schema', false)).toBe(expected)
+  })
+
+  it('reads the message of the definition a $ref names', () => {
+    expect(
+      object(
+        {
+          type: 'object',
+          properties: { title: { $ref: '#/$defs/Title' } },
+          required: ['title'],
+        },
+        'Schema',
+        false,
+        {
+          definitions: {
+            Title: { type: 'string', minLength: 1, 'x-required-message': 'Enter a title' },
+          },
+        },
+      ),
+    ).toBe(
+      `v.object({title:TitleSchema},(issue)=>{if(issue.expected==="\\"title\\"")return "Enter a title";${fallback}})`,
+    )
+  })
+})
+
 describe('own-key checks on names v.looseObject drops (#94, #130, #314)', () => {
   const own = "v.transform((input)=>typeof input==='function'?undefined:input)"
   const strip =
