@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.22.0
+
+### Minor Changes
+
+- [#632](https://github.com/nakita628/truth/pull/632) [`4d81051`](https://github.com/nakita628/truth/commit/4d8105155163446f5d93bbf06b67339b89d7d62a) Thanks [@nakita628](https://github.com/nakita628)! - Type an entry of `components.requestBodies` as `RequestBody | Reference`, as OpenAPI defines it, and add `resolveRequestBody(requestBody, document)`, which follows a request body's references to the Request Body Object they name. A described alias (`Alias: { $ref: '#/components/requestBodies/NewPet', description: 'For creation' }`) was typed as a body with no `$ref`, so a host that looked for `content` on it, or followed one reference, emitted a route that checked no body ([#620](https://github.com/nakita628/truth/issues/620)). The resolver reads any reference inside the document, a bundled `#/paths/...` one too, gives the description of the nearest reference, and returns `{ ok: false, error }` for a reference that names nothing, names no Request Body Object or leads back to itself. Code that reads `components.requestBodies` entries now narrows out the `Reference` first.
+
 ## 0.21.1
 
 ### Patch Changes
