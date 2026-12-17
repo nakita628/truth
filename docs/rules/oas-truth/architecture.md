@@ -39,9 +39,10 @@ and to the code second. A new `src/` directory gets its override and a line in t
 - A `$ref` to `#/components/schemas/*` becomes the schema variable name, never an inline copy, so
   cyclic schemas stay references.
 - Every adapter passes `unsafeCodeExtensions: true` to each `schemaTo*` call it makes, so
-  schema-truth's code extensions are always read, and drops the
-  `// @generated-with-unsafe-code-extensions` marker schema-truth writes for them. oas-truth
-  reads no extension of its own: what each one means is schema-truth's.
+  schema-truth's code extensions are read, unless the host's
+  `makeAdapter(lib, { unsafeCodeExtensions: false })` turns them off for every schema the adapter
+  emits. It drops the `// @generated-with-unsafe-code-extensions` marker schema-truth writes for
+  them. oas-truth reads no extension of its own: what each one means is schema-truth's.
 - `wrapSchema` on the adapter is the host's hook for every `schema:` slot. oas-truth never wraps
   on its own; that keeps it framework-agnostic.
 

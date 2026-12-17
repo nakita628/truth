@@ -185,8 +185,15 @@ x-morph: type("Date").pipe((date) => date.toISOString()) # arktype
 x-codec: Codec(Type.String()).Decode((text) => new Date(text)).Encode((date) => date.toISOString()) # typebox
 ```
 
-There is no switch to turn them off. Do not generate from a document from outside your trust
-boundary, such as one read from a URL, without checking its `x-*` code extensions first.
+A host that takes no code from the documents it reads turns them off, for every schema the
+adapter emits. Their keys are then ignored, as they are in schema-truth by default:
+
+```ts
+const adapter = makeAdapter('zod', { unsafeCodeExtensions: false })
+```
+
+With them on, do not generate from a document from outside your trust boundary, such as one
+read from a URL, without checking its `x-*` code extensions first.
 
 ## Discriminator values
 

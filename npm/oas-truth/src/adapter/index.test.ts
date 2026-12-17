@@ -334,8 +334,8 @@ describe('toExpression forwards the wire options', () => {
 })
 
 // schema-truth reads its code extensions only with `unsafeCodeExtensions: true`; the adapter
-// always says so, and leaves out the marker schema-truth writes for it.
-describe('makeAdapter always reads the code extensions of schema-truth', () => {
+// says so unless the host turns them off, and leaves out the marker schema-truth writes for it.
+describe('makeAdapter reads the code extensions of schema-truth', () => {
   it.each<[SchemaLib, Schema, string]>([
     [
       'zod',
@@ -437,5 +437,73 @@ describe('makeAdapter always reads the code extensions of schema-truth', () => {
         code: 'export const TodoSchema=z.object({createdAt:z.date().transform((date) => date.toISOString())})',
       },
     ])
+  })
+})
+
+// A host that takes no code from the documents it reads turns the code extensions off, and
+// schema-truth ignores them, as it does by default.
+describe('makeAdapter leaves the code extensions out with unsafeCodeExtensions: false', () => {
+  it.each<[SchemaLib, Schema, string]>([
+    ['zod', { type: 'string', 'x-refine': '.refine((val) => val !== "")' }, 'z.string()'],
+    ['valibot', { type: 'string', 'x-check': 'v.check((input) => input !== "")' }, 'v.string()'],
+    ['arktype', { type: 'string', 'x-narrow': '.narrow((data) => data !== "")' }, 'type("string")'],
+    [
+      'effect',
+      { type: 'string', 'x-filter': '.check(Schema.makeFilter((input) => input !== ""))' },
+      'Schema.String',
+    ],
+    [
+      'typebox',
+      {
+        type: 'string',
+        'x-codec':
+          'Codec(Type.String()).Decode((text) => new Date(text)).Encode((date) => date.toISOString())',
+      },
+      'Type.String()',
+    ],
+  ])('%s', (lib, schema, expected) => {
+    const adapter = makeAdapter(lib, { unsafeCodeExtensions: false })
+    expect(adapter.toExpression(schema)).toBe(expected)
+    expect(adapter.toExpression(schema, 'query')).toBe(expected)
+    expect(adapter.toExpressionParts?.(schema)).toStrictEqual({
+      expression: expected,
+      comments: [],
+    })
+  })
+
+  it('holds for the declarations makeSchemaDeclarations builds', () => {
+    const schemas: { readonly [name: string]: Schema } = {
+      Todo: {
+        type: 'object',
+        required: ['createdAt'],
+        properties: {
+          createdAt: {
+            type: 'string',
+            'x-codec': 'z.date().transform((date) => date.toISOString())',
+          },
+        },
+      },
+    }
+    expect(
+      makeSchemaDeclarations(schemas, makeAdapter('zod', { unsafeCodeExtensions: false })),
+    ).toStrictEqual([
+      {
+        name: 'Todo',
+        varName: 'TodoSchema',
+        fileName: 'todo',
+        importLine: "import * as z from 'zod'",
+        code: 'export const TodoSchema=z.object({createdAt:z.string()})',
+      },
+    ])
+  })
+
+  it('reads them with unsafeCodeExtensions: true or no option, as without options', () => {
+    const schema: Schema = { type: 'string', 'x-refine': '.refine((val) => val !== "")' }
+    expect(makeAdapter('zod', { unsafeCodeExtensions: true }).toExpression(schema)).toBe(
+      'z.string().refine((val) => val !== "")',
+    )
+    expect(makeAdapter('zod', {}).toExpression(schema)).toBe(
+      'z.string().refine((val) => val !== "")',
+    )
   })
 })
