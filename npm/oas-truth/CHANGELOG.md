@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.21.0
+
+### Minor Changes
+
+- [#625](https://github.com/nakita628/truth/pull/625) [`2beaa6d`](https://github.com/nakita628/truth/commit/2beaa6d11ff50e50103ab8a9546412ee4a9c2101) Thanks [@nakita628](https://github.com/nakita628)! - Let a host leave schema-truth's code extensions out: `makeAdapter(lib, { unsafeCodeExtensions: false })` hands `unsafeCodeExtensions: false` to every schema the adapter emits, through `toExpression`, `toExpressionParts` and `makeSchemaDeclarations` alike, so `x-codec`, `x-transform`, `x-refine` and the rest are ignored, as they are in schema-truth by default. Without the option, or with `true`, the adapter reads them as before. A host that takes no code from the documents it reads, such as one that reads them from outside its trust boundary, can now stay on the current oas-truth.
+
 ## 0.20.0
 
 ### Minor Changes
