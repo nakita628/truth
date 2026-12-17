@@ -1,5 +1,6 @@
 import { isPlainObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
+import { definitionOf, normalizeTypes } from '../utils/index.js'
 
 /**
  * What a keyword's value has to be. A document read from the wild carries values of the
@@ -296,25 +297,23 @@ function isOwnType(type: unknown) {
 }
 
 /**
- * What is written beside an `allOf` and applies with it, read as members of it.
+ * The members a node holds beside an applicator, and the node without them (`rest`).
  *
- * - A `oneOf` or an `anyOf` (with the `discriminator` that goes with it) is one more member:
- *   every generator read the union and never the `allOf`, so `{ anyOf: [integer, string],
- *   allOf: [{ minimum: 5 }] }` took `1` (#443).
- * - A `type` that is not `object`, with the keywords of its type, is one more member too:
- *   the `allOf` branch read the members only, so `{ type: 'string', allOf: [{ minLength: 1 }] }`
- *   took `42` (#441). Object keywords beside a combinator have their own reading
- *   (`objectBesideCombinator`), and are left where they are.
+ * - A `type` that is not `object`, with the keywords of its type. Object keywords beside a
+ *   combinator have their own reading (`objectBesideCombinator`), and are left where they are.
+ * - A `oneOf` or an `anyOf`, with the `discriminator` and the `x-implication-message` that go
+ *   with it.
  *
- * JSON Schema applies every keyword of a node to the value (Core 2020-12 §7.5, §10.2.1.1).
- * A keyword's `x-<keyword>-message` goes with it; what describes or wraps the node stays.
+ * A keyword's `x-<keyword>-message` goes with it, and the node's `x-error-message` goes with
+ * every member too, so a keyword reports the message it reported on the node. What describes
+ * or wraps the node stays.
  */
-function withAllOfSiblings(schema: { [k: string]: unknown }) {
-  const allOf: unknown = schema.allOf
-  if (!Array.isArray(allOf)) return schema
-  const written: readonly unknown[] = allOf
+function siblingMembers(schema: { readonly [k: string]: unknown }) {
   const isUnionKey = (key: string) =>
-    key === 'oneOf' || key === 'anyOf' || (key === 'discriminator' && schema.oneOf !== undefined)
+    key === 'oneOf' ||
+    key === 'anyOf' ||
+    (key === 'discriminator' && schema.oneOf !== undefined) ||
+    (key === 'x-implication-message' && schema.anyOf !== undefined)
   const isTyped = isOwnType(schema.type)
   const withMessage = (isKeyword: (key: string) => boolean) => (key: string) => {
     if (isKeyword(key)) return true
@@ -324,19 +323,120 @@ function withAllOfSiblings(schema: { [k: string]: unknown }) {
   const isUnion = withMessage(isUnionKey)
   const isType = withMessage((key) => isTyped && TYPE_KEYWORDS.has(key))
   const keys = Object.keys(schema)
+  const message = schema['x-error-message']
   const member = (isMember: (key: string) => boolean) => {
     const own = keys.filter((key) => isMember(key) && !(isMember === isType && isUnion(key)))
-    return own.some((key) => !key.startsWith('x-'))
-      ? [Object.fromEntries(own.map((key) => [key, schema[key]]))]
-      : []
+    if (!own.some((key) => !key.startsWith('x-'))) return []
+    const item = Object.fromEntries(own.map((key) => [key, schema[key]]))
+    return [message === undefined ? item : { ...item, 'x-error-message': message }]
   }
   const members = [...member(isType), ...member(isUnion)]
-  if (members.length === 0) return schema
   const moved = new Set(members.flatMap((item) => Object.keys(item)))
+  moved.delete('x-error-message')
   return {
-    ...Object.fromEntries(keys.filter((key) => !moved.has(key)).map((key) => [key, schema[key]])),
-    allOf: [...members, ...written],
+    members,
+    rest: Object.fromEntries(
+      keys.filter((key) => !moved.has(key)).map((key) => [key, schema[key]]),
+    ),
   }
+}
+
+/**
+ * What is written beside an `allOf` and applies with it, read as members of it: every
+ * generator read the union and never the `allOf`, so `{ anyOf: [integer, string], allOf:
+ * [{ minimum: 5 }] }` took `1` (#443), and the `allOf` branch read the members only, so
+ * `{ type: 'string', allOf: [{ minLength: 1 }] }` took `42` (#441).
+ *
+ * JSON Schema applies every keyword of a node to the value (Core 2020-12 §7.5, §10.2.1.1).
+ */
+function withAllOfSiblings(schema: { [k: string]: unknown }) {
+  const allOf: unknown = schema.allOf
+  if (!Array.isArray(allOf)) return schema
+  const written: readonly unknown[] = allOf
+  const { members, rest } = siblingMembers(schema)
+  if (members.length === 0) return schema
+  return { ...rest, allOf: [...members, ...written] }
+}
+
+/** The JSON types a value has, as `type` names them: an integer is a `number` too. */
+function jsonTypesOf(value: unknown) {
+  if (value === null) return ['null']
+  if (Array.isArray(value)) return ['array']
+  if (typeof value === 'number') {
+    return Number.isInteger(value) ? ['integer', 'number'] : ['number']
+  }
+  return [typeof value]
+}
+
+/**
+ * Whether every value `branch` takes has one of `types`, by what the branch says of its own
+ * type: its `type`, `const` or `enum`, or those of the definition its `$ref` names. A branch
+ * that says nothing of its type takes values of every type.
+ */
+function isWithinTypes(
+  branch: JSONSchema,
+  types: readonly string[],
+  definitions: { readonly [name: string]: JSONSchema } | undefined,
+  seen: ReadonlySet<string> = new Set(),
+): boolean {
+  const fits = (type: string) =>
+    types.includes(type) || (type === 'integer' && types.includes('number'))
+  if (branch.nullable === true && !fits('null')) return false
+  if (typeof branch.$ref === 'string') {
+    const target = seen.has(branch.$ref) ? undefined : definitionOf(branch.$ref, definitions)
+    return (
+      target !== undefined &&
+      isWithinTypes(target, types, definitions, new Set([...seen, branch.$ref]))
+    )
+  }
+  if (branch.type !== undefined) return normalizeTypes(branch.type).every(fits)
+  if (branch.const !== undefined) return jsonTypesOf(branch.const).some(fits)
+  return branch.enum?.every((value) => jsonTypesOf(value).some(fits)) === true
+}
+
+/**
+ * A `type` that is not `object` written beside a `oneOf` or an `anyOf`, with no `allOf`, read
+ * with the union as the two members of an `allOf`: `{ type: 'array', minItems: 1, items:
+ * { required: ['sku'] }, anyOf: [{ maxItems: 1 }, { minItems: 3 }] }` is the array and the
+ * union, both applied to the value. Every union branch read its members only, so that node
+ * took `[{}]` (#622). `undefined` when the node holds no such pair, or when the type adds
+ * nothing to the union: it has no keyword of its own, and every branch keeps to it already
+ * (`{ type: 'string', oneOf: [{ const: 'a' }, { const: 'b' }] }`), so the union is read alone.
+ *
+ * A generator reads a node on the string wire as it is written: there each member would read
+ * the text on its own, and two values read from one text do not merge (Zod's intersection
+ * throws, and ArkType refuses an intersection of two morphs).
+ */
+export function typeBesideUnion(
+  schema: JSONSchema,
+  definitions?: { readonly [name: string]: JSONSchema },
+) {
+  if (!isPlainObject(schema) || schema.allOf !== undefined) return undefined
+  const { members, rest } = siblingMembers(schema)
+  const [typed, union] = members
+  if (typed === undefined || union === undefined) return undefined
+  const types = [...normalizeTypes(schema.type), ...(schema.nullable === true ? ['null'] : [])]
+  const branches = [...(schema.oneOf ?? []), ...(schema.anyOf ?? [])]
+  const isTypeOnly = Object.keys(typed).every((key) => key === 'type' || key === 'x-error-message')
+  if (isTypeOnly && branches.every((branch) => isWithinTypes(branch, types, definitions))) {
+    return undefined
+  }
+  // Effect types an `allOf` by its first member and checks the others on it, and the type
+  // declared beside a recursive schema reads the union. The union comes first, so the type
+  // stays the one declared, unless a branch says nothing of the value's type: that branch
+  // declares `unknown`, and the type, first, types the value.
+  const isUnionFirst = branches.every(
+    (branch) =>
+      branch.$ref !== undefined ||
+      branch.type !== undefined ||
+      branch.const !== undefined ||
+      branch.enum !== undefined ||
+      branch.properties !== undefined ||
+      branch.oneOf !== undefined ||
+      branch.anyOf !== undefined ||
+      branch.allOf !== undefined,
+  )
+  return { ...rest, allOf: isUnionFirst ? [union, typed] : [typed, union] }
 }
 
 /**

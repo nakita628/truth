@@ -64,6 +64,7 @@ import {
   sanitizeSchema,
   isValibotTransformAction,
   readCodeExtension,
+  typeBesideUnion,
 } from '../../helper/index.js'
 import type { ValibotWrapOptions } from '../../helper/index.js'
 import { regexScope } from '../../helper/regex.js'
@@ -463,6 +464,11 @@ function node(
   if (impliedType !== undefined) {
     return node({ ...schema, type: impliedType }, rootName, isValibot, options)
   }
+
+  // A type beside a union applies with it: the two are the members of an `allOf` (#622).
+  // On the string wire the node is read as it is written (see `typeBesideUnion`).
+  const typed = isStringWireParam ? undefined : typeBesideUnion(schema, options?.definitions)
+  if (typed !== undefined) return node(typed, rootName, isValibot, options)
 
   if (schema.oneOf) {
     if (schema.oneOf.length === 0) return valibotWrap('v.any()', schema, { readers: [] })
