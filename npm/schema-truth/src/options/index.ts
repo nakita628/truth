@@ -42,14 +42,16 @@ export type GenerateOptions = {
   /**
    * Per-property serialization for an object schema emitted with `paramIn`: each named
    * property is read with its own `style` / `explode` / `allowEmptyValue` instead of the
-   * root's. A keyword on the property (`x-style`, `x-explode`, `x-allowEmptyValue`) fills
-   * whatever this map leaves unset, and survives inside `$defs`. Honoured where `style` is.
+   * root's, or as the media type of its `contentType`, as the root reads its own. A keyword on
+   * the property (`x-style`, `x-explode`, `x-allowEmptyValue`) fills whatever this map leaves
+   * unset, and survives inside `$defs`. Honoured where `style` is.
    */
   readonly properties?: {
     readonly [name: string]: {
       readonly style?: ParamStyle
       readonly explode?: boolean
       readonly allowEmptyValue?: boolean
+      readonly contentType?: string
     }
   }
   /**

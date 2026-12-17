@@ -1411,6 +1411,19 @@ describe('effect contains / minContains / maxContains', () => {
         { paramIn: 'query', contentType: 'application/json' },
         "Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{return input}},encode:(output)=>output})),Schema.decodeTo(Schema.Struct({id:Schema.optionalKey(Schema.Number.check(Schema.isInt()))})))",
       ],
+      // A property given by JSON content is read as the document it holds, the others from text.
+      [
+        {
+          type: 'object',
+          required: ['filter'],
+          properties: {
+            filter: { type: 'object', properties: { id: { type: 'integer' } } },
+            page: { type: 'integer' },
+          },
+        },
+        { paramIn: 'query', properties: { filter: { contentType: 'application/json' } } },
+        `Schema.Struct({filter:Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{return input}},encode:(output)=>output})),Schema.decodeTo(Schema.Struct({id:Schema.optionalKey(Schema.Number.check(Schema.isInt()))}))),page:Schema.optionalKey(Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt()))})`,
+      ],
     ])('effect(%o, %o) → %s', (schema, options, expected) => {
       expect(effect(schema, 'Schema', false, options)).toBe(expected)
     })

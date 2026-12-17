@@ -70,6 +70,20 @@ export type ToExpressionOptions = {
    */
   readonly contentType?: string
   /**
+   * The serialization of each named property of an object emitted with a `paramIn`, as a host
+   * that gathers the parameters of one location into one object reads them: a property's own
+   * `style` / `explode` / `allowEmptyValue`, or the `contentType` of a parameter given by
+   * `content`. Read where `style` is.
+   */
+  readonly properties?: {
+    readonly [name: string]: {
+      readonly style?: ParamStyle
+      readonly explode?: boolean
+      readonly allowEmptyValue?: boolean
+      readonly contentType?: string
+    }
+  }
+  /**
    * The schemas the `$ref`s in the schema name, by the name each reference is written with.
    * schema-truth reads a value written beside a `$ref` (a `default`) against them.
    */
@@ -207,6 +221,7 @@ function wireOptions(paramIn: ParamIn | undefined, options: ToExpressionOptions 
     ...(options?.explode !== undefined && { explode: options.explode }),
     ...(options?.allowEmptyValue !== undefined && { allowEmptyValue: options.allowEmptyValue }),
     ...(options?.contentType !== undefined && { contentType: options.contentType }),
+    ...(options?.properties !== undefined && { properties: options.properties }),
     ...(options?.definitions !== undefined && { definitions: options.definitions }),
   }
 }
