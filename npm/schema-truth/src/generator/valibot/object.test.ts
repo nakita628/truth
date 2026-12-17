@@ -381,6 +381,28 @@ describe('the x-required-message of a required key, for its missing key (#175)',
       `v.object({title:TitleSchema},(issue)=>{if(issue.expected==="\\"title\\"")return "Enter a title";${fallback}})`,
     )
   })
+  it('reads the message of the definition an allOf names, beside a description (takibi-hono#196)', () => {
+    expect(
+      object(
+        {
+          type: 'object',
+          properties: {
+            title: { allOf: [{ $ref: '#/$defs/Title' }], description: 'What it is about.' },
+          },
+          required: ['title'],
+        },
+        'Schema',
+        false,
+        {
+          definitions: {
+            Title: { type: 'string', minLength: 1, 'x-required-message': 'Enter a title' },
+          },
+        },
+      ),
+    ).toBe(
+      `v.object({title:v.pipe(TitleSchema,v.description("What it is about."))},(issue)=>{if(issue.expected==="\\"title\\"")return "Enter a title";${fallback}})`,
+    )
+  })
 })
 
 describe('own-key checks on names v.looseObject drops (#94, #130, #314)', () => {

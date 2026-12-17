@@ -1,6 +1,11 @@
 import { Schema } from 'effect'
 
-type _Survey = { readonly title: _Title; readonly body: string; readonly note: string }
+type _Survey = {
+  readonly title: _Title
+  readonly summary: _Title
+  readonly body: string
+  readonly note: string
+}
 
 type _Title = string
 
@@ -10,6 +15,7 @@ const Title: Schema.Schema<_Title> = Schema.String.check(Schema.isMinCodePoints(
 
 export const Survey: Schema.Schema<_Survey> = Schema.Struct({
   title: Schema.suspend(() => Title),
+  summary: Schema.suspend(() => Title).annotate({ description: 'What the survey is about.' }),
   body: Schema.String.annotate({ message: 'Enter a body' }),
   note: Schema.String,
 })
