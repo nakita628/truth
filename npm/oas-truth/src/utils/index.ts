@@ -9,7 +9,7 @@ export function toPascalCase(text: string) {
  * (e.g. `%ZZ`, a lone `%`) so a single bad `$ref` never throws and aborts the
  * whole generation run.
  */
-function safeDecode(value: string) {
+export function safeDecode(value: string) {
   try {
     return decodeURIComponent(value)
   } catch {

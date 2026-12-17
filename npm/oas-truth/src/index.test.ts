@@ -11,6 +11,7 @@ import {
   makeSchemasCode,
   makeSecuritySchemesCode,
   parseOpenAPI,
+  resolveRequestBody,
   schemaImportLine,
   toPascalCase,
   valueToCode,
@@ -43,6 +44,20 @@ describe('public API barrel', () => {
     expect(makeSecuritySchemesCode(components, false)).toBe(
       'export const BearerSecurityScheme={type:"http",scheme:"bearer"}\n',
     )
+  })
+
+  it('re-exports resolveRequestBody', () => {
+    const body = { required: true }
+    expect(
+      resolveRequestBody(
+        { $ref: '#/components/requestBodies/Alias' },
+        {
+          components: {
+            requestBodies: { Alias: { $ref: '#/components/requestBodies/Body' }, Body: body },
+          },
+        },
+      ),
+    ).toStrictEqual({ ok: true, value: body })
   })
 
   it('re-exports isParamStyle', () => {

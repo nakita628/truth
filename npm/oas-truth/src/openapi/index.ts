@@ -165,7 +165,7 @@ export type Components = {
       | Reference
   }
   readonly requestBodies?: {
-    readonly [k: string]: RequestBody
+    readonly [k: string]: RequestBody | Reference
   }
   readonly headers?: {
     readonly [k: string]: Header | Reference
