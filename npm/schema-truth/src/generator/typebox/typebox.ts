@@ -42,6 +42,7 @@ import {
   hasRestrictiveUnevaluated,
   sanitizeSchema,
   readCodeExtension,
+  typeBesideUnion,
 } from '../../helper/index.js'
 import type { SchemaDefinitions } from '../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../helper/meta.js'
@@ -573,6 +574,13 @@ export function typebox(
     }
     return withDefault(schema)
   }
+
+  // A type beside a union applies with it: the two are the members of an `allOf` (#622).
+  // On the string wire the node is read as it is written (see `typeBesideUnion`).
+  const typed = isStringWireLocation(options?.paramIn)
+    ? undefined
+    : typeBesideUnion(schema, options?.definitions)
+  if (typed !== undefined) return typebox(typed, rootName, isTypebox, options)
 
   if (schema.oneOf) {
     if (schema.oneOf.length === 0) {

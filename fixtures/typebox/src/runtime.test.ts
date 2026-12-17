@@ -15,6 +15,7 @@ import { Keys } from '../property-names/output.ts'
 import { Tuples } from '../prefix-items-shape/output.ts'
 import { Lists } from '../items-list/output.ts'
 import { Beside as AllOfSiblings } from '../allof-siblings/output.ts'
+import { Beside as UnionBesideType } from '../union-beside-type/output.ts'
 import { Conditional } from '../conditional-beside/output.ts'
 import { Batch } from '../ref-array-items/output.ts'
 import { Labels as RecordRequired } from '../record-required/output.ts'
@@ -1367,6 +1368,35 @@ describe('allof-siblings: a union or a type beside an allOf applies with it (#44
 
   it('accepts an object that leaves every property out', () => {
     expect(Value.Check(AllOfSiblings, {})).toBe(true)
+  })
+})
+
+describe('union-beside-type: a type beside a union applies with it (#622)', () => {
+  it.each<[string, unknown, boolean]>([
+    ['batch', [], false],
+    ['batch', [{}], false],
+    ['batch', [{ sku: 42 }], false],
+    ['batch', 7, false],
+    ['batch', [{ sku: 'a' }], true],
+    ['batch', [{ sku: 'a' }, { sku: 'b' }, { sku: 'c' }], true],
+    ['batch', [{ sku: 'a' }, { sku: 'b' }], false],
+    ['code', 'a', true],
+    ['code', 'abc', true],
+    ['code', 'ab', false],
+    ['code', 42, false],
+    ['level', 12, true],
+    ['level', -1, true],
+    ['level', 5, false],
+    ['level', 10.5, false],
+    ['level', 'x', false],
+    ['label', 'cover', true],
+    ['label', false, false],
+    ['label', 'other', false],
+    ['kind', 'a', true],
+    ['kind', 'c', false],
+    ['kind', 1, false],
+  ])('%s: %j is accepted: %s', (key, value, accepted) => {
+    expect(Value.Check(UnionBesideType, { [key]: value })).toBe(accepted)
   })
 })
 

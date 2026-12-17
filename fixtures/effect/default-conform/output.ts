@@ -25,8 +25,10 @@ export const Settings: Schema.Schema<_Settings> = Schema.Struct({
   ),
   ratio: Schema.Number.pipe(Schema.withDecodingDefault(Effect.succeed(0.5))),
   count: Schema.optionalKey(Schema.NullOr(Schema.Number.check(Schema.isInt()))),
-  attachments: Schema.Union([Schema.Literal('cover'), Schema.Boolean]).pipe(
-    Schema.withDecodingDefault(Effect.succeed(false)),
+  attachments: Schema.optionalKey(
+    Schema.Union([Schema.Literal('cover'), Schema.Boolean]).check(
+      Schema.makeFilter((input) => Schema.is(Schema.String)(input)),
+    ),
   ),
 })
 

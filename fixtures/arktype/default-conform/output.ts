@@ -10,7 +10,7 @@ const types = scope({
       'fallbackMode?': 'Mode',
       'ratio?': 'number',
       'count?': 'number.integer | null',
-      'attachments?': "'cover' | boolean",
+      'attachments?': ["'cover' | boolean", '&', 'string'],
     },
     '&',
     [

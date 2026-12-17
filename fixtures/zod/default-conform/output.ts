@@ -29,10 +29,7 @@ export const Settings: z.ZodType<_Settings> = z.object({
     .exactOptional(),
   ratio: z.number().default(0.5).exactOptional(),
   count: z.int().nullable().exactOptional(),
-  attachments: z
-    .xor([z.literal('cover'), z.boolean()])
-    .default(false)
-    .exactOptional(),
+  attachments: z.intersection(z.xor([z.literal('cover'), z.boolean()]), z.string()).exactOptional(),
 })
 
 export type Settings = z.infer<typeof Settings>

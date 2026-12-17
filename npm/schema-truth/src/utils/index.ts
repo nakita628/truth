@@ -284,6 +284,8 @@ function conformNode(
     const node = Object.keys(beside).length === 0 ? target : { ...target, ...beside }
     return conform(node, value, new Set([...reading, $ref]))
   }
+  const split = typeBesideUnionAsAllOf(schema)
+  if (split !== undefined) return conform(split, value)
   const types = normalizeTypes(schema.type)
   const isNullable =
     schema.nullable === true ||
@@ -295,7 +297,6 @@ function conformNode(
     const members = [...(schema.oneOf ?? []), ...(schema.anyOf ?? [])]
     return members.some((member) => conform(member, null).keep) ? asIs : drop
   }
-  // A union is emitted from its members, not from a `type` beside it.
   const members = schema.oneOf ?? schema.anyOf
   if (members !== undefined && members.length > 0) {
     const results = members.map((member) => conform(member, value))
@@ -338,10 +339,18 @@ function conformNode(
           : digits
       }
     }
-    return shaped.reduce<DefaultResult>(
-      (result, member) => (result.keep ? conform(member, result.value) : result),
+    const result = shaped.reduce<DefaultResult>(
+      (read, member) => (read.keep ? conform(member, read.value) : read),
       asIs,
     )
+    // Each member reads what the one before it gave, so an earlier member may read the end
+    // value otherwise (`false` read as the text `'false'`, then as a boolean again): it is
+    // kept when every member keeps it as it is.
+    const isSettled = shaped.every((member) => {
+      const again = conform(member, result.value)
+      return again.keep && again.value === result.value
+    })
+    return result.keep && isSettled ? result : drop
   }
   const valueTypes = types.filter((valueType) => valueType !== 'null')
   // `type: 'null'` takes nothing but the `null` read above.
@@ -505,6 +514,35 @@ function readObject(
   const isUnchanged =
     keys.length === Object.keys(value).length && keys.every((key) => kept[key] === value[key])
   return { keep: true, value: isUnchanged ? value : kept }
+}
+
+/**
+ * A node with a `type` that is not `object` or `null` beside a `oneOf` or an `anyOf`, and no
+ * `allOf`, read as an `allOf` of the type and the union, as the generators read it (#622): a
+ * default is read through the type, then through the union, and kept when both take it.
+ * `undefined` for any other node. A nullable node keeps taking `null`.
+ */
+function typeBesideUnionAsAllOf(schema: DefaultSchema) {
+  const types = normalizeTypes(schema.type)
+  if (types.length === 0 || types.some((type) => type === 'object' || type === 'null')) {
+    return undefined
+  }
+  const { oneOf, anyOf, format, items, prefixItems, unevaluatedItems } = schema
+  const union: DefaultSchema | undefined =
+    oneOf === undefined ? (anyOf === undefined ? undefined : { anyOf }) : { oneOf }
+  if (schema.allOf !== undefined || union === undefined) return undefined
+  const typed: DefaultSchema = {
+    type: types,
+    ...(format !== undefined && { format }),
+    ...(items !== undefined && { items }),
+    ...(prefixItems !== undefined && { prefixItems }),
+    ...(unevaluatedItems !== undefined && { unevaluatedItems }),
+  }
+  const split: DefaultSchema = {
+    ...(schema.nullable === true && { nullable: true }),
+    allOf: [typed, union],
+  }
+  return split
 }
 
 /** The definition a local `$ref` names, when `definitions` has it. */

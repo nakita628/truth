@@ -49,6 +49,7 @@ import {
   untypedGuard,
   sanitizeSchema,
   readCodeExtension,
+  typeBesideUnion,
 } from '../../helper/index.js'
 import type { CodeExtensionOptions } from '../../helper/index.js'
 import type { EmitOptions } from '../../options/index.js'
@@ -324,6 +325,11 @@ function node(
   if (impliedType !== undefined) {
     return node({ ...schema, type: impliedType }, rootName, isZod, options)
   }
+
+  // A type beside a union applies with it: the two are the members of an `allOf` (#622).
+  // On the string wire the node is read as it is written (see `typeBesideUnion`).
+  const typed = isStringWireParam ? undefined : typeBesideUnion(schema, options?.definitions)
+  if (typed !== undefined) return node(typed, rootName, isZod, options)
 
   if (schema.oneOf) {
     if (schema.oneOf.length === 0) return zodWrap('z.any()', schema)
