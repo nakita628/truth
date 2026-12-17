@@ -1,0 +1,17 @@
+{
+  "title": "Survey",
+  "type": "object",
+  "$defs": {
+    "Title": {
+      "type": "string",
+      "minLength": 1,
+      "x-required-message": "Enter a title"
+    }
+  },
+  "properties": {
+    "title": { "$ref": "#/$defs/Title" },
+    "body": { "type": "string", "x-required-message": "Enter a body" },
+    "note": { "type": "string" }
+  },
+  "required": ["title", "body", "note"]
+}

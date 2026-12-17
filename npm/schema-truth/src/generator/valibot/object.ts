@@ -21,10 +21,12 @@ import {
   requiredKeysCheck,
   withoutShadowedUnevaluated,
 } from '../../helper/index.js'
+import type { SchemaDefinitions } from '../../helper/index.js'
 import { withRegex } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import {
+  definitionOf,
   issueMessageExpression,
   makeOwnKey,
   valibotError,
@@ -44,6 +46,46 @@ const STRIPPED_KEYS = ['constructor', 'prototype']
  * inherited function, which no JSON value is. It is read as a key that is not there (#281).
  */
 const OWN_VALUE = "(input)=>typeof input==='function'?undefined:input"
+
+/** The `x-required-message` of a property, or of the definition its `$ref` names. */
+function requiredMessageOf(
+  schema: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+  seen: ReadonlySet<string> = new Set(),
+): string | undefined {
+  const message = schema['x-required-message']
+  if (message !== undefined && message !== '') return message
+  const ref = schema.$ref
+  if (ref === undefined || seen.has(ref)) return undefined
+  const target = definitionOf(ref, definitions)
+  return target === undefined
+    ? undefined
+    : requiredMessageOf(target, definitions, new Set([...seen, ref]))
+}
+
+/**
+ * The message of an object whose required keys carry messages of their own (`keys`): a key's
+ * message for the issue of its missing key, whose `expected` valibot writes as the key in
+ * quotes. Any other issue of the object takes `fallback`, the message the object had, or the
+ * one valibot gives it without one: its specific, schema and global messages, then its own.
+ */
+function keyMessages(
+  keys: readonly (readonly [key: string, message: string])[],
+  objectKind: string,
+  fallback: string | undefined,
+) {
+  const cases = keys
+    .map(
+      ([key, message]) =>
+        `if(issue.expected===${JSON.stringify(`"${key}"`)})return ${issueMessageExpression(message)};`,
+    )
+    .join('')
+  const rest =
+    fallback === undefined
+      ? `const message=v.getSpecificMessage(v.${objectKind},issue.lang)??v.getSchemaMessage(issue.lang)??v.getGlobalMessage(issue.lang);return message===undefined?issue.message:typeof message==='function'?message(issue):message`
+      : `return ${issueMessageExpression(fallback)}`
+  return `(issue)=>{${cases}${rest}}`
+}
 
 /**
  * Generate a Valibot object schema for a JSON Schema object node.
@@ -242,10 +284,30 @@ export function object(
   const props = [...declaredProps, ...waitedEntries]
 
   // `v.strictObject(entries, message)` surfaces the custom message on extras.
-  const strictMessageArg =
-    objectKind === 'strictObject' ? valibotErrorPart(strictExtrasMessage) : ''
+  const objectMessage =
+    objectKind === 'strictObject' && strictExtrasMessage ? strictExtrasMessage : undefined
+  // valibot reports a missing key with the message of the object, never with that of the
+  // key's schema (#175): a required key's `x-required-message`, also one its `$ref` names, is
+  // given to the object for the issue of that key. A key read from the object's own value, or
+  // kept by a default, has no such issue.
+  const requiredMessages = Object.entries(properties).flatMap(([key, propSchema]) => {
+    if (
+      key === '__proto__' ||
+      !required.has(key) ||
+      readsOwnValue(key) ||
+      isOptionalByKeptDefault(propSchema, options?.definitions)
+    ) {
+      return []
+    }
+    const message = requiredMessageOf(propSchema, options?.definitions)
+    return message === undefined ? [] : [[key, message] as const]
+  })
+  const messageArg =
+    requiredMessages.length === 0
+      ? valibotErrorPart(objectMessage)
+      : `,${keyMessages(requiredMessages, objectKind, objectMessage)}`
   // Not `v.partial`, even when every key is optional: it wraps each entry in `v.optional`.
-  const rawBase = `v.${objectKind}({${props.join(',')}}${strictMessageArg})`
+  const rawBase = `v.${objectKind}({${props.join(',')}}${messageArg})`
   const propsMessage = schema['x-properties-message']
   const partialBase = propsMessage
     ? (() => {
@@ -278,7 +340,7 @@ export function object(
         })
     : []
   // Extras rejection is wired into `v.strictObject` directly via its second
-  // argument (see `strictMessageArg` above). No separate check needed.
+  // argument (see `objectMessage` above). No separate check needed.
   const additionalPropertiesCheck = ''
   // v3.0: if/then/else (Draft-07+)
   const ifThenElseChecks = (() => {
