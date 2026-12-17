@@ -30,7 +30,8 @@ if (result.ok) {
   swagger-parser returns: the OpenAPI versions it reads (3.0 and 3.1) are read, and a `$ref`
   inside the document is left as it is written
 - TypeSpec files (`.tsp`) are compiled with `@typespec/compiler` and then bundled; the compiler is
-  loaded only for a `.tsp` input
+  loaded only for a `.tsp` input. A program has to define one `@service`: TypeSpec emits one
+  document per service, so a program with more is refused with an `error` that names them
 - Returns `{ ok: true, value } | { ok: false, error }` and never throws: an
   unsupported input, a missing file, an unreachable URL and a TypeSpec diagnostic all come back as
   `error`
