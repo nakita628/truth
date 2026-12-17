@@ -51,6 +51,16 @@ for (const key of Object.keys(paths).filter(isPath)) {
 
 The input is typed as a template literal union of these documents (`Parameters<typeof parseOpenAPI>[0]`). A string that names none of them is checked at runtime too and comes back as `{ ok: false, error }` before anything is read.
 
+## Request bodies
+
+An operation's `requestBody`, and an entry of `components.requestBodies`, may be a Reference Object (`RequestBody | Reference`), one that names another reference in turn: `Alias: { $ref: '#/components/requestBodies/NewPet', description: 'For creation' }`. The bundle keeps such a chain as it is written, and points a body the document uses twice at the place it first put it (`#/paths/~1pets/post/requestBody`). `resolveRequestBody` follows any reference inside the document to the Request Body Object it stands for, with the description of the reference nearest the body. It never throws: a reference that names nothing, one that names no Request Body Object and one that leads back to itself come back as `{ ok: false, error }`, so a host can stop before it emits a route that checks no body.
+
+```ts
+const body = resolveRequestBody(operation.requestBody, result.value)
+if (!body.ok) throw new Error(body.error)
+body.value.content // the media types of the body the reference names
+```
+
 ## Component schemas
 
 `makeSchemasCode` emits one file: the library import and every `components.schemas` declaration, in
