@@ -526,6 +526,32 @@ model Error {
     expect(result.ok).toBe(false)
   })
 
+  // Each `@service` is a document of its own, and reading the first one alone made the other
+  // services' operations look deleted (#621).
+  it.each([
+    [['Pets', 'Health'], 'Pets, Health'],
+    [['Health', 'Pets'], 'Health, Pets'],
+  ])(
+    'refuses a program with more than one @service: %j',
+    { timeout: 30_000 },
+    async (order, names) => {
+      const services: { readonly [name: string]: string } = {
+        Pets: '@service namespace Pets { @route("/pets") @get op getPets(): void; }',
+        Health: '@service namespace Health { @route("/health") @get op getHealth(): void; }',
+      }
+      const tmpTsp = `import "@typespec/http";
+using Http;
+
+${order.map((name) => services[name]).join('\n')}
+`
+      fs.writeFileSync(TSP_TEST_FILE, tmpTsp)
+      await expect(parseOpenAPI(TSP_TEST_FILE)).resolves.toStrictEqual({
+        ok: false,
+        error: `TypeSpec emitted 2 services, and parseOpenAPI reads one: ${names}`,
+      })
+    },
+  )
+
   it('resolves the first document of a @versioned namespace', { timeout: 30_000 }, async () => {
     const tmpTsp = `import "@typespec/http";
 import "@typespec/versioning";

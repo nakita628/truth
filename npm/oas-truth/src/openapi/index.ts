@@ -9,7 +9,8 @@ import SwaggerParser from '@apidevtools/swagger-parser'
  * swagger-parser's `bundle()`, which resolves external `$ref`s and keeps internal ones, so
  * the code builders can emit schema variables instead of inline copies. A local `.tsp` file
  * is compiled with `@typespec/compiler` and emitted with `@typespec/openapi3`, both loaded
- * only for TypeSpec, then bundled the same way.
+ * only for TypeSpec, then bundled the same way. A program with more than one `@service` is
+ * refused, as each service is a document of its own.
  *
  * The input type lists what it reads: an OpenAPI file by its extension, a TypeSpec file, or an
  * `http(s)` URL whatever its path (a document served without an extension is OpenAPI by
@@ -52,7 +53,7 @@ export async function parseOpenAPI(
     }
     // The compiler and the emitter take longer to import than a whole yaml or json run, so
     // they are loaded only for a `.tsp` document.
-    const [{ compile, NodeHost }, { getOpenAPI3 }] = await Promise.all([
+    const [{ compile, getNamespaceFullName, NodeHost }, { getOpenAPI3 }] = await Promise.all([
       import('@typespec/compiler'),
       import('@typespec/openapi3'),
     ])
@@ -61,7 +62,18 @@ export async function parseOpenAPI(
       const errors = program.diagnostics.map((diagnostic) => diagnostic.message).join('\n')
       return { ok: false, error: `TypeSpec compile failed:\n${errors}` } as const
     }
-    const [record] = await getOpenAPI3(program)
+    const records = await getOpenAPI3(program)
+    // The emitter gives one document per `@service`. With more than one, the program is no
+    // one document: the first would come back as if the other services' operations were
+    // gone, so a caller would delete what it generated for them (#621).
+    if (records.length > 1) {
+      const names = records.map((service) => getNamespaceFullName(service.service.type))
+      return {
+        ok: false,
+        error: `TypeSpec emitted ${records.length} services, and parseOpenAPI reads one: ${names.join(', ')}`,
+      } as const
+    }
+    const [record] = records
     const document =
       record === undefined
         ? undefined
