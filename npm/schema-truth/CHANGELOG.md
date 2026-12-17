@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.19.2
+
+### Patch Changes
+
+- [#627](https://github.com/nakita628/truth/pull/627) [`92c7b17`](https://github.com/nakita628/truth/commit/92c7b17c9a02b06d7cd60937cdbb301b990b1548) Thanks [@nakita628](https://github.com/nakita628)! - Report a required key's `x-required-message` when Valibot finds the key missing. Valibot reports a missing key with the message of the object, never with the message of the key's schema, so the key got Valibot's default message. The object now takes the message of each required key that has one, also through a `$ref`; its other issues keep the message they had.
+
 ## 0.19.1
 
 ### Patch Changes
