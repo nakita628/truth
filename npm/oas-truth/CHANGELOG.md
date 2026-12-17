@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.21.1
+
+### Patch Changes
+
+- [#630](https://github.com/nakita628/truth/pull/630) [`e7e4749`](https://github.com/nakita628/truth/commit/e7e4749b07ef8e0a81cec20864857cb427c733b1) Thanks [@nakita628](https://github.com/nakita628)! - `parseOpenAPI` refuses a TypeSpec program with more than one `@service`, with an `error` that names the services. TypeSpec emits one document per service, and the first one came back as the program's document, so a caller that regenerates from it took the other services' operations for deleted ([#621](https://github.com/nakita628/truth/issues/621)).
+
 ## 0.21.0
 
 ### Minor Changes
