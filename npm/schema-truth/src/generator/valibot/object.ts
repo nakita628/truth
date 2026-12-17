@@ -47,7 +47,11 @@ const STRIPPED_KEYS = ['constructor', 'prototype']
  */
 const OWN_VALUE = "(input)=>typeof input==='function'?undefined:input"
 
-/** The `x-required-message` of a property, or of the definition its `$ref` names. */
+/**
+ * The `x-required-message` of a property, or of the definition its `$ref` names, or of the
+ * first member of its `allOf` that has one: OpenAPI 3.0 writes a `$ref` with a `description`
+ * beside it as `allOf: [{ $ref }]`, and a missing key fails every member.
+ */
 function requiredMessageOf(
   schema: JSONSchema,
   definitions: SchemaDefinitions | undefined,
@@ -56,11 +60,16 @@ function requiredMessageOf(
   const message = schema['x-required-message']
   if (message !== undefined && message !== '') return message
   const ref = schema.$ref
-  if (ref === undefined || seen.has(ref)) return undefined
-  const target = definitionOf(ref, definitions)
-  return target === undefined
-    ? undefined
-    : requiredMessageOf(target, definitions, new Set([...seen, ref]))
+  const target = ref === undefined || seen.has(ref) ? undefined : definitionOf(ref, definitions)
+  const following = ref === undefined ? seen : new Set([...seen, ref])
+  const own = target === undefined ? undefined : requiredMessageOf(target, definitions, following)
+  if (own !== undefined) return own
+  for (const member of schema.allOf ?? []) {
+    if (typeof member !== 'object') continue
+    const found = requiredMessageOf(member, definitions, following)
+    if (found !== undefined) return found
+  }
+  return undefined
 }
 
 /**

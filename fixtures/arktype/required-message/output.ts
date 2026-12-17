@@ -12,7 +12,12 @@ const types = scope({
         }),
     )
     .describe('Enter a title'),
-  Survey: { title: 'Title', body: type('string').describe('Enter a body'), note: 'string' },
+  Survey: {
+    title: 'Title',
+    summary: ['Title', '@', 'What the survey is about.'],
+    body: type('string').describe('Enter a body'),
+    note: 'string',
+  },
 }).export()
 
 export const Survey = types.Survey

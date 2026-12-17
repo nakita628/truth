@@ -10,8 +10,9 @@
   },
   "properties": {
     "title": { "$ref": "#/$defs/Title" },
+    "summary": { "allOf": [{ "$ref": "#/$defs/Title" }], "description": "What the survey is about." },
     "body": { "type": "string", "x-required-message": "Enter a body" },
     "note": { "type": "string" }
   },
-  "required": ["title", "body", "note"]
+  "required": ["title", "summary", "body", "note"]
 }

@@ -148,12 +148,24 @@ describe('required-message: a missing required key reports its x-required-messag
   }
 
   it.each<[unknown, readonly string[]]>([
-    [{ body: 'b', note: 'n' }, ['Enter a title']],
-    [{ title: 't', note: 'n' }, ['Enter a body']],
-    [{ title: 't', body: 'b' }, ['Invalid key: Expected "note" but received undefined']],
-    [{}, ['Enter a title', 'Enter a body', 'Invalid key: Expected "note" but received undefined']],
+    [{ summary: 's', body: 'b', note: 'n' }, ['Enter a title']],
+    [{ title: 't', body: 'b', note: 'n' }, ['Enter a title']],
+    [{ title: 't', summary: 's', note: 'n' }, ['Enter a body']],
+    [
+      { title: 't', summary: 's', body: 'b' },
+      ['Invalid key: Expected "note" but received undefined'],
+    ],
+    [
+      {},
+      [
+        'Enter a title',
+        'Enter a title',
+        'Enter a body',
+        'Invalid key: Expected "note" but received undefined',
+      ],
+    ],
     [1, ['Invalid type: Expected Object but received 1']],
-    [{ title: 't', body: 'b', note: 'n' }, []],
+    [{ title: 't', summary: 's', body: 'b', note: 'n' }, []],
   ])('reports %j', (value, expected) => {
     expect(messages(value)).toStrictEqual(expected)
   })
@@ -165,7 +177,7 @@ describe('required-message: a missing required key reports its x-required-messag
   ])('keeps a message set %s on the issues of the other keys', (_, set, remove) => {
     set()
     try {
-      expect(messages({})).toStrictEqual(['Enter a title', 'Enter a body', 'Set'])
+      expect(messages({})).toStrictEqual(['Enter a title', 'Enter a title', 'Enter a body', 'Set'])
     } finally {
       remove()
     }

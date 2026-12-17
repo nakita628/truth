@@ -4,6 +4,7 @@ const Title = Type.String({ minLength: 1, errorMessage: { required: 'Enter a tit
 
 export const Survey = Type.Object({
   title: Title,
+  summary: Title,
   body: Type.String({ errorMessage: { required: 'Enter a body' } }),
   note: Type.String(),
 })
