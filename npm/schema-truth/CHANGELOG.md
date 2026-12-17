@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.19.3
+
+### Patch Changes
+
+- [#635](https://github.com/nakita628/truth/pull/635) [`136daab`](https://github.com/nakita628/truth/commit/136daab222c254b1da4e54405df4c7a86523a57e) Thanks [@nakita628](https://github.com/nakita628)! - Valibot: a required key whose schema is an `allOf` (a `$ref` with a `description` beside it, as OpenAPI 3.0 writes one) reports the `x-required-message` of its members when it is missing.
+
 ## 0.19.2
 
 ### Patch Changes
