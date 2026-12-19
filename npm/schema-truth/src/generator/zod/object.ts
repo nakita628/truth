@@ -170,7 +170,7 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
       const safeKey = makeOwnKey(key)
       if (readsOwnValue(key)) {
         // A default fills a key that is not there; otherwise an optional one stays out.
-        const optional = required.has(key) || propSchema.default !== undefined ? '' : '.optional()'
+        const optional = required.has(key) || (typeof propSchema === 'object' && propSchema !== null && propSchema.default !== undefined) ? '' : '.optional()'
         return `${safeKey}:z.preprocess(${OWN_VALUE},${parsed}${optional})`
       }
       return `${safeKey}:${parsed}${required.has(key) ? '' : '.exactOptional()'}`
