@@ -145,6 +145,8 @@ export function zod(
   isZod = false,
   options?: EmitOptions,
 ): string {
+  if ((schema as unknown) === false) return 'z.never()'
+  if ((schema as unknown) === true) return 'z.any()'
   // The parameter's serialization reads the root's text; the nodes under it see none.
   if (hasParameterSerialization(options)) {
     const inner = zod(schema, rootName, isZod, withoutParameterSerialization(options))
