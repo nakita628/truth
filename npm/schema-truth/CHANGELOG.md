@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.19.5
+
+### Patch Changes
+
+- [#660](https://github.com/nakita628/truth/pull/660) [`be40e46`](https://github.com/nakita628/truth/commit/be40e46a8d144f6bbfe70139f13e0562423f101c) Thanks [@nakita628](https://github.com/nakita628)! - Keep the keywords beside a `not` when no `type` sits among them: `properties`, `required` or an untyped `minLength` there were dropped, and the node was the `not` predicate alone, so `{ "properties": { "name": { "type": "string" } }, "required": ["name"], "not": { "type": "null" } }` took `{}`. Every target now checks them with the predicate; TypeBox, which does not enforce `not`, generates them.
+
 ## 0.19.4
 
 ### Patch Changes
