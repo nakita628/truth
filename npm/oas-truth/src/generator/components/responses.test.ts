@@ -125,6 +125,29 @@ describe('makeResponsesCode', () => {
     )
   })
 
+  // An entry may be a Reference Object to another one, with a description of its own (#657).
+  it('declares an alias, before or after the response it names, as that response', () => {
+    const components = {
+      responses: {
+        Alias: { $ref: '#/components/responses/Pet', description: 'Found' },
+        Pet: {
+          description: 'Pet',
+          content: {
+            'application/json': {
+              schema: { type: 'object', required: ['id'], properties: { id: { type: 'integer' } } },
+            },
+          },
+        },
+        Again: { $ref: '#/components/responses/Alias' },
+        Loop: { $ref: '#/components/responses/Loop' },
+      },
+    } as unknown as Components
+    const content = '{"application/json":{schema:z.object({id:z.int()})}}'
+    expect(makeResponsesCode(components, zod, false)).toBe(
+      `export const AliasResponse={description:"Found",content:${content}};export const PetResponse={description:"Pet",content:${content}};export const AgainResponse={description:"Found",content:${content}}`,
+    )
+  })
+
   it('returns an empty string when responses is missing', () => {
     expect(makeResponsesCode({}, zod, false)).toBe('')
   })
