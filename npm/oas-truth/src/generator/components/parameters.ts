@@ -7,6 +7,8 @@ import {
   inlineWireReferences,
   schemaIdentifiersOf,
 } from '../../helper/discriminator.js'
+import { isParameter, PARAMETER_KIND } from '../../helper/parameter.js'
+import { resolveReference } from '../../helper/reference.js'
 import type { Components } from '../../openapi/index.js'
 import { declarationFileName, entriesWithIdentifiers } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
@@ -22,7 +24,13 @@ export function makeParametersDeclarations(
   const identifiers =
     options?.identifiers ??
     (components.schemas === undefined ? undefined : schemaIdentifiersOf(components.schemas))
-  return entriesWithIdentifiers(parameters).flatMap(([name, param, ident]) => {
+  return entriesWithIdentifiers(parameters).flatMap(([name, entry, ident]) => {
+    // An entry may be a Reference Object to another one, with a description of its own: it
+    // is declared as the parameter it names, under its own name (#642). One that names no
+    // parameter here is left out, as an entry with no schema is.
+    const resolved = resolveReference(entry, { components }, isParameter, PARAMETER_KIND)
+    if (!resolved.ok) return []
+    const param = resolved.value
     // A parameter given by `content` holds the schema of its one media type, and its text is
     // serialized as that media type (JSON parsed before the check).
     const content =

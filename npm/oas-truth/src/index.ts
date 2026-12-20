@@ -1,6 +1,7 @@
 export * from './openapi/index.js'
 export * from './adapter/index.js'
 export { valueToCode } from './helper/ref-resolver.js'
+export { resolveParameter } from './helper/parameter.js'
 export { resolveRequestBody } from './helper/request-body.js'
 export { makeSchemaReplacements } from './helper/schema-replacements.js'
 export {

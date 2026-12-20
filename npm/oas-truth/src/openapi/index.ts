@@ -150,7 +150,7 @@ export type Components = {
     readonly [k: string]: Responses
   }
   readonly parameters?: {
-    readonly [k: string]: Parameter
+    readonly [k: string]: Parameter | Reference
   }
   readonly examples?: {
     readonly [k: string]:
