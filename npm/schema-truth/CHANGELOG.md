@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.19.6
+
+### Patch Changes
+
+- [#662](https://github.com/nakita628/truth/pull/662) [`e4d3a80`](https://github.com/nakita628/truth/commit/e4d3a803668fd3d3531d7b6a4b0256afdb7c8b43) Thanks [@nakita628](https://github.com/nakita628)! - Apply a `oneOf` and an `anyOf` written on one schema as two checks: the Zod, Valibot, Effect, TypeBox and ArkType outputs read the `oneOf` alone and dropped the `anyOf`, so `{ "email": "a" }` passed a contact that needs one way to reach it and a name ([#643](https://github.com/nakita628/truth/issues/643)).
+
 ## 0.19.5
 
 ### Patch Changes
