@@ -96,8 +96,11 @@ Repository settings in `README.md`.
 ## Branch cleanup
 
 `delete-closed-branch.yml` deletes the head branch of a pull request closed without being
-merged; "Automatically delete head branches" covers merged ones. It runs on
-`pull_request_target`, because `pull_request` does not run for a pull request with merge
-conflicts, checks nothing out, and leaves alone a fork's branch, the default branch, a branch
-another open pull request uses and a branch pushed to after the close. zizmor's
-`dangerous-triggers` finding is excused inline, with that reason.
+merged; "Automatically delete head branches" covers merged ones. It sweeps the branches once a
+day (and on `workflow_dispatch`) instead of running when a pull request closes:
+`pull_request_target` is blocked on public repositories by GitHub's default Actions policy, and
+`pull_request` does not run for a pull request with merge conflicts (#638). It checks nothing
+out, and leaves alone a fork's branch, the default branch, a protected branch, a branch an open
+pull request uses, a branch no pull request was opened from and a branch pushed to after the
+close. Do not move it back to `pull_request_target`: that takes an Actions policy that lets
+the event run, a write token handed to a run a pull request starts.

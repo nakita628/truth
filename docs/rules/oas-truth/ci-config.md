@@ -10,8 +10,8 @@
   becomes the squash commit on `main`.
 - `.github/workflows/release.yml` runs after Test succeeds on a push to `main`, and again when
   it has merged the Version Packages pull request; see Releasing.
-- `.github/workflows/delete-closed-branch.yml` deletes the head branch of a pull request closed
-  without being merged.
+- `.github/workflows/delete-closed-branch.yml` deletes, once a day, the head branch of a pull
+  request closed without being merged.
 - **Verify a change to the scripts, the workflows or the build in a fresh clone**, the way CI
   starts: `git clone . <tmp> && cd <tmp> && pnpm install --frozen-lockfile`, then the workflow's
   steps in order. The working copy carries gitignored output (`dist`) that a checkout does not
