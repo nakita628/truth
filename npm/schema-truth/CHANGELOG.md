@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.19.7
+
+### Patch Changes
+
+- [#664](https://github.com/nakita628/truth/pull/664) [`40e9157`](https://github.com/nakita628/truth/commit/40e9157fb6af77d9605ee831c2bbd2332c514085) Thanks [@nakita628](https://github.com/nakita628)! - Compare `uniqueItems` elements as JSON values. The Zod, Valibot and ArkType outputs held two equal objects or arrays apart, so a batch with the same line twice passed. Effect compared the elements after its structs dropped undeclared keys, so two lines that differ only in such a key were refused. Elements that reading may change are now compared as they were sent, before the array reads them ([#641](https://github.com/nakita628/truth/issues/641)).
+
 ## 0.19.6
 
 ### Patch Changes
