@@ -616,9 +616,11 @@ function node(
         ? undefined
         : `(input) => !v.safeParse(${innerExpr},input).success`
     })()
-    // A `type` beside `not` still holds: the predicate narrows that type, not any value.
-    if (withoutNot.type !== undefined) {
-      const base = valibot(withoutNot, rootName, isValibot, options)
+    // The keywords beside `not` still hold, with or without a `type` among them (#653): the
+    // predicate narrows what they take, not any value. Beside nothing that takes fewer values
+    // than any, the node is the predicate alone.
+    const base = valibot(withoutNot, rootName, isValibot, options)
+    if (withoutNot.type !== undefined || base !== valibotWrap('v.any()', withoutNot)) {
       return predicate ? appendPipe(base, [`v.check(${predicate}${errorPart})`]) : base
     }
     if (predicate) return valibotWrap(`v.custom<unknown>(${predicate}${errorPart})`, schema)

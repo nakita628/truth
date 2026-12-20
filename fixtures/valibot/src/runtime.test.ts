@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { Conditionals as ScalarConditionals } from '../conditional-scalar/output.ts'
 import { Nots as NotKeywords } from '../not-keywords/output.ts'
 import { Order as FalseSchema } from '../false-schema/output.ts'
+import { Contacts } from '../not-beside-keywords/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
@@ -2603,5 +2604,15 @@ describe('false-schema: a property or definition whose schema is false takes no 
 
   it.each([{ name: 'A', legacyId: 42 }, { name: 'A', legacyId: null }, { name: 'A', coupon: 'SAVE' }, {}, { name: 'A', extra: 1 }])('rejects %j', (value) => {
     expect(v.safeParse(FalseSchema, value).success).toBe(false)
+  })
+})
+
+describe('not-beside-keywords: the keywords beside a not hold without a type (#653)', () => {
+  it.each([{ contact: { name: 'A' } }, { method: { name: 'A' } }, { method: { name: 'A', email: 'e' } }, { code: 'abc' }, { code: 1 }])('accepts %j', (value) => {
+    expect(v.safeParse(Contacts, value).success).toBe(true)
+  })
+
+  it.each([{ contact: {} }, { contact: { name: 1 } }, { contact: null }, { method: { email: 'e' } }, { method: { name: 'A', email: 'e', phone: 'p' } }, { code: 'a' }, { code: 'ab' }])('rejects %j', (value) => {
+    expect(v.safeParse(Contacts, value).success).toBe(false)
   })
 })
