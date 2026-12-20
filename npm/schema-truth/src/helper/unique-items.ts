@@ -1,6 +1,6 @@
 import type { JSONSchema } from '../parser/index.js'
 import { isWithinTypes } from './sanitize.js'
-import { itemsSchemaOf } from './schema.js'
+import { arrayElementOf } from './schema.js'
 
 /** The JSON types whose values a `Set` tells apart as JSON equality does. */
 const SCALAR_TYPES: readonly string[] = ['string', 'number', 'integer', 'boolean', 'null']
@@ -17,8 +17,11 @@ export function hasScalarItems(
   definitions?: { readonly [name: string]: JSONSchema },
 ) {
   if (schema.prefixItems !== undefined && schema.prefixItems.length > 0) return false
-  const items = itemsSchemaOf(schema.items)
-  return items !== undefined && isWithinTypes(items, SCALAR_TYPES, definitions)
+  const element = arrayElementOf(schema).schema
+  return (
+    element === false ||
+    (element !== undefined && isWithinTypes(element, SCALAR_TYPES, definitions))
+  )
 }
 
 /**
@@ -33,9 +36,11 @@ export function readsItemsAsSent(
   definitions?: { readonly [name: string]: JSONSchema },
 ) {
   if (schema.prefixItems !== undefined && schema.prefixItems.length > 0) return false
-  const items = itemsSchemaOf(schema.items)
+  const element = arrayElementOf(schema).schema
   return (
-    items === undefined || Object.keys(items).length === 0 || hasScalarItems(schema, definitions)
+    element === undefined ||
+    (element !== false && Object.keys(element).length === 0) ||
+    hasScalarItems(schema, definitions)
   )
 }
 

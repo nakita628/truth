@@ -44,6 +44,7 @@ import {
   sanitizeSchema,
   readCodeExtension,
   typeBesideUnion,
+  arrayElementOf,
 } from '../../helper/index.js'
 import type { SchemaDefinitions } from '../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../helper/meta.js'
@@ -890,8 +891,14 @@ export function typebox(
         ),
       )
     }
-    const itemSchema = itemsSchemaOf(schema.items)
-    const items = itemSchema ? typebox(itemSchema, rootName, isTypebox, childOptions) : 'Type.Any()'
+    // `items`, or the `unevaluatedItems` that holds the elements without it (#640).
+    const element = arrayElementOf(schema)
+    const items =
+      element.schema === false
+        ? 'Type.Never()'
+        : element.schema === undefined
+          ? 'Type.Any()'
+          : typebox(element.schema, rootName, isTypebox, childOptions)
     // v3.0: per-keyword array messages aggregated into ajv-errors errorMessage.
     const arrayErrorMessageEntries: string[] = []
     const arrayErrorMessage = schema['x-error-message']
@@ -930,7 +937,8 @@ export function typebox(
     if (arrayMaxContainsMessage) {
       arrayErrorMessageEntries.push(`maxContains:${JSON.stringify(arrayMaxContainsMessage)}`)
     }
-    const arrayItemsMessage = schema['x-items-message']
+    // The element check is `items`, whichever keyword it comes from (#640).
+    const arrayItemsMessage = element.message
     if (arrayItemsMessage) {
       arrayErrorMessageEntries.push(`items:${JSON.stringify(arrayItemsMessage)}`)
     }

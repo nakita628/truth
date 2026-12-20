@@ -1,0 +1,27 @@
+{
+  "title": "Order",
+  "type": "object",
+  "properties": {
+    "lines": {
+      "type": "array",
+      "unevaluatedItems": {
+        "type": "object",
+        "properties": { "sku": { "type": "string" } },
+        "required": ["sku"]
+      }
+    },
+    "none": { "type": "array", "items": false },
+    "closed": { "type": "array", "unevaluatedItems": false },
+    "open": { "type": "array", "items": true, "unevaluatedItems": false },
+    "tagged": {
+      "type": "array",
+      "contains": { "type": "string" },
+      "unevaluatedItems": { "type": "number" }
+    },
+    "evaluated": {
+      "type": "array",
+      "allOf": [{ "items": { "type": "string" } }],
+      "unevaluatedItems": false
+    }
+  }
+}

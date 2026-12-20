@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { collectDefinitions, examplesOf, isOptionalByKeptDefault, itemsSchemaOf } from './schema.js'
+import {
+  arrayElementOf,
+  collectDefinitions,
+  examplesOf,
+  isOptionalByKeptDefault,
+  itemsSchemaOf,
+} from './schema.js'
 
 describe('collectDefinitions', () => {
   it('reads definitions and $defs as one map, $defs winning', () => {
@@ -28,6 +34,37 @@ describe('itemsSchemaOf', () => {
     [undefined, undefined],
   ])('itemsSchemaOf(%j) → %j', (items, expected) => {
     expect(itemsSchemaOf(items)).toStrictEqual(expected)
+  })
+})
+
+// #640: without `items`, `unevaluatedItems` holds every element nothing else evaluates.
+describe('arrayElementOf', () => {
+  const line: JSONSchema = { type: 'object', required: ['sku'] }
+  it.each<[JSONSchema, JSONSchema | false | undefined]>([
+    [{ type: 'array' }, undefined],
+    [{ type: 'array', items: { type: 'string' } }, { type: 'string' }],
+    [{ type: 'array', items: false }, false],
+    [{ type: 'array', items: true, unevaluatedItems: false }, undefined],
+    [{ type: 'array', items: { type: 'string' }, unevaluatedItems: false }, { type: 'string' }],
+    [{ type: 'array', unevaluatedItems: line }, line],
+    [{ type: 'array', unevaluatedItems: false }, false],
+    [{ type: 'array', unevaluatedItems: true }, undefined],
+    [
+      { type: 'array', contains: { type: 'string' }, unevaluatedItems: line },
+      { anyOf: [{ type: 'string' }, line] },
+    ],
+    [{ type: 'array', contains: { type: 'string' }, unevaluatedItems: false }, { type: 'string' }],
+    [{ type: 'array', contains: { type: 'string' } }, undefined],
+  ])('%j → %j', (schema, expected) => {
+    expect(arrayElementOf(schema).schema).toStrictEqual(expected)
+  })
+
+  it.each<[JSONSchema, string | undefined]>([
+    [{ items: { type: 'string' }, 'x-items-message': 'a', 'x-unevaluatedItems-message': 'b' }, 'a'],
+    [{ unevaluatedItems: false, 'x-items-message': 'a', 'x-unevaluatedItems-message': 'b' }, 'b'],
+    [{ 'x-items-message': 'a', 'x-unevaluatedItems-message': 'b' }, 'a'],
+  ])('%j reports %j', (schema, expected) => {
+    expect(arrayElementOf(schema).message).toBe(expected)
   })
 })
 

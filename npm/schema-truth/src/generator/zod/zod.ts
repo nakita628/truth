@@ -54,6 +54,7 @@ import {
   hasScalarItems,
   readsItemsAsSent,
   uniqueElementsTest,
+  arrayElementOf,
 } from '../../helper/index.js'
 import type { CodeExtensionOptions } from '../../helper/index.js'
 import type { EmitOptions } from '../../options/index.js'
@@ -558,9 +559,15 @@ function node(
       return readonly(zodWrap(wireArray(wrapped), schema))
     }
     // An `items` list is `prefixItems` by now (`sanitizeSchema`, #297); see `itemsSchemaOf`.
-    const itemSchema = itemsSchemaOf(schema.items)
-    const item = itemSchema ? zod(itemSchema, rootName, isZod, options) : 'z.any()'
-    const itemsMessage = schema['x-items-message']
+    // `items`, or the `unevaluatedItems` that holds the elements without it (#640).
+    const element = arrayElementOf(schema)
+    const item =
+      element.schema === false
+        ? 'z.never()'
+        : element.schema === undefined
+          ? 'z.any()'
+          : zod(element.schema, rootName, isZod, options)
+    const itemsMessage = element.message
     const arrayBase = `z.array(${item}${baseError})`
     const base = itemsMessage ? elementMessageWrap(arrayBase, itemsMessage) : arrayBase
     // `uniqueItems` compares the elements as JSON does (#641): scalars through a `Set`, and

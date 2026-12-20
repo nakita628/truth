@@ -184,6 +184,16 @@ describe('type', () => {
     it('should handle array without items', () => {
       expect(type({ type: 'array' })).toBe('unknown[]')
     })
+
+    // #640: the element is `unevaluatedItems` without `items`, and `items: false` takes none.
+    it.each<[JSONSchema, string]>([
+      [{ type: 'array', items: false }, 'never[]'],
+      [{ type: 'array', unevaluatedItems: { type: 'string' } }, 'string[]'],
+      [{ type: 'array', unevaluatedItems: false }, 'never[]'],
+      [{ type: 'array', items: true, unevaluatedItems: false }, 'unknown[]'],
+    ])('should type %j as %s', (schema, expected) => {
+      expect(type(schema)).toBe(expected)
+    })
   })
 
   describe('object', () => {

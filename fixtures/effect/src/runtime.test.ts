@@ -6,6 +6,7 @@ import { Order as FalseSchema } from '../false-schema/output.ts'
 import { Contacts } from '../not-beside-keywords/output.ts'
 import { Contact } from '../oneof-beside-anyof/output.ts'
 import { Batch as UniqueBatch } from '../unique-items-equality/output.ts'
+import { Order as UnevaluatedOrder } from '../unevaluated-items-array/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
@@ -1832,5 +1833,32 @@ describe('unique-items-equality: uniqueItems compares the elements as JSON value
   it('compares the elements as they were sent, before a default fills them', () => {
     const value = { defaults: [{}, { qty: 1 }] }
     expect(Schema.decodeUnknownSync(UniqueBatch)(value)).toStrictEqual({ defaults: [{ qty: 1 }, { qty: 1 }] })
+  })
+})
+
+describe('unevaluated-items-array: unevaluatedItems holds every element without items (#640)', () => {
+  it.each([
+    { lines: [] },
+    { lines: [{ sku: 'a' }] },
+    { none: [] },
+    { closed: [] },
+    { open: [1, 'a'] },
+    { tagged: ['a', 1] },
+    { evaluated: ['a'] },
+  ])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(UnevaluatedOrder)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([
+    { lines: [{}] },
+    { lines: [{ sku: 42 }] },
+    { lines: [1] },
+    { none: [1] },
+    { closed: [1] },
+    { tagged: ['a', true] },
+    { tagged: [1] },
+    { evaluated: [1] },
+  ])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(UnevaluatedOrder)(value)._tag === 'Success').toBe(false)
   })
 })

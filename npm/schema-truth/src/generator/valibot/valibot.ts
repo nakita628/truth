@@ -69,6 +69,7 @@ import {
   hasScalarItems,
   readsItemsAsSent,
   uniqueElementsTest,
+  arrayElementOf,
 } from '../../helper/index.js'
 import type { ValibotWrapOptions } from '../../helper/index.js'
 import { regexScope } from '../../helper/regex.js'
@@ -739,9 +740,15 @@ function node(
         : tupleExpr
       return readonly(valibotWrap(wireArray(wrapped), schema, { readers: [schema] }))
     }
-    const itemSchema = itemsSchemaOf(schema.items)
-    const items = itemSchema ? valibot(itemSchema, rootName, isValibot, options) : 'v.any()'
-    const itemsMessage = schema['x-items-message']
+    // `items`, or the `unevaluatedItems` that holds the elements without it (#640).
+    const element = arrayElementOf(schema)
+    const items =
+      element.schema === false
+        ? 'v.never()'
+        : element.schema === undefined
+          ? 'v.any()'
+          : valibot(element.schema, rootName, isValibot, options)
+    const itemsMessage = element.message
     // The node's message is the array's own (a value that is no array), and what a keyword
     // with no message of its own reports (#358).
     const nodeMessage = schema['x-error-message']
