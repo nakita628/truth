@@ -74,6 +74,16 @@ if (!parameter.ok) throw new Error(parameter.error)
 parameter.value.name // 'limit', the name of the parameter the reference names
 ```
 
+## Responses
+
+An entry of `components.responses` may be a Reference Object to another one, with a description of its own: `Alias: { $ref: '#/components/responses/Pet', description: 'Found' }`. The bundle keeps such an alias as it is written, so an operation's response may name it, and the alias has no `content` of its own. A host reads a response through `resolveResponse`, which follows any reference inside the document to the Response Object it stands for, with the description of the reference nearest the response. It never throws: a reference that names nothing, one that names no Response Object and one that leads back to itself come back as `{ ok: false, error }`, so a host can stop before it emits a route that checks no response body. `makeResponsesDeclarations` declares an alias, under its own name, as the response it names, and leaves out one it cannot resolve.
+
+```ts
+const response = resolveResponse(operation.responses['200'], result.value)
+if (!response.ok) throw new Error(response.error)
+response.value.content // the media types of the response the reference names
+```
+
 ## Component schemas
 
 `makeSchemasCode` emits one file: the library import and every `components.schemas` declaration, in
