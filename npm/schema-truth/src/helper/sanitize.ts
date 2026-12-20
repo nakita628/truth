@@ -301,26 +301,26 @@ function isOwnType(type: unknown) {
  *
  * - A `type` that is not `object`, with the keywords of its type. Object keywords beside a
  *   combinator have their own reading (`objectBesideCombinator`), and are left where they are.
- * - A `oneOf` or an `anyOf`, with the `discriminator` and the `x-implication-message` that go
- *   with it.
+ * - A `oneOf` and an `anyOf`, each a member of its own (`unions`), with the `discriminator` and
+ *   the `x-implication-message` that go with it: both apply to the value (Core 2020-12
+ *   §10.2.1), so neither is read in place of the other (#643).
  *
  * A keyword's `x-<keyword>-message` goes with it, and the node's `x-error-message` goes with
  * every member too, so a keyword reports the message it reported on the node. What describes
  * or wraps the node stays.
  */
 function siblingMembers(schema: { readonly [k: string]: unknown }) {
-  const isUnionKey = (key: string) =>
-    key === 'oneOf' ||
-    key === 'anyOf' ||
-    (key === 'discriminator' && schema.oneOf !== undefined) ||
-    (key === 'x-implication-message' && schema.anyOf !== undefined)
+  const isOneOfKey = (key: string) =>
+    key === 'oneOf' || (key === 'discriminator' && schema.oneOf !== undefined)
+  const isAnyOfKey = (key: string) =>
+    key === 'anyOf' || (key === 'x-implication-message' && schema.anyOf !== undefined)
   const isTyped = isOwnType(schema.type)
   const withMessage = (isKeyword: (key: string) => boolean) => (key: string) => {
     if (isKeyword(key)) return true
     const keyword = /^x-(.+)-message$/u.exec(key)?.[1]
     return keyword !== undefined && isKeyword(keyword) && Object.hasOwn(schema, keyword)
   }
-  const isUnion = withMessage(isUnionKey)
+  const isUnion = withMessage((key) => isOneOfKey(key) || isAnyOfKey(key))
   const isType = withMessage((key) => isTyped && TYPE_KEYWORDS.has(key))
   const keys = Object.keys(schema)
   const message = schema['x-error-message']
@@ -330,11 +330,15 @@ function siblingMembers(schema: { readonly [k: string]: unknown }) {
     const item = Object.fromEntries(own.map((key) => [key, schema[key]]))
     return [message === undefined ? item : { ...item, 'x-error-message': message }]
   }
-  const members = [...member(isType), ...member(isUnion)]
+  const typed = member(isType)
+  const unions = [...member(withMessage(isOneOfKey)), ...member(withMessage(isAnyOfKey))]
+  const members = [...typed, ...unions]
   const moved = new Set(members.flatMap((item) => Object.keys(item)))
   moved.delete('x-error-message')
   return {
     members,
+    typed,
+    unions,
     rest: Object.fromEntries(
       keys.filter((key) => !moved.has(key)).map((key) => [key, schema[key]]),
     ),
@@ -403,6 +407,11 @@ function isWithinTypes(
  * nothing to the union: it has no keyword of its own, and every branch keeps to it already
  * (`{ type: 'string', oneOf: [{ const: 'a' }, { const: 'b' }] }`), so the union is read alone.
  *
+ * A `oneOf` and an `anyOf` on one node are two members of their own, with the type beside
+ * them if there is one: both apply to the value, and the union branch of every generator read
+ * the `oneOf` alone, so `{ oneOf: [{ required: ['email'] }, { required: ['phone'] }], anyOf:
+ * [{ required: ['first'] }, { required: ['last'] }] }` took `{ email: 'a' }` (#643).
+ *
  * A generator reads a node on the string wire as it is written: there each member would read
  * the text on its own, and two values read from one text do not merge (Zod's intersection
  * throws, and ArkType refuses an intersection of two morphs).
@@ -412,13 +421,23 @@ export function typeBesideUnion(
   definitions?: { readonly [name: string]: JSONSchema },
 ) {
   if (!isPlainObject(schema) || schema.allOf !== undefined) return undefined
-  const { members, rest } = siblingMembers(schema)
-  const [typed, union] = members
-  if (typed === undefined || union === undefined) return undefined
+  const {
+    typed: [typed],
+    unions,
+    rest,
+  } = siblingMembers(schema)
+  const [union, otherUnion] = unions
+  if (union === undefined || (typed === undefined && otherUnion === undefined)) return undefined
   const types = [...normalizeTypes(schema.type), ...(schema.nullable === true ? ['null'] : [])]
   const branches = [...(schema.oneOf ?? []), ...(schema.anyOf ?? [])]
-  const isTypeOnly = Object.keys(typed).every((key) => key === 'type' || key === 'x-error-message')
-  if (isTypeOnly && branches.every((branch) => isWithinTypes(branch, types, definitions))) {
+  const isTypeOnly =
+    typed !== undefined &&
+    Object.keys(typed).every((key) => key === 'type' || key === 'x-error-message')
+  if (
+    otherUnion === undefined &&
+    isTypeOnly &&
+    branches.every((branch) => isWithinTypes(branch, types, definitions))
+  ) {
     return undefined
   }
   // Effect types an `allOf` by its first member and checks the others on it, and the type
@@ -436,7 +455,11 @@ export function typeBesideUnion(
       branch.anyOf !== undefined ||
       branch.allOf !== undefined,
   )
-  return { ...rest, allOf: isUnionFirst ? [union, typed] : [typed, union] }
+  const typedMembers = typed === undefined ? [] : [typed]
+  return {
+    ...rest,
+    allOf: isUnionFirst ? [...unions, ...typedMembers] : [...typedMembers, ...unions],
+  }
 }
 
 /**

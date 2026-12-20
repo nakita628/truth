@@ -1,0 +1,12 @@
+{
+  "title": "Contact",
+  "type": "object",
+  "properties": {
+    "email": { "type": "string" },
+    "phone": { "type": "string" },
+    "first": { "type": "string" },
+    "last": { "type": "string" }
+  },
+  "oneOf": [{ "required": ["email"] }, { "required": ["phone"] }],
+  "anyOf": [{ "required": ["first"] }, { "required": ["last"] }]
+}

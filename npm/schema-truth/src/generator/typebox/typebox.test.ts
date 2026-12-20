@@ -1071,7 +1071,8 @@ describe('typebox default read by the node TypeBox emits (#86)', () => {
         anyOf: [{ type: 'string' }, { type: 'integer' }],
         default: 5,
       },
-      'Type.Optional(Type.Union([Big,Type.String()],{default:"5"}))',
+      // Both unions apply, each a member of the intersection (#643).
+      'Type.Optional(Type.Intersect([Type.Union([Big,Type.String()]),Type.Union([Type.String(),Type.Integer()])],{default:"5"}))',
     ],
     [
       {
