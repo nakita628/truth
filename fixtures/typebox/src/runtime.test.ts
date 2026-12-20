@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { Payment as DependentPayment } from '../dependent-schemas/output.ts'
 import { Conditionals as ScalarConditionals } from '../conditional-scalar/output.ts'
 import { Order as FalseSchema } from '../false-schema/output.ts'
+import { Contacts } from '../not-beside-keywords/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
@@ -1508,5 +1509,15 @@ describe('false-schema: a property or definition whose schema is false takes no 
 
   it.each([{ name: 'A', legacyId: 42 }, { name: 'A', legacyId: null }, { name: 'A', coupon: 'SAVE' }, {}, { name: 'A', extra: 1 }])('rejects %j', (value) => {
     expect(Value.Check(FalseSchema, value)).toBe(false)
+  })
+})
+
+describe('not-beside-keywords: the keywords beside a not hold without a type (#653)', () => {
+  it.each([{ contact: { name: 'A' } }, { method: { name: 'A', email: 'e' } }, { code: 'abc' }, { code: 1 }])('accepts %j', (value) => {
+    expect(Value.Check(Contacts, value)).toBe(true)
+  })
+
+  it.each([{ contact: {} }, { contact: { name: 1 } }, { method: { email: 'e' } }, { code: 'a' }])('rejects %j', (value) => {
+    expect(Value.Check(Contacts, value)).toBe(false)
   })
 })

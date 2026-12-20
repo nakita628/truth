@@ -747,14 +747,19 @@ export function typebox(
     // TypeBox v1 does not expose a runtime `Type.Not(...)` constructor and
     // `Value.Check` does not evaluate the JSON Schema `not` keyword, so only the
     // keyword itself is dropped, and the omission is surfaced via a file-level marker
-    // in `index.ts`. A `type` beside `not` still holds and is generated with its own
-    // constraints; a bare `not` falls back to a permissive `Type.Any()`.
+    // in `index.ts`. The keywords beside `not` still hold, with or without a `type` among
+    // them (#653), and are generated with their own constraints; a bare `not` falls back to
+    // a permissive `Type.Any()`.
     // `x-not-message` rides through `errorMessage` for ajv-compatible
     // downstreams; TypeBox's own `Value.Check` will not surface it.
     // oxlint-disable-next-line no-unused-vars -- the binding is how the rest pattern leaves `not` out
     const { not: dropped, ...withoutNot } = schema
-    if (withoutNot.type !== undefined) {
-      return typebox(withoutNot, rootName, isTypebox, options)
+    const base = typebox(withoutNot, rootName, isTypebox, options)
+    if (
+      withoutNot.type !== undefined ||
+      base !== typeboxWrap(tbPrim('Type.Any', withoutNot, [], hostRef), withoutNot)
+    ) {
+      return base
     }
     return typeboxWrap(
       tbPrim('Type.Any', schema, messageOpt(schema['x-not-message']), hostRef),

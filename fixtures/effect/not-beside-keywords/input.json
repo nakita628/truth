@@ -1,0 +1,21 @@
+{
+  "title": "Contacts",
+  "type": "object",
+  "properties": {
+    "contact": {
+      "properties": { "name": { "type": "string" } },
+      "required": ["name"],
+      "not": { "type": "null" }
+    },
+    "method": {
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" }
+      },
+      "required": ["name"],
+      "not": { "required": ["email", "phone"] }
+    },
+    "code": { "minLength": 2, "not": { "const": "ab" } }
+  }
+}

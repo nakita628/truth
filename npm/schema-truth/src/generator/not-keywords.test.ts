@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { JSONSchema } from '../parser/index.js'
 import { arktype } from './arktype/arktype.js'
 import { effect } from './effect/effect.js'
+import { typebox } from './typebox/typebox.js'
 import { valibot } from './valibot/valibot.js'
 import { zod } from './zod/zod.js'
 
@@ -60,4 +61,58 @@ describe('not with a keyword beside its type (#591)', () => {
       ).toBe(expected)
     },
   )
+})
+
+// The keywords beside a `not` still hold when no `type` sits among them (JSON Schema 2020-12
+// core §10.2.1.4 applies `not` alongside them): a `required` name and its `properties` were
+// dropped, and the node was the predicate alone (#653).
+describe('the keywords beside a not, with no type (#653)', () => {
+  const contact: JSONSchema = {
+    properties: { name: { type: 'string' } },
+    required: ['name'],
+    not: { type: 'null' },
+  }
+  const code: JSONSchema = { minLength: 2, not: { const: 'ab' } }
+  const described: JSONSchema = { description: 'd', not: { type: 'null' } }
+
+  it.each<[string, (schema: JSONSchema) => string, string, string, string]>([
+    [
+      'zod',
+      zod,
+      'z.object({name:z.string()}).refine((val) => val !== null)',
+      `z.any().refine((val)=>(typeof val!=='string'||z.string().min(2).safeParse(val).success)).refine((val) => val !== "ab")`,
+      'z.any().refine((val) => val !== null).meta({description:"d"})',
+    ],
+    [
+      'valibot',
+      valibot,
+      'v.pipe(v.object({name:v.string()}),v.check((input) => input !== null))',
+      `v.pipe(v.any(),v.check((input)=>(typeof input!=='string'||v.safeParse(v.pipe(v.string(),v.minCodePoints(2)),input).success)),v.check((input) => input !== "ab"))`,
+      'v.pipe(v.custom<unknown>((input) => input !== null),v.description("d"))',
+    ],
+    [
+      'effect',
+      effect,
+      'Schema.Struct({name:Schema.String}).check(Schema.makeFilter((input) => input !== null))',
+      `Schema.Unknown.check(Schema.makeFilter((input)=>(typeof input!=='string'||Schema.is(Schema.String.check(Schema.isMinCodePoints(2)))(input)))).check(Schema.makeFilter((input) => input !== "ab"))`,
+      'Schema.Unknown.check(Schema.makeFilter((input) => input !== null)).annotate({description:"d"})',
+    ],
+    [
+      'arktype',
+      arktype,
+      'type({name:"string"}).narrow((data: unknown) => data !== null)',
+      `type("unknown").narrow((data) => (typeof data!=='string' || type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 2 || ctx.reject({ code: "minLength", rule: 2, actual: globalThis.String(globalThis.Array.from(data).length) })).allows(data))).narrow((data: unknown) => data !== "ab")`,
+      'type("unknown").narrow((data: unknown) => data !== null).describe("d")',
+    ],
+    // TypeBox does not enforce `not`; the keywords beside it are what it generates.
+    [
+      'typebox',
+      (schema) => typebox(schema),
+      'Type.Object({name:Type.String()})',
+      'Type.Unsafe<any>(Type.Union([Type.Array(Type.Unknown()),Type.String({minLength:2}),Type.Number(),Type.Boolean(),Type.Null(),Type.Object({})]))',
+      'Type.Any({description:"d"})',
+    ],
+  ])('%s keeps them, and leaves a not beside annotations alone', (_, generate, ...expected) => {
+    expect([generate(contact), generate(code), generate(described)]).toStrictEqual(expected)
+  })
 })

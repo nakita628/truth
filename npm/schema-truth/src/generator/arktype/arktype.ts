@@ -910,9 +910,11 @@ function node(
         ? undefined
         : `(data: unknown) => !${callbackType(whole, isArktype)}.allows(data)`
     })()
-    // A `type` beside `not` still holds: the predicate narrows that type, not any value.
-    if (withoutNot.type !== undefined) {
-      const base = arktype(withoutNot, rootName, isArktype, options)
+    // The keywords beside `not` still hold, with or without a `type` among them (#653): the
+    // predicate narrows what they take, not any value. Beside nothing that takes fewer values
+    // than any, the node is the predicate alone.
+    const base = arktype(withoutNot, rootName, isArktype, options)
+    if (withoutNot.type !== undefined || base !== arktypeWrap('"unknown"', withoutNot)) {
       if (!predicate) return base
       const narrowed =
         isArktype && isArktypeDefinition(base)
@@ -921,8 +923,8 @@ function node(
       return notMessage ? describeWithMessage(narrowed, notMessage) : narrowed
     }
     if (!predicate) return arktypeWrap('"unknown"', schema)
-    const base = `type("unknown").narrow(${predicate})`
-    const expr = notMessage ? `${base}.describe(${JSON.stringify(notMessage)})` : base
+    const narrowed = `type("unknown").narrow(${predicate})`
+    const expr = notMessage ? `${narrowed}.describe(${JSON.stringify(notMessage)})` : narrowed
     return arktypeWrap(expr, schema)
   }
 

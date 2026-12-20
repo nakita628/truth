@@ -787,9 +787,11 @@ function node(
       const whole = effect(inner, rootName, isEffect, options)
       return whole === 'Schema.Unknown' ? undefined : `(input) => !Schema.is(${whole})(input)`
     })()
-    // A `type` beside `not` still holds: the predicate narrows that type, not any value.
-    if (withoutNot.type !== undefined) {
-      const base = effect(withoutNot, rootName, isEffect, options)
+    // The keywords beside `not` still hold, with or without a `type` among them (#653): the
+    // predicate narrows what they take, not any value. Beside nothing that takes fewer values
+    // than any, the node is the predicate alone.
+    const base = effect(withoutNot, rootName, isEffect, options)
+    if (withoutNot.type !== undefined || base !== effectWrap('Schema.Unknown', withoutNot)) {
       return predicate ? `${base}.check(Schema.makeFilter(${predicate}${filterOpts}))` : base
     }
     if (predicate) {
