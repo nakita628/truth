@@ -14,13 +14,14 @@ import {
   ownProperties,
   propertyEmitOptions,
   propertyNamesKeyCheck,
+  requiredMessageOf,
   withoutShadowedUnevaluated,
 } from '../../helper/index.js'
 import type { SchemaDefinitions } from '../../helper/index.js'
 import { withRegex } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { effectError, effectErrorPart, makeOwnKey } from '../../utils/index.js'
+import { effectError, effectErrorPart, effectMessage, makeOwnKey } from '../../utils/index.js'
 import { effect, wholeValueMessage } from './effect.js'
 
 /**
@@ -163,9 +164,17 @@ export function object(
       // An optional property may be left out, not set to `undefined`: JSON has no
       // `undefined`, so `Schema.optionalKey` (`a?: T`, as Zod's `.exactOptional()`) and not
       // `Schema.optional` (`a?: T | undefined`).
-      return isRequired || hasDecodingDefault
+      if (!isRequired && !hasDecodingDefault) return `${safeKey}:Schema.optionalKey(${parsed})`
+      // A struct reports a missing key itself, with the `messageMissingKey` of the key's
+      // annotations and never with a message of its schema: a required key's
+      // `x-required-message`, also one its `$ref` or `allOf` names, is given to the key. A key
+      // with a decoding default is never missing (#637).
+      const missingKeyMessage = hasDecodingDefault
+        ? undefined
+        : requiredMessageOf(propSchema, options?.definitions)
+      return missingKeyMessage === undefined
         ? `${safeKey}:${parsed}`
-        : `${safeKey}:Schema.optionalKey(${parsed})`
+        : `${safeKey}:${parsed}.annotateKey({messageMissingKey:${effectMessage(missingKeyMessage)}})`
     })
     .filter((p) => p !== null)
 

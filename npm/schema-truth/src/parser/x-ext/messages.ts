@@ -40,7 +40,9 @@ export type XExtMessages = {
   /**
    * The message of a required key left out of its object. Zod reads it for an `undefined`
    * value, which a missing key is, unless `x-coerce` reads one first. Valibot gives it to the
-   * object, which reports a missing key itself (#175).
+   * object, which reports a missing key itself (#175), and Effect gives it to the key as its
+   * `messageMissingKey` (#637). ArkType and TypeBox report a missing key with their own text
+   * (see Known limitations in the README).
    */
   readonly 'x-required-message'?: string
   readonly 'x-additionalProperties-message'?: string

@@ -19,14 +19,13 @@ import {
   propertyNamesKeyCheck,
   readDependentRequired,
   requiredKeysCheck,
+  requiredMessageOf,
   withoutShadowedUnevaluated,
 } from '../../helper/index.js'
-import type { SchemaDefinitions } from '../../helper/index.js'
 import { withRegex } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import {
-  definitionOf,
   issueMessageExpression,
   makeOwnKey,
   valibotError,
@@ -46,31 +45,6 @@ const STRIPPED_KEYS = ['constructor', 'prototype']
  * inherited function, which no JSON value is. It is read as a key that is not there (#281).
  */
 const OWN_VALUE = "(input)=>typeof input==='function'?undefined:input"
-
-/**
- * The `x-required-message` of a property, or of the definition its `$ref` names, or of the
- * first member of its `allOf` that has one: OpenAPI 3.0 writes a `$ref` with a `description`
- * beside it as `allOf: [{ $ref }]`, and a missing key fails every member.
- */
-function requiredMessageOf(
-  schema: JSONSchema,
-  definitions: SchemaDefinitions | undefined,
-  seen: ReadonlySet<string> = new Set(),
-): string | undefined {
-  const message = schema['x-required-message']
-  if (message !== undefined && message !== '') return message
-  const ref = schema.$ref
-  const target = ref === undefined || seen.has(ref) ? undefined : definitionOf(ref, definitions)
-  const following = ref === undefined ? seen : new Set([...seen, ref])
-  const own = target === undefined ? undefined : requiredMessageOf(target, definitions, following)
-  if (own !== undefined) return own
-  for (const member of schema.allOf ?? []) {
-    if (typeof member !== 'object') continue
-    const found = requiredMessageOf(member, definitions, following)
-    if (found !== undefined) return found
-  }
-  return undefined
-}
 
 /**
  * The message of an object whose required keys carry messages of their own (`keys`): a key's

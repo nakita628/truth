@@ -282,4 +282,76 @@ describe('object', () => {
       expect(object(schema, 'Schema', false)).toBe(expected)
     })
   })
+
+  // A struct reports a missing key with the `messageMissingKey` of the key's annotations, never
+  // with a message of the key's schema (#637).
+  describe('x-required-message of a missing key', () => {
+    const definitions = {
+      Title: { type: 'string', 'x-required-message': 'Enter a title' },
+    } as const
+    it.concurrent.each<[JSONSchema, string]>([
+      [
+        {
+          type: 'object',
+          properties: { body: { type: 'string', 'x-required-message': 'Enter a body' } },
+          required: ['body'],
+        },
+        'Schema.Struct({body:Schema.String.annotate({message:"Enter a body"}).annotateKey({messageMissingKey:"Enter a body"})})',
+      ],
+      [
+        { type: 'object', properties: { title: { $ref: '#/$defs/Title' } }, required: ['title'] },
+        'Schema.Struct({title:TitleSchema.annotateKey({messageMissingKey:"Enter a title"})})',
+      ],
+      [
+        {
+          type: 'object',
+          properties: { title: { allOf: [{ $ref: '#/$defs/Title' }], description: 'D' } },
+          required: ['title'],
+        },
+        'Schema.Struct({title:TitleSchema.annotate({description:"D"}).annotateKey({messageMissingKey:"Enter a title"})})',
+      ],
+      [
+        {
+          type: 'object',
+          properties: {
+            inner: {
+              type: 'object',
+              properties: { a: { type: 'string', 'x-required-message': 'Enter a' } },
+              required: ['a'],
+            },
+          },
+          required: ['inner'],
+        },
+        'Schema.Struct({inner:Schema.Struct({a:Schema.String.annotate({message:"Enter a"}).annotateKey({messageMissingKey:"Enter a"})})})',
+      ],
+      // An optional key, a key with a decoding default and an empty message take none.
+      [
+        {
+          type: 'object',
+          properties: { body: { type: 'string', 'x-required-message': 'Enter a body' } },
+        },
+        'Schema.Struct({body:Schema.optionalKey(Schema.String.annotate({message:"Enter a body"}))})',
+      ],
+      [
+        {
+          type: 'object',
+          properties: {
+            body: { type: 'string', default: 'x', 'x-required-message': 'Enter a body' },
+          },
+          required: ['body'],
+        },
+        'Schema.Struct({body:Schema.String.annotate({message:"Enter a body"}).pipe(Schema.withDecodingDefault(Effect.succeed("x")))})',
+      ],
+      [
+        {
+          type: 'object',
+          properties: { body: { type: 'string', 'x-required-message': '' } },
+          required: ['body'],
+        },
+        'Schema.Struct({body:Schema.String})',
+      ],
+    ])('object(%o) → %s', (input, expected) => {
+      expect(object(input, 'Schema', false, { definitions })).toBe(expected)
+    })
+  })
 })
