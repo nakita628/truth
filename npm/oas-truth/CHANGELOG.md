@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.23.2
+
+### Patch Changes
+
+- [#677](https://github.com/nakita628/truth/pull/677) [`727fb32`](https://github.com/nakita628/truth/commit/727fb322510707b05509cba4b81669525dea4896) Thanks [@nakita628](https://github.com/nakita628)! - Read a response alias as the response it names. An entry of `components.responses` may be a Reference Object to another one, with a description of its own, and the bundle keeps it as written, so an operation's `200` named an alias with no `content`. Hosts read no body there and their generated validators dropped the response body, and `makeResponsesDeclarations` skipped the alias ([#657](https://github.com/nakita628/truth/issues/657)). The new `resolveResponse` follows a response's references inside the document to the Response Object they name, with the description of the reference nearest the response, and reports a reference it cannot follow as `{ ok: false, error }`. `makeResponsesDeclarations` declares an alias, under its own name, as the response it names.
+
 ## 0.23.1
 
 ### Patch Changes
