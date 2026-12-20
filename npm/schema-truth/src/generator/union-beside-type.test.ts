@@ -158,3 +158,48 @@ describe('a type beside a union (#622)', () => {
     expect(generate(wire, 'Schema', false, { paramIn: 'query' })).toBe(expected)
   })
 })
+
+// A `oneOf` and an `anyOf` on one node both apply to the value, each as a member of its own:
+// the union branch of every generator read the `oneOf` alone, so the `anyOf` was dropped
+// (#643). On the string wire the node is read as it is written, as a type beside a union is.
+describe('a oneOf beside an anyOf (#643)', () => {
+  const pair: JSONSchema = {
+    oneOf: [{ type: 'string' }, { type: 'integer' }],
+    anyOf: [{ type: 'string' }, { type: 'boolean' }],
+  }
+
+  it.each<[string, Generate, string]>([
+    ['zod', zod, 'z.intersection(z.xor([z.string(),z.int()]),z.union([z.string(),z.boolean()]))'],
+    [
+      'valibot',
+      valibot,
+      'v.intersect([v.union([v.string(),v.pipe(v.number(),v.integer())]),v.union([v.string(),v.boolean()])])',
+    ],
+    [
+      'effect',
+      effect,
+      'Schema.Union([Schema.String,Schema.Number.check(Schema.isInt())]).check(Schema.makeFilter((input)=>Schema.is(Schema.Union([Schema.String,Schema.Boolean]))(input)))',
+    ],
+    [
+      'typebox',
+      typebox,
+      'Type.Intersect([Type.Union([Type.String(),Type.Integer()]),Type.Union([Type.String(),Type.Boolean()])])',
+    ],
+    ['arktype', arktype, 'type("string | number.integer").and("string | boolean")'],
+  ])('%s: reads the two unions as the members of an allOf', (_, generate, expected) => {
+    expect(generate(pair)).toBe(expected)
+  })
+
+  it('zod: reads the pair on the string wire as it is written', () => {
+    expect(
+      zod(
+        { oneOf: [{ type: 'integer' }, { type: 'boolean' }], anyOf: [{ type: 'null' }] },
+        'Schema',
+        false,
+        { paramIn: 'query' },
+      ),
+    ).toBe(
+      "z.preprocess((val)=>(val==='null'?null:val),z.union([z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()),z.stringbool()]).nullable())",
+    )
+  })
+})

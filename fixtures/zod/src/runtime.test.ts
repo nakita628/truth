@@ -3,6 +3,7 @@ import { Conditionals as ScalarConditionals } from '../conditional-scalar/output
 import { Nots as NotKeywords } from '../not-keywords/output.ts'
 import { Order as FalseSchema } from '../false-schema/output.ts'
 import { Contacts } from '../not-beside-keywords/output.ts'
+import { Contact } from '../oneof-beside-anyof/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { Upload as BinaryStringKeywords } from '../binary-string-keywords/output.ts'
@@ -1963,5 +1964,15 @@ describe('not-beside-keywords: the keywords beside a not hold without a type (#6
 
   it.each([{ contact: {} }, { contact: { name: 1 } }, { contact: null }, { method: { email: 'e' } }, { method: { name: 'A', email: 'e', phone: 'p' } }, { code: 'a' }, { code: 'ab' }])('rejects %j', (value) => {
     expect(Contacts.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('oneof-beside-anyof: a oneOf and an anyOf on one object both apply (#643)', () => {
+  it.each([{ email: 'a', first: 'A' }, { phone: 'b', last: 'L' }, { email: 'a', first: 'A', last: 'L' }])('accepts %j', (value) => {
+    expect(Contact.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ email: 'a' }, { phone: 'b' }, { first: 'A' }, {}, { email: 1, first: 'A' }, { email: 'a', phone: 'b', first: 'A' }])('rejects %j', (value) => {
+    expect(Contact.safeParse(value).success).toBe(false)
   })
 })

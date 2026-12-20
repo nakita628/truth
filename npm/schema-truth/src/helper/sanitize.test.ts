@@ -287,6 +287,22 @@ describe('sanitizeSchema keywords beside an allOf', () => {
     expect(sanitizeSchema(wild(schema))).toStrictEqual(schema)
   })
 
+  it('reads a oneOf and an anyOf beside an allOf as two members of it (#643)', () => {
+    expect(
+      sanitizeSchema({
+        oneOf: [{ required: ['email'] }, { required: ['phone'] }],
+        anyOf: [{ required: ['first'] }, { required: ['last'] }],
+        allOf: [{ minProperties: 1 }],
+      }),
+    ).toStrictEqual({
+      allOf: [
+        { oneOf: [{ required: ['email'] }, { required: ['phone'] }] },
+        { anyOf: [{ required: ['first'] }, { required: ['last'] }] },
+        { minProperties: 1 },
+      ],
+    })
+  })
+
   it("takes the node's x-error-message with every member, and keeps it on the node", () => {
     expect(
       sanitizeSchema(
@@ -423,6 +439,75 @@ describe('typeBesideUnion', () => {
     [{ type: 'string', 'x-error-message': 'bad', oneOf: [{ const: 'a' }, { const: 'b' }] }],
   ])('leaves %j to be read as it is', (schema) => {
     expect(typeBesideUnion(wild(schema))).toBeUndefined()
+  })
+})
+
+// #643: a oneOf and an anyOf on one node both apply, each as a member of its own.
+describe('typeBesideUnion with a oneOf and an anyOf', () => {
+  it('reads the two as members of an allOf, the object keywords left on the node', () => {
+    expect(
+      typeBesideUnion(
+        wild({
+          type: 'object',
+          properties: { email: { type: 'string' } },
+          oneOf: [{ required: ['email'] }, { required: ['phone'] }],
+          discriminator: { propertyName: 'kind' },
+          'x-oneOf-message': 'one way to reach you',
+          anyOf: [{ required: ['first'] }, { required: ['last'] }],
+          'x-implication-message': 'a name',
+          'x-error-message': 'bad',
+        }),
+      ),
+    ).toStrictEqual({
+      type: 'object',
+      properties: { email: { type: 'string' } },
+      'x-error-message': 'bad',
+      allOf: [
+        {
+          oneOf: [{ required: ['email'] }, { required: ['phone'] }],
+          discriminator: { propertyName: 'kind' },
+          'x-oneOf-message': 'one way to reach you',
+          'x-error-message': 'bad',
+        },
+        {
+          anyOf: [{ required: ['first'] }, { required: ['last'] }],
+          'x-implication-message': 'a name',
+          'x-error-message': 'bad',
+        },
+      ],
+    })
+  })
+
+  it('keeps a type beside them as a third member, even one every branch keeps to', () => {
+    expect(
+      typeBesideUnion({
+        type: 'string',
+        oneOf: [
+          { type: 'string', minLength: 2 },
+          { type: 'string', maxLength: 1 },
+        ],
+        anyOf: [
+          { type: 'string', pattern: '^a' },
+          { type: 'string', pattern: '^b' },
+        ],
+      }),
+    ).toStrictEqual({
+      allOf: [
+        {
+          oneOf: [
+            { type: 'string', minLength: 2 },
+            { type: 'string', maxLength: 1 },
+          ],
+        },
+        {
+          anyOf: [
+            { type: 'string', pattern: '^a' },
+            { type: 'string', pattern: '^b' },
+          ],
+        },
+        { type: 'string' },
+      ],
+    })
   })
 })
 
