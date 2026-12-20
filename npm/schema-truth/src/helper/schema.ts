@@ -31,6 +31,39 @@ export function itemsSchemaOf(items: JSONSchema['items']) {
 }
 
 /**
+ * What every element of an array without `prefixItems` meets, and the message an element
+ * that fails it reports:
+ *
+ * - `items`, a schema or a boolean: it evaluates every element (Core 2020-12 §10.3.1.2), so
+ *   `false` takes no element and `true` any.
+ * - Without it, `unevaluatedItems`, which holds the elements nothing else evaluates (§11.2).
+ *   `contains` evaluates the elements it matches, so beside it an element meets `contains`
+ *   or `unevaluatedItems`.
+ *
+ * The schema is `undefined` for any element. Every generator but ArkType read the element as
+ * `items` alone, so `{ type: 'array', unevaluatedItems: { required: ['sku'] } }` and
+ * `{ type: 'array', items: false }` took `[1]` (#640).
+ */
+export function arrayElementOf(schema: JSONSchema): {
+  readonly schema: JSONSchema | false | undefined
+  readonly message: string | undefined
+} {
+  const { items, unevaluatedItems: rest, contains } = schema
+  if (items !== undefined) {
+    return {
+      schema: items === false ? false : itemsSchemaOf(items),
+      message: schema['x-items-message'],
+    }
+  }
+  if (rest === undefined || rest === true) {
+    return { schema: undefined, message: schema['x-items-message'] }
+  }
+  const element =
+    contains === undefined ? rest : rest === false ? contains : { anyOf: [contains, rest] }
+  return { schema: element, message: schema['x-unevaluatedItems-message'] }
+}
+
+/**
  * The node an enum emitter reads: without the `null` among its values when the nullability
  * wrapper adds `null` already (`type: ['string', 'null'], enum: ['a', null]`), so the value is
  * not listed twice. An enum of nothing but `null` keeps it.

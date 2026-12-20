@@ -11,7 +11,7 @@ import type { JSONSchema } from '../parser/index.js'
 import { makeSafeKey, normalizeTypes, toPascalCase } from '../utils/index.js'
 import { isPlainIntegerMember } from './all-of.js'
 import { bigintValueLiteral } from './bigint.js'
-import { itemsSchemaOf } from './schema.js'
+import { arrayElementOf } from './schema.js'
 import { tupleShape } from './tuple.js'
 import { jsLiteral } from './value.js'
 
@@ -171,8 +171,10 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
           : [shape.rest === 'open' ? '...unknown[]' : `...(${type(shape.rest)})[]`]
       return `${readonly}[${[...positions, ...rest].join(', ')}]`
     }
-    const items = itemsSchemaOf(schema.items)
-    return items ? `${readonly}${type(items)}[]` : `${readonly}unknown[]`
+    // An array that takes no element is `never[]`, as its library types it (#640).
+    const element = arrayElementOf(schema).schema
+    if (element === false) return `${readonly}never[]`
+    return element ? `${readonly}${type(element)}[]` : `${readonly}unknown[]`
   }
   if (types.includes('object')) return object()
   // `globalThis.Date`: a schema named `Date` declares a type that would shadow it (#353).

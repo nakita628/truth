@@ -296,6 +296,39 @@ function isOwnType(type: unknown) {
   return [type].flat().every((member) => member !== 'object' && member !== 'null')
 }
 
+/** The keywords that may evaluate an array element, so an `unevaluatedItems` beside them
+ * does not hold it (Core 2020-12 §11.2). A `$ref` may, as far as this reads. */
+const ITEM_EVALUATORS = [
+  'items',
+  'prefixItems',
+  'contains',
+  'unevaluatedItems',
+  '$ref',
+  '$dynamicRef',
+]
+
+/**
+ * Whether `schema` may evaluate an element of the array it applies to: through a keyword of
+ * its own, or a subschema applied to the same value (`allOf`, `anyOf`, `oneOf`, `if`,
+ * `then`, `else`; `not` keeps no annotation).
+ */
+function evaluatesItems(schema: unknown): boolean {
+  if (!isPlainObject(schema)) return false
+  if (ITEM_EVALUATORS.some((key) => schema[key] !== undefined)) return true
+  return [...applicatorMembers(schema), schema.if, schema.then, schema.else].some((member) =>
+    evaluatesItems(member),
+  )
+}
+
+/** The members of a node's `allOf`, `anyOf` and `oneOf`, whatever was written there. */
+function applicatorMembers(schema: { readonly [k: string]: unknown }) {
+  return ['allOf', 'anyOf', 'oneOf'].flatMap((key) => {
+    const written = schema[key]
+    const list: readonly unknown[] = Array.isArray(written) ? written : []
+    return list
+  })
+}
+
 /**
  * The members a node holds beside an applicator, and the node without them (`rest`).
  *
@@ -315,13 +348,20 @@ function siblingMembers(schema: { readonly [k: string]: unknown }) {
   const isAnyOfKey = (key: string) =>
     key === 'anyOf' || (key === 'x-implication-message' && schema.anyOf !== undefined)
   const isTyped = isOwnType(schema.type)
+  // `unevaluatedItems` holds the elements nothing beside it evaluates. In the typed member it
+  // would hold those a member beside it evaluates too, so beside such a member it stays on
+  // the node, which no generator reads it from (#640).
+  const isUnevaluatedMoved = !applicatorMembers(schema).some((member) => evaluatesItems(member))
   const withMessage = (isKeyword: (key: string) => boolean) => (key: string) => {
     if (isKeyword(key)) return true
     const keyword = /^x-(.+)-message$/u.exec(key)?.[1]
     return keyword !== undefined && isKeyword(keyword) && Object.hasOwn(schema, keyword)
   }
   const isUnion = withMessage((key) => isOneOfKey(key) || isAnyOfKey(key))
-  const isType = withMessage((key) => isTyped && TYPE_KEYWORDS.has(key))
+  const isType = withMessage(
+    (key) =>
+      isTyped && TYPE_KEYWORDS.has(key) && (key !== 'unevaluatedItems' || isUnevaluatedMoved),
+  )
   const keys = Object.keys(schema)
   const message = schema['x-error-message']
   const member = (isMember: (key: string) => boolean) => {

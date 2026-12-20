@@ -287,6 +287,39 @@ describe('sanitizeSchema keywords beside an allOf', () => {
     expect(sanitizeSchema(wild(schema))).toStrictEqual(schema)
   })
 
+  // #640: what an `unevaluatedItems` holds depends on what the members beside it evaluate.
+  it('leaves unevaluatedItems on the node beside a member that may evaluate an element', () => {
+    expect(
+      sanitizeSchema({
+        type: 'array',
+        unevaluatedItems: false,
+        'x-unevaluatedItems-message': 'no more',
+        allOf: [{ items: { type: 'string' } }],
+      }),
+    ).toStrictEqual({
+      unevaluatedItems: false,
+      'x-unevaluatedItems-message': 'no more',
+      allOf: [{ type: 'array' }, { items: { type: 'string' } }],
+    })
+  })
+
+  it.each([
+    [{ $ref: '#/$defs/Tags' }],
+    [{ anyOf: [{ contains: { const: 'a' } }, { maxItems: 0 }] }],
+    // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
+    [{ if: { minItems: 1 }, then: { prefixItems: [{ type: 'string' }] } }],
+  ])('leaves unevaluatedItems on the node beside %j', (member) => {
+    expect(
+      sanitizeSchema(wild({ type: 'array', unevaluatedItems: false, allOf: [member] })),
+    ).toStrictEqual({ unevaluatedItems: false, allOf: [{ type: 'array' }, member] })
+  })
+
+  it('takes unevaluatedItems into the array when no member evaluates an element', () => {
+    expect(
+      sanitizeSchema({ type: 'array', unevaluatedItems: false, allOf: [{ minItems: 1 }] }),
+    ).toStrictEqual({ allOf: [{ type: 'array', unevaluatedItems: false }, { minItems: 1 }] })
+  })
+
   it('reads a oneOf and an anyOf beside an allOf as two members of it (#643)', () => {
     expect(
       sanitizeSchema({

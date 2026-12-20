@@ -6,6 +6,7 @@ import { Order as FalseSchema } from '../false-schema/output.ts'
 import { Contacts } from '../not-beside-keywords/output.ts'
 import { Contact } from '../oneof-beside-anyof/output.ts'
 import { Batch as UniqueBatch } from '../unique-items-equality/output.ts'
+import { Order as UnevaluatedOrder } from '../unevaluated-items-array/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
@@ -1564,5 +1565,32 @@ describe('unique-items-equality: uniqueItems compares the elements as JSON value
     { tags: ['a', 'a'] },
   ])('rejects %j', (value) => {
     expect(Value.Check(UniqueBatch, value)).toBe(false)
+  })
+})
+
+describe('unevaluated-items-array: unevaluatedItems holds every element without items (#640)', () => {
+  it.each([
+    { lines: [] },
+    { lines: [{ sku: 'a' }] },
+    { none: [] },
+    { closed: [] },
+    { open: [1, 'a'] },
+    { tagged: ['a', 1] },
+    { evaluated: ['a'] },
+  ])('accepts %j', (value) => {
+    expect(Value.Check(UnevaluatedOrder, value)).toBe(true)
+  })
+
+  // TypeBox emits no `contains` check, so `{ tagged: [1] }` is not among these rows.
+  it.each([
+    { lines: [{}] },
+    { lines: [{ sku: 42 }] },
+    { lines: [1] },
+    { none: [1] },
+    { closed: [1] },
+    { tagged: ['a', true] },
+    { evaluated: [1] },
+  ])('rejects %j', (value) => {
+    expect(Value.Check(UnevaluatedOrder, value)).toBe(false)
   })
 })

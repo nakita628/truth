@@ -59,6 +59,7 @@ import {
   readCodeExtension,
   typeBesideUnion,
   readsItemsAsSent,
+  arrayElementOf,
 } from '../../helper/index.js'
 import type { EffectWrapOptions, SchemaDefinitions } from '../../helper/index.js'
 import { regexScope } from '../../helper/regex.js'
@@ -891,9 +892,15 @@ function node(
         : tupleExpr
       return effectWrap(wireArray(wrapped), schema)
     }
-    const itemSchema = itemsSchemaOf(schema.items)
-    const items = itemSchema ? effect(itemSchema, rootName, isEffect, options) : 'Schema.Unknown'
-    const itemsMessage = schema['x-items-message']
+    // `items`, or the `unevaluatedItems` that holds the elements without it (#640).
+    const element = arrayElementOf(schema)
+    const items =
+      element.schema === false
+        ? 'Schema.Never'
+        : element.schema === undefined
+          ? 'Schema.Unknown'
+          : effect(element.schema, rootName, isEffect, options)
+    const itemsMessage = element.message
     const arrayBase = `Schema.Array(${items})`
     const base = itemsMessage ? elementMessageWrap(arrayBase, itemsMessage) : arrayBase
     const isFixedLength = hasFixedItemCount(schema)
