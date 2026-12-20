@@ -6,7 +6,7 @@ import {
   isSchemaObject,
 } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { coerceDefault } from '../utils/index.js'
+import { coerceDefault, definitionOf } from '../utils/index.js'
 
 /** Named schemas a `default` beside a `$ref` is reconciled against. */
 export type SchemaDefinitions = { readonly [name: string]: JSONSchema }
@@ -109,6 +109,31 @@ export function isOptionalByDefault(schema: JSONSchema, definitions?: SchemaDefi
  * node as that emitter wraps it: nullable when a `{ type: 'null' }` member says so. A dropped
  * one leaves the node to its object's optional wrapper.
  */
+/**
+ * The `x-required-message` of a property, or of the definition its `$ref` names, or of the
+ * first member of its `allOf` that has one: OpenAPI 3.0 writes a `$ref` with a `description`
+ * beside it as `allOf: [{ $ref }]`, and a missing key fails every member.
+ */
+export function requiredMessageOf(
+  schema: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+  seen: ReadonlySet<string> = new Set(),
+): string | undefined {
+  const message = schema['x-required-message']
+  if (message !== undefined && message !== '') return message
+  const ref = schema.$ref
+  const target = ref === undefined || seen.has(ref) ? undefined : definitionOf(ref, definitions)
+  const following = ref === undefined ? seen : new Set([...seen, ref])
+  const own = target === undefined ? undefined : requiredMessageOf(target, definitions, following)
+  if (own !== undefined) return own
+  for (const member of schema.allOf ?? []) {
+    if (typeof member !== 'object') continue
+    const found = requiredMessageOf(member, definitions, following)
+    if (found !== undefined) return found
+  }
+  return undefined
+}
+
 export function isOptionalByKeptDefault(schema: JSONSchema, definitions?: SchemaDefinitions) {
   const memberDefault = schema.allOf?.find(isDefaultOnlyMember)?.default
   const isNullableByMember = schema.allOf?.some(isNullTypeMember) === true

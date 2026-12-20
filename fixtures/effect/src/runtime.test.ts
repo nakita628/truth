@@ -7,6 +7,7 @@ import { Contacts } from '../not-beside-keywords/output.ts'
 import { Contact } from '../oneof-beside-anyof/output.ts'
 import { Batch as UniqueBatch } from '../unique-items-equality/output.ts'
 import { Order as UnevaluatedOrder } from '../unevaluated-items-array/output.ts'
+import { Survey } from '../required-message/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
@@ -1860,5 +1861,34 @@ describe('unevaluated-items-array: unevaluatedItems holds every element without 
     { evaluated: [1] },
   ])('rejects %j', (value) => {
     expect(Schema.decodeUnknownResult(UnevaluatedOrder)(value)._tag === 'Success').toBe(false)
+  })
+})
+
+describe('required-message: a missing key reports its x-required-message (#637)', () => {
+  const issues = (value: unknown) => {
+    const result = Schema.decodeUnknownResult(Survey, { errors: 'all' })(value)
+    if (result._tag === 'Success') return 'ok'
+    return SchemaIssue.makeFormatterStandardSchemaV1()(result.failure.issue).issues.map(
+      (issue) => [issue.path, issue.message],
+    )
+  }
+
+  it('reports each missing key with the message on it, its $ref or its allOf', () => {
+    expect(issues({})).toStrictEqual([
+      [['title'], 'Enter a title'],
+      [['summary'], 'Enter a title'],
+      [['body'], 'Enter a body'],
+      [['note'], 'Missing key'],
+    ])
+  })
+
+  it.each<[unknown, unknown]>([
+    [{ summary: 'a', body: 'b', note: 'c' }, [[['title'], 'Enter a title']]],
+    [{ title: 'a', body: 'b', note: 'c' }, [[['summary'], 'Enter a title']]],
+    [{ title: 'a', summary: 'b', note: 'c' }, [[['body'], 'Enter a body']]],
+    [{ title: 'a', summary: 'b', body: 'c' }, [[['note'], 'Missing key']]],
+    [{ title: 'a', summary: 'b', body: 'c', note: 'd' }, 'ok'],
+  ])('reports %j as %j', (value, expected) => {
+    expect(issues(value)).toStrictEqual(expected)
   })
 })

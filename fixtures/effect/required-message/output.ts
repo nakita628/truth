@@ -14,9 +14,13 @@ const Title: Schema.Schema<_Title> = Schema.String.check(Schema.isMinCodePoints(
 })
 
 export const Survey: Schema.Schema<_Survey> = Schema.Struct({
-  title: Schema.suspend(() => Title),
-  summary: Schema.suspend(() => Title).annotate({ description: 'What the survey is about.' }),
-  body: Schema.String.annotate({ message: 'Enter a body' }),
+  title: Schema.suspend(() => Title).annotateKey({ messageMissingKey: 'Enter a title' }),
+  summary: Schema.suspend(() => Title)
+    .annotate({ description: 'What the survey is about.' })
+    .annotateKey({ messageMissingKey: 'Enter a title' }),
+  body: Schema.String.annotate({ message: 'Enter a body' }).annotateKey({
+    messageMissingKey: 'Enter a body',
+  }),
   note: Schema.String,
 })
 

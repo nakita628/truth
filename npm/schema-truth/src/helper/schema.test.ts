@@ -7,6 +7,7 @@ import {
   examplesOf,
   isOptionalByKeptDefault,
   itemsSchemaOf,
+  requiredMessageOf,
 } from './schema.js'
 
 describe('collectDefinitions', () => {
@@ -65,6 +66,30 @@ describe('arrayElementOf', () => {
     [{ 'x-items-message': 'a', 'x-unevaluatedItems-message': 'b' }, 'a'],
   ])('%j reports %j', (schema, expected) => {
     expect(arrayElementOf(schema).message).toBe(expected)
+  })
+})
+
+// The message of a missing key, read through the `$ref` and `allOf` that OpenAPI 3.0 writes
+// for a documented property of a referenced type (#627, #635, #637).
+describe('requiredMessageOf', () => {
+  const definitions = {
+    Title: { type: 'string', 'x-required-message': 'Enter a title' },
+    Plain: { type: 'string' },
+    Loop: { $ref: '#/$defs/Loop' },
+  } as const
+  it.each<[JSONSchema, string | undefined]>([
+    [{ type: 'string', 'x-required-message': 'Enter a body' }, 'Enter a body'],
+    [{ type: 'string', 'x-required-message': '' }, undefined],
+    [{ type: 'string' }, undefined],
+    [{ $ref: '#/$defs/Title' }, 'Enter a title'],
+    [{ $ref: '#/$defs/Title', 'x-required-message': 'Own' }, 'Own'],
+    [{ allOf: [{ $ref: '#/$defs/Title' }], description: 'D' }, 'Enter a title'],
+    [{ allOf: [{ $ref: '#/$defs/Plain' }, { 'x-required-message': 'Member' }] }, 'Member'],
+    [{ $ref: '#/$defs/Plain' }, undefined],
+    [{ $ref: '#/$defs/Loop' }, undefined],
+    [{ $ref: '#/$defs/Missing' }, undefined],
+  ])('%j → %j', (schema, expected) => {
+    expect(requiredMessageOf(schema, definitions)).toBe(expected)
   })
 })
 
