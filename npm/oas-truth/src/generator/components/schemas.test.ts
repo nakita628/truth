@@ -1529,3 +1529,139 @@ describe('an Arktype cycle is built once in a module (#561)', () => {
     ])
   })
 })
+
+// The lazy wrapper goes around a reference to a member of the cycle only: not into a pattern's
+// regular expression, past a quote it holds, or onto a key named like the schema (#646).
+describe('a recursive schema with a pattern or a key named like itself (#646)', () => {
+  beforeEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+    fs.mkdirSync(tmpDir, { recursive: true })
+  })
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+
+  const name = { type: 'string', pattern: "^[A-Za-z' -]+$" } as const
+  const patternCycles = {
+    Apostrophe: {
+      type: 'object',
+      required: ['name'],
+      properties: { name, child: { $ref: '#/components/schemas/Apostrophe' } },
+    },
+    ApostropheAfter: {
+      type: 'object',
+      required: ['name'],
+      properties: { child: { $ref: '#/components/schemas/ApostropheAfter' }, name },
+    },
+    NameInPattern: {
+      type: 'object',
+      required: ['name'],
+      properties: {
+        name: { type: 'string', pattern: '^NameInPatternSchema-[0-9]+$' },
+        child: { $ref: '#/components/schemas/NameInPattern' },
+      },
+    },
+    KeyNamed: {
+      type: 'object',
+      required: ['name'],
+      properties: {
+        name: { type: 'string' },
+        KeyNamedSchema: { type: 'string' },
+        child: { $ref: '#/components/schemas/KeyNamed' },
+      },
+    },
+  } as const
+
+  it.each([
+    [
+      'zod',
+      `import * as z from 'zod'
+
+type ApostropheType={"name":string;"child"?:ApostropheType}
+
+export const ApostropheSchema:z.ZodType<ApostropheType>=z.object({name:z.string().regex(/^[A-Za-z' -]+$/),child:z.lazy(() => ApostropheSchema).exactOptional()});type ApostropheAfterType={"child"?:ApostropheAfterType;"name":string}
+
+export const ApostropheAfterSchema:z.ZodType<ApostropheAfterType>=z.object({child:z.lazy(() => ApostropheAfterSchema).exactOptional(),name:z.string().regex(/^[A-Za-z' -]+$/)});type NameInPatternType={"name":string;"child"?:NameInPatternType}
+
+export const NameInPatternSchema:z.ZodType<NameInPatternType>=z.object({name:z.string().regex(/^NameInPatternSchema-[0-9]+$/),child:z.lazy(() => NameInPatternSchema).exactOptional()});type KeyNamedType={"name":string;"KeyNamedSchema"?:string;"child"?:KeyNamedType}
+
+export const KeyNamedSchema:z.ZodType<KeyNamedType>=z.object({name:z.string(),KeyNamedSchema:z.string().exactOptional(),child:z.lazy(() => KeyNamedSchema).exactOptional()})
+`,
+    ],
+    [
+      'valibot',
+      `import * as v from 'valibot'
+
+type ApostropheType={"name":string;"child"?:ApostropheType|undefined}
+
+export const ApostropheSchema:v.GenericSchema<ApostropheType>=v.object({name:v.pipe(v.string(),v.regex(/^[A-Za-z' -]+$/)),child:v.exactOptional(v.lazy(() => ApostropheSchema))});type ApostropheAfterType={"child"?:ApostropheAfterType|undefined;"name":string}
+
+export const ApostropheAfterSchema:v.GenericSchema<ApostropheAfterType>=v.object({child:v.exactOptional(v.lazy(() => ApostropheAfterSchema)),name:v.pipe(v.string(),v.regex(/^[A-Za-z' -]+$/))});type NameInPatternType={"name":string;"child"?:NameInPatternType|undefined}
+
+export const NameInPatternSchema:v.GenericSchema<NameInPatternType>=v.object({name:v.pipe(v.string(),v.regex(/^NameInPatternSchema-[0-9]+$/)),child:v.exactOptional(v.lazy(() => NameInPatternSchema))});type KeyNamedType={"name":string;"KeyNamedSchema"?:string|undefined;"child"?:KeyNamedType|undefined}
+
+export const KeyNamedSchema:v.GenericSchema<KeyNamedType>=v.object({name:v.string(),KeyNamedSchema:v.exactOptional(v.string()),child:v.exactOptional(v.lazy(() => KeyNamedSchema))})
+`,
+    ],
+    [
+      'effect',
+      `import { Schema } from 'effect'
+
+type ApostropheType={"name":string;"child"?:ApostropheType}
+
+export const ApostropheSchema:Schema.Codec<ApostropheType, unknown>=Schema.Struct({name:Schema.String.check(Schema.isPattern(/^[A-Za-z' -]+$/)),child:Schema.optionalKey(Schema.suspend(() => ApostropheSchema))});type ApostropheAfterType={"child"?:ApostropheAfterType;"name":string}
+
+export const ApostropheAfterSchema:Schema.Codec<ApostropheAfterType, unknown>=Schema.Struct({child:Schema.optionalKey(Schema.suspend(() => ApostropheAfterSchema)),name:Schema.String.check(Schema.isPattern(/^[A-Za-z' -]+$/))});type NameInPatternType={"name":string;"child"?:NameInPatternType}
+
+export const NameInPatternSchema:Schema.Codec<NameInPatternType, unknown>=Schema.Struct({name:Schema.String.check(Schema.isPattern(/^NameInPatternSchema-[0-9]+$/)),child:Schema.optionalKey(Schema.suspend(() => NameInPatternSchema))});type KeyNamedType={"name":string;"KeyNamedSchema"?:string;"child"?:KeyNamedType}
+
+export const KeyNamedSchema:Schema.Codec<KeyNamedType, unknown>=Schema.Struct({name:Schema.String,KeyNamedSchema:Schema.optionalKey(Schema.String),child:Schema.optionalKey(Schema.suspend(() => KeyNamedSchema))})
+`,
+    ],
+  ] as const)(
+    '%s: wraps the reference, and leaves the pattern and the key as written',
+    (lib, expected) => {
+      expect(makeSchemasCode({ schemas: patternCycles }, makeAdapter(lib))).toBe(expected)
+    },
+  )
+
+  const checks = {
+    zod: (schema: string) => `(value: unknown) => ${schema}.safeParse(value).success`,
+    valibot: (schema: string) => `(value: unknown) => v.safeParse(${schema}, value).success`,
+    effect: (schema: string) =>
+      `(value: unknown) => Schema.decodeUnknownResult(${schema})(value)._tag === 'Success'`,
+  } as const
+  const rows = [
+    ['ApostropheSchema', { name: "O'Neil", child: { name: 'Ann' } }, true],
+    ['ApostropheSchema', { name: 'A1' }, false],
+    ['ApostropheAfterSchema', { name: "O'Neil", child: { name: 'Ann' } }, true],
+    ['ApostropheAfterSchema', { name: 'A1' }, false],
+    [
+      'NameInPatternSchema',
+      { name: 'NameInPatternSchema-7', child: { name: 'NameInPatternSchema-8' } },
+      true,
+    ],
+    ['NameInPatternSchema', { name: 'NameInPatternSchema-x' }, false],
+    ['KeyNamedSchema', { name: 'a', KeyNamedSchema: 'x', child: { name: 'b' } }, true],
+    ['KeyNamedSchema', { name: 'a', KeyNamedSchema: 1 }, false],
+  ] as const
+
+  it.each(['zod', 'valibot', 'effect'] as const)(
+    '%s: the module loads, and checks each pattern as it is written',
+    async (lib) => {
+      const calls = rows.map(
+        ([schema, value]) => `(${checks[lib](schema)})(${JSON.stringify(value)})`,
+      )
+      const source = `${makeSchemasCode({ schemas: patternCycles }, makeAdapter(lib))}
+export const results = [${calls.join(',')}]
+`
+      const file = path.join(tmpDir, `${lib}-pattern-cycles.mts`)
+      fs.writeFileSync(file, source)
+      const { results } = (await import(pathToFileURL(file).href)) as {
+        results: readonly boolean[]
+      }
+      expect(results).toStrictEqual(rows.map((row) => row[2]))
+    },
+  )
+})
