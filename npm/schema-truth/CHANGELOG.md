@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.19.10
+
+### Patch Changes
+
+- [#670](https://github.com/nakita628/truth/pull/670) [`6f4fc0f`](https://github.com/nakita628/truth/commit/6f4fc0f88c7f81613b57175ad282fcac906a44a6) Thanks [@nakita628](https://github.com/nakita628)! - Report a required key's `x-required-message` when the key is missing on the Effect target. A struct reports a missing key with the `messageMissingKey` of the key's annotations, never with a message of the key's schema, so `{}` got `Missing key`. The message is read on the key's schema, on the definition its `$ref` names, or on a member of its `allOf`, as on the Valibot target. ArkType and TypeBox have no message of their own for one key left out, so they keep their own text, and the README says why ([#637](https://github.com/nakita628/truth/issues/637)).
+
 ## 0.19.9
 
 ### Patch Changes
