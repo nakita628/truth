@@ -3,72 +3,78 @@ name: Delete closed branch
 # "Automatically delete head branches" (a repository setting, see README.md) deletes the branch
 # of a merged pull request. This deletes the branch of one closed without being merged, so the
 # branches of abandoned attempts (the Issue loop's, a closed update) do not pile up. It leaves
-# alone a fork's branch, the default branch, a branch another open pull request is opened from
-# or based on, and a branch pushed to after the pull request was closed.
+# alone a fork's branch, the default branch, a protected branch, a branch an open pull request is
+# opened from or based on, a branch no pull request was opened from, and a branch pushed to after
+# its pull request was closed.
 #
-# `pull_request_target` is the trigger zizmor warns about because it hands a write token to a
-# run a pull request starts. It is used because `pull_request` does not run for a pull request
-# with merge conflicts, the usual state of an abandoned one. Nothing from the pull request is
-# checked out or run, and its branch name reaches the shell only through an environment variable.
+# It sweeps the branches once a day instead of running when a pull request closes. The event for
+# that, `pull_request_target`, is blocked on public repositories by GitHub's default Actions
+# policy (every run from 2026-12-04 was a startup failure, #638), and `pull_request` does not run
+# for a pull request with merge conflicts, the usual state of an abandoned one. A scheduled run
+# takes nothing from a pull request: branch names and commit ids reach the shell as data, and a
+# name the API path would have to escape is left alone.
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
-    types: [closed]
+  schedule:
+    - cron: '23 3 * * *' # every day at 03:23 UTC
+  workflow_dispatch: {}
 
 # Nothing is granted by default; the job asks for exactly what it needs.
 permissions: {}
 
-# One run per pull request at a time.
+# One sweep at a time.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  group: ${{ github.workflow }}
   cancel-in-progress: false
 
 jobs:
   delete:
-    name: Delete the head branch
+    name: Delete the branches of closed pull requests
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    if: >-
-      ${{ !github.event.pull_request.merged &&
-        github.event.pull_request.head.repo.full_name == github.repository &&
-        github.event.pull_request.head.ref != github.event.repository.default_branch }}
+    timeout-minutes: 10
     permissions:
-      contents: write # delete the branch through the git refs API
-      pull-requests: read # list the open pull requests that still use the branch
+      contents: write # list the branches, and delete one through the git refs API
+      pull-requests: read # read the pull requests a branch is opened from or based on
     steps:
-      - name: Delete the branch unless something still uses it
+      - name: Delete each branch whose pull request was closed without being merged
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          BRANCH: ${{ github.event.pull_request.head.ref }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          # A name the API path would have to escape is left alone rather than guessed at.
-          if ! [[ $BRANCH =~ ^[A-Za-z0-9._/-]+$ ]]; then
-            echo "::notice::Left $BRANCH alone: the API path would need its name escaped"
-            exit 0
-          fi
-          users=$( {
-            gh pr list --state open --limit 1000 --head "$BRANCH" --json number --jq '.[].number'
-            gh pr list --state open --limit 1000 --base "$BRANCH" --json number --jq '.[].number'
-          } | sort -u | paste -sd ' ' -)
-          if [ -n "$users" ]; then
-            echo "::notice::Left $BRANCH alone: open pull requests still use it ($users)"
-            exit 0
-          fi
-          # A query that fails stops the run; only a branch that is not there any more is fine.
-          if ! tip=$(gh api "repos/$GH_REPO/git/ref/heads/$BRANCH" --jq .object.sha 2>&1); then
-            if grep -q 'HTTP 404' <<<"$tip"; then
-              echo "$BRANCH is already gone"
-              exit 0
-            fi
-            echo "$tip" >&2
-            exit 1
-          fi
-          if [ "$tip" != "$HEAD_SHA" ]; then
-            echo "::notice::Left $BRANCH alone: it is at $tip, not at $HEAD_SHA where #$NUMBER was closed"
-            exit 0
-          fi
-          gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$BRANCH"
-          echo "Deleted $BRANCH: #$NUMBER was closed without being merged"
+          default=$(gh api "repos/$GH_REPO" --jq .default_branch)
+          # The branches an open pull request is opened from (in this repository) or based on.
+          in_use=$(gh pr list --state open --limit 1000 \
+            --json headRefName,baseRefName,isCrossRepository \
+            --jq '.[] | (if .isCrossRepository then empty else .headRefName end), .baseRefName' |
+            sort -u)
+          gh api --paginate "repos/$GH_REPO/branches" \
+            --jq '.[] | select(.protected | not) | "\(.name)\t\(.commit.sha)"' |
+            while IFS=$'\t' read -r branch tip; do
+              if [ "$branch" = "$default" ] || grep -qxF -- "$branch" <<<"$in_use"; then
+                continue
+              fi
+              # A name the API path would have to escape is left alone rather than guessed at.
+              if ! [[ $branch =~ ^[A-Za-z0-9._/-]+$ ]]; then
+                echo "::notice::Left $branch alone: the API path would need its name escaped"
+                continue
+              fi
+              # The last pull request opened from the branch in this repository. None, or a
+              # merged one, leaves the branch to someone else.
+              last=$(gh pr list --state all --head "$branch" --limit 1000 \
+                --json number,state,headRefOid,isCrossRepository \
+                --jq '[.[] | select(.isCrossRepository | not)] | max_by(.number) // empty
+                  | "\(.number)\t\(.state)\t\(.headRefOid)"')
+              if [ -z "$last" ]; then
+                continue
+              fi
+              IFS=$'\t' read -r number state head <<<"$last"
+              if [ "$state" != CLOSED ]; then
+                continue
+              fi
+              if [ "$tip" != "$head" ]; then
+                echo "::notice::Left $branch alone: it is at $tip, not at $head where #$number was closed"
+                continue
+              fi
+              gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$branch"
+              echo "Deleted $branch: #$number was closed without being merged"
+            done
