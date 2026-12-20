@@ -58,6 +58,7 @@ import {
   wireInputOf,
   readCodeExtension,
   typeBesideUnion,
+  readsItemsAsSent,
 } from '../../helper/index.js'
 import type { EffectWrapOptions, SchemaDefinitions } from '../../helper/index.js'
 import { regexScope } from '../../helper/regex.js'
@@ -907,6 +908,8 @@ function node(
     const sizeArg = effectErrorPart(tupleItemsMessage)
     const uniqueItemsMessage = schema['x-uniqueItems-message'] ?? nodeMessage
     const uniqueArg = effectErrorPart(uniqueItemsMessage)
+    const isUniqueOnInput =
+      schema.uniqueItems === true && !readsItemsAsSent(schema, options?.definitions)
     // v3.0: contains / minContains / maxContains as separate filters
     const containsChecks = (() => {
       const contains = schema.contains
@@ -954,11 +957,18 @@ function node(
       !isFixedLength && typeof schema.maxItems === 'number'
         ? `Schema.isMaxLength(${schema.maxItems}${maxArg})`
         : undefined,
-      schema.uniqueItems === true ? `Schema.isUnique(${uniqueArg.slice(1)})` : undefined,
+      schema.uniqueItems === true && !isUniqueOnInput
+        ? `Schema.isUnique(${uniqueArg.slice(1)})`
+        : undefined,
       ...containsChecks,
     ].filter((v) => v !== undefined)
     const arrayExpr = checks.length > 0 ? `${base}.check(${checks.join(',')})` : base
-    return effectWrap(wireArray(arrayExpr), schema)
+    // `Schema.isUnique` compares by Effect equality, which reads an object by its content, so
+    // it runs on the input when reading an element may drop a key or fill a default (#641).
+    const checked = isUniqueOnInput
+      ? `Schema.Array(Schema.Unknown).check(Schema.isUnique(${uniqueArg.slice(1)})).pipe(Schema.decodeTo(${arrayExpr}))`
+      : arrayExpr
+    return effectWrap(wireArray(checked), schema)
   }
 
   if (types.includes('object')) {

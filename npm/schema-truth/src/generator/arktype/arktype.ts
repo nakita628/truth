@@ -72,6 +72,8 @@ import {
   isChainFragment,
   readCodeExtension,
   typeBesideUnion,
+  hasScalarItems,
+  uniqueElementsTest,
 } from '../../helper/index.js'
 import type { ArktypeWrapOptions } from '../../helper/index.js'
 import { literalBody, regexParts, regexScope, withRegex } from '../../helper/regex.js'
@@ -1181,7 +1183,11 @@ function node(
             lengthExpr,
             narrowOr(
               'data: unknown[]',
-              'new globalThis.Set(data).size === data.length',
+              // Scalars through a `Set`, an object or an array by its content (#641). ArkType
+              // keeps an undeclared key and fills no default, so the value read is the one sent.
+              hasScalarItems(schema, options?.definitions)
+                ? 'new globalThis.Set(data).size === data.length'
+                : uniqueElementsTest('data'),
               uniqueItemsMessage ?? arrayError,
             ),
           )

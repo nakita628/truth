@@ -10,7 +10,35 @@ const $ = scope({
           $.type([
             ['unknown[]', '&', '1 <= unknown[] <= 2'],
             ':',
-            (data: unknown[]) => new globalThis.Set(data).size === data.length,
+            (data: unknown[]) =>
+              ((elements: readonly unknown[]) => {
+                const isPlain = (value: object) => {
+                  const proto = globalThis.Object.getPrototypeOf(value)
+                  return proto === globalThis.Object.prototype || proto === null
+                }
+                const equal = (a: unknown, b: unknown): boolean =>
+                  a === b ||
+                  (typeof a === 'object' &&
+                    typeof b === 'object' &&
+                    a !== null &&
+                    b !== null &&
+                    (globalThis.Array.isArray(a)
+                      ? globalThis.Array.isArray(b) &&
+                        a.length === b.length &&
+                        a.every((element, i) => equal(element, b[i]))
+                      : !globalThis.Array.isArray(b) &&
+                        isPlain(a) &&
+                        isPlain(b) &&
+                        globalThis.Object.keys(a).length === globalThis.Object.keys(b).length &&
+                        globalThis.Object.keys(a).every(
+                          (key) =>
+                            globalThis.Object.hasOwn(b, key) &&
+                            equal(globalThis.Reflect.get(a, key), globalThis.Reflect.get(b, key)),
+                        )))
+                return elements.every(
+                  (element, i) => elements.findIndex((other) => equal(element, other)) === i,
+                )
+              })(data),
           ]).allows(data),
       ),
       'listed?': type('unknown').narrow(

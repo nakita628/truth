@@ -6,6 +6,7 @@ import { Nots as NotKeywords } from '../not-keywords/output.ts'
 import { Order as FalseSchema } from '../false-schema/output.ts'
 import { Contacts } from '../not-beside-keywords/output.ts'
 import { Contact } from '../oneof-beside-anyof/output.ts'
+import { Batch as UniqueBatch } from '../unique-items-equality/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Document as ScopeUnionLarge } from '../scope-union-large/output.ts'
@@ -2401,5 +2402,35 @@ describe('oneof-beside-anyof: a oneOf and an anyOf on one object both apply (#64
 
   it.each([{ email: 'a' }, { phone: 'b' }, { first: 'A' }, {}, { email: 1, first: 'A' }])('rejects %j', (value) => {
     expect(!(Contact(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('unique-items-equality: uniqueItems compares the elements as JSON values (#641)', () => {
+  it.each([
+    { lines: [{ sku: 'a', qty: 2 }, { sku: 'b', qty: 2 }] },
+    { lines: [{ sku: 'a', qty: 2, note: 'x' }, { sku: 'a', qty: 2, note: 'y' }] },
+    { lines: [{ sku: 'a', qty: 2 }, { sku: 'a', qty: 2, note: 'x' }] },
+    { grid: [[1, 2], [2, 1]] },
+    { grid: [[1], [1, 1]] },
+    { anything: [1, '1', [1], [true], { a: 0 }, { a: false }, null] },
+    { defaults: [{}, { qty: 1 }] },
+    { tags: ['a', 'b'] },
+  ])('accepts %j', (value) => {
+    expect(!(UniqueBatch(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([
+    { lines: [{ sku: 'a', qty: 2 }, { sku: 'a', qty: 2 }] },
+    { lines: [{ sku: 'a', qty: 2 }, { qty: 2, sku: 'a' }] },
+    { lines: [{ sku: 'a', qty: 2, note: 'x' }, { sku: 'a', qty: 2, note: 'x' }] },
+    { lines: [{ sku: 'a' }] },
+    { lines: 'x' },
+    { grid: [[1, 2], [1, 2]] },
+    { anything: [{ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] }] },
+    { anything: [{}, {}] },
+    { defaults: [{ qty: 1 }, { qty: 1 }] },
+    { tags: ['a', 'a'] },
+  ])('rejects %j', (value) => {
+    expect(!(UniqueBatch(value) instanceof type.errors)).toBe(false)
   })
 })

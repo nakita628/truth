@@ -1,0 +1,27 @@
+{
+  "title": "Batch",
+  "type": "object",
+  "properties": {
+    "lines": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": ["sku", "qty"],
+        "properties": { "sku": { "type": "string" }, "qty": { "type": "integer" } }
+      }
+    },
+    "grid": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "array", "items": { "type": "integer" } }
+    },
+    "anything": { "type": "array", "uniqueItems": true },
+    "defaults": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "object", "properties": { "qty": { "type": "integer", "default": 1 } } }
+    },
+    "tags": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
+  }
+}

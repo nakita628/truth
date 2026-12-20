@@ -66,6 +66,9 @@ import {
   isValibotTransformAction,
   readCodeExtension,
   typeBesideUnion,
+  hasScalarItems,
+  readsItemsAsSent,
+  uniqueElementsTest,
 } from '../../helper/index.js'
 import type { ValibotWrapOptions } from '../../helper/index.js'
 import { regexScope } from '../../helper/regex.js'
@@ -755,6 +758,13 @@ function node(
     const sizeArg = valibotErrorPart(tupleItemsMessage)
     const uniqueItemsMessage = schema['x-uniqueItems-message'] ?? nodeMessage
     const uniqueArg = valibotErrorPart(uniqueItemsMessage)
+    // `uniqueItems` compares the elements as JSON does (#641): scalars through a `Set`, and
+    // an object or an array by its content, on the input when reading may change it.
+    const isUniqueOnInput =
+      schema.uniqueItems === true && !readsItemsAsSent(schema, options?.definitions)
+    const uniqueTest = hasScalarItems(schema, options?.definitions)
+      ? 'new globalThis.Set(input).size === input.length'
+      : uniqueElementsTest('input')
     // v3.0: contains / minContains / maxContains as separate checks
     const containsActions = (() => {
       const contains = schema.contains
@@ -800,13 +810,23 @@ function node(
       !isFixedLength && typeof schema.maxItems === 'number'
         ? `v.maxLength(${schema.maxItems}${maxArg})`
         : undefined,
-      schema.uniqueItems === true
-        ? `v.check((input) => new globalThis.Set(input).size === input.length${uniqueArg})`
+      schema.uniqueItems === true && !isUniqueOnInput
+        ? `v.check((input) => ${uniqueTest}${uniqueArg})`
         : undefined,
       ...containsActions,
     ].filter((v) => v !== undefined)
     const arrayExpr = actions.length > 0 ? `v.pipe(${base},${actions.join(',')})` : base
-    return readonly(valibotWrap(wireArray(arrayExpr), schema, { readers: [schema] }))
+    // A value that is no array goes on to the array, which reports it.
+    const checked = isUniqueOnInput
+      ? prependPipe(
+          [
+            'v.unknown()',
+            `v.check((input) => !globalThis.Array.isArray(input) || ${uniqueTest}${uniqueArg})`,
+          ],
+          arrayExpr,
+        )
+      : arrayExpr
+    return readonly(valibotWrap(wireArray(checked), schema, { readers: [schema] }))
   }
 
   if (types.includes('object')) {
