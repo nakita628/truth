@@ -7,6 +7,7 @@ import { Contacts } from '../not-beside-keywords/output.ts'
 import { Contact } from '../oneof-beside-anyof/output.ts'
 import { Batch as UniqueBatch } from '../unique-items-equality/output.ts'
 import { Order as UnevaluatedOrder } from '../unevaluated-items-array/output.ts'
+import { Survey } from '../required-message/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Fallbacks as MessageFallbacks } from '../message-fallbacks/output.ts'
@@ -1592,5 +1593,20 @@ describe('unevaluated-items-array: unevaluatedItems holds every element without 
     { evaluated: [1] },
   ])('rejects %j', (value) => {
     expect(Value.Check(UnevaluatedOrder, value)).toBe(false)
+  })
+})
+
+describe('required-message: a property that references a schema keeps its own description (#639)', () => {
+  it('documents the property, and leaves the referenced schema as it is', () => {
+    expect(Survey.properties.summary.description).toBe('What the survey is about.')
+    expect(Survey.properties.title.description).toBe(undefined)
+  })
+
+  it.each([
+    [{ title: 'a', summary: 'b', body: '', note: '' }, true],
+    [{ title: 'a', summary: '', body: '', note: '' }, false],
+    [{ title: 'a', body: '', note: '' }, false],
+  ])('checks %j as %s', (value, accepted) => {
+    expect(Value.Check(Survey, value)).toBe(accepted)
   })
 })

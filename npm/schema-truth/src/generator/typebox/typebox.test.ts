@@ -911,6 +911,67 @@ describe('typebox', () => {
       expect(typebox(schema, 'Schema', false, options)).toBe(expected)
     })
   })
+
+  // What documents a node beside a `$ref`, or beside the one member of an `allOf`, rides on a
+  // one-member intersection, as a `default` does: the referenced schema is shared (#639).
+  describe('#639: a reference keeps what documents the node', () => {
+    it.concurrent.each<[JSONSchema, string]>([
+      [
+        { allOf: [{ $ref: '#/$defs/Title' }], description: 'D' },
+        'Type.Intersect([Title],{description:"D"})',
+      ],
+      [{ $ref: '#/$defs/Title', description: 'D' }, 'Type.Intersect([Title],{description:"D"})'],
+      [
+        { $ref: '#/$defs/Title', examples: ['a'], deprecated: true, readOnly: true },
+        'Type.Intersect([Title],{examples:["a"],deprecated:true,readOnly:true})',
+      ],
+      [
+        { allOf: [{ $ref: '#/$defs/Title' }], description: 'D', default: 'x' },
+        'Type.Optional(Type.Intersect([Title],{default:"x",description:"D"}))',
+      ],
+      [
+        { $ref: '#/$defs/Title', description: 'D', default: 'x' },
+        'Type.Optional(Type.Intersect([Title],{default:"x",description:"D"}))',
+      ],
+      [
+        { $ref: '#/$defs/Title', description: 'D', nullable: true },
+        'Type.Union([Type.Intersect([Title],{description:"D"}),Type.Null()])',
+      ],
+      [
+        { allOf: [{ type: 'string' }], description: 'D' },
+        'Type.Intersect([Type.String()],{description:"D"})',
+      ],
+      [
+        {
+          type: 'object',
+          properties: { p: { allOf: [{ $ref: '#/$defs/Title' }], description: 'D' } },
+          required: ['p'],
+        },
+        'Type.Object({p:Type.Intersect([Title],{description:"D"})})',
+      ],
+      [{ allOf: [{ $ref: '#/$defs/Title' }] }, 'Title'],
+      [{ $ref: '#/$defs/Title' }, 'Title'],
+    ])('typebox(%o) → %s', (schema, expected) => {
+      expect(typebox(schema)).toBe(expected)
+    })
+
+    it('carries x-allOf-message beside the one member of an allOf', () => {
+      expect(typebox({ allOf: [{ $ref: '#/$defs/Title' }], 'x-allOf-message': 'm' })).toBe(
+        'Type.Intersect([Title],{errorMessage:"m"})',
+      )
+    })
+
+    it('gives the options to a Type.Ref, which takes them itself', () => {
+      expect(typebox({ $ref: '#', description: 'D' }, 'Node')).toBe(
+        `Type.Ref('Node',{description:"D"})`,
+      )
+      expect(
+        typebox({ $ref: '#/$defs/Peer', description: 'D' }, 'Node', false, {
+          cyclicRefs: new Set(['Peer']),
+        }),
+      ).toBe(`Type.Ref('Peer',{description:"D"})`)
+    })
+  })
 })
 
 describe('allOf keyword members', () => {
