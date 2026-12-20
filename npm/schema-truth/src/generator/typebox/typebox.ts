@@ -560,12 +560,16 @@ export function typebox(
       return 'Type.Any()'
     }
     // A `default` beside a `$ref` rides on a one-member intersection: the referenced
-    // schema is shared, so its own options cannot carry it.
-    const withDefault = (s: JSONSchema) => {
-      const defaultOpt = typeboxDefaultOpt(s, false, definitions)
+    // schema is shared, so its own options cannot carry it. So does what documents the node,
+    // its `description` among it (#639), unless the reference is a `Type.Ref`, which takes
+    // the node's options itself.
+    const withOwnOptions = (s: JSONSchema) => {
       const target = ref(s)
-      const inner =
-        defaultOpt.length === 0 ? target : `Type.Intersect([${target}],{${defaultOpt.join(',')}})`
+      const opts = [
+        ...typeboxDefaultOpt(s, false, definitions),
+        ...(target.startsWith('Type.Ref(') ? [] : typeboxMetaOpts(s)),
+      ]
+      const inner = opts.length === 0 ? target : `Type.Intersect([${target}],{${opts.join(',')}})`
       return typeboxWrap(inner, s, definitions)
     }
     const items = itemsSchemaOf(schema.items)
@@ -576,7 +580,7 @@ export function typebox(
       // reaches a generator in that form already (#466); this is a node handed over as is.
       return typebox(sanitizeSchema(schema), rootName, isTypebox, options)
     }
-    return withDefault(schema)
+    return withOwnOptions(schema)
   }
 
   // A type beside a union applies with it: the two are the members of an `allOf` (#622).
@@ -717,8 +721,10 @@ export function typebox(
           : []),
     ]
     // A `default` beside `allOf`, or in a default-only member, is checked against the
-    // members and carried on the `Type.Intersect` (a one-member intersection is the
-    // member itself): TypeBox v1's `Type.Optional` takes no default of its own.
+    // members and carried on the `Type.Intersect`: TypeBox v1's `Type.Optional` takes no
+    // default of its own. A one-member intersection is the member itself only when it carries
+    // no option: the member may be a shared schema, as `allOf: [{ $ref }]` beside a
+    // `description` is (#639).
     const { default: ownDefault, ...withoutDefault } = schema
     const withMergedDefault: JSONSchema = {
       ...withoutDefault,
@@ -728,17 +734,22 @@ export function typebox(
         : ownDefault !== undefined && { default: ownDefault }),
     }
     const defaultOpt = typeboxDefaultOpt(withMergedDefault, false, definitions)
+    const intersectionOpts = [
+      ...messageOpt(schema['x-allOf-message']),
+      ...unevaluatedOpt,
+      ...defaultOpt,
+    ]
     const baseResult =
       schemas.length === 1 &&
       schemas[0] !== undefined &&
-      unevaluatedOpt.length === 0 &&
-      defaultOpt.length === 0
+      intersectionOpts.length === 0 &&
+      typeboxMetaOpts(withoutDefault).length === 0
         ? schemas[0]
         : tbComp(
             'Type.Intersect',
             `[${schemas.join(',')}]`,
             withoutDefault,
-            [...messageOpt(schema['x-allOf-message']), ...unevaluatedOpt, ...defaultOpt],
+            intersectionOpts,
             hostRef,
           )
     return typeboxWrap(baseResult, withMergedDefault, definitions)

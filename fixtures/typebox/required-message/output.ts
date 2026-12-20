@@ -4,7 +4,7 @@ const Title = Type.String({ minLength: 1, errorMessage: { required: 'Enter a tit
 
 export const Survey = Type.Object({
   title: Title,
-  summary: Title,
+  summary: Type.Intersect([Title], { description: 'What the survey is about.' }),
   body: Type.String({ errorMessage: { required: 'Enter a body' } }),
   note: Type.String(),
 })
