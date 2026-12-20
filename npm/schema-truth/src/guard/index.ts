@@ -37,6 +37,15 @@ export function isPlainObject(value: unknown): value is { readonly [k: string]: 
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/**
+ * The boolean schema `false`, which no value matches (JSON Schema 2020-12 §4.3.2). The
+ * document is parsed JSON, so one can sit wherever the type says a schema object: a
+ * property, a combinator member, a definition.
+ */
+export function isFalseSchema(value: unknown) {
+  return value === false
+}
+
 /** A JSON scalar: what a `literal` matcher can take as is. */
 export function isPrimitive(value: unknown): value is string | number | boolean | null {
   return (

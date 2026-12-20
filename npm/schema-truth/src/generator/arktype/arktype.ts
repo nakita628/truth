@@ -9,6 +9,7 @@ import {
   isArktypeDefinition,
   isArktypeScopeThunk,
   isDeepLocalPointer,
+  isFalseSchema,
   isNullable,
   isNullTypeMember,
   isQuoted,
@@ -555,6 +556,8 @@ function node(
   isArktype: boolean,
   options: EmitOptions | undefined,
 ): string {
+  // The boolean schema `false` matches no value, wherever it sits (a property, a member).
+  if (isFalseSchema(schema)) return '"never"'
   // ArkType has no codec, so the type that replaces a node is its `x-morph`: a complete type
   // there (`type("Date").pipe(...)`) replaces the node, whatever the node is, and a chain
   // fragment (`.pipe(...)`, which starts with a dot) is appended to the node, as before (#610).
@@ -1181,9 +1184,11 @@ function node(
             ),
           )
         : lengthExpr
-    const containsRt = schema.contains
-      ? callbackType(arktype(schema.contains, rootName, isArktype, options), isArktype)
-      : undefined
+    // `contains: false` is a schema too: no element meets it.
+    const containsRt =
+      schema.contains === undefined
+        ? undefined
+        : callbackType(arktype(schema.contains, rootName, isArktype, options), isArktype)
     const unevalItemsMessage = nonEmptyMessage(schema['x-unevaluatedItems-message'])
     const unevaluatedNarrows = (() => {
       if (!isContainsRestNarrowed || containsRt === undefined) return []

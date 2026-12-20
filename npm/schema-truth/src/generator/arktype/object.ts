@@ -423,14 +423,17 @@ function objectBody(
   })()
 
   const ifThenElseNarrows = (() => {
-    if (!schema.if) return []
+    // A `false` branch is a schema too: one no value meets.
+    if (schema.if === undefined) return []
     const ifS = callbackType(arktype(schema.if, rootName, isArktype, options), isArktype)
-    const thenS = schema.then
-      ? callbackType(arktype(schema.then, rootName, isArktype, options), isArktype)
-      : undefined
-    const elseS = schema.else
-      ? callbackType(arktype(schema.else, rootName, isArktype, options), isArktype)
-      : undefined
+    const thenS =
+      schema.then === undefined
+        ? undefined
+        : callbackType(arktype(schema.then, rootName, isArktype, options), isArktype)
+    const elseS =
+      schema.else === undefined
+        ? undefined
+        : callbackType(arktype(schema.else, rootName, isArktype, options), isArktype)
     if (!thenS && !elseS) return []
     const ifMessage = nonEmptyMessage(schema['x-if-message'])
     const thenMessage = nonEmptyMessage(schema['x-then-message']) ?? ifMessage

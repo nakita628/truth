@@ -1,5 +1,6 @@
 import { DEFAULT_ROOT_NAME, DEFINITION_REF_PREFIXES } from '../constants/index.js'
 import {
+  isFalseSchema,
   isNullable,
   isNullTypeMember,
   isPlainObject,
@@ -41,11 +42,15 @@ export function typeDeclaration(
   rootName: string = DEFAULT_ROOT_NAME,
 ) {
   if (schema === undefined) return ''
+  // The boolean schema `false` takes no value, as the schema emitted for it refuses every one.
+  if (isFalseSchema(schema)) return 'never'
   const base = nonNullType(schema, flavour, rootName)
   // `nullable` (OpenAPI 3.0), a `null` among the types or a `{ type: 'null' }` allOf member
   // widens what the schema emits with `.nullable()`, so the declaration has to say so too.
   const nullable = isNullable(schema) || schema.allOf?.some(isNullTypeMember) === true
   if (!nullable || base === 'null' || base === 'unknown') return base
+  // Nothing but the `null` the wrapper adds: `null | never` is `null`.
+  if (base === 'never') return 'null'
   return `(${base} | null)`
 }
 
@@ -68,8 +73,12 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
   }
 
   if (schema.oneOf || schema.anyOf) {
-    const members = schema.oneOf ?? schema.anyOf ?? []
-    return `(${members.map(type).join(' | ')})`
+    const members = (schema.oneOf ?? schema.anyOf ?? []).map(type)
+    // `never` adds nothing to a union, and a linter reports it there
+    // (`typescript/no-redundant-type-constituents`).
+    const taken = members.filter((member) => member !== 'never')
+    if (taken.length === 0) return members.length === 0 ? 'unknown' : 'never'
+    return `(${taken.join(' | ')})`
   }
 
   if (schema.allOf) {
@@ -85,6 +94,8 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
     // `unknown` adds nothing to an intersection, and a linter reports it there
     // (`typescript/no-redundant-type-constituents`, #593).
     const known = members.filter((member) => member !== 'unknown')
+    // A member that takes no value leaves the intersection none either.
+    if (known.includes('never')) return 'never'
     const [member, ...others] = known
     if (member === undefined) return 'unknown'
     if (others.length === 0) return member

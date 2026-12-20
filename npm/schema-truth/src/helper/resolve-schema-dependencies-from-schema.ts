@@ -63,7 +63,7 @@ export function resolveSchemaDependenciesFromSchema(schema: JSONSchema) {
     if (done.has(name) || visiting.has(name)) return
 
     const definition = definitions[name]
-    if (!definition) return
+    if (definition === undefined) return
 
     visiting.add(name)
     for (const ref of collectRefs(definition)) {

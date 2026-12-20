@@ -1,3 +1,4 @@
+import { isFalseSchema } from '../../guard/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { normalizeTypes } from '../../utils/index.js'
 import { integer } from './integer.js'
@@ -18,6 +19,8 @@ import { string } from './string.js'
  * ```
  */
 export function ajv(schema: JSONSchema) {
+  // Ajv reads the boolean schema `false` itself: no value matches it.
+  if (isFalseSchema(schema)) return 'false'
   if (schema.properties !== undefined) return object(schema)
   const types = normalizeTypes(schema.type)
   if (types.includes('string')) return string(schema)

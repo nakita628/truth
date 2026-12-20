@@ -2,6 +2,7 @@ import { DEFAULT_ROOT_NAME } from '../../constants/index.js'
 import {
   hasFixedItemCount,
   isDefaultOnlyMember,
+  isFalseSchema,
   isNullable,
   isNullTypeMember,
   isPrimitive,
@@ -261,6 +262,8 @@ function node(
   isValibot: boolean,
   options: EmitOptions | undefined,
 ): string {
+  // The boolean schema `false` matches no value, wherever it sits (a property, a member).
+  if (isFalseSchema(schema)) return 'v.never()'
   // Valibot has no codec, so the schema that replaces a node is its `x-transform`: a complete
   // schema there (`v.pipe(v.date(), v.transform(...))`) replaces the node, whatever the node
   // is, and a bare `v.transform(...)` action is appended to the node's pipe, as before (#610).
@@ -753,7 +756,8 @@ function node(
     // v3.0: contains / minContains / maxContains as separate checks
     const containsActions = (() => {
       const contains = schema.contains
-      if (!contains) return []
+      // `contains: false` is a schema too: no element meets it.
+      if (contains === undefined) return []
       const containsSchema = valibot(contains, rootName, isValibot, options)
       const minC = schema.minContains
       const maxC = schema.maxContains
