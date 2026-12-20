@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.19.8
+
+### Patch Changes
+
+- [#666](https://github.com/nakita628/truth/pull/666) [`21b72b0`](https://github.com/nakita628/truth/commit/21b72b0684e64f0b3db44add26ab7e9c86c5f297) Thanks [@nakita628](https://github.com/nakita628)! - Hold every element of an array without `items` to its `unevaluatedItems`, and take no element for `items: false`. The Zod, Valibot, Effect and TypeBox outputs read the element as `items` alone, so `[{}]` passed an array whose `unevaluatedItems` requires a `sku`, and `[1]` passed `items: false`. Beside `contains`, an element meets `contains` or `unevaluatedItems`. An `unevaluatedItems` beside a member that may evaluate an element is left unchecked in every target, as it was in all but ArkType, which held the elements that member evaluated too ([#640](https://github.com/nakita628/truth/issues/640)).
+
 ## 0.19.7
 
 ### Patch Changes
