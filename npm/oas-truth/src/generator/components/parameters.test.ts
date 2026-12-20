@@ -556,3 +556,52 @@ describe('two keys that read as one identifier (#582)', () => {
     ])
   })
 })
+
+// An entry of `components.parameters` may be a Reference Object to another one, with a
+// description of its own (#642).
+describe('makeParametersDeclarations with a parameter alias', () => {
+  const limit =
+    "z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int().min(1))"
+
+  it('declares an alias, before or after the parameter it names, as that parameter', () => {
+    const components = {
+      parameters: {
+        Alias: { $ref: '#/components/parameters/Limit', description: 'Page size' },
+        Limit: {
+          name: 'limit',
+          in: 'query',
+          required: true,
+          schema: { type: 'integer', minimum: 1 },
+        },
+        Again: { $ref: '#/components/parameters/Alias' },
+      },
+    } as unknown as Components
+    expect(
+      makeParametersDeclarations(components, zod).map(({ name, varName, code }) => [
+        name,
+        varName,
+        code,
+      ]),
+    ).toStrictEqual([
+      ['Alias', 'AliasParamsSchema', `export const AliasParamsSchema=${limit}`],
+      ['Limit', 'LimitParamsSchema', `export const LimitParamsSchema=${limit}`],
+      ['Again', 'AgainParamsSchema', `export const AgainParamsSchema=${limit}`],
+    ])
+  })
+
+  it('leaves out an alias that names no parameter, or leads back to itself', () => {
+    const components = {
+      parameters: {
+        Limit: { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1 } },
+        Missing: { $ref: '#/components/parameters/Nowhere' },
+        Loop: { $ref: '#/components/parameters/Back' },
+        Back: { $ref: '#/components/parameters/Loop' },
+        Schema: { $ref: '#/components/schemas/Limit' },
+      },
+      schemas: { Limit: { type: 'integer' } },
+    } as unknown as Components
+    expect(makeParametersDeclarations(components, zod).map(({ name }) => name)).toStrictEqual([
+      'Limit',
+    ])
+  })
+})

@@ -61,6 +61,16 @@ if (!body.ok) throw new Error(body.error)
 body.value.content // the media types of the body the reference names
 ```
 
+## Parameters
+
+An entry of `components.parameters` may be a Reference Object too (`Parameter | Reference`), as an operation's `parameters` already may: `Alias: { $ref: '#/components/parameters/Limit', description: 'Page size' }`. Such an alias has no `name` or `in` of its own. A host that merges an operation's parameters by location and name reads it through `resolveParameter`, which follows any reference inside the document to the Parameter Object it stands for, with the description of the reference nearest the parameter. It never throws: a reference that names nothing, one that names no Parameter Object and one that leads back to itself come back as `{ ok: false, error }`, so a host can stop before it emits a route that leaves the parameter unchecked. `makeParametersDeclarations` declares an alias, under its own name, as the parameter it names, and leaves out one it cannot resolve.
+
+```ts
+const parameter = resolveParameter(operation.parameters[0], result.value)
+if (!parameter.ok) throw new Error(parameter.error)
+parameter.value.name // 'limit', the name of the parameter the reference names
+```
+
 ## Component schemas
 
 `makeSchemasCode` emits one file: the library import and every `components.schemas` declaration, in
