@@ -1,0 +1,14 @@
+{
+  "title": "Order",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" },
+    "legacyId": false,
+    "coupon": { "$ref": "#/$defs/Retired" }
+  },
+  "required": ["name"],
+  "additionalProperties": false,
+  "$defs": {
+    "Retired": false
+  }
+}

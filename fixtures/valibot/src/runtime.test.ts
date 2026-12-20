@@ -3,6 +3,7 @@ import { Ids as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { describe, expect, it } from 'vite-plus/test'
 import { Conditionals as ScalarConditionals } from '../conditional-scalar/output.ts'
 import { Nots as NotKeywords } from '../not-keywords/output.ts'
+import { Order as FalseSchema } from '../false-schema/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
@@ -2592,5 +2593,15 @@ describe('conditional-scalar: if / then / else hold on a string, a number and an
 
   it.each([{ code: 'a' }, { code: '' }, { level: 11 }, { level: 4 }, { tags: [] }])('rejects %j', (value) => {
     expect(v.safeParse(ScalarConditionals, value).success).toBe(false)
+  })
+})
+
+describe('false-schema: a property or definition whose schema is false takes no value (#649)', () => {
+  it.each([{ name: 'A' }])('accepts %j', (value) => {
+    expect(v.safeParse(FalseSchema, value).success).toBe(true)
+  })
+
+  it.each([{ name: 'A', legacyId: 42 }, { name: 'A', legacyId: null }, { name: 'A', coupon: 'SAVE' }, {}, { name: 'A', extra: 1 }])('rejects %j', (value) => {
+    expect(v.safeParse(FalseSchema, value).success).toBe(false)
   })
 })

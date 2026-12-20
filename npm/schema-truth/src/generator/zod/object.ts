@@ -229,10 +229,11 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
     : ''
 
   const ifThenElse = (() => {
-    if (!schema.if) return ''
+    // A `false` branch is a schema too: one no value meets.
+    if (schema.if === undefined) return ''
     const ifS = zod(schema.if, rootName, isZod, options)
-    const thenS = schema.then ? zod(schema.then, rootName, isZod, options) : undefined
-    const elseS = schema.else ? zod(schema.else, rootName, isZod, options) : undefined
+    const thenS = schema.then === undefined ? undefined : zod(schema.then, rootName, isZod, options)
+    const elseS = schema.else === undefined ? undefined : zod(schema.else, rootName, isZod, options)
     if (!thenS && !elseS) return ''
     const ifMessage = schema['x-if-message']
     const thenMessage = schema['x-then-message'] ?? ifMessage

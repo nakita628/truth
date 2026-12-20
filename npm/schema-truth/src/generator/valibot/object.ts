@@ -353,10 +353,13 @@ export function object(
   const additionalPropertiesCheck = ''
   // v3.0: if/then/else (Draft-07+)
   const ifThenElseChecks = (() => {
-    if (!schema.if) return []
+    // A `false` branch is a schema too: one no value meets.
+    if (schema.if === undefined) return []
     const ifSchema = valibot(schema.if, rootName, isValibot, options)
-    const thenSchema = schema.then ? valibot(schema.then, rootName, isValibot, options) : undefined
-    const elseSchema = schema.else ? valibot(schema.else, rootName, isValibot, options) : undefined
+    const thenSchema =
+      schema.then === undefined ? undefined : valibot(schema.then, rootName, isValibot, options)
+    const elseSchema =
+      schema.else === undefined ? undefined : valibot(schema.else, rootName, isValibot, options)
     if (!thenSchema && !elseSchema) return []
     const ifMessage = schema['x-if-message']
     const thenMessage = schema['x-then-message'] ?? ifMessage

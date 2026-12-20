@@ -3,6 +3,7 @@ import {
   hasFixedItemCount,
   isComposite,
   isDefaultOnlyMember,
+  isFalseSchema,
   isNullable,
   isNullTypeMember,
   isShapelessMember,
@@ -472,6 +473,8 @@ function node(
   isEffect: boolean,
   options: EmitOptions | undefined,
 ): string {
+  // The boolean schema `false` matches no value, wherever it sits (a property, a member).
+  if (isFalseSchema(schema)) return 'Schema.Never'
   // `x-codec` is a complete expression of the library that replaces the node, whatever the
   // node is (#610). Read only with `unsafeCodeExtensions`.
   const codec = readCodeExtension(schema, 'x-codec', options)
@@ -905,7 +908,8 @@ function node(
     // v3.0: contains / minContains / maxContains as separate filters
     const containsChecks = (() => {
       const contains = schema.contains
-      if (!contains) return []
+      // `contains: false` is a schema too: no element meets it.
+      if (contains === undefined) return []
       const containsSchema = effect(contains, rootName, isEffect, options)
       const minC = schema.minContains
       const maxC = schema.maxContains

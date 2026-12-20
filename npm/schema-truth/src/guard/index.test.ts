@@ -18,6 +18,7 @@ import {
   isDeepLocalPointer,
   isDefaultOnlyMember,
   isDefinitionKeyword,
+  isFalseSchema,
   isJSONSchemaType,
   isNullable,
   isNullTypeMember,
@@ -52,6 +53,15 @@ describe('guard', () => {
       [null, false],
     ])('isPlainObject(%j) → %s', (value, expected) => {
       expect(isPlainObject(value)).toBe(expected)
+    })
+
+    it.concurrent.each<[unknown, boolean]>([
+      [false, true],
+      [true, false],
+      [{}, false],
+      [undefined, false],
+    ])('isFalseSchema(%j) → %s', (value, expected) => {
+      expect(isFalseSchema(value)).toBe(expected)
     })
 
     it.concurrent.each<[unknown, boolean]>([

@@ -11,6 +11,7 @@ import {
   hasStringKeyword,
   isDeepLocalPointer,
   isDefaultOnlyMember,
+  isFalseSchema,
   isNullable,
   isNullTypeMember,
   isRootRef,
@@ -467,6 +468,8 @@ export function typebox(
   isTypebox = false,
   options?: TypeboxOptions,
 ): string {
+  // The boolean schema `false` matches no value, wherever it sits (a property, a member).
+  if (isFalseSchema(schema)) return 'Type.Never()'
   // `x-codec` is a complete expression of the library that replaces the node, whatever the
   // node is (#610). Read only with `unsafeCodeExtensions`.
   const codec = readCodeExtension(schema, 'x-codec', options)

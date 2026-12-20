@@ -9,7 +9,8 @@ import { string } from './string.js'
  * Generate a Yup expression from one JSON Schema node.
  *
  * Unsupported keywords, combinators, `$ref` and `x-*` extensions are silent
- * no-ops. Unknown nodes fall back to `yup.mixed()`.
+ * no-ops. Unknown nodes fall back to `yup.mixed()`, and so does the boolean schema
+ * `false`: Yup has no schema that refuses every value.
  *
  * @example
  * ```ts

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { Bounds as LibraryErrors } from '../library-errors/output.ts'
 import { Conditionals as ScalarConditionals } from '../conditional-scalar/output.ts'
 import { Nots as NotKeywords } from '../not-keywords/output.ts'
+import { Order as FalseSchema } from '../false-schema/output.ts'
 import { Lengths as CodePointLengths } from '../string-length-code-points/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Document as ScopeUnionLarge } from '../scope-union-large/output.ts'
@@ -2365,5 +2366,15 @@ describe('conditional-scalar: if / then / else hold on a string, a number and an
 
   it.each([{ code: 'a' }, { code: '' }, { level: 11 }, { level: 4 }, { tags: [] }])('rejects %j', (value) => {
     expect(!(ScalarConditionals(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('false-schema: a property or definition whose schema is false takes no value (#649)', () => {
+  it.each([{ name: 'A' }])('accepts %j', (value) => {
+    expect(!(FalseSchema(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ name: 'A', legacyId: 42 }, { name: 'A', legacyId: null }, { name: 'A', coupon: 'SAVE' }, {}, { name: 'A', extra: 1 }])('rejects %j', (value) => {
+    expect(!(FalseSchema(value) instanceof type.errors)).toBe(false)
   })
 })

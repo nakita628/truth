@@ -67,7 +67,7 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
       ...plan.orderedNames.filter((name) => !isCyclicUnion(name)),
     ].map((name) => {
       const def = plan.definitions[name]
-      if (!def) return missingDefinitionComment(name)
+      if (def === undefined) return missingDefinitionComment(name)
       const pc = toName(name)
       return `${pc}:${arktype(def, pc, true, cyclic.has(name) ? mutableOptions : emitOptions)}`
     })

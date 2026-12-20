@@ -240,13 +240,17 @@ function buildAdvancedOpts(
         .map(([key, sub]) => `${quotedOwnKey(key)}:${typebox(sub, rootName, isTypebox, options)}`)
         .join(',')}}`
     : undefined
-  const ifOpt = schema.if ? `if:${typebox(schema.if, rootName, isTypebox, options)}` : undefined
-  const thenOpt = schema.then
-    ? `then:${typebox(schema.then, rootName, isTypebox, options)}`
-    : undefined
-  const elseOpt = schema.else
-    ? `else:${typebox(schema.else, rootName, isTypebox, options)}`
-    : undefined
+  // A `false` branch is a schema too: one no value meets.
+  const ifOpt =
+    schema.if === undefined ? undefined : `if:${typebox(schema.if, rootName, isTypebox, options)}`
+  const thenOpt =
+    schema.then === undefined
+      ? undefined
+      : `then:${typebox(schema.then, rootName, isTypebox, options)}`
+  const elseOpt =
+    schema.else === undefined
+      ? undefined
+      : `else:${typebox(schema.else, rootName, isTypebox, options)}`
   const requiredOpt =
     !schema.properties && Array.isArray(schema.required) && schema.required.length > 0
       ? `required:${JSON.stringify(schema.required)}`

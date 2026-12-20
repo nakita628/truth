@@ -245,10 +245,13 @@ export function object(
   // v3.2: if/then/else conditional schema. Routed through a filter: when `if`
   // matches, the object must also satisfy `then`; otherwise `else`.
   const ifThenElseFilters = (() => {
-    if (!schema.if) return []
+    // A `false` branch is a schema too: one no value meets.
+    if (schema.if === undefined) return []
     const ifSchema = effect(schema.if, rootName, isEffect, options)
-    const thenSchema = schema.then ? effect(schema.then, rootName, isEffect, options) : ''
-    const elseSchema = schema.else ? effect(schema.else, rootName, isEffect, options) : ''
+    const thenSchema =
+      schema.then === undefined ? '' : effect(schema.then, rootName, isEffect, options)
+    const elseSchema =
+      schema.else === undefined ? '' : effect(schema.else, rootName, isEffect, options)
     if (!thenSchema && !elseSchema) return []
     const ifMessage = schema['x-if-message']
     const thenMessage = schema['x-then-message'] ?? ifMessage

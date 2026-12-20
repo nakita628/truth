@@ -1,6 +1,7 @@
 import { DEFAULT_ROOT_NAME } from '../../constants/index.js'
 import {
   isDefaultOnlyMember,
+  isFalseSchema,
   isNullTypeMember,
   isNullable,
   isPrimitive,
@@ -229,6 +230,8 @@ function node(
   isZod: boolean,
   options: EmitOptions | undefined,
 ): string {
+  // The boolean schema `false` matches no value, wherever it sits (a property, a member).
+  if (isFalseSchema(schema)) return 'z.never()'
   // `x-codec` is a complete expression of the library that replaces the node, whatever the
   // node is (#610). Read only with `unsafeCodeExtensions`.
   const codec = readCodeExtension(schema, 'x-codec', options)
@@ -563,7 +566,8 @@ function node(
     // independent error messages (silent-bug fix).
     const containsChain = (() => {
       const containsSchema = schema.contains
-      if (!containsSchema) return ''
+      // `contains: false` is a schema too: no element meets it.
+      if (containsSchema === undefined) return ''
       const containsZod = zod(containsSchema, rootName, isZod, options)
       const minC = schema.minContains
       const maxC = schema.maxContains
