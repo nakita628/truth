@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.23.1
+
+### Patch Changes
+
+- [#675](https://github.com/nakita628/truth/pull/675) [`5ee6f1f`](https://github.com/nakita628/truth/commit/5ee6f1f83fd83d404c5105a419ddbd20661050e4) Thanks [@nakita628](https://github.com/nakita628)! - Refuse a TypeSpec program whose OpenAPI emitter reports an error for the document `parseOpenAPI` reads. The emitter leaves out the operation it reports (a `@route` with a query string is `@typespec/openapi3/path-query`) and returns the rest of the document, so `parseOpenAPI` returned `ok: true` without the operation, and hosts deleted the handler they had generated for it. Such a program now comes back as `{ ok: false, error }`, with each error's code and message, before anything is bundled ([#656](https://github.com/nakita628/truth/issues/656)).
+
 ## 0.23.0
 
 ### Minor Changes
