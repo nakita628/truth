@@ -31,10 +31,13 @@ if (result.ok) {
   inside the document is left as it is written
 - TypeSpec files (`.tsp`) are compiled with `@typespec/compiler` and then bundled; the compiler is
   loaded only for a `.tsp` input. A program has to define one `@service`: TypeSpec emits one
-  document per service, so a program with more is refused with an `error` that names them
+  document per service, so a program with more is refused with an `error` that names them. An
+  error the OpenAPI emitter reports for the document is refused too, with its code: the emitter
+  leaves out the operation it reports (a `@route` with a query string), and the document without
+  it would make the operation look deleted
 - Returns `{ ok: true, value } | { ok: false, error }` and never throws: an
-  unsupported input, a missing file, an unreachable URL and a TypeSpec diagnostic all come back as
-  `error`
+  unsupported input, a missing file, an unreachable URL, a TypeSpec diagnostic and an error of
+  the OpenAPI emitter all come back as `error`
 
 The `OpenAPI` type describes that document as it is, with nothing added or taken out. What a document may leave out is optional (`paths` when it has only `webhooks` or `components`, an operation's `responses`), and a key of `paths` is either a path (`/pets/{id}`, a path item) or a specification extension (`x-...`, `unknown`):
 

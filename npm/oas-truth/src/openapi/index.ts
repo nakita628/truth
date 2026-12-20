@@ -74,17 +74,23 @@ export async function parseOpenAPI(
       } as const
     }
     const [record] = records
-    const document =
-      record === undefined
-        ? undefined
-        : 'document' in record
-          ? record.document
-          : record.versions[0]?.document
-    if (document === undefined) {
+    const emitted =
+      record === undefined ? undefined : 'document' in record ? record : record.versions[0]
+    if (emitted === undefined) {
       return { ok: false, error: `TypeSpec emitted no OpenAPI document: ${input}` } as const
     }
+    // The emitter leaves out an operation it reports an error for, and returns the rest of the
+    // document with the error beside it (`@route("/pets?active=yes")` is
+    // `@typespec/openapi3/path-query`). Read as it is, the operation would look deleted, so a
+    // caller would delete what it generated for it (#656). An error is what TypeSpec stops an
+    // emit for; a warning is not.
+    const errors = emitted.diagnostics.filter((diagnostic) => diagnostic.severity === 'error')
+    if (errors.length > 0) {
+      const messages = errors.map((diagnostic) => `${diagnostic.code}: ${diagnostic.message}`)
+      return { ok: false, error: `TypeSpec emit failed:\n${messages.join('\n')}` } as const
+    }
     // TypeSpec's document is a JS object; swagger-parser's overloads do not list that type.
-    return { ok: true, value: (await parser.bundle(document as never)) as OpenAPI } as const
+    return { ok: true, value: (await parser.bundle(emitted.document as never)) as OpenAPI } as const
   } catch (error) {
     if (!(error instanceof Error)) return { ok: false, error: String(error) } as const
     // swagger-parser reports some I/O failures (a URL that does not resolve, a missing file)

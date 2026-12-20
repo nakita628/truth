@@ -552,6 +552,62 @@ ${order.map((name) => services[name]).join('\n')}
     },
   )
 
+  // The emitter leaves out an operation it reports an error for and returns the rest of the
+  // document, which made the operation look deleted (#656).
+  it.each([
+    [
+      'an unversioned service',
+      `@service namespace Store {
+  @route("/pets?active=yes") @get op pets(): void;
+  @route("/health") @get op health(): void;
+}`,
+    ],
+    [
+      'the first version of a @versioned service',
+      `@service @versioned(Versions) namespace Store {
+  enum Versions { v1 }
+  @route("/pets?active=yes") @get op pets(): void;
+  @route("/health") @get op health(): void;
+}`,
+    ],
+  ])(
+    'refuses a document the emitter reports an error for: %s',
+    { timeout: 30_000 },
+    async (_, service) => {
+      fs.writeFileSync(
+        TSP_TEST_FILE,
+        `import "@typespec/http";
+import "@typespec/versioning";
+using Http;
+using Versioning;
+
+${service}
+`,
+      )
+      await expect(parseOpenAPI(TSP_TEST_FILE)).resolves.toStrictEqual({
+        ok: false,
+        error:
+          'TypeSpec emit failed:\n@typespec/openapi3/path-query: OpenAPI does not allow paths containing a query string.',
+      })
+    },
+  )
+
+  it('reads a query parameter written as @query', { timeout: 30_000 }, async () => {
+    fs.writeFileSync(
+      TSP_TEST_FILE,
+      `import "@typespec/http";
+using Http;
+
+@service namespace Store {
+  @route("/pets") @get op pets(@query active?: string): void;
+  @route("/health") @get op health(): void;
+}
+`,
+    )
+    const result = await parseOpenAPI(TSP_TEST_FILE)
+    expect(result.ok && Object.keys(result.value.paths ?? {})).toStrictEqual(['/pets', '/health'])
+  })
+
   it('resolves the first document of a @versioned namespace', { timeout: 30_000 }, async () => {
     const tmpTsp = `import "@typespec/http";
 import "@typespec/versioning";
