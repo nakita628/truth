@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.19.4
+
+### Patch Changes
+
+- [#658](https://github.com/nakita628/truth/pull/658) [`93a871d`](https://github.com/nakita628/truth/commit/93a871d116e8d9661662909f3f23b08666cf119c) Thanks [@nakita628](https://github.com/nakita628)! - Refuse every value for the boolean schema `false`: a property, combinator member or definition that is `false` is emitted as the library's never (`z.never()`, `v.never()`, `Schema.Never`, `Type.Never()`, ArkType `never`, Ajv `false`) instead of any value, and a `false` `if`, `then`, `else` or `contains` is checked instead of dropped. A definition that is a boolean is now declared, so a `$ref` to it resolves. Yup, which has no such schema, keeps `yup.mixed()`.
+
 ## 0.19.3
 
 ### Patch Changes
