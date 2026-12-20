@@ -51,6 +51,9 @@ import {
   sanitizeSchema,
   readCodeExtension,
   typeBesideUnion,
+  hasScalarItems,
+  readsItemsAsSent,
+  uniqueElementsTest,
 } from '../../helper/index.js'
 import type { CodeExtensionOptions } from '../../helper/index.js'
 import type { EmitOptions } from '../../options/index.js'
@@ -560,9 +563,16 @@ function node(
     const itemsMessage = schema['x-items-message']
     const arrayBase = `z.array(${item}${baseError})`
     const base = itemsMessage ? elementMessageWrap(arrayBase, itemsMessage) : arrayBase
+    // `uniqueItems` compares the elements as JSON does (#641): scalars through a `Set`, and
+    // an object or an array by its content, on the input when reading may change it.
+    const isUniqueOnInput =
+      schema.uniqueItems === true && !readsItemsAsSent(schema, options?.definitions)
+    const uniqueTest = hasScalarItems(schema, options?.definitions)
+      ? 'new globalThis.Set(val).size===val.length'
+      : uniqueElementsTest('val')
     const unique =
-      schema.uniqueItems === true
-        ? `.refine((val)=>new globalThis.Set(val).size===val.length${uniqueError})`
+      schema.uniqueItems === true && !isUniqueOnInput
+        ? `.refine((val)=>${uniqueTest}${uniqueError})`
         : ''
     // v3.0: contains / minContains / maxContains as separate refines for
     // independent error messages (silent-bug fix).
@@ -613,7 +623,11 @@ function node(
           : typeof maxItems === 'number'
             ? `${base}.max(${maxItems}${maxError})${unique}${containsChain}`
             : `${base}${unique}${containsChain}`
-    return readonly(zodWrap(wireArray(arrayExpr), schema))
+    // A value that is no array goes on to the array, which reports it.
+    const checked = isUniqueOnInput
+      ? `z.unknown().refine((val)=>!globalThis.Array.isArray(val)||${uniqueTest}${uniqueError}).pipe(${arrayExpr})`
+      : arrayExpr
+    return readonly(zodWrap(wireArray(checked), schema))
   }
 
   if (types.includes('object')) {

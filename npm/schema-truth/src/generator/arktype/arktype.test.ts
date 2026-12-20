@@ -1213,7 +1213,8 @@ describe('a prefixItems tuple follows JSON Schema 2020-12 (#106)', () => {
     [
       { type: 'array', prefixItems: [{ type: 'string' }], uniqueItems: true },
       false,
-      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[]) => new globalThis.Set(data).size === data.length)',
+      // The rest takes any value, an object or an array included, compared by content (#641).
+      'type([["string","?"],"...","unknown[]"]).narrow((data: unknown[]) => ((elements: readonly unknown[]) => { const isPlain = (value: object) => { const proto = globalThis.Object.getPrototypeOf(value); return proto === globalThis.Object.prototype || proto === null }; const equal = (a: unknown, b: unknown): boolean => a === b || (typeof a === \'object\' && typeof b === \'object\' && a !== null && b !== null && (globalThis.Array.isArray(a) ? globalThis.Array.isArray(b) && a.length === b.length && a.every((element, i) => equal(element, b[i])) : !globalThis.Array.isArray(b) && isPlain(a) && isPlain(b) && globalThis.Object.keys(a).length === globalThis.Object.keys(b).length && globalThis.Object.keys(a).every((key) => globalThis.Object.hasOwn(b, key) && equal(globalThis.Reflect.get(a, key), globalThis.Reflect.get(b, key))))); return elements.every((element, i) => elements.findIndex((other) => equal(element, other)) === i) })(data))',
     ],
   ])('%o (in a scope: %s) → %s', (schema, isArktype, expected) => {
     expect(arktype(schema, 'Schema', isArktype)).toBe(expected)
@@ -1840,7 +1841,7 @@ describe('#349 review', () => {
 
   it('reports x-error-message for uniqueItems', () => {
     expect(arktype({ type: 'array', uniqueItems: true, 'x-error-message': 'bad' })).toBe(
-      'type("unknown[]").narrow((data: unknown[], ctx) => new globalThis.Set(data).size === data.length || ctx.mustBe("bad")).describe("bad")',
+      'type("unknown[]").narrow((data: unknown[], ctx) => ((elements: readonly unknown[]) => { const isPlain = (value: object) => { const proto = globalThis.Object.getPrototypeOf(value); return proto === globalThis.Object.prototype || proto === null }; const equal = (a: unknown, b: unknown): boolean => a === b || (typeof a === \'object\' && typeof b === \'object\' && a !== null && b !== null && (globalThis.Array.isArray(a) ? globalThis.Array.isArray(b) && a.length === b.length && a.every((element, i) => equal(element, b[i])) : !globalThis.Array.isArray(b) && isPlain(a) && isPlain(b) && globalThis.Object.keys(a).length === globalThis.Object.keys(b).length && globalThis.Object.keys(a).every((key) => globalThis.Object.hasOwn(b, key) && equal(globalThis.Reflect.get(a, key), globalThis.Reflect.get(b, key))))); return elements.every((element, i) => elements.findIndex((other) => equal(element, other)) === i) })(data) || ctx.mustBe("bad")).describe("bad")',
     )
   })
 })

@@ -377,7 +377,7 @@ function jsonTypesOf(value: unknown) {
  * type: its `type`, `const` or `enum`, or those of the definition its `$ref` names. A branch
  * that says nothing of its type takes values of every type.
  */
-function isWithinTypes(
+export function isWithinTypes(
   branch: JSONSchema,
   types: readonly string[],
   definitions: { readonly [name: string]: JSONSchema } | undefined,

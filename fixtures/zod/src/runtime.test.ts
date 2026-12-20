@@ -4,6 +4,7 @@ import { Nots as NotKeywords } from '../not-keywords/output.ts'
 import { Order as FalseSchema } from '../false-schema/output.ts'
 import { Contacts } from '../not-beside-keywords/output.ts'
 import { Contact } from '../oneof-beside-anyof/output.ts'
+import { Batch as UniqueBatch } from '../unique-items-equality/output.ts'
 import { Node as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { Ranked as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { Upload as BinaryStringKeywords } from '../binary-string-keywords/output.ts'
@@ -1974,5 +1975,40 @@ describe('oneof-beside-anyof: a oneOf and an anyOf on one object both apply (#64
 
   it.each([{ email: 'a' }, { phone: 'b' }, { first: 'A' }, {}, { email: 1, first: 'A' }, { email: 'a', phone: 'b', first: 'A' }])('rejects %j', (value) => {
     expect(Contact.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('unique-items-equality: uniqueItems compares the elements as JSON values (#641)', () => {
+  it.each([
+    { lines: [{ sku: 'a', qty: 2 }, { sku: 'b', qty: 2 }] },
+    { lines: [{ sku: 'a', qty: 2, note: 'x' }, { sku: 'a', qty: 2, note: 'y' }] },
+    { lines: [{ sku: 'a', qty: 2 }, { sku: 'a', qty: 2, note: 'x' }] },
+    { grid: [[1, 2], [2, 1]] },
+    { grid: [[1], [1, 1]] },
+    { anything: [1, '1', [1], [true], { a: 0 }, { a: false }, null] },
+    { defaults: [{}, { qty: 1 }] },
+    { tags: ['a', 'b'] },
+  ])('accepts %j', (value) => {
+    expect(UniqueBatch.safeParse(value).success).toBe(true)
+  })
+
+  it.each([
+    { lines: [{ sku: 'a', qty: 2 }, { sku: 'a', qty: 2 }] },
+    { lines: [{ sku: 'a', qty: 2 }, { qty: 2, sku: 'a' }] },
+    { lines: [{ sku: 'a', qty: 2, note: 'x' }, { sku: 'a', qty: 2, note: 'x' }] },
+    { lines: [{ sku: 'a' }] },
+    { lines: 'x' },
+    { grid: [[1, 2], [1, 2]] },
+    { anything: [{ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] }] },
+    { anything: [{}, {}] },
+    { defaults: [{ qty: 1 }, { qty: 1 }] },
+    { tags: ['a', 'a'] },
+  ])('rejects %j', (value) => {
+    expect(UniqueBatch.safeParse(value).success).toBe(false)
+  })
+
+  it('compares the elements as they were sent, before a default fills them', () => {
+    const value = { defaults: [{}, { qty: 1 }] }
+    expect(UniqueBatch.parse(value)).toStrictEqual({ defaults: [{ qty: 1 }, { qty: 1 }] })
   })
 })
