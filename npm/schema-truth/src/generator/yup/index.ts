@@ -1,7 +1,7 @@
 import { rootNameOf, sanitizeSchema, schemaNamer } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { yup } from './yup.js'
+import { yup } from './schema/index.js'
 
 /**
  * Convert a JSON Schema document to Yup schema source.

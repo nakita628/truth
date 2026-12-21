@@ -158,6 +158,11 @@ export function isNullable(schema: JSONSchema) {
   return schema.nullable === true || hasType(schema, 'null')
 }
 
+/** Whether a node is a 64-bit integer: a value beyond 2^53 that is read as a bigint. */
+export function isInt64(schema: JSONSchema) {
+  return schema.format === 'int64' || schema.format === 'uint64'
+}
+
 /**
  * Whether a node takes `null`: a nullable type, a `null` among its `enum`, a `const: null`
  * or a `oneOf` / `anyOf` member that does.

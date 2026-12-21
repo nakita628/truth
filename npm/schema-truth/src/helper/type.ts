@@ -1,6 +1,7 @@
 import { DEFAULT_ROOT_NAME, DEFINITION_REF_PREFIXES } from '../constants/index.js'
 import {
   isFalseSchema,
+  isInt64,
   isNullable,
   isNullTypeMember,
   isPlainObject,
@@ -26,9 +27,9 @@ export type TypeFlavour = {
   readonly omitsProto?: boolean
 }
 
-/** Whether a node is a 64-bit integer, whose number is a bigint. */
-function isInt64(schema: JSONSchema) {
-  return schema.format === 'int64' || schema.format === 'uint64'
+/** Whether an `allOf` member is a 64-bit integer, or a `$ref` that may name one. */
+function mayHoldBigint(member: JSONSchema) {
+  return member.$ref !== undefined || (member.type === 'integer' && isInt64(member))
 }
 
 /**
@@ -86,8 +87,6 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
     const written = schema.allOf.filter((s) => !isShapelessMember(s))
     // A plain `integer` member beside a 64-bit one, or beside a `$ref` that may name one,
     // is read as its keywords (#402), so the value's type is the other member's.
-    const mayHoldBigint = (member: JSONSchema) =>
-      member.$ref !== undefined || (member.type === 'integer' && isInt64(member))
     const hostAt = written.findIndex(mayHoldBigint)
     const members = written
       .filter((member, index) => hostAt === -1 || index === hostAt || !isPlainIntegerMember(member))

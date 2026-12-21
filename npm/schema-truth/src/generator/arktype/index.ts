@@ -17,7 +17,7 @@ import {
 } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { arktype } from './arktype.js'
+import { arktype } from './schema/index.js'
 
 /**
  * A whole JSON Schema document as an ArkType module. A document with definitions becomes

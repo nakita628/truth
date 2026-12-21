@@ -18,27 +18,11 @@ import {
   findCodeExtensionKeysInSchema,
   resolveOpenAPIRef,
 } from '../../helper/index.js'
-import type { GenerateOptions } from '../../options/index.js'
+import type { TypeboxOptions, TypeboxGenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { typebox } from './typebox.js'
-import type { TypeboxOptions } from './typebox.js'
+import { typebox } from './schema/index.js'
 
-/** The options of `schemaToTypebox`: the common ones, plus a host `$ref` name. */
-export type TypeboxGenerateOptions = GenerateOptions & {
-  /**
-   * Host `$ref` name for OpenAPI component registration. TypeBox has no
-   * post-construction `.meta()`, so this lands in the outermost builder's
-   * options (`Type.String({ref})`, `Type.Object({…},{ref})`, or the third
-   * argument of `Type.Cyclic`). Named `$defs` members are not given this
-   * value. Omit it and the emit is unchanged.
-   */
-  readonly ref?: string
-}
-
-/** The import line, carrying `Codec` only when the emitted source calls it. */
-function importLine(emitted: string) {
-  return `import { ${emitted.includes('Codec(') ? 'Codec, ' : ''}Type, type Static } from 'typebox'`
-}
+export type { TypeboxGenerateOptions } from '../../options/index.js'
 
 /**
  * A whole JSON Schema document as a TypeBox module. A `$ref` cycle cannot be expressed
@@ -46,6 +30,11 @@ function importLine(emitted: string) {
  * `Type.Cyclic($defs, root)` map instead.
  */
 export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOptions) {
+  /** The import line, carrying `Codec` only when the emitted source calls it. */
+  function importLine(emitted: string) {
+    return `import { ${emitted.includes('Codec(') ? 'Codec, ' : ''}Type, type Static } from 'typebox'`
+  }
+
   // Every schema a reference reaches is a top-level definition, and a polymorphic base
   // and its subtypes do not refer to each other in a loop.
   const prepared = withPolymorphicBases(hoistNestedRefs(sanitizeSchema(input)))

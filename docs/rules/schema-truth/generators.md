@@ -6,17 +6,28 @@ and the others mirror it. Ajv is a first slice (object / string / number / integ
 that emits a reconstructed schema object plus `ajv.compile`, not a chain API. Yup is
 a first slice of the same shape and falls back to `yup.mixed()` for unsupported nodes.
 
-| Module                                                             | Role                                                                                                                                                                       |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.ts`                                                         | `schemaTo<Lib>(schema, options)` — a whole document to a whole file: imports, `$defs` in dependency order, type exports, cycle handling                                    |
-| `<lib>.ts`                                                         | `<lib>(schema, ...)` — **one schema node to one expression**. The recursion entry point; every other emitter funnels back through it                                       |
-| `type.ts`                                                          | the TypeScript type declaration that accompanies a recursive schema (`_Category`): a flavour of the shared `helper/type.ts`; ArkType has none — it emits a `scope` instead |
-| `object.ts` / `string.ts` / `number.ts` / `integer.ts` / `enum.ts` | per-type emitters, keyword by keyword                                                                                                                                      |
+| Module                                                                    | Role                                                                                                                                                                       |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`                                                                | `schemaTo<Lib>(schema, options)` — a whole document to a whole file: imports, `$defs` in dependency order, type exports, cycle handling                                    |
+| `schema/index.ts`                                                         | the barrel of the emitters below: `index.ts` and the package root read an emitter through it, never from its module                                                        |
+| `schema/<lib>.ts`                                                         | `<lib>(schema, ...)` — **one schema node to one expression**. The recursion entry point; every other emitter funnels back through it                                       |
+| `schema/type.ts`                                                          | the TypeScript type declaration that accompanies a recursive schema (`_Category`): a flavour of the shared `helper/type.ts`; ArkType has none — it emits a `scope` instead |
+| `schema/object.ts` / `string.ts` / `number.ts` / `integer.ts` / `enum.ts` | per-type emitters, keyword by keyword                                                                                                                                      |
+
+**One module, one function** (`custom/single-function-module`): `index.ts` and every module of
+`schema/` declare the function they export and nothing beside it. A table or a step the
+function needs is written inside it, so the module reads from its signature down; a parameter
+a step would only be handed the function's own argument for is read from the closure instead.
+What two modules of a generator share is a function of `helper/<lib>.ts`, and a second
+exported function is a module of its own. A step that neither reads the function's arguments
+nor calls an emitter is a helper as well when it holds a table worth building once (a `Set`,
+a compiled pattern): what is written inside an emitter is built again for every node.
 
 Shared code sits outside the generator directories:
 
 - `npm/schema-truth/src/options` — `GenerateOptions` and `EmitOptions`, the
-  options every `schemaTo<Lib>` accepts and threads through its emitters. They are public
+  options every `schemaTo<Lib>` accepts and threads through its emitters, and TypeBox's own
+  beside them (`TypeboxGenerateOptions`, `TypeboxOptions`: a host `ref`). They are public
   API, so they live in their own module and are imported from there, never reexported
   through `helper`.
 
@@ -28,15 +39,19 @@ Shared code sits outside the generator directories:
   `code-extensions`, `identifier` (naming: `toPascalCase`, `toIdentifierPascalCase`,
   `makeSafeKey`, and OpenAPI `$ref` resolution), `default` (`coerceDefault`: a `default`
   held to the schema it is written beside), `message` (the per-library error helpers
-  `zodError`, `valibotError`, `effectError`), and one `<lib>-wrap.ts` per target for the
-  wrapping rules that library needs.
+  `zodError`, `valibotError`, `effectError`), and two modules per target: `<lib>-wrap.ts`
+  for the wrapping rules that library needs, and `<lib>.ts` for what the emitters of that
+  library share (`zodInt64Input`, `valibotNumberActions`, `fixedWidthBounds`,
+  `objectGuardMember`).
 - `npm/schema-truth/src/utils` — the functions that stand alone (`normalizeTypes`,
   `walkOnce`, `quotedOwnKey`, `integerDigits`): the module imports nothing, declares only
   exported functions, and none of them calls another (`custom/standalone-function`). A
   function that needs a constant, a type or another function is a helper.
 
 Put anything shared by two or more generators in `helper/`, or in `utils/` when it stands
-alone, not in one generator with an import reaching across.
+alone, not in one generator with an import reaching across: a generator imports no other
+generator, and the `no-restricted-imports` overrides hold it to that — see
+[typescript-style.md](./typescript-style.md#where-a-module-may-import-from).
 
 ## Rules
 
@@ -56,8 +71,9 @@ alone, not in one generator with an import reaching across.
   A target with no equivalent is a silent no-op, never a thrown error.
 - **Never break a message slot.** A keyword that accepts `x-<keyword>-message` must keep
   honouring it — see [vendor-extensions.md](./vendor-extensions.md).
-- The `import/no-cycle` exception for `object.ts` ↔ `<lib>.ts` is deliberate (an object
-  holds schemas, a schema may be an object). Do not add new cycles; do not "fix" that one.
+- The `import/no-cycle` exception for `schema/object.ts` ↔ `schema/<lib>.ts` is deliberate
+  (an object holds schemas, a schema may be an object). Do not add new cycles; do not "fix"
+  that one.
 - Every emitted API must exist in the pinned target version — see
   [target-libraries.md](./target-libraries.md).
 

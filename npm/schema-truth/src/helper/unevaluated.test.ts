@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { arktype } from '../generator/arktype/arktype.js'
-import { effect } from '../generator/effect/effect.js'
-import { valibot } from '../generator/valibot/valibot.js'
-import { zod } from '../generator/zod/zod.js'
+import { arktype } from '../generator/arktype/schema/arktype.js'
+import { effect } from '../generator/effect/schema/effect.js'
+import { valibot } from '../generator/valibot/schema/valibot.js'
+import { zod } from '../generator/zod/schema/zod.js'
 import type { JSONSchema } from '../parser/index.js'
 import { toPascalCase } from './identifier.js'
 import { regexScope } from './regex.js'

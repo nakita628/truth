@@ -573,6 +573,255 @@ export default defineConfig({
           'typescript/no-unnecessary-condition': 'off',
         },
       },
+      // Architecture rules for src: each directory may import only the siblings its message
+      // lists. The lists are globs, not a regex, wherever one depth of `../` is all a directory
+      // has: the regex engine behind this rule has no lookahead, and a pattern it cannot compile
+      // is dropped without a message (nakita628/hono-takibi#587).
+      {
+        // Purpose: a leaf reads nothing of the project: `constants` is plain data, and `file`,
+        //          `format` and `json` each do one thing to what they are handed.
+        // NG:      import { isRecord } from '../guard/index.js'
+        // OK:      import { format } from 'oxfmt'
+        files: ['src/constants/**', 'src/file/**', 'src/format/**', 'src/json/**'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                { group: ['../**'], message: 'leaf module: imports nothing of the project' },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        // Purpose: `parser` reads a document and types it; what a schema means is decided above it.
+        //          Its modules sit at two depths (`x-ext/`), so this one is a regex.
+        // NG:      import { sanitizeSchema } from '../helper/index.js'
+        // OK:      import { INPUT_EXTENSIONS } from '../constants/index.js'
+        files: ['src/parser/**'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  regex:
+                    '^(\\.\\./)+(cli|file|format|generator|guard|helper|json|options|testing|utils)(/.*)?$',
+                  message: 'parser may only import constants',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        // Purpose: a guard answers a question about a value from the value alone.
+        // NG:      import { definitionOf } from '../helper/index.js'
+        // OK:      import type { JSONSchema } from '../parser/index.js'
+        files: ['src/guard/**'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  group: ['../**', '!../constants/**', '!../parser/**'],
+                  message: 'guard may only import constants, parser',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        // Purpose: `options` declares types, from the types of the schema and of its definitions.
+        // NG:      import { zod } from '../generator/zod/schema/index.js'
+        // OK:      import type { SchemaDefinitions } from '../helper/schema.js'
+        files: ['src/options/**'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  group: ['../**', '!../helper/**', '!../parser/**'],
+                  message: 'options may only import helper, parser',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        // Purpose: a helper serves the generators, so it reads none of them: what one generator
+        //          needs of another is a helper both read.
+        // NG:      import { zod } from '../generator/zod/schema/index.js'
+        // OK:      import { isInt64 } from '../guard/index.js'
+        files: ['src/helper/**'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  group: [
+                    '../**',
+                    '!../constants/**',
+                    '!../guard/**',
+                    '!../options/**',
+                    '!../parser/**',
+                    '!../utils/**',
+                  ],
+                  message: 'helper may only import constants, guard, options, parser, utils',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        // Purpose: the command line reads a file, hands the schema to the generator it is given
+        //          and writes the result: it knows no generator, so one binary carries one.
+        // NG:      import { schemaToZod } from '../generator/zod/index.js'
+        // OK:      import { parseSchemaFile } from '../parser/index.js'
+        files: ['src/cli/**'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  group: ['../**', '!../file/**', '!../format/**', '!../guard/**', '!../parser/**'],
+                  message: 'cli may only import file, format, guard, parser',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        // Purpose: the test helpers set a directory up and tear it down, with `file` alone.
+        // NG:      import { schemaToZod } from '../generator/zod/index.js'
+        // OK:      import { mkdir } from '../file/index.js'
+        files: ['src/testing/**'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                { group: ['../**', '!../file/**'], message: 'testing may only import file' },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        // Purpose: a generator turns a schema into source text. It writes no file and formats
+        //          nothing, and it reads no other generator: what two of them share is a helper.
+        //          Its modules sit at two depths, so these two are regexes.
+        // NG:      import { fmt } from '../../format/index.js'
+        // NG:      import { string } from '../../zod/schema/string.js'
+        // OK:      import { zodError } from '../../../helper/index.js'
+        files: ['src/generator/**'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  regex: '^(\\.\\./)+(cli|file|format|json|testing)(/.*)?$',
+                  message:
+                    'generator may only import constants, guard, helper, options, parser, utils',
+                },
+                {
+                  regex: '^(\\.\\./)+(ajv|arktype|effect|typebox|valibot|yup|zod)(/.*)?$',
+                  message: 'a generator reads no other generator: what two share is a helper',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        // Purpose: the emitters of a generator are read through their barrel, `schema/index.ts`,
+        //          so what `schema/` offers is listed in one place. The rules of
+        //          `src/generator/**` are repeated: an override replaces the rule it names.
+        // NG:      import { zod } from './schema/zod.js'
+        // OK:      import { type, zod } from './schema/index.js'
+        files: ['src/generator/*/index.ts'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  regex: '^(\\.\\./)+(cli|file|format|json|testing)(/.*)?$',
+                  message:
+                    'generator may only import constants, guard, helper, options, parser, utils',
+                },
+                {
+                  regex: '^(\\.\\./)+(ajv|arktype|effect|typebox|valibot|yup|zod)(/.*)?$',
+                  message: 'a generator reads no other generator: what two share is a helper',
+                },
+                {
+                  group: ['./schema/*', '!./schema/index.js'],
+                  message: 'read an emitter through the barrel: ./schema/index.js',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        // Purpose: an emitter turns one node into an expression. The document generator,
+        //          `../index.js`, calls the emitters and never the other way around.
+        // NG:      import { schemaToZod } from '../index.js'
+        // OK:      import { object } from './object.js'
+        files: ['src/generator/*/schema/**'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  regex: '^(\\.\\./)+(cli|file|format|json|testing)(/.*)?$',
+                  message:
+                    'generator may only import constants, guard, helper, options, parser, utils',
+                },
+                {
+                  regex: '^(\\.\\./)+(ajv|arktype|effect|typebox|valibot|yup|zod)(/.*)?$',
+                  message: 'a generator reads no other generator: what two share is a helper',
+                },
+                {
+                  group: ['../index.js'],
+                  message: 'an emitter does not read the document generator above it',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        // Purpose: the package root offers each emitter as its barrel offers it.
+        // NG:      export { zod } from './generator/zod/schema/zod.js'
+        // OK:      export { zod } from './generator/zod/schema/index.js'
+        files: ['src/index.ts'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  group: ['./generator/*/schema/*', '!./generator/*/schema/index.js'],
+                  message:
+                    'read an emitter through the barrel: ./generator/<library>/schema/index.js',
+                },
+              ],
+            },
+          ],
+        },
+      },
       {
         files: ['src/utils/**'],
         rules: {
@@ -587,14 +836,54 @@ export default defineConfig({
         },
       },
       {
+        files: ['src/generator/*/index.ts', 'src/generator/*/schema/**'],
+        // The tests beside the emitters keep every rule: an override that names them here
+        // would turn `unicorn/consistent-function-scoping` off for them as well.
+        excludeFiles: ['**/*.test.ts'],
+        rules: {
+          // Purpose: a module of a generator is one function, the one it exports. What the
+          //          function needs, a table or a step, is written inside it: the module is
+          //          read from its signature down, and nothing beside the function grows into
+          //          a second one. What two modules share is a `helper`. A barrel only
+          //          re-exports, so it stays as it is.
+          // NG:      const FORMAT_STRING = { email: 'email()' }
+          //          export function string(schema: JSONSchema) { ... }
+          // NG:      function lengthChecks(schema: JSONSchema) { ... }
+          //          export function string(schema: JSONSchema) { ... }
+          // NG:      export function isInt64(schema: JSONSchema) { ... }
+          //          export function integer(schema: JSONSchema) { ... }
+          // OK:      export function string(schema: JSONSchema) {
+          //            const FORMAT_STRING = { email: 'email()' }
+          //            function lengthChecks() { ... }
+          //            ...
+          //          }
+          // OK:      export * from './string.js'
+          'custom/single-function-module': 'error',
+          // Purpose: the other half of the same decision. This rule moves a function that
+          //          captures nothing out of the function it is written in, to the module
+          //          level, which `custom/single-function-module` keeps empty. What it guards
+          //          against, a helper built again on every call, was measured on the built
+          //          package: the 598 fixture documents take about 33 ms to generate in place
+          //          of 31 ms, a few microseconds a document. A table worth building once (a
+          //          `Set`, a compiled pattern) sits in a helper beside the function reading it.
+          // NG:      function lit(value: unknown) { ... }
+          //          export function _enum(schema: JSONSchema) { ... }
+          // OK:      export function _enum(schema: JSONSchema) {
+          //            function lit(value: unknown) { ... }
+          //            ...
+          //          }
+          'unicorn/consistent-function-scoping': 'off',
+        },
+      },
+      {
         // The one intentional cycle: a JSON Schema object holds schemas, and a schema
         // may be an object, so each generator's `object.ts` and its entry module call
         // each other. Untangling it would mean passing the entry point in as a
         // parameter through every emitter — the rule stays on everywhere else, which is
         // where an accidental cycle would appear.
         files: [
-          'src/generator/*/object.ts',
-          'src/generator/{zod,valibot,effect,typebox,arktype,ajv,yup}/{zod,valibot,effect,typebox,arktype,ajv,yup}.ts',
+          'src/generator/*/schema/object.ts',
+          'src/generator/{zod,valibot,effect,typebox,arktype,ajv,yup}/schema/{zod,valibot,effect,typebox,arktype,ajv,yup}.ts',
         ],
         rules: { 'import/no-cycle': 'off' },
       },
@@ -653,6 +942,9 @@ export default defineConfig({
           'unicorn/no-array-sort': 'off',
           // Stub callbacks (`() => {}` passed as a generator) are the point.
           'no-empty-function': 'off',
+          // The architecture rules describe what `src` ships: a suite reaches for whatever
+          // it asserts on, a generator from a helper's test or `testing` from anywhere.
+          'no-restricted-imports': 'off',
           // A few suites still branch before `expect` when a fixture is missing a file.
           'vitest/no-conditional-expect': 'off',
           'vitest/no-identical-title': 'error',

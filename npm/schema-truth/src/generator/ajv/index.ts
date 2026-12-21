@@ -1,6 +1,6 @@
 import { sanitizeSchema } from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { ajv } from './ajv.js'
+import { ajv } from './schema/index.js'
 
 /**
  * Convert a JSON Schema document to Ajv TypeScript: a reconstructed draft-07
