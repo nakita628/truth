@@ -2,7 +2,13 @@
 // cspell:ignore Cafue
 import { describe, expect, it } from 'vite-plus/test'
 
-import { isRecord, makeSafeKey, toIdentifierPascalCase, toPascalCase } from './index.js'
+import {
+  analyzeGraph,
+  isRecord,
+  makeSafeKey,
+  toIdentifierPascalCase,
+  toPascalCase,
+} from './index.js'
 
 describe('toPascalCase', () => {
   it('capitalizes a single word', () => {
@@ -131,5 +137,99 @@ describe('isRecord', () => {
     expect(isRecord(1)).toBe(false)
     expect(isRecord(true)).toBe(false)
     expect(isRecord(undefined)).toBe(false)
+  })
+})
+
+describe('analyzeGraph', () => {
+  it.each<
+    [
+      string,
+      readonly string[],
+      { readonly [node: string]: readonly string[] },
+      readonly string[],
+      readonly (readonly [string, readonly string[]])[],
+    ]
+  >([
+    ['no node', [], {}, [], []],
+    ['a node that leads nowhere', ['a'], {}, ['a'], []],
+    ['a chain, what is reached first', ['a'], { a: ['b'], b: ['c'] }, ['c', 'b', 'a'], []],
+    [
+      'a node two nodes lead to, once',
+      ['a'],
+      { a: ['b', 'c'], b: ['d'], c: ['d'] },
+      ['d', 'b', 'c', 'a'],
+      [],
+    ],
+    ['a node that leads to itself', ['a'], { a: ['a'] }, ['a'], [['a', ['a']]]],
+    [
+      'a mutual cycle',
+      ['a'],
+      { a: ['b'], b: ['a'] },
+      ['a', 'b'],
+      [
+        ['a', ['a', 'b']],
+        ['b', ['a', 'b']],
+      ],
+    ],
+    [
+      'a cycle closed before what leads to it',
+      ['a'],
+      { a: ['b'], b: ['c'], c: ['b', 'd'] },
+      ['d', 'b', 'c', 'a'],
+      [
+        ['b', ['b', 'c']],
+        ['c', ['b', 'c']],
+      ],
+    ],
+    [
+      'two cycles, one reached from the other',
+      ['a', 'x'],
+      { a: ['b'], b: ['a', 'x'], x: ['y'], y: ['x'] },
+      ['x', 'y', 'a', 'b'],
+      [
+        ['x', ['x', 'y']],
+        ['y', ['x', 'y']],
+        ['a', ['a', 'b']],
+        ['b', ['a', 'b']],
+      ],
+    ],
+    [
+      'every node of a cycle another path closes',
+      ['a'],
+      { a: ['b', 'c'], b: ['d'], c: ['d'], d: ['a'] },
+      ['a', 'b', 'd', 'c'],
+      [
+        ['a', ['a', 'b', 'd', 'c']],
+        ['b', ['a', 'b', 'd', 'c']],
+        ['d', ['a', 'b', 'd', 'c']],
+        ['c', ['a', 'b', 'd', 'c']],
+      ],
+    ],
+    ['each start once, in the order given', ['b', 'a', 'b'], { a: ['b'] }, ['b', 'a'], []],
+  ])('%s', (_, nodes, edges, order, cycles) => {
+    const found = analyzeGraph(nodes, (node) => edges[node] ?? [])
+    expect(found.order).toStrictEqual(order)
+    expect([...found.cycles]).toStrictEqual(cycles)
+  })
+
+  it('walks a chain longer than the call stack', () => {
+    const { order, cycles } = analyzeGraph([0], (node) => (node < 200_000 ? [node + 1] : []))
+    expect([order.length, order[0], order.at(-1), cycles.size]).toStrictEqual([
+      200_001, 200_000, 0, 0,
+    ])
+  })
+
+  it('reads the edges of a node once, from any iterable', () => {
+    const read: string[] = []
+    const edges = new Map([
+      ['a', new Set(['b', 'c'])],
+      ['b', new Set(['c'])],
+    ])
+    const { order } = analyzeGraph(edges.keys(), (node) => {
+      read.push(node)
+      return edges.get(node) ?? []
+    })
+    expect(order).toStrictEqual(['c', 'b', 'a'])
+    expect(read).toStrictEqual(['a', 'b', 'c'])
   })
 })

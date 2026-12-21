@@ -23,8 +23,9 @@ be worked around. `*.test.ts` relaxes some of it — see the testing rule.
   `dependencies` / `peerDependencies`, a function of `src/utils` stands alone
   (`custom/standalone-function`, see [architecture.md](./architecture.md)), a private
   function that returns one short expression and is named in one place is written where it
-  is used (`custom/no-single-use-wrapper`), and a test asserts with `toBe` /
-  `toStrictEqual` (`custom/exact-matcher`, see [testing.md](./testing.md)).
+  is used (`custom/no-single-use-wrapper`), shipped code does not throw
+  (`custom/no-throw`), and a test asserts with `toBe` / `toStrictEqual`
+  (`custom/exact-matcher`, see [testing.md](./testing.md)).
 - Names say what they hold (`id-length`, `id-denylist`): one letter only for `k` / `v`,
   `a` / `b`, `s`, `i` and type parameters; no `d`, `fn`, `str`, `data`. Tests are exempt.
 - A lookup table is written `as const`, with `satisfies` where its values share a type
@@ -35,6 +36,9 @@ be worked around. `*.test.ts` relaxes some of it — see the testing rule.
 - A name the document supplies reads a record through `ownValue(record, name)` (from
   `schema-truth`). `record[name]` answers `constructor` and `toString` with what every object
   inherits, so a schema named like one would be found where the document holds none.
+- A walk that does not depend on what it visits is generic over it: `analyzeGraph<T>` orders
+  the `$ref` graph by name and a schema's own objects by identity. A type parameter is there
+  to remove a second copy of a function, not to model the document.
 - `noUncheckedIndexedAccess` is on: an index read may be `undefined`; check it or
   destructure. Conditions are booleans (`strict-boolean-expressions`,
   `no-unnecessary-condition`): test a nullable value against `undefined`, a length against
@@ -71,11 +75,13 @@ be worked around. `*.test.ts` relaxes some of it — see the testing rule.
 
 ## Errors and async
 
-- Do not throw out of the public API. `parseOpenAPI` folds every failure into
+- **Shipped code does not throw** (`custom/no-throw`). `parseOpenAPI` folds every failure into
   `{ ok: false, error } as const`; there is no named `Result` type, the union is inferred from
-  the returns. The code builders have nothing that can fail.
-- If a throw is unavoidable, throw an `Error` with a message (`only-throw-error`,
-  `unicorn/error-message`).
+  the returns.
+- The code builders have nothing that can fail. A document they cannot take as written is
+  read as what it can mean and generated: a schema that holds itself as an object, as
+  swagger-parser's `dereference` leaves it, is written as the reference it stands for
+  (`helper/cycle.ts`).
 - A catch binding is named **`error`** (`unicorn/catch-error-name`).
 - Promises: `await`, never `.then()` chains (`promise/prefer-await-to-then`); no floating
   promises.

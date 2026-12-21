@@ -76,6 +76,8 @@ ran part of it, say which part.
   message the caller can show as-is. Keep every new failure path inside that result.
 - **The code builders are pure**: data in, a string of source code out. No filesystem, no
   network, no global state.
+- **Nothing in `src` throws** (`custom/no-throw`). A builder handed a document that holds a
+  recursion as an object generates what the bundled document generates.
 - **Never hand-edit generated files:** `pnpm-lock.yaml` (let `pnpm install` write it), `dist/`,
   and the TypeSpec tests' `tmp-spec.tsp` / `tmp/` work files.
 - **Never edit `version` in `npm/oas-truth/package.json` or its `CHANGELOG.md`**: add a

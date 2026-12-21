@@ -41,7 +41,6 @@ export function makeParametersDeclarations(
         content === undefined ? inlineWireReferences(schema, components.schemas) : schema,
         components.schemas,
         options?.identifiers,
-        `components.parameters.${name}`,
       ),
       param.in,
       {

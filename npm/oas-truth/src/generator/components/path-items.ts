@@ -11,7 +11,6 @@ export function makePathItemsDeclarations(
 ) {
   return entriesWithIdentifiers(components.pathItems ?? {}).map(([name, pathItem, ident]) => {
     const code = slottedCode(pathItem, adapter, components, options, {
-      label: `components.pathItems.${name}`,
       slot: 'response-content',
     })
     return makeValueDeclaration(name, ident, 'PathItem', code, options)

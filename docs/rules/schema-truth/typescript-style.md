@@ -96,9 +96,10 @@ a line here. Tests are exempt: a suite reaches for whatever it asserts on.
   the literal it returns its contextual type, or a value that would otherwise come back as
   `any` (`(): unknown => JSON.parse(raw)`). Do not wrap a one-off expression in a helper or
   an IIFE just to annotate it.
-- **Failures land in the error channel.** `fmt`, `parseJson` and `parseSchemaFile` are
-  Effects. There is no `{ ok }` Result type. When something must throw, throw an
-  `Error` with a message; name the catch binding `error`.
+- **Failures land in the error channel, and nothing throws** (`custom/no-throw`). `fmt`,
+  `parseJson` and `parseSchemaFile` are Effects. There is no `{ ok }` Result type. A
+  generator has no failure: a keyword it cannot express is a no-op, and a value it cannot
+  take as written is read as what it can mean. Name a catch binding `error`.
 - **No `console`** in the package (the CLI reports through its own path); `fixtures/` and
   `apps/` are separate workspaces and not bound by this config.
 - **Suppressions live at the call site** as `oxlint-disable-next-line <rule>` with a

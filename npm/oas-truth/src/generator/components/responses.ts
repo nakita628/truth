@@ -18,7 +18,6 @@ export function makeResponsesDeclarations(
     const resolved = resolveReference(entry, { components }, isResponse, RESPONSE_KIND)
     if (!resolved.ok) return []
     const code = slottedCode(resolved.value, adapter, components, options, {
-      label: `components.responses.${name}`,
       slot: 'response-content',
     })
     return [makeValueDeclaration(name, ident, 'Response', code, options)]

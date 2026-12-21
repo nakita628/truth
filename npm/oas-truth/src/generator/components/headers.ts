@@ -25,12 +25,7 @@ export function makeHeadersDeclarations(
     if (schema === undefined) return []
     const parts = declarationParts(
       adapter,
-      prepareInlineSchema(
-        schema,
-        components.schemas,
-        options?.identifiers,
-        `components.headers.${name}`,
-      ),
+      prepareInlineSchema(schema, components.schemas, options?.identifiers),
       undefined,
       {
         ...(content !== undefined && { contentType: content.mediaType }),

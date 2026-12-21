@@ -79,6 +79,15 @@ export default defineConfig({
       // OK:      function isSchema(value: unknown): value is JSONSchema { return isRecord(value) }
       // OK:      function load(path: string) { return Effect.gen(function* () { ... }) }
       'custom/no-single-use-wrapper': 'error',
+      // Purpose: shipped code does not throw. A generator is handed a document someone else
+      //          wrote: what it cannot take as written it reads as what it can mean and
+      //          generates that, and what went wrong in the CLI is an Effect failure, which the
+      //          type of the program declares. An exception is a path no type declares, and a
+      //          consumer would have to catch what it cannot see.
+      // NG:      if (ancestors.has(value)) throw new Error('the schema refers back to itself')
+      // OK:      if (written.has(value)) return {}
+      // OK:      return yield* new FormatError({ message })
+      'custom/no-throw': 'error',
       // Purpose: a constant table keeps the literal type of every member, so the type of a
       //          member is read off the table and nothing restates it. A table with no declared
       //          type is `as const`; a table is not declared with an index signature, which

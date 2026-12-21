@@ -16,12 +16,7 @@ export function makeMediaTypesDeclarations(
     if (!('schema' in media) || !isRecord(media.schema)) return []
     const parts = declarationParts(
       adapter,
-      prepareInlineSchema(
-        media.schema,
-        components.schemas,
-        options?.identifiers,
-        `components.mediaTypes.${name}`,
-      ),
+      prepareInlineSchema(media.schema, components.schemas, options?.identifiers),
       undefined,
       definitionsOption(components.schemas, options?.identifiers),
     )

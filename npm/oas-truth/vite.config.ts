@@ -62,6 +62,15 @@ export default defineConfig({
       // OK:      const expression = written.replaceAll(LAZY, '$1')
       // OK:      function isSchema(value: unknown): value is Schema { return isRecord(value) }
       'custom/no-single-use-wrapper': 'error',
+      // Purpose: shipped code does not throw. A builder is handed a document someone else
+      //          wrote: what it cannot take as written it reads as what it can mean and
+      //          generates that, and `parseOpenAPI` returns what went wrong as
+      //          `{ ok: false, error }`. An exception is a path no type declares, and a consumer
+      //          would have to catch what it cannot see.
+      // NG:      if (ancestors.has(value)) throw new Error('the schema refers back to itself')
+      // OK:      if (written.has(value)) return {}
+      // OK:      return { ok: false, error: `Failed to read ${input}` } as const
+      'custom/no-throw': 'error',
       // Purpose: a constant table keeps the literal type of every member, so the type of a
       //          member is read off the table and nothing restates it. A table with no declared
       //          type is `as const`; a table is not declared with an index signature, which
