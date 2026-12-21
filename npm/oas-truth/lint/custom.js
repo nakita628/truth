@@ -26,6 +26,8 @@
 //                                 expression and is named in one place is written where it
 //                                 is used, with or without a comment above it. A type guard
 //                                 stays a function, as it narrows only as one
+//   custom/no-throw               shipped code does not throw: what a document holds is read
+//                                 as what it can mean, and a failure is a value
 //   custom/const-table            a constant table (an UPPER_SNAKE_CASE object or array
 //                                 literal) is written `as const`, and is not declared with an
 //                                 index signature: its members keep their literal types, and a
@@ -293,6 +295,22 @@ export default {
             context.report({
               node: id,
               message: `\`${id.name}\` is a table with no declared type: write it \`as const\`, so each member keeps its literal type (\`as const satisfies T\` where the members share a type).`,
+            })
+          },
+        }
+      },
+    },
+    'no-throw': {
+      meta: { docs: { description: 'shipped code does not throw' } },
+      create(context) {
+        const filename = filenameOf(context)
+        if (isTestPath(filename) || !SHIPPED_FILE.test(filename.replaceAll('\\', '/'))) return {}
+        return {
+          ThrowStatement(node) {
+            context.report({
+              node,
+              message:
+                'Shipped code does not throw: a caller would have to catch what no type declares. Return what went wrong as a value, or read the input as what it can mean and generate that.',
             })
           },
         }

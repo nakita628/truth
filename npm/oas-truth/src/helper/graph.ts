@@ -2,7 +2,7 @@ import { coerceDefault } from 'schema-truth'
 
 import type { CyclicTypeStyle } from '../adapter/index.js'
 import type { Schema } from '../openapi/index.js'
-import { isRecord } from '../utils/index.js'
+import { analyzeGraph, isRecord } from '../utils/index.js'
 import { isSchema, subschemas } from './discriminator.js'
 import { schemaRefToName } from './naming.js'
 
@@ -36,37 +36,7 @@ export function analyzeSchemas(schemas: { readonly [k: string]: Schema }) {
       [...new Set(collectSchemaRefs(schema))].filter((ref) => Object.hasOwn(schemas, ref)),
     ]),
   )
-  const index = new Map<string, number>()
-  const low = new Map<string, number>()
-  const stack: string[] = []
-  const onStack = new Set<string>()
-  const components: (readonly string[])[] = []
-  const connect = (name: string) => {
-    index.set(name, index.size)
-    low.set(name, index.size - 1)
-    stack.push(name)
-    onStack.add(name)
-    for (const next of edges.get(name) ?? []) {
-      if (!index.has(next)) connect(next)
-      if (onStack.has(next)) low.set(name, Math.min(low.get(name) ?? 0, low.get(next) ?? 0))
-    }
-    if (low.get(name) === index.get(name)) {
-      const group = stack.splice(stack.lastIndexOf(name))
-      for (const member of group) onStack.delete(member)
-      components.push(group)
-    }
-  }
-  for (const name of edges.keys()) {
-    if (!index.has(name)) connect(name)
-  }
-  const cycles = new Map(
-    components
-      .filter(
-        (group) => group.length > 1 || (edges.get(group[0] ?? '') ?? []).includes(group[0] ?? ''),
-      )
-      .flatMap((group) => group.map((name) => [name, group] as const)),
-  )
-  return { order: components.flat(), cycles }
+  return analyzeGraph(edges.keys(), (name) => edges.get(name) ?? [])
 }
 
 type HelperStyle = CyclicTypeStyle & { readonly defaultSide?: 'input' | 'output' }

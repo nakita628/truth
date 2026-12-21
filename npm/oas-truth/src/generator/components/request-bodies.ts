@@ -11,7 +11,6 @@ export function makeRequestBodiesDeclarations(
 ) {
   return entriesWithIdentifiers(components.requestBodies ?? {}).map(([name, body, ident]) => {
     const code = slottedCode(body, adapter, components, options, {
-      label: `components.requestBodies.${name}`,
       slot: 'request-content',
     })
     return makeValueDeclaration(name, ident, 'RequestBody', code, options)

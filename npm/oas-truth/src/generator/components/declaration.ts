@@ -106,7 +106,7 @@ export function slottedCode(
   adapter: ComponentAdapter,
   components: Components,
   options: ComponentCodeOptions | undefined,
-  slot: Pick<SchemaReplacementsOptions, 'label' | 'slot' | 'isNamed'>,
+  slot: Pick<SchemaReplacementsOptions, 'slot' | 'isNamed'>,
 ) {
   const replacements = makeSchemaReplacements(value, adapter, {
     ...slot,

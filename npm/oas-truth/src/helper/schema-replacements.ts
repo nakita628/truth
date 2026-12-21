@@ -3,7 +3,6 @@ import { isParamStyle } from '../adapter/index.js'
 import type { Components, Schema } from '../openapi/index.js'
 import { isRecord } from '../utils/index.js'
 import { contentSchema } from './content.js'
-import { assertAcyclicSchema } from './cycle.js'
 import {
   prepareInlineSchema,
   definitionsOption,
@@ -38,7 +37,13 @@ export type SchemaReplacementsOptions = {
    * own values from them, as a component declaration does.
    */
   readonly schemas?: { readonly [k: string]: Schema }
-  /** Where `value` sits (`components.responses.Ok`), which a circular schema's error names. */
+  /**
+   * Where `value` sits (`components.responses.Ok`). Nothing reads it: it named the place in
+   * the error a schema that refers back to itself as an object was refused with, and such a
+   * schema is generated now.
+   *
+   * @deprecated
+   */
   readonly label?: string
   /** The document's `components.mediaTypes`, which a header's or parameter's `content` may name. */
   readonly mediaTypes?: Components['mediaTypes']
@@ -180,11 +185,6 @@ function wrapSlot(
   return adapter.wrapSchema ? adapter.wrapSchema(expr, slotAt(path, options?.slot)) : expr
 }
 
-/** Where `path` sits in the document, as a circular schema's error names it. */
-function labelAt(path: readonly string[], options: SchemaReplacementsOptions | undefined) {
-  return [...(options?.label === undefined ? [] : [options.label]), ...path].join('.')
-}
-
 export function makeSchemaReplacements(
   value: unknown,
   adapter: ComponentAdapter,
@@ -223,8 +223,6 @@ function makeEntries(
   if (isUnreadContentSchema(path, adapter)) return [[v, valueToLiteral(v)]]
   if (path.at(-1) === 'schema') {
     if (isInlineSchema(v)) {
-      // A circular schema never reaches a generator.
-      assertAcyclicSchema(v, labelAt(path, options))
       const raw = adapter.toExpression(
         prepareInlineSchema(v, options?.schemas, options?.identifiers),
         undefined,
@@ -276,7 +274,6 @@ function parameterSlotCode(
 ) {
   const schemaPath = [...path, 'schema']
   const schema = inlineWireReferences(parameter.schema, options?.schemas)
-  assertAcyclicSchema(schema, labelAt(schemaPath, options))
   const raw = adapter.toExpression(
     prepareInlineSchema(schema, options?.schemas, options?.identifiers),
     parameter.paramIn,
@@ -312,7 +309,6 @@ function contentSlotCode(
 ) {
   const mediaPath = [...path, 'content', content.mediaType]
   const contentPath = [...mediaPath, 'schema']
-  assertAcyclicSchema(content.schema, labelAt(contentPath, options))
   const raw = adapter.toExpression(
     prepareInlineSchema(content.schema, options?.schemas, options?.identifiers),
     content.paramIn,

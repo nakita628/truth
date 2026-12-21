@@ -1,5 +1,5 @@
 import type { ComponentAdapter } from '../../adapter/index.js'
-import { assertAcyclicSchema } from '../../helper/cycle.js'
+import { acyclicSchemas } from '../../helper/cycle.js'
 import {
   definitionsOption,
   isSchema,
@@ -252,17 +252,14 @@ export function makeSchemaDeclarations(
   options?: SchemasOptions,
 ) {
   const identifiers = makeSchemaIdentifiers(schemas)
-  // One memo for every component, so a subtree they share is walked once.
-  const acyclic = new WeakSet<object>()
-  for (const [name, schema] of Object.entries(schemas)) {
-    assertAcyclicSchema(schema, `components.schemas.${name}`, acyclic)
-  }
+  // A recursion the document holds as an object is a reference from here on.
+  const held = acyclicSchemas(schemas)
   const pinned = Object.fromEntries(
-    Object.entries(schemas).map(([name, schema]) => [
+    Object.entries(held).map(([name, schema]) => [
       name,
       mapSchema(schema, (node) =>
         withoutDefinitions(
-          pinRenamedMemberValues(pinOwnDiscriminatorValues(node, schemas), identifiers),
+          pinRenamedMemberValues(pinOwnDiscriminatorValues(node, held), identifiers),
         ),
       ),
     ]),
@@ -310,7 +307,7 @@ export function makeSchemaDeclarations(
     const externals =
       container === undefined
         ? []
-        : [...new Set(peers.flatMap((peer) => collectSchemaRefs(schemas[peer])))].flatMap((ref) =>
+        : [...new Set(peers.flatMap((peer) => collectSchemaRefs(held[peer])))].flatMap((ref) =>
             peers.includes(ref) || !identifiers.has(ref) ? [] : [`${identifiers.get(ref)}Schema`],
           )
     const rendered =

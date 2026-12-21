@@ -12,7 +12,6 @@ export function makeCallbacksDeclarations(
   return entriesWithIdentifiers(components.callbacks ?? {}).flatMap(([name, callback, ident]) => {
     if ('$ref' in callback && typeof callback.$ref === 'string') return []
     const code = slottedCode(callback, adapter, components, options, {
-      label: `components.callbacks.${name}`,
       slot: 'response-content',
       isNamed: true,
     })

@@ -2,7 +2,7 @@ import { ownValue } from 'schema-truth'
 
 import type { Schema } from '../openapi/index.js'
 import { isRecord, toIdentifierPascalCase } from '../utils/index.js'
-import { assertAcyclicSchema } from './cycle.js'
+import { acyclicSchema, acyclicSchemas } from './cycle.js'
 import { makeSchemaIdentifiers, schemaRefToName } from './naming.js'
 
 /** Keys whose value is a subschema (or a list of them) and keys whose value maps names to subschemas. */
@@ -226,17 +226,18 @@ export function prepareInlineSchema(
   schema: Schema,
   schemas: { readonly [k: string]: Schema } | undefined,
   identifiers?: ReadonlyMap<string, string>,
-  slot = 'an inline schema',
 ) {
-  assertAcyclicSchema(schema, slot)
+  // A recursion the document holds as an object is a reference from here on.
+  const inline = acyclicSchema(schema, schemas)
   const names = identifiers ?? (schemas === undefined ? undefined : schemaIdentifiersOf(schemas))
-  if (names === undefined) return schema
+  if (names === undefined) return inline
+  const held = schemas === undefined ? undefined : acyclicSchemas(schemas)
   // Pinning reads the members' schemas; the rename needs only the map.
   const pinned =
-    schemas === undefined
-      ? schema
-      : mapSchema(schema, (node) =>
-          pinRenamedMemberValues(pinOwnDiscriminatorValues(node, schemas), names),
+    held === undefined
+      ? inline
+      : mapSchema(inline, (node) =>
+          pinRenamedMemberValues(pinOwnDiscriminatorValues(node, held), names),
         )
   return mapSchema(pinned, (node) => rewriteCollisionRef(node, names))
 }
@@ -292,21 +293,24 @@ export function inlineWireReferences(
   schemas: { readonly [k: string]: Schema } | undefined,
 ) {
   if (schemas === undefined) return schema
+  // A recursion the document holds as an object is a reference from here on.
+  const own = acyclicSchema(schema, schemas)
+  const named = acyclicSchemas(schemas)
   const state = { hasDiscriminator: false }
   const inline = (node: Schema, following: ReadonlySet<string>): Schema =>
     mapSchema(node, (each) => {
       if (each.discriminator !== undefined) state.hasDiscriminator = true
       const key = typeof each.$ref === 'string' ? componentSchemaKey(each.$ref) : undefined
-      const target = key === undefined || following.has(key) ? undefined : ownSchema(schemas, key)
+      const target = key === undefined || following.has(key) ? undefined : ownSchema(named, key)
       if (key === undefined || target === undefined) return each
-      if (isWireText(target, schemas, new Set([key]))) return each
+      if (isWireText(target, named, new Set([key]))) return each
       const { $ref: _ref, ...beside } = each
       const held = inline(target, new Set([...following, key]))
       if (Object.keys(beside).length === 0) return held
       return { ...beside, allOf: [held, ...listOf(beside.allOf).filter(isSchema)] }
     })
-  const inlined = inline(schema, new Set())
-  return state.hasDiscriminator ? schema : inlined
+  const inlined = inline(own, new Set())
+  return state.hasDiscriminator ? own : inlined
 }
 
 const referenceDefinitionMaps = new WeakMap<object, { readonly [name: string]: Schema }>()
@@ -327,7 +331,7 @@ function referenceDefinitions(
   if (known !== undefined) return known
   const names = identifiers ?? schemaIdentifiersOf(schemas)
   const built = Object.fromEntries(
-    Object.entries(schemas).map(([name, schema]) => [
+    Object.entries(acyclicSchemas(schemas)).map(([name, schema]) => [
       renamedIdentifier(name, names) ?? name,
       mapSchema(schema, (node) => rewriteCollisionRef(node, names)),
     ]),
