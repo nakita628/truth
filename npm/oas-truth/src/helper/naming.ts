@@ -1,4 +1,6 @@
-import { claimName, safeDecode, toIdentifierPascalCase } from '../utils/index.js'
+import { safeDecode, toIdentifierPascalCase } from 'schema-truth'
+
+import { claimName } from '../utils/index.js'
 
 /**
  * Extract the component name from a `$ref`, decoding percent-encoding so the

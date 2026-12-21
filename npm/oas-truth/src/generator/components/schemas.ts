@@ -1,3 +1,5 @@
+import { toIdentifierPascalCase } from 'schema-truth'
+
 import type { ComponentAdapter } from '../../adapter/index.js'
 import { acyclicSchemas } from '../../helper/cycle.js'
 import {
@@ -15,7 +17,7 @@ import { analyzeSchemas, collectSchemaRefs, makeCyclicType } from '../../helper/
 import { wrapReferences } from '../../helper/identifiers.js'
 import { makeSchemaIdentifiers, schemaRefToName } from '../../helper/naming.js'
 import type { Components, Schema } from '../../openapi/index.js'
-import { claimName, declarationFileName, toIdentifierPascalCase } from '../../utils/index.js'
+import { claimName, declarationFileName } from '../../utils/index.js'
 import { declarationParts } from './declaration.js'
 
 export type SchemasOptions = {

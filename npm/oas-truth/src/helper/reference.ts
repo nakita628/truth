@@ -1,6 +1,6 @@
-import { ownValue } from 'schema-truth'
+import { ownValue, safeDecode } from 'schema-truth'
 
-import { isRecord, safeDecode } from '../utils/index.js'
+import { isRecord } from '../utils/index.js'
 
 /** What {@link resolveReference} gives: the object a chain of references names, or why none. */
 export type Resolved<T> =

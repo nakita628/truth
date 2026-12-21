@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { coerceDefault } from './default.js'
+import { coerceDefault, definitionOf } from './default.js'
 
 describe('coerceDefault', () => {
   it('reads an array default by the first schema of a draft-04 items list (#253)', () => {
@@ -513,5 +513,29 @@ describe('coerceDefault through definitions that name the next one twice (#440)'
       keep: true,
       value: 1,
     })
+  })
+})
+
+describe('definitionOf', () => {
+  const definitions = { User: { type: 'string' }, 'My Pet': { type: 'number' }, '100%': {} }
+
+  it.each<[string, JSONSchema | undefined]>([
+    ['#/$defs/User', { type: 'string' }],
+    ['#/definitions/User', { type: 'string' }],
+    ['#/components/schemas/User', { type: 'string' }],
+    ['#/$defs/My%20Pet', { type: 'number' }],
+    // A sequence that is no encoding is read as it is written, and nothing throws.
+    ['#/$defs/100%', {}],
+    ['#/$defs/Missing', undefined],
+    // A name every object inherits is no definition.
+    ['#/$defs/constructor', undefined],
+    ['#/$defs/User/properties/name', undefined],
+    ['#', undefined],
+  ])('%s', (ref, expected) => {
+    expect(definitionOf(ref, definitions)).toStrictEqual(expected)
+  })
+
+  it('names nothing without definitions', () => {
+    expect(definitionOf('#/$defs/User', undefined)).toBeUndefined()
   })
 })

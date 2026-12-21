@@ -1,18 +1,8 @@
-import { DEFINITION_REF_PREFIXES } from '../constants/index.js'
 import { isSchemaObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { ownValue } from '../utils/index.js'
+import { definitionRef } from './definition-ref.js'
 import type { SchemaDefinitions } from './schema.js'
-
-function definitionName(ref: string) {
-  for (const prefix of DEFINITION_REF_PREFIXES) {
-    if (!ref.startsWith(prefix)) continue
-    const rest = ref.slice(prefix.length)
-    if (rest === '' || rest.includes('/')) return undefined
-    return decodeURIComponent(rest)
-  }
-  return undefined
-}
 
 /**
  * The string values a schema's own `propertyName` property is held to (`const`, or the
@@ -104,7 +94,7 @@ export function discriminatedMembers(
     (entry): entry is [string, string] => typeof entry[1] === 'string',
   )
   const resolved = members.map((member) => {
-    const name = member.$ref === undefined ? undefined : definitionName(member.$ref)
+    const name = member.$ref === undefined ? undefined : definitionRef(member.$ref)?.name
     if (name === undefined) return { member, name, mapped: [], own: undefined }
     // A `mapping` target names a definition by a reference such as
     // `#/components/schemas/Cat`, or by a bare schema name such as `Cat`, which the
@@ -112,7 +102,7 @@ export function discriminatedMembers(
     const mapped = mapping
       .filter(([, target]) => {
         const targetName =
-          target.includes('#') || target.includes('/') ? definitionName(target) : target
+          target.includes('#') || target.includes('/') ? definitionRef(target)?.name : target
         return target === member.$ref || targetName === name
       })
       .map(([value]) => value)

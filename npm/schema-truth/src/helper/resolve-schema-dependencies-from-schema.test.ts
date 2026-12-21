@@ -14,6 +14,18 @@ describe('resolveSchemaDependenciesFromSchema', () => {
     ).toStrictEqual([])
   })
 
+  // A `$ref` writes a name percent-encoded (RFC 6901 §6); the key it names is not.
+  it('orders a definition after the one a percent-encoded reference names', () => {
+    expect(
+      resolveSchemaDependenciesFromSchema({
+        $defs: {
+          Account: { properties: { owner: { $ref: '#/$defs/The%20Owner' } } },
+          'The Owner': { type: 'string' },
+        },
+      }),
+    ).toStrictEqual(['The Owner', 'Account'])
+  })
+
   it('should return sorted definition names for simple schema', () => {
     expect(
       resolveSchemaDependenciesFromSchema({

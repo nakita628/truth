@@ -90,7 +90,7 @@ import type { ArktypeWrapOptions } from '../../../helper/index.js'
 import { literalBody, regexParts, regexScope, withRegex } from '../../../helper/regex.js'
 import type { EmitOptions } from '../../../options/index.js'
 import type { JSONSchema } from '../../../parser/index.js'
-import { normalizeTypes } from '../../../utils/index.js'
+import { normalizeTypes, safeDecode } from '../../../utils/index.js'
 import { _enum } from './enum.js'
 import { integer } from './integer.js'
 import { number } from './number.js'
@@ -675,10 +675,12 @@ export function arktype(
         }
         const toName = schemaNamer(options?.openapi)
         for (const prefix of DEFINITION_REF_PREFIXES) {
-          if (s.$ref?.startsWith(prefix)) return emitRef(toName(s.$ref.slice(prefix.length)))
+          if (s.$ref?.startsWith(prefix)) {
+            return emitRef(toName(safeDecode(s.$ref.slice(prefix.length))))
+          }
         }
         if (s.$ref?.startsWith('#')) {
-          const refName = s.$ref.slice(1)
+          const refName = safeDecode(s.$ref.slice(1))
           return refName === '' ? `"${rootName}"` : emitRef(toName(refName))
         }
         return '"unknown"'

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import {
   makeOwnKey,
+  makeSafeKey,
   resolveOpenAPIRef,
   toIdentifierPascalCase,
   toPascalCase,
@@ -39,12 +40,38 @@ describe('toIdentifierPascalCase', () => {
     ['中文', 'U4e2du6587'],
     ['Схема_Русский', 'U421u445u435u43cu430U420u443u441u441u43au438u439'],
     ['café', 'Cafue9'],
+    ['あ', 'U3042'],
+    // A code point past the BMP is one character, encoded once.
+    ['😀', 'U1f600'],
+    // A leading digit takes a `_`, and only the letter after the first digit is raised.
+    ['1foo', '_1Foo'],
+    ['1Foo', '_1Foo'],
+    ['1a2b', '_1A2b'],
   ])('toIdentifierPascalCase(%s) → %s', (input, expected) => {
     expect(toIdentifierPascalCase(input)).toBe(expected)
   })
 
   it.concurrent('maps distinct non-ASCII names to distinct identifiers (no collapse)', () => {
     expect(toIdentifierPascalCase('日本語')).toBe('U65e5u672cu8a9e')
+  })
+})
+
+describe('makeSafeKey', () => {
+  it.concurrent.each<[string, string]>([
+    ['limit', 'limit'],
+    ['_x', '_x'],
+    ['$x', '$x'],
+    // A reserved word is a valid key of an object literal.
+    ['class', 'class'],
+    // The shape of an identifier: `makeOwnKey` is the one that writes it computed.
+    ['__proto__', '__proto__'],
+    ['X-Request-ID', '"X-Request-ID"'],
+    ['200', '"200"'],
+    ['', '""'],
+    ['a.b', '"a.b"'],
+    ['a\nb', '"a\\nb"'],
+  ])('makeSafeKey(%j) → %s', (key, expected) => {
+    expect(makeSafeKey(key)).toBe(expected)
   })
 })
 
@@ -73,6 +100,9 @@ describe('resolveOpenAPIRef', () => {
     // identifier as the decoded name, so declaration and reference stay aligned.
     ['#/components/schemas/中文', 'U4e2du6587Schema'],
     ['#/components/schemas/%E4%B8%AD%E6%96%87', 'U4e2du6587Schema'],
+    // A sequence that is no encoding is read as it is written, and nothing throws.
+    ['#/components/schemas/100%', '_100Schema'],
+    ['#/components/schemas/%ZZ', 'ZZSchema'],
   ])('resolveOpenAPIRef(%s) → %s', (input, expected) => {
     expect(resolveOpenAPIRef(input)).toBe(expected)
   })

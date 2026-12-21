@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { analyzeGraph, normalizeTypes, ownValue, walkOnce } from './index.js'
+import { analyzeGraph, normalizeTypes, ownValue, safeDecode, walkOnce } from './index.js'
 
 describe('normalizeTypes', () => {
   it('should return empty array if type is undefined', () => {
@@ -178,5 +178,19 @@ describe('analyzeGraph', () => {
     })
     expect(order).toStrictEqual(['c', 'b', 'a'])
     expect(read).toStrictEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('safeDecode', () => {
+  it.each<[string, string]>([
+    ['User', 'User'],
+    ['My%20Pet', 'My Pet'],
+    ['%E4%B8%AD%E6%96%87', '中文'],
+    // A sequence that is no encoding is read as it is written, and nothing throws.
+    ['100%', '100%'],
+    ['%ZZ', '%ZZ'],
+    ['My%20Pet%', 'My%20Pet%'],
+  ])('%s → %s', (value, expected) => {
+    expect(safeDecode(value)).toBe(expected)
   })
 })

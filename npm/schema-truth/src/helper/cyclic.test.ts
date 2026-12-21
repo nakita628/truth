@@ -168,6 +168,28 @@ describe('cyclicDefinitionNames', () => {
     ]).toStrictEqual([])
   })
 
+  // A `$ref` writes a name percent-encoded (RFC 6901 §6); the key it names is not.
+  it('finds a cycle through a percent-encoded reference', () => {
+    expect(
+      [
+        ...cyclicDefinitionNames({
+          $defs: {
+            'My Pet': { properties: { owner: { $ref: '#/$defs/Owner' } } },
+            Owner: { properties: { pet: { $ref: '#/$defs/My%20Pet' } } },
+          },
+        }),
+      ].sort(),
+    ).toStrictEqual(['My Pet', 'Owner'])
+  })
+
+  it('reads a reference whose encoding is malformed as it is written', () => {
+    expect([
+      ...cyclicDefinitionNames({
+        $defs: { '100%': { properties: { next: { $ref: '#/$defs/100%' } } } },
+      }),
+    ]).toStrictEqual(['100%'])
+  })
+
   it('finds a cycle reached through a combinator array', () => {
     expect(
       [

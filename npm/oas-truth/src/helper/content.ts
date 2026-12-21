@@ -1,7 +1,7 @@
-import { ownValue } from 'schema-truth'
+import { ownValue, safeDecode } from 'schema-truth'
 
 import type { Components, Schema } from '../openapi/index.js'
-import { isRecord, safeDecode } from '../utils/index.js'
+import { isRecord } from '../utils/index.js'
 
 /** The prefix of a reference to a Media Type Object under `components.mediaTypes`. */
 const MEDIA_TYPE_REF_PREFIX = '#/components/mediaTypes/'

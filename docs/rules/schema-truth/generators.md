@@ -31,7 +31,9 @@ Shared code sits outside the generator directories:
   API, so they live in their own module and are imported from there, never reexported
   through `helper`.
 
-- `npm/schema-truth/src/helper` — `cyclic`, `ref` (what a `$ref` names),
+- `npm/schema-truth/src/helper` — `cyclic`, `ref` (what a `$ref` names), `definition-ref`
+  (`definitionRef`: the definition a `$ref` names, its name percent-decoded; every helper that
+  looks a definition up reads the name through it),
   `not` (the predicate a `not` schema refuses with), `type` (the TypeScript type beside a
   recursive schema), `wire` (what every target shares about a string-wire parameter),
   `format` (the regexes the targets check string formats with), `parameter` (a
@@ -44,9 +46,10 @@ Shared code sits outside the generator directories:
   library share (`zodInt64Input`, `valibotNumberActions`, `fixedWidthBounds`,
   `objectGuardMember`).
 - `npm/schema-truth/src/utils` — the functions that stand alone (`normalizeTypes`,
-  `walkOnce`, `quotedOwnKey`, `integerDigits`): the module imports nothing, declares only
-  exported functions, and none of them calls another (`custom/standalone-function`). A
-  function that needs a constant, a type or another function is a helper.
+  `walkOnce`, `quotedOwnKey`, `integerDigits`, `safeDecode`, `analyzeGraph`): the module
+  imports nothing, declares only exported functions, and none of them calls another
+  (`custom/standalone-function`). A function that needs a constant, a type or another
+  function is a helper.
 
 Put anything shared by two or more generators in `helper/`, or in `utils/` when it stands
 alone, not in one generator with an import reaching across: a generator imports no other
@@ -77,6 +80,12 @@ generator, and the `no-restricted-imports` overrides hold it to that — see
   `joinParts` over it and nothing more, so the two cannot differ. A caller that lays out a
   module of its own, as oas-truth does, takes the parts: nothing reads a module's text back.
   Ajv and Yup, which no such caller reads, write their file in one function.
+- **A `$ref` writes a name percent-encoded, and every reader decodes it.** `#/$defs/My%20Pet`
+  names the definition `My Pet` (RFC 6901 §6). A helper that writes a `$ref` encodes the name
+  (`encodeURIComponent`), and whatever cuts a name out of one reads it through `safeDecode`
+  (`utils`), or through `definitionRef` to look the definition up. A reader that skips it
+  names `My20Pet`, which nothing declares. A sequence that is no encoding (`100%`) is read as
+  it is written: nothing throws.
 - **The import line is written where the file is assembled**, in `index.ts`, and names only
   what the code reads (`Codec`, `scope`, `SchemaGetter`, `addFormats`): `noUnusedLocals`
   fails a generated module on an import nothing reads.

@@ -4,6 +4,20 @@ import type { JSONSchema } from '../parser/index.js'
 import { hoistNestedRefs } from './hoist-refs.js'
 
 describe('hoistNestedRefs', () => {
+  // `100%` is no percent-encoding: the token is read as it is written, and nothing throws.
+  it('follows a pointer whose encoding is malformed as it is written', () => {
+    expect(
+      hoistNestedRefs({
+        type: 'object',
+        properties: { '100%': { type: 'string' }, same: { $ref: '#/properties/100%' } },
+      }),
+    ).toStrictEqual({
+      type: 'object',
+      properties: { '100%': { type: 'string' }, same: { $ref: '#/$defs/100%25' } },
+      $defs: { '100%': { type: 'string' } },
+    })
+  })
+
   it('hoists what a nested pointer reaches into a definition (#404)', () => {
     const schema: JSONSchema = {
       $defs: {

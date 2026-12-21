@@ -1,5 +1,6 @@
 import { DEFAULT_ROOT_NAME, DEFINITION_REF_PREFIXES } from '../constants/index.js'
 import { isDeepLocalPointer, isRootRef } from '../guard/index.js'
+import { safeDecode } from '../utils/index.js'
 import { schemaNamer } from './document.js'
 import { resolveOpenAPIRef } from './identifier.js'
 
@@ -36,10 +37,10 @@ export function refTarget(
     return { kind: 'lazy', name } as const
   }
   for (const prefix of DEFINITION_REF_PREFIXES) {
-    if (ref.startsWith(prefix)) return declared(toName(ref.slice(prefix.length)))
+    if (ref.startsWith(prefix)) return declared(toName(safeDecode(ref.slice(prefix.length))))
   }
   if (ref.startsWith('#')) {
-    const refName = ref.slice(1)
+    const refName = safeDecode(ref.slice(1))
     return refName === '' ? ({ kind: 'lazy', name: rootName } as const) : declared(toName(refName))
   }
   if (ref.includes('#')) return { kind: 'unknown' } as const

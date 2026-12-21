@@ -1,4 +1,6 @@
-import { isRecord, makeSafeKey } from '../utils/index.js'
+import { makeSafeKey } from 'schema-truth'
+
+import { isRecord } from '../utils/index.js'
 import { makeSchemaVarName } from './naming.js'
 
 export function valueToCode(
