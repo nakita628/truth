@@ -74,12 +74,13 @@ import {
   typeBesideUnion,
   hasScalarItems,
   uniqueElementsTest,
+  resolveOpenAPIRef,
 } from '../../helper/index.js'
 import type { ArktypeWrapOptions } from '../../helper/index.js'
 import { literalBody, regexParts, regexScope, withRegex } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { normalizeTypes, resolveOpenAPIRef } from '../../utils/index.js'
+import { normalizeTypes } from '../../utils/index.js'
 import { _enum, isDslLiteralUnion } from './enum.js'
 import { bigintMorph, integer, isInt64 } from './integer.js'
 import { narrowOr, nonEmptyMessage, number, numberMorph } from './number.js'

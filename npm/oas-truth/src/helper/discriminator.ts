@@ -1,11 +1,7 @@
 import type { Schema } from '../openapi/index.js'
-import {
-  isRecord,
-  makeSchemaIdentifiers,
-  schemaRefToName,
-  toIdentifierPascalCase,
-} from '../utils/index.js'
+import { isRecord, toIdentifierPascalCase } from '../utils/index.js'
 import { assertAcyclicSchema } from './cycle.js'
+import { makeSchemaIdentifiers, schemaRefToName } from './naming.js'
 
 /** Keys whose value is a subschema (or a list of them) and keys whose value maps names to subschemas. */
 const SUBSCHEMA_KEYS: ReadonlySet<string> = new Set([

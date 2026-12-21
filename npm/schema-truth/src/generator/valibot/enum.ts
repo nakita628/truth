@@ -1,8 +1,7 @@
 import { hasType } from '../../guard/index.js'
 import { bigintValueLiteral } from '../../helper/bigint.js'
-import { deepEqualExpression } from '../../helper/index.js'
+import { deepEqualExpression, valibotErrorPart } from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { valibotErrorPart } from '../../utils/index.js'
 import { isInt64 } from './integer.js'
 
 function lit(v: unknown, isBigint: boolean) {

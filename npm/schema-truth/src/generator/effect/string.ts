@@ -1,8 +1,8 @@
 import { hasFixedLength } from '../../guard/index.js'
 import { formatPattern } from '../../helper/format.js'
+import { effectError, effectErrorPart } from '../../helper/index.js'
 import { regexLiteral } from '../../helper/regex.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { effectError, effectErrorPart } from '../../utils/index.js'
 
 /**
  * Formats whose Effect Schema v4 equivalent is a check on `Schema.String`.

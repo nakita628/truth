@@ -1,5 +1,5 @@
+import { makeOwnKey } from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { makeOwnKey } from '../../utils/index.js'
 import { yup } from './yup.js'
 
 /**

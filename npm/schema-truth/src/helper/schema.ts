@@ -6,7 +6,7 @@ import {
   isSchemaObject,
 } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { coerceDefault, definitionOf } from '../utils/index.js'
+import { coerceDefault, definitionOf } from './default.js'
 
 /** Named schemas a `default` beside a `$ref` is reconciled against. */
 export type SchemaDefinitions = { readonly [name: string]: JSONSchema }

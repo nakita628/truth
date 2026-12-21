@@ -5,7 +5,7 @@ import { effect } from '../generator/effect/effect.js'
 import { valibot } from '../generator/valibot/valibot.js'
 import { zod } from '../generator/zod/zod.js'
 import type { JSONSchema } from '../parser/index.js'
-import { toPascalCase } from '../utils/index.js'
+import { toPascalCase } from './identifier.js'
 import { regexScope } from './regex.js'
 import {
   evaluatedProperties,

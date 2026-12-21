@@ -557,6 +557,18 @@ export default defineConfig({
         },
       },
       {
+        files: ['src/utils/**'],
+        rules: {
+          // Purpose: a function of `utils` stands alone: the module imports nothing, declares
+          //          only exported functions, and none of them calls another. A function that
+          //          needs a constant or a function is a `helper`.
+          // NG:      function encodeNonAscii(name: string) { ... }
+          // NG:      export function schemaRefToName(ref: string) { return safeDecode(ref) }
+          // OK:      export function declarationFileName(ident: string) { return `${ident.charAt(0).toLowerCase()}${ident.slice(1)}` }
+          'custom/standalone-function': 'error',
+        },
+      },
+      {
         files: ['src/adapter/**'],
         rules: {
           'no-restricted-imports': [

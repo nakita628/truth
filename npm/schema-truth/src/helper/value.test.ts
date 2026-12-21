@@ -2,7 +2,7 @@ import { runInNewContext } from 'node:vm'
 
 import { describe, expect, it } from 'vite-plus/test'
 
-import { deepEqualExpression } from './value.js'
+import { deepEqualExpression, jsonLiteral } from './value.js'
 
 /** The expression as a predicate, to run it. */
 function predicate(value: unknown): (input: unknown) => boolean {
@@ -33,5 +33,26 @@ describe('deepEqualExpression', () => {
     expect(predicate('a')('a')).toBe(true)
     expect(predicate(null)(undefined)).toBe(false)
     expect(predicate({ toString: 1 })({})).toBe(false)
+  })
+})
+
+/** Whether `value` is an object holding `__proto__` as an own key. */
+function isRecordWithOwnProto(value: unknown) {
+  return typeof value === 'object' && value !== null && Object.hasOwn(value, '__proto__')
+}
+
+describe('jsonLiteral (#161)', () => {
+  it('writes a JSON value as JSON.stringify does, with __proto__ computed at any depth', () => {
+    const value = JSON.parse('{"a":[{"__proto__":{"x":1}}],"__proto__":null}')
+    expect(jsonLiteral(value)).toBe('{"a":[{["__proto__"]:{"x":1}}],["__proto__"]:null}')
+    expect(jsonLiteral({ a: 'b' })).toBe(JSON.stringify({ a: 'b' }))
+    const evaluated: unknown = runInNewContext(`(${jsonLiteral(value)})`)
+    expect(isRecordWithOwnProto(evaluated)).toBe(true)
+  })
+
+  it('reads a value as JSON.stringify does: toJSON, and null for an unwritable array item', () => {
+    expect(jsonLiteral(new Date('2024-01-01T00:00:00.000Z'))).toBe('"2024-01-01T00:00:00.000Z"')
+    expect(jsonLiteral([1, undefined])).toBe('[1,null]')
+    expect(jsonLiteral({ a: undefined, b: 1, c: () => 1 })).toBe('{"b":1}')
   })
 })

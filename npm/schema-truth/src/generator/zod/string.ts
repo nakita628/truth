@@ -1,9 +1,9 @@
 import { ISO_4217_CURRENCY_CODES } from '../../constants/index.js'
 import { hasFixedLength } from '../../guard/index.js'
 import { timePattern } from '../../helper/format.js'
+import { zodBaseError, zodErrorPart } from '../../helper/index.js'
 import { regexLiteral } from '../../helper/regex.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { zodBaseError, zodErrorPart } from '../../utils/index.js'
 
 /** The formats Zod checks with a top-level validator, keyed by the lower-cased format. */
 const FORMAT_STRING: { readonly [k: string]: string } = {

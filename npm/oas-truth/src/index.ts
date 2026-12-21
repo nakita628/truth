@@ -9,12 +9,10 @@ export {
   declarationFileName,
   isRecord,
   makeSafeKey,
-  makeSchemaIdentifiers,
-  makeSchemaVarName,
-  schemaRefToName,
   toIdentifierPascalCase,
   toPascalCase,
 } from './utils/index.js'
+export { makeSchemaIdentifiers, makeSchemaVarName, schemaRefToName } from './helper/naming.js'
 export type {
   ComponentCodeOptions,
   ComponentDeclaration,

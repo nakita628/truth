@@ -20,8 +20,10 @@ be worked around. `*.test.ts` relaxes some of it — see the testing rule.
 - The custom plugin (`npm/oas-truth/lint/custom.js`) holds what a rule option cannot: a
   `type` alias is PascalCase, a boolean predicate is named `is*` / `has*` / `can*`, a binding
   is camelCase, PascalCase or UPPER_SNAKE_CASE, `src` imports only declared
-  `dependencies` / `peerDependencies`, and a test asserts with `toBe` / `toStrictEqual`
-  (`custom/exact-matcher`, see [testing.md](./testing.md)).
+  `dependencies` / `peerDependencies`, a function of `src/utils` stands alone
+  (`custom/standalone-function`, see [architecture.md](./architecture.md)), and a test
+  asserts with `toBe` / `toStrictEqual` (`custom/exact-matcher`, see
+  [testing.md](./testing.md)).
 - Names say what they hold (`id-length`, `id-denylist`): one letter only for `k` / `v`,
   `a` / `b`, `s`, `i` and type parameters; no `d`, `fn`, `str`, `data`. Tests are exempt.
 - `noUncheckedIndexedAccess` is on: an index read may be `undefined`; check it or

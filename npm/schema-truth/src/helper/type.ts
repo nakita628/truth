@@ -8,9 +8,10 @@ import {
   isShapelessMember,
 } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { makeSafeKey, normalizeTypes, toPascalCase } from '../utils/index.js'
+import { normalizeTypes } from '../utils/index.js'
 import { isPlainIntegerMember } from './all-of.js'
 import { bigintValueLiteral } from './bigint.js'
+import { makeSafeKey, toPascalCase } from './identifier.js'
 import { arrayElementOf } from './schema.js'
 import { tupleShape } from './tuple.js'
 import { jsLiteral } from './value.js'

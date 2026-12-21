@@ -1,9 +1,9 @@
 import { INTEGER_TEXT_PATTERN } from '../../constants/index.js'
 import { bigintBounds, bigintCall, bigintLiteral } from '../../helper/bigint.js'
 import { regexSource } from '../../helper/format.js'
+import { valibotError } from '../../helper/index.js'
 import { integerWirePattern } from '../../helper/wire.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { valibotError } from '../../utils/index.js'
 import { numberActions, rangeActions, wireNumberMetadata } from './number.js'
 
 /** Whether a node is a 64-bit integer: a value beyond 2^53 that is read as a bigint. */

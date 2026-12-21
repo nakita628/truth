@@ -16,12 +16,15 @@ import {
   propertyNamesKeyCheck,
   requiredMessageOf,
   withoutShadowedUnevaluated,
+  effectError,
+  effectErrorPart,
+  makeOwnKey,
 } from '../../helper/index.js'
 import type { SchemaDefinitions } from '../../helper/index.js'
 import { withRegex } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { effectError, effectErrorPart, effectMessage, makeOwnKey } from '../../utils/index.js'
+import { effectMessage } from '../../utils/index.js'
 import { effect, wholeValueMessage } from './effect.js'
 
 /**

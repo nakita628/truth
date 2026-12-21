@@ -1,4 +1,5 @@
-import { isRecord, makeSchemaVarName } from '../utils/index.js'
+import { isRecord } from '../utils/index.js'
+import { makeSchemaVarName } from './naming.js'
 
 export function valueToCode(
   value: unknown,

@@ -21,16 +21,14 @@ import {
   requiredKeysCheck,
   requiredMessageOf,
   withoutShadowedUnevaluated,
-} from '../../helper/index.js'
-import { withRegex } from '../../helper/regex.js'
-import type { EmitOptions } from '../../options/index.js'
-import type { JSONSchema } from '../../parser/index.js'
-import {
   issueMessageExpression,
   makeOwnKey,
   valibotError,
   valibotErrorPart,
-} from '../../utils/index.js'
+} from '../../helper/index.js'
+import { withRegex } from '../../helper/regex.js'
+import type { EmitOptions } from '../../options/index.js'
+import type { JSONSchema } from '../../parser/index.js'
 import { valibot } from './valibot.js'
 
 /**

@@ -1,8 +1,12 @@
 import { NUMBER_RANGES } from '../../constants/index.js'
 import type { BigintSchema } from '../../helper/bigint.js'
-import { integerWirePattern, numberWirePattern } from '../../helper/index.js'
+import {
+  integerWirePattern,
+  numberWirePattern,
+  effectError,
+  effectErrorPart,
+} from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { effectError, effectErrorPart } from '../../utils/index.js'
 
 /** The bound and `multipleOf` checks of a numeric node. */
 export function numberChecks(

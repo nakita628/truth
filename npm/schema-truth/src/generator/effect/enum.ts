@@ -1,8 +1,7 @@
 import { hasType, isComposite } from '../../guard/index.js'
 import { bigintValueLiteral } from '../../helper/bigint.js'
-import { deepEqualExpression } from '../../helper/index.js'
+import { deepEqualExpression, effectError } from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { effectError } from '../../utils/index.js'
 import { isInt64 } from './integer.js'
 
 function literal(v: unknown, isBigint: boolean) {

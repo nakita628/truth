@@ -7,9 +7,10 @@ import {
   isFractionalStep,
   numberWirePattern,
   serializeJSValue,
+  valibotError,
+  valibotErrorPart,
 } from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { valibotError, valibotErrorPart } from '../../utils/index.js'
 
 /** The `v.minValue` / `v.maxValue` / `v.gtValue` / `v.ltValue` / `v.multipleOf` actions of a numeric node. */
 export function numberActions(

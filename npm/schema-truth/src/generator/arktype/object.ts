@@ -16,11 +16,12 @@ import {
   propertyEmitOptions,
   propertyNamesKeyCheck,
   withoutShadowedUnevaluated,
+  makeOwnKey,
 } from '../../helper/index.js'
 import { withRegex } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { makeOwnKey, normalizeTypes } from '../../utils/index.js'
+import { normalizeTypes } from '../../utils/index.js'
 import { arktype, rejectKey } from './arktype.js'
 import { nonEmptyMessage } from './number.js'
 

@@ -1,7 +1,7 @@
 import type { ComponentAdapter, ParamIn, SchemaSlot } from '../adapter/index.js'
 import { isParamStyle } from '../adapter/index.js'
 import type { Components, Schema } from '../openapi/index.js'
-import { isRecord, makeSchemaVarName } from '../utils/index.js'
+import { isRecord } from '../utils/index.js'
 import { contentSchema } from './content.js'
 import { assertAcyclicSchema } from './cycle.js'
 import {
@@ -10,6 +10,7 @@ import {
   inlineWireReferences,
   schemaIdentifiersOf,
 } from './discriminator.js'
+import { makeSchemaVarName } from './naming.js'
 import { valueToCode, valueToLiteral } from './ref-resolver.js'
 
 function isInlineSchema(value: unknown): value is Schema {

@@ -1,6 +1,6 @@
 import { bigintBounds, bigintCall, bigintLiteral } from '../../helper/bigint.js'
+import { zodBaseError, zodError, zodErrorPart } from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { zodBaseError, zodError, zodErrorPart } from '../../utils/index.js'
 import { joinChecks, zodWireNumber } from './number.js'
 
 /** Whether a node is a 64-bit integer: a value beyond 2^53 that Zod reads as a bigint. */

@@ -1,19 +1,14 @@
 import { INTEGER_TEXT_PATTERN, NUMBER_RANGES } from '../constants/index.js'
 import { isSchemaObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import {
-  coerceDefault,
-  definitionOf,
-  isBigintDigits,
-  jsonLiteral,
-  makeOwnKey,
-  normalizeTypes,
-  walkOnce,
-} from '../utils/index.js'
-import type { DefaultSchema } from '../utils/index.js'
+import { isBigintDigits, normalizeTypes, walkOnce } from '../utils/index.js'
 import { bigintFormatOf, bigintWireText, isBigintSchema, isBigintWire } from './bigint.js'
+import { coerceDefault, definitionOf } from './default.js'
+import type { DefaultSchema } from './default.js'
+import { makeOwnKey } from './identifier.js'
 import { examplesOf, itemsSchemaOf } from './schema.js'
 import type { SchemaDefinitions } from './schema.js'
+import { jsonLiteral } from './value.js'
 
 /**
  * Host `$ref` name for OpenAPI component registration (hono-openapi

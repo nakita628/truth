@@ -15,6 +15,12 @@ export * from './generator/yup/index.js'
 export * from './generator/yup/yup.js'
 export * from './generator/zod/index.js'
 export * from './generator/zod/zod.js'
+// What `utils` held before a function of it had to stand alone: these read a constant or
+// another function, so they are helpers, and stay part of the package as they were.
+export * from './helper/default.js'
+export * from './helper/identifier.js'
+export * from './helper/message.js'
+export { jsonLiteral } from './helper/value.js'
 export type * from './options/index.js'
 export * from './parser/index.js'
 export * from './utils/index.js'
