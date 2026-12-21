@@ -1,5 +1,15 @@
 # oas-truth
 
+## 0.24.4
+
+### Patch Changes
+
+- [#701](https://github.com/nakita628/truth/pull/701) [`63f0088`](https://github.com/nakita628/truth/commit/63f008887a2d60fc94b6b8f3df7d289cb151a9af) Thanks [@nakita628](https://github.com/nakita628)! - A component that is a boolean schema, which OpenAPI 3.1 allows (`Retired: false`), is handed to the library as it is. It was rebuilt as an object, so `false` became `{}` and took any value: a property that referenced it accepted what the document forbids (`z.any()` where `z.never()` was meant). `true` still takes any value.
+
+- [#696](https://github.com/nakita628/truth/pull/696) [`d40f9ed`](https://github.com/nakita628/truth/commit/d40f9ed83d2089abd820ad1141387c1362100fcb) Thanks [@nakita628](https://github.com/nakita628)! - The adapters read the module schema-truth's `schemaTo<Lib>` writes, as schema-truth no longer hands a document over in parts. Nothing generated changes.
+- Updated dependencies [[`d40f9ed`](https://github.com/nakita628/truth/commit/d40f9ed83d2089abd820ad1141387c1362100fcb), [`63f0088`](https://github.com/nakita628/truth/commit/63f008887a2d60fc94b6b8f3df7d289cb151a9af)]:
+  - schema-truth@0.25.0
+
 ## 0.24.3
 
 ### Patch Changes
