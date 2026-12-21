@@ -640,11 +640,18 @@ export default defineConfig({
       // has: the regex engine behind this rule has no lookahead, and a pattern it cannot compile
       // is dropped without a message (nakita628/hono-takibi#587).
       {
-        // Purpose: a leaf reads nothing of the project: `constants` is plain data, and `file`,
-        //          `format` and `json` each do one thing to what they are handed.
+        // Purpose: a leaf reads nothing of the project: `constants` is plain data, `file`,
+        //          `format` and `json` each do one thing to what they are handed, and `testing`
+        //          runs what a suite hands it.
         // NG:      import { isRecord } from '../guard/index.js'
         // OK:      import { format } from 'oxfmt'
-        files: ['src/constants/**', 'src/file/**', 'src/format/**', 'src/json/**'],
+        files: [
+          'src/constants/**',
+          'src/file/**',
+          'src/format/**',
+          'src/json/**',
+          'src/testing/**',
+        ],
         rules: {
           'no-restricted-imports': [
             'error',
@@ -757,22 +764,6 @@ export default defineConfig({
                   group: ['../**', '!../file/**', '!../format/**', '!../guard/**', '!../parser/**'],
                   message: 'cli may only import file, format, guard, parser',
                 },
-              ],
-            },
-          ],
-        },
-      },
-      {
-        // Purpose: the test helpers set a directory up and tear it down, with `file` alone.
-        // NG:      import { schemaToZod } from '../generator/zod/index.js'
-        // OK:      import { mkdir } from '../file/index.js'
-        files: ['src/testing/**'],
-        rules: {
-          'no-restricted-imports': [
-            'error',
-            {
-              patterns: [
-                { group: ['../**', '!../file/**'], message: 'testing may only import file' },
               ],
             },
           ],
