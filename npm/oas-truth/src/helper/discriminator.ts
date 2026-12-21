@@ -44,8 +44,14 @@ export function subschemas(schema: Schema): readonly Schema[] {
   })
 }
 
-/** Rewrites a schema bottom-up with `rewrite`, following only subschemas (never example or default values). */
+/**
+ * Rewrites a schema bottom-up with `rewrite`, following only subschemas (never example or default
+ * values). A boolean schema, which OpenAPI 3.1 takes wherever a schema goes (JSON Schema §4.3.2),
+ * holds nothing to rewrite and comes back as it is: rebuilt as an object, `false` became `{}`,
+ * which takes any value (#682).
+ */
 export function mapSchema(schema: Schema, rewrite: (node: Schema) => Schema) {
+  if (!isSchema(schema)) return schema
   const map = (value: unknown): unknown => (isSchema(value) ? mapSchema(value, rewrite) : value)
   const node = Object.fromEntries(
     Object.entries(schema).map(([key, value]) => {

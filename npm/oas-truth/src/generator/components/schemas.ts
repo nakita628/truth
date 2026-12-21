@@ -339,11 +339,17 @@ export function makeSchemaDeclarations(
         : `${sharedContainer.name}.${varName}${arktypeReadonly ? '.readonly()' : ''}`
     const parts =
       container === undefined
-        ? declarationParts(adapter, { ...schema, title: varName }, undefined, {
-            ...(adapter.withRef === undefined && hostRef !== undefined && { ref: hostRef }),
-            // A value beside a `$ref` is read against the component it names (#216).
-            ...definitionsOption(schemas, identifiers),
-          })
+        ? declarationParts(
+            adapter,
+            // A boolean schema takes no title, and the library reads it as it is (#682).
+            isSchema(schema) ? { ...schema, title: varName } : schema,
+            undefined,
+            {
+              ...(adapter.withRef === undefined && hostRef !== undefined && { ref: hostRef }),
+              // A value beside a `$ref` is read against the component it names (#216).
+              ...definitionsOption(schemas, identifiers),
+            },
+          )
         : undefined
     const expression = member ?? parts?.expression ?? ''
     const comments = container?.comments ?? parts?.comments

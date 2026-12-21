@@ -667,6 +667,21 @@ export type Null = Static<typeof Null>`
       )
     })
 
+    // The boolean schemas as a root (#682): `false` carries the ref as `true` does, and a
+    // `false` the root holds carries none.
+    it.each([
+      [false, 'Type.Never({ref:"X"})'],
+      [true, 'Type.Any({ref:"X"})'],
+      [
+        { type: 'object', properties: { a: false } },
+        'Type.Object({a:Type.Optional(Type.Never())},{ref:"X"})',
+      ],
+    ] as const)('puts ref on the root of %j', (schema, expression) => {
+      expect(
+        schemaToTypebox(schema as unknown as JSONSchema, { exportType: false, ref: 'X' }),
+      ).toBe(`import { Type, type Static } from 'typebox'\n\nexport const Schema = ${expression}`)
+    })
+
     it('puts ref first on Type.String when other options are present', () => {
       expect(
         schemaToTypebox(
