@@ -1,5 +1,23 @@
 # schema-truth
 
+## 0.21.0
+
+### Minor Changes
+
+- [#687](https://github.com/nakita628/truth/pull/687) [`b012f80`](https://github.com/nakita628/truth/commit/b012f8096b56718a83c6893a7e7a5ee33ef81998) Thanks [@nakita628](https://github.com/nakita628)! - Add `ownValue(table, key)`: what `table` holds under `key` as a member of its own, and `undefined` for any other key, typed as what the table holds. It is the read for a name a document supplies, where `table[name]` answers `constructor` with what every object inherits.
+
+  `NUMBER_RANGES`, `FORMAT_PATTERNS` and `OPENAPI_COMPONENT_SUFFIX_MAP` are written `as const`, so each is typed as the table it is: a member has its literal type, and the first two have no index signature. `NUMBER_RANGES[format]` and `FORMAT_PATTERNS[format]` with a `format` of type `string` no longer compile; read them with `ownValue(NUMBER_RANGES, format)`. The values are the same.
+
+### Patch Changes
+
+- [#687](https://github.com/nakita628/truth/pull/687) [`b012f80`](https://github.com/nakita628/truth/commit/b012f8096b56718a83c6893a7e7a5ee33ef81998) Thanks [@nakita628](https://github.com/nakita628)! - Read a name every object inherits (`constructor`, `toString`, `__proto__`) as a name no table and no document holds. A table and `$defs` were read with `table[name]`, which answers such a name with the inherited member:
+
+  - A string `format`, a `\p{...}` property name in a `pattern` and an `x-emailPattern` named like one: Zod threw `format.replace is not a function`, Valibot and Effect wrote the source text of a built-in function into the schema, and TypeBox wrote `format:undefined`. An integer `format: constructor` wrote a range of `undefined` with Valibot, Effect and ArkType. Each generates what an unknown name generates now.
+  - A `$ref` to `#/$defs/constructor` in a document that holds no such definition declared a schema of that name as `z.any()`, with Zod, Valibot, Effect, TypeBox and ArkType. It is left as a reference to any other missing definition is.
+  - A document titled `__proto__` that holds `$defs` lost its own schema: the root was written as `z.any()`. It is written as it reads.
+
+  No other schema generates different code.
+
 ## 0.20.0
 
 ### Minor Changes

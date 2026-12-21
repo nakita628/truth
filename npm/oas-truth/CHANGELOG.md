@@ -1,5 +1,13 @@
 # oas-truth
 
+## 0.23.4
+
+### Patch Changes
+
+- [#687](https://github.com/nakita628/truth/pull/687) [`b012f80`](https://github.com/nakita628/truth/commit/b012f8096b56718a83c6893a7e7a5ee33ef81998) Thanks [@nakita628](https://github.com/nakita628)! - Read a `$ref` to `#/components/schemas/constructor`, `toString` or `__proto__`, in a document that declares no schema of that name, as a reference to a missing schema. `components.schemas` was asked with `name in schemas`, which every object answers for the names it inherits, so `makeSchemasCode` declared `ConstructorSchema` as `z.any()` for a schema nobody wrote.
+- Updated dependencies [[`b012f80`](https://github.com/nakita628/truth/commit/b012f8096b56718a83c6893a7e7a5ee33ef81998), [`b012f80`](https://github.com/nakita628/truth/commit/b012f8096b56718a83c6893a7e7a5ee33ef81998)]:
+  - schema-truth@0.21.0
+
 ## 0.23.3
 
 ### Patch Changes
