@@ -16,6 +16,7 @@ import {
   bigintMorph,
 } from '../../../helper/index.js'
 import type { JSONSchema } from '../../../parser/index.js'
+import { ownValue } from '../../../utils/index.js'
 
 /**
  * The ArkType definition of an integer node: the `number.integer` keyword with its
@@ -39,7 +40,7 @@ export function integer(schema: JSONSchema, options?: { readonly wire?: boolean 
    * bigint comparators, so each is a predicate that fails with ArkType's own bound error.
    */
   function bigintNarrows(bounded: BigintSchema, lit: (n: number | bigint) => string) {
-    const range = bounded.format === undefined ? undefined : NUMBER_RANGES[bounded.format]
+    const range = bounded.format === undefined ? undefined : ownValue(NUMBER_RANGES, bounded.format)
     // Each bound reads its own message, else `x-error-message`, else the default (#344).
     const errorMessage = nonEmptyMessage(bounded['x-error-message'])
     const messageOf = (own: string | undefined) => nonEmptyMessage(own) ?? errorMessage

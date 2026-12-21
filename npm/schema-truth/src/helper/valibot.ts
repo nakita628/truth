@@ -1,5 +1,6 @@
 import { INTEGER_TEXT_PATTERN, NUMBER_RANGES } from '../constants/index.js'
 import type { JSONSchema } from '../parser/index.js'
+import { ownValue } from '../utils/index.js'
 import type { BigintSchema } from './bigint.js'
 import { regexSource } from './format.js'
 import { valibotErrorPart } from './message.js'
@@ -86,7 +87,7 @@ export function valibotNumberActions(
 
 /** The `v.minValue` / `v.maxValue` pair of a fixed-width numeric `format`, if it has one. */
 export function valibotRangeActions(format: string | undefined) {
-  const range = format === undefined ? undefined : NUMBER_RANGES[format]
+  const range = format === undefined ? undefined : ownValue(NUMBER_RANGES, format)
   if (range === undefined) return []
   return [`v.minValue(${range.minimum})`, `v.maxValue(${range.maximum})`]
 }

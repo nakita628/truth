@@ -1,3 +1,5 @@
+import { ownValue } from '../utils/index.js'
+
 /** A character above U+FFFF (a surrogate pair). */
 const ASTRAL = /[\u{10000}-\u{10FFFF}]/u
 
@@ -6,7 +8,7 @@ const ESCAPED_SURROGATE_PAIR =
   /(?<!\\)(?:\\\\)*\\u[Dd][89ABab][0-9A-Fa-f]{2}\\u[Dd][C-Fc-f][0-9A-Fa-f]{2}/u
 
 /** The ASCII characters of the POSIX classes Java names `\p{Print}`, as the body of a class. */
-const POSIX_CLASS: { readonly [name: string]: string } = {
+const POSIX_CLASS = {
   Alnum: 'a-zA-Z0-9',
   Blank: String.raw`\x20\t`,
   Cntrl: String.raw`\x00-\x1F\x7F`,
@@ -16,10 +18,10 @@ const POSIX_CLASS: { readonly [name: string]: string } = {
   Punct: String.raw`\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E`,
   Space: String.raw`\x20\t\n\x0B\f\r`,
   XDigit: '0-9a-fA-F',
-}
+} as const
 
 /** The Java binary properties (`\p{IsDigit}`) JavaScript knows under another name. */
-const IS_PROPERTY: { readonly [name: string]: string } = { Digit: 'Nd', Titlecase: 'Lt' }
+const IS_PROPERTY = { Digit: 'Nd', Titlecase: 'Lt' } as const
 
 /**
  * A `\p{name}` or `\P{name}` escape as JavaScript reads it. A name JavaScript knows is kept.
@@ -33,12 +35,12 @@ function propertyEscape(isNegated: boolean, name: string, isInClass: boolean) {
   if (compiles(`\\p{${name}}`, 'u')) return escape(name)
   if (name.startsWith('Is')) {
     const rest = name.slice(2)
-    const known = [rest, `Script=${rest}`, IS_PROPERTY[rest]].find(
+    const known = [rest, `Script=${rest}`, ownValue(IS_PROPERTY, rest)].find(
       (candidate) => candidate !== undefined && compiles(`\\p{${candidate}}`, 'u'),
     )
     return escape(known ?? name)
   }
-  const posix = POSIX_CLASS[name]
+  const posix = ownValue(POSIX_CLASS, name)
   if (posix === undefined || (isInClass && isNegated)) return escape(name)
   return isInClass ? posix : `[${isNegated ? '^' : ''}${posix}]`
 }
@@ -212,24 +214,24 @@ export function regexLiteral(pattern: string) {
 
 /** A regex source as a literal body: an unescaped `/` and each line terminator escaped. */
 export function literalBody(source: string) {
-  const terminators: { readonly [char: string]: string } = {
+  const terminators = {
     '\n': 'n',
     '\r': 'r',
     '\u2028': 'u2028',
     '\u2029': 'u2029',
-  }
+  } as const
   let out = ''
   for (let index = 0; index < source.length; index++) {
     const char = source.charAt(index)
     if (char === '\\') {
       // A trailing backslash would escape the closing `/`: it is written as a backslash.
       const next = source.charAt(index + 1) || '\\'
-      out += `\\${terminators[next] ?? next}`
+      out += `\\${ownValue(terminators, next) ?? next}`
       index += 1
     } else if (char === '/') {
       out += '\\/'
     } else {
-      const escaped = terminators[char]
+      const escaped = ownValue(terminators, char)
       out += escaped === undefined ? char : `\\${escaped}`
     }
   }

@@ -1,4 +1,5 @@
 import type { JSONSchema } from '../parser/index.js'
+import { ownValue } from '../utils/index.js'
 import { localDefinitionName } from './cyclic.js'
 import { collectDefinitions } from './schema.js'
 import { walkSchema } from './walk.js'
@@ -57,7 +58,8 @@ export function resolveSchemaDependenciesFromSchema(schema: JSONSchema) {
   const visit = (name: string) => {
     if (done.has(name) || visiting.has(name)) return
 
-    const definition = definitions[name]
+    // A reference may name what every object inherits (`constructor`), which is no definition.
+    const definition = ownValue(definitions, name)
     if (definition === undefined) return
 
     visiting.add(name)

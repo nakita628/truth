@@ -8,6 +8,7 @@ import {
   effectWireNumericInput,
 } from '../../../helper/index.js'
 import type { JSONSchema } from '../../../parser/index.js'
+import { ownValue } from '../../../utils/index.js'
 
 /**
  * The Effect schema of an integer node. `int64` / `uint64` are bigints wherever they come
@@ -17,7 +18,7 @@ import type { JSONSchema } from '../../../parser/index.js'
 export function integer(schema: JSONSchema, options?: { readonly wire?: boolean }) {
   /** The range check of `int64` / `uint64`, over bigints. */
   function int64Range(format: string) {
-    const range = NUMBER_RANGES[format]
+    const range = ownValue(NUMBER_RANGES, format)
     if (range === undefined) return ''
     return `Schema.isBetweenBigInt({minimum:${range.minimum},maximum:${range.maximum}})`
   }

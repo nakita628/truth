@@ -1,6 +1,7 @@
 import { NUMBER_RANGES } from '../../../constants/index.js'
 import { effectError, effectNumberChecks, effectWireNumericInput } from '../../../helper/index.js'
 import type { JSONSchema } from '../../../parser/index.js'
+import { ownValue } from '../../../utils/index.js'
 
 /**
  * The Effect schema of a number node. On the string wire the text has to match the JSON
@@ -10,7 +11,7 @@ import type { JSONSchema } from '../../../parser/index.js'
 export function number(schema: JSONSchema, options?: { readonly wire?: boolean }) {
   /** The range check of a fixed-width numeric `format` that has one and no filter of its own. */
   function rangeCheck(format: string | undefined, suffix = '') {
-    const range = format === undefined ? undefined : NUMBER_RANGES[format]
+    const range = format === undefined ? undefined : ownValue(NUMBER_RANGES, format)
     if (range === undefined) return []
     return [`Schema.isBetween${suffix}({minimum:${range.minimum},maximum:${range.maximum}})`]
   }

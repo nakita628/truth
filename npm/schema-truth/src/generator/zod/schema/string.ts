@@ -4,10 +4,11 @@ import { timePattern } from '../../../helper/format.js'
 import { zodBaseError, zodErrorPart } from '../../../helper/index.js'
 import { regexLiteral } from '../../../helper/regex.js'
 import type { JSONSchema } from '../../../parser/index.js'
+import { ownValue } from '../../../utils/index.js'
 
 export function string(schema: JSONSchema) {
   /** The formats Zod checks with a top-level validator, keyed by the lower-cased format. */
-  const FORMAT_STRING: { readonly [k: string]: string } = {
+  const FORMAT_STRING = {
     email: 'email()',
     guid: 'guid()',
     uuid: 'uuid()',
@@ -39,14 +40,14 @@ export function string(schema: JSONSchema) {
     duration: 'iso.duration()',
     binary: 'file()',
     jwt: 'jwt()',
-  }
+  } as const
 
   /** The formats that normalise the value rather than check it, keyed by the lower-cased format. */
-  const TRANSFORM_FORMATS: { readonly [k: string]: string } = {
+  const TRANSFORM_FORMATS = {
     trim: '.trim()',
     tolowercase: '.toLowerCase()',
     touppercase: '.toUpperCase()',
-  }
+  } as const
 
   const LUHN_CHECK = `(val)=>{let sum=0;for(let i=0;i<val.length;i++){let digit=globalThis.Number(val[val.length-1-i]);if(i%2===1){digit*=2;if(digit>9)digit-=9}sum+=digit}return sum%10===0}`
 
@@ -80,23 +81,25 @@ export function string(schema: JSONSchema) {
   function formatCall(format: string) {
     // `z.iso.time()` rejects an offset; it is only the right check once offsets are ruled out.
     if (format === 'time') return schema['x-isoOffset'] === false ? 'iso.time()' : undefined
-    return FORMAT_STRING[format]
+    return ownValue(FORMAT_STRING, format)
   }
 
-  const EMAIL_PATTERN_MAP: { readonly [k: string]: string } = {
+  const EMAIL_PATTERN_MAP = {
     html5: 'z.regexes.html5Email',
     rfc5322: 'z.regexes.rfc5322Email',
     browser: 'z.regexes.browserEmail',
     unicode: 'z.regexes.unicodeEmail',
-  }
+  } as const
 
   function buildFormatOptions(format: string) {
     const parts: string[] = []
     if (format === 'email') {
       const emailPattern = schema['x-emailPattern']
       const emailRegex = schema['x-emailRegex']
-      if (typeof emailPattern === 'string' && EMAIL_PATTERN_MAP[emailPattern] !== undefined) {
-        parts.push(`pattern:${EMAIL_PATTERN_MAP[emailPattern]}`)
+      const namedPattern =
+        typeof emailPattern === 'string' ? ownValue(EMAIL_PATTERN_MAP, emailPattern) : undefined
+      if (namedPattern !== undefined) {
+        parts.push(`pattern:${namedPattern}`)
       } else if (typeof emailRegex === 'string') {
         parts.push(`pattern:${regexLiteral(emailRegex)}`)
       }
@@ -223,7 +226,8 @@ export function string(schema: JSONSchema) {
   const hash = hashBase(baseErrorArg)
   const format = formatName !== undefined ? formatCall(formatName) : undefined
   const checks = formatName !== undefined ? formatChecks(formatName) : undefined
-  const transformFormat = formatName !== undefined ? TRANSFORM_FORMATS[formatName] : undefined
+  const transformFormat =
+    formatName !== undefined ? ownValue(TRANSFORM_FORMATS, formatName) : undefined
   const coercePrefix = coerce && !format && !hash ? 'coerce.' : ''
   const formatOptions = format && formatName !== undefined ? buildFormatOptions(formatName) : []
   const baseCallArg = format ? mergeOptions(formatOptions, baseErrorArg) : baseErrorArg

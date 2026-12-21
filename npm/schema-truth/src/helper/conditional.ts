@@ -2,7 +2,16 @@ import type { JSONSchema } from '../parser/index.js'
 import { normalizeTypes } from '../utils/index.js'
 
 /** The keywords under which a branch is more than checks on one type of value. */
-const UNTYPED_BRANCH_KEYS = ['$ref', 'allOf', 'anyOf', 'oneOf', 'not', 'const', 'enum', 'if']
+const UNTYPED_BRANCH_KEYS = [
+  '$ref',
+  'allOf',
+  'anyOf',
+  'oneOf',
+  'not',
+  'const',
+  'enum',
+  'if',
+] as const
 
 /**
  * A branch of the conditional as the node's own type reads it. The value has passed the

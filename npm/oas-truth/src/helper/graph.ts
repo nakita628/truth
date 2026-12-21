@@ -33,7 +33,7 @@ export function analyzeSchemas(schemas: { readonly [k: string]: Schema }) {
   const edges = new Map(
     Object.entries(schemas).map(([name, schema]) => [
       name,
-      [...new Set(collectSchemaRefs(schema))].filter((ref) => ref in schemas),
+      [...new Set(collectSchemaRefs(schema))].filter((ref) => Object.hasOwn(schemas, ref)),
     ]),
   )
   const index = new Map<string, number>()

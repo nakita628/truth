@@ -1,6 +1,6 @@
 import { isObjectPrototypeProperty, isRecord } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { isPatternMatch } from '../utils/index.js'
+import { isPatternMatch, ownValue } from '../utils/index.js'
 import { definitionOf } from './default.js'
 import { regexConstructor, regexScope } from './regex.js'
 import type { RegexScope } from './regex.js'
@@ -300,7 +300,7 @@ export function objectEvaluatedKeys(
   // A default the property's emitter keeps (its own, or an `allOf` default-only member's),
   // or a Zod `x-prefault`, fills the key in.
   const isDefaulted = (key: string) => {
-    const property = schema.properties?.[key]
+    const property = schema.properties === undefined ? undefined : ownValue(schema.properties, key)
     return (
       typeof property === 'object' &&
       (isOwnDefault(property, definitions) || property['x-prefault'] !== undefined)

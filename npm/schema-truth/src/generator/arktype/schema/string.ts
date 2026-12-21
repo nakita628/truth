@@ -3,6 +3,7 @@ import { formatPattern } from '../../../helper/format.js'
 import { nonEmptyMessage } from '../../../helper/index.js'
 import { regexConstructor, regexLiteral } from '../../../helper/regex.js'
 import type { JSONSchema } from '../../../parser/index.js'
+import { ownValue } from '../../../utils/index.js'
 
 /**
  * The ArkType definition of a string node. A transform — `x-trim`, `format: trim` and
@@ -12,7 +13,7 @@ import type { JSONSchema } from '../../../parser/index.js'
  */
 export function string(schema: JSONSchema, inScope = false) {
   /** The formats ArkType checks with a keyword of its own, keyed by the lower-cased format. */
-  const FORMAT_KEYWORD: { readonly [k: string]: string } = {
+  const FORMAT_KEYWORD = {
     email: 'string.email',
     uuid: 'string.uuid',
     uuidv4: 'string.uuid.v4',
@@ -27,14 +28,14 @@ export function string(schema: JSONSchema, inScope = false) {
     base64url: 'string.base64.url',
     hex: 'string.hex',
     creditcard: 'string.creditCard',
-  }
+  } as const
 
   /** The formats that normalise the value rather than check it: ArkType's morph keywords. */
-  const TRANSFORM_KEYWORD: { readonly [k: string]: string } = {
+  const TRANSFORM_KEYWORD = {
     trim: 'string.trim',
     tolowercase: 'string.lower',
     touppercase: 'string.upper',
-  }
+  } as const
 
   /** An `http` / `https` URL, which `string.url` alone does not require. */
   const HTTP_URL_PATTERN = String.raw`/^https?:\/\//`
@@ -49,7 +50,7 @@ export function string(schema: JSONSchema, inScope = false) {
     if (format === 'uuid' && typeof schema['x-uuidVersion'] === 'string') {
       return `"string.uuid.${schema['x-uuidVersion']}"`
     }
-    const keyword = FORMAT_KEYWORD[format]
+    const keyword = ownValue(FORMAT_KEYWORD, format)
     if (keyword !== undefined) return `"${keyword}"`
     const pattern = formatPattern(schema, format)
     return pattern === undefined ? '"string"' : `type(${pattern})`
@@ -99,7 +100,8 @@ export function string(schema: JSONSchema, inScope = false) {
   const boundMessage = nonEmptyMessage(schema['x-error-message'])
   const patternMessage = schema['x-pattern-message']
 
-  const transformFormat = formatName === undefined ? undefined : TRANSFORM_KEYWORD[formatName]
+  const transformFormat =
+    formatName === undefined ? undefined : ownValue(TRANSFORM_KEYWORD, formatName)
   const transforms = [
     schema['x-trim'] === true || transformFormat === 'string.trim' ? 'string.trim' : undefined,
     schema['x-toLowerCase'] === true || transformFormat === 'string.lower'

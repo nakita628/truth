@@ -1,3 +1,5 @@
+import { ownValue } from 'schema-truth'
+
 import { isRecord, safeDecode } from '../utils/index.js'
 
 /** What {@link resolveReference} gives: the object a chain of references names, or why none. */
@@ -28,7 +30,7 @@ function pointerTarget(document: unknown, ref: string) {
         const items: readonly unknown[] = node
         return /^(?:0|[1-9]\d*)$/u.test(token) ? items[Number(token)] : undefined
       }
-      return isRecord(node) && Object.hasOwn(node, token) ? node[token] : undefined
+      return isRecord(node) ? ownValue(node, token) : undefined
     }, document)
 }
 

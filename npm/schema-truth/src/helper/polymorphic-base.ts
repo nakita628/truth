@@ -1,5 +1,6 @@
 import { DEFINITION_REF_PREFIXES } from '../constants/index.js'
 import type { JSONSchema } from '../parser/index.js'
+import { ownValue } from '../utils/index.js'
 
 type Definitions = { readonly [name: string]: JSONSchema }
 
@@ -43,7 +44,7 @@ export function separatePolymorphicBases(definitions: Definitions) {
       return parts === undefined ? [] : [parts.name]
     })
     const extending = subtypes.filter((subtype) =>
-      definitions[subtype]?.allOf?.some(
+      ownValue(definitions, subtype)?.allOf?.some(
         (member) => member.$ref !== undefined && refParts(member.$ref)?.name === name,
       ),
     )

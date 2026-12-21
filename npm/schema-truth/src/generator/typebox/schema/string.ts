@@ -2,9 +2,10 @@ import { hasFixedLength } from '../../../guard/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../../helper/meta.js'
 import { patternSource } from '../../../helper/regex.js'
 import type { JSONSchema } from '../../../parser/index.js'
+import { ownValue } from '../../../utils/index.js'
 
 export function string(schema: JSONSchema, ref?: string) {
-  const FORMAT_MAP: { readonly [k: string]: string } = {
+  const FORMAT_MAP = {
     email: 'email',
     uuid: 'uuid',
     uri: 'uri',
@@ -13,7 +14,7 @@ export function string(schema: JSONSchema, ref?: string) {
     'date-time': 'date-time',
     date: 'date',
     time: 'time',
-  }
+  } as const
 
   function escapeRegex(s: string) {
     return s.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -66,11 +67,10 @@ export function string(schema: JSONSchema, ref?: string) {
     return parts.length > 0 ? parts.join('|') : undefined
   })()
 
+  const format = schema.format === undefined ? undefined : ownValue(FORMAT_MAP, schema.format)
   const opts = [
     ...typeboxRefOpt(ref),
-    schema.format && FORMAT_MAP[schema.format]
-      ? `format:${JSON.stringify(FORMAT_MAP[schema.format])}`
-      : undefined,
+    format === undefined ? undefined : `format:${JSON.stringify(format)}`,
     schema.pattern
       ? `pattern:${JSON.stringify(patternSource(schema.pattern))}`
       : contentPattern

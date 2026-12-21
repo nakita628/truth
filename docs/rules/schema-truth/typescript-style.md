@@ -71,6 +71,15 @@ a line here. Tests are exempt: a suite reaches for whatever it asserts on.
 - **Names say what they hold** (`id-length`, `id-denylist`): one letter only for the
   conventional ones (`k` / `v`, `a` / `b`, `s`, `i`, a type parameter), and no `data`,
   `arr`, `fn`, `str`, `val`, `x` and the like. Tests are exempt.
+- **A lookup table is written `as const`** (`custom/const-table`), with `satisfies` where
+  its values share a type. Its members are literal types, and it has no index signature, so a
+  keyword read from the document does not index it: `FORMAT_STRING[schema.format]` does not
+  compile. The rule reports a table with no declared type that is not `as const`, and a table
+  declared with an index signature or `Record<string, …>`. Read it with
+  `ownValue(table, key)` from `utils`, which answers `undefined` for a name the table does
+  not hold as its own. `table[key]` answers `constructor` and `toString` with what every
+  object inherits, and a `format` named like one would generate that member's text. The same
+  read serves a record of the document (`$defs`, `properties`) under a name it supplies.
 - **`noUncheckedIndexedAccess` is on**: `record[key]` and `list[0]` may be `undefined`, so
   check before use (`list.length === 1 && list[0] !== undefined ? list[0] : ...`) or
   destructure (`const [first] = list`).

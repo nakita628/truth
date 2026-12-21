@@ -20,7 +20,7 @@ import {
 } from '../guard/index.js'
 import type { EmitOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { normalizeTypes, walkOnce } from '../utils/index.js'
+import { normalizeTypes, ownValue, walkOnce } from '../utils/index.js'
 import { bigintValueLiteral, bigintWireText, defaultBigintFormat } from './bigint.js'
 import { coerceDefault, definitionOf } from './default.js'
 import { regexSource } from './format.js'
@@ -1019,9 +1019,7 @@ export function wireContainerDefault(
         // `toString`).
         const named = defined(
           flat.map(({ properties }) =>
-            properties !== undefined && Object.hasOwn(properties, key)
-              ? properties[key]
-              : undefined,
+            properties === undefined ? undefined : ownValue(properties, key),
           ),
         )
         const rest = defined(

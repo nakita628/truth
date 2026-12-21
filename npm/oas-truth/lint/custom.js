@@ -26,6 +26,10 @@
 //                                 expression and is named in one place is written where it
 //                                 is used, with or without a comment above it. A type guard
 //                                 stays a function, as it narrows only as one
+//   custom/const-table            a constant table (an UPPER_SNAKE_CASE object or array
+//                                 literal) is written `as const`, and is not declared with an
+//                                 index signature: its members keep their literal types, and a
+//                                 key read from a document does not index it
 //
 // `func-style` already holds the function-declaration convention here. Tests are exempt:
 // a test arranges and asserts imperatively when that is the clearest way to spell a fixture
@@ -53,6 +57,7 @@ const PASCAL_CASE = /^[A-Z][A-Za-z0-9]*$/u
 // The lines a returned expression may span and still be a step to write where it is used.
 // A longer one is a function of its own, even when it is one `return`.
 const WRAPPER_MAX_LINES = 3
+const UPPER_SNAKE_CASE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/u
 const COMPARISON_OPERATORS = new Set([
   '===',
   '!==',
@@ -193,6 +198,36 @@ function isBindingReference(node) {
   return !(parent.type === 'Property' && parent.key === node && !parent.shorthand)
 }
 
+// The literal a table is written as, under any `satisfies`, and whether it is `as const`.
+function tableLiteral(node, isConst = false) {
+  if (node?.type === 'TSSatisfiesExpression') return tableLiteral(node.expression, isConst)
+  if (node?.type === 'TSAsExpression') {
+    const { typeAnnotation } = node
+    const isConstAssertion =
+      typeAnnotation.type === 'TSTypeReference' &&
+      typeAnnotation.typeName.type === 'Identifier' &&
+      typeAnnotation.typeName.name === 'const'
+    return tableLiteral(node.expression, isConst || isConstAssertion)
+  }
+  return node?.type === 'ObjectExpression' || node?.type === 'ArrayExpression'
+    ? { literal: node, isConst }
+    : undefined
+}
+
+// Whether a declared type answers any string: `{ [key: string]: T }` or `Record<string, T>`.
+function isIndexed(type) {
+  if (type.type === 'TSTypeLiteral') {
+    return type.members.some((member) => member.type === 'TSIndexSignature')
+  }
+  const [key] = (type.typeArguments ?? type.typeParameters)?.params ?? []
+  return (
+    type.type === 'TSTypeReference' &&
+    type.typeName.type === 'Identifier' &&
+    type.typeName.name === 'Record' &&
+    key?.type === 'TSStringKeyword'
+  )
+}
+
 export default {
   meta: { name: 'custom' },
   rules: {
@@ -231,6 +266,34 @@ export default {
                 message: `\`${name}\` is one short expression and is used in one place: write the expression there. What its name or a comment above it says goes in a comment above that line.`,
               })
             }
+          },
+        }
+      },
+    },
+    'const-table': {
+      meta: { docs: { description: 'a constant table is written `as const`' } },
+      create(context) {
+        if (isTestPath(filenameOf(context))) return {}
+        return {
+          VariableDeclarator(node) {
+            const { id } = node
+            if (id.type !== 'Identifier' || !UPPER_SNAKE_CASE.test(id.name)) return
+            const table = tableLiteral(node.init)
+            if (!table) return
+            const declared = id.typeAnnotation?.typeAnnotation
+            if (declared) {
+              if (table.literal.type !== 'ObjectExpression' || !isIndexed(declared)) return
+              context.report({
+                node: id,
+                message: `\`${id.name}\` is declared with an index signature, so any name indexes it and \`${id.name}[key]\` answers a member every object inherits (\`constructor\`). Write the table \`as const\` (\`as const satisfies …\` keeps the check on its values) and read a key that comes from a document with \`ownValue(${id.name}, key)\`.`,
+              })
+              return
+            }
+            if (table.isConst) return
+            context.report({
+              node: id,
+              message: `\`${id.name}\` is a table with no declared type: write it \`as const\`, so each member keeps its literal type (\`as const satisfies T\` where the members share a type).`,
+            })
           },
         }
       },
