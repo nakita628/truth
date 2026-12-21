@@ -4,6 +4,7 @@ import type { Schema } from '../openapi/index.js'
 import { isRecord } from '../utils/index.js'
 import { acyclicSchema, acyclicSchemas } from './cycle.js'
 import { makeSchemaIdentifiers, schemaRefToName } from './naming.js'
+import { pointerTarget } from './reference.js'
 
 /** Keys whose value is a subschema (or a list of them) and keys whose value maps names to subschemas. */
 const SUBSCHEMA_KEYS: ReadonlySet<string> = new Set([
@@ -66,9 +67,17 @@ export function mapSchema(schema: Schema, rewrite: (node: Schema) => Schema) {
 }
 
 /** The component key a `#/components/schemas/...` reference names; undefined for any other reference. */
-function componentSchemaKey(ref: string) {
+export function componentSchemaKey(ref: string) {
   // A deeper pointer (`#/components/schemas/Foo/properties/bar`) names a part of a schema.
   return /^#\/components\/schemas\/[^/]+$/u.test(ref) ? schemaRefToName(ref) : undefined
+}
+
+/**
+ * Whether `ref` points into a component (`#/components/schemas/Envelope/properties/Pet`): it
+ * names a part of one, which nothing declares, and not the component its last token spells.
+ */
+export function isPointerIntoComponent(ref: string) {
+  return /^#\/components\/schemas\/[^/]+\/./u.test(ref)
 }
 
 /**
@@ -223,6 +232,55 @@ export function schemaIdentifiersOf(schemas: { readonly [k: string]: Schema }) {
 }
 
 /**
+ * `schema` with each `$ref` that points into a component read as the part it points at in
+ * `schemas`, as if the document wrote the part there (#681). A value beside the reference
+ * applies with the part, as one beside a component's reference does. A pointer that names no
+ * schema object stays as it is, and so does one met again inside the part it points at,
+ * which only a declaration of its own could write: the library reads either as any value.
+ */
+function withPointersRead(schema: Schema, schemas: { readonly [k: string]: Schema }) {
+  const read = (node: Schema, following: ReadonlySet<string>): Schema =>
+    mapSchema(node, (each) => {
+      const ref = each.$ref
+      if (typeof ref !== 'string' || !isPointerIntoComponent(ref) || following.has(ref)) {
+        return each
+      }
+      const part = pointerTarget({ components: { schemas } }, ref)
+      if (!isSchema(part)) return each
+      const { $ref: _ref, ...beside } = each
+      const held = read(part, new Set([...following, ref]))
+      if (Object.keys(beside).length === 0) return held
+      return { ...beside, allOf: [held, ...listOf(beside.allOf).filter(isSchema)] }
+    })
+  return read(schema, new Set())
+}
+
+const readSchemaMaps = new WeakMap<object, { readonly [k: string]: Schema }>()
+
+/**
+ * `components.schemas` as every builder reads them: a recursion the document holds as an
+ * object written as a reference ({@link acyclicSchemas}), and each pointer into a component
+ * read as the part it points at, so a declaration and its dependencies follow the part and
+ * not the component its last token spells (#681). Built once for a `schemas` object.
+ */
+export function readSchemas(schemas: { readonly [k: string]: Schema }) {
+  const known = readSchemaMaps.get(schemas)
+  if (known !== undefined) return known
+  const held = acyclicSchemas(schemas)
+  const read = Object.fromEntries(
+    Object.entries(held).map(([name, schema]) => [name, withPointersRead(schema, held)]),
+  )
+  readSchemaMaps.set(schemas, read)
+  return read
+}
+
+/** An inline schema as every builder reads it: as {@link readSchemas} reads a component. */
+function readSchema(schema: Schema, schemas: { readonly [k: string]: Schema } | undefined) {
+  const held = acyclicSchema(schema, schemas)
+  return schemas === undefined ? held : withPointersRead(held, acyclicSchemas(schemas))
+}
+
+/**
  * An inline schema prepared as `components.schemas` declarations are: each discriminator's
  * unmapped members pinned to their own values (#109), and each `$ref` and mapping target
  * renamed by a collision (`foo-bar` and `FooBar` declared as `FooBarSchema` /
@@ -233,11 +291,12 @@ export function prepareInlineSchema(
   schemas: { readonly [k: string]: Schema } | undefined,
   identifiers?: ReadonlyMap<string, string>,
 ) {
-  // A recursion the document holds as an object is a reference from here on.
-  const inline = acyclicSchema(schema, schemas)
+  // A recursion the document holds as an object is a reference from here on, and a pointer
+  // into a component is the part it points at.
+  const inline = readSchema(schema, schemas)
   const names = identifiers ?? (schemas === undefined ? undefined : schemaIdentifiersOf(schemas))
   if (names === undefined) return inline
-  const held = schemas === undefined ? undefined : acyclicSchemas(schemas)
+  const held = schemas === undefined ? undefined : readSchemas(schemas)
   // Pinning reads the members' schemas; the rename needs only the map.
   const pinned =
     held === undefined
@@ -299,9 +358,10 @@ export function inlineWireReferences(
   schemas: { readonly [k: string]: Schema } | undefined,
 ) {
   if (schemas === undefined) return schema
-  // A recursion the document holds as an object is a reference from here on.
-  const own = acyclicSchema(schema, schemas)
-  const named = acyclicSchemas(schemas)
+  // A recursion the document holds as an object is a reference from here on, and a pointer
+  // into a component is the part it points at.
+  const own = readSchema(schema, schemas)
+  const named = readSchemas(schemas)
   const state = { hasDiscriminator: false }
   const inline = (node: Schema, following: ReadonlySet<string>): Schema =>
     mapSchema(node, (each) => {
@@ -337,7 +397,7 @@ function referenceDefinitions(
   if (known !== undefined) return known
   const names = identifiers ?? schemaIdentifiersOf(schemas)
   const built = Object.fromEntries(
-    Object.entries(acyclicSchemas(schemas)).map(([name, schema]) => [
+    Object.entries(readSchemas(schemas)).map(([name, schema]) => [
       renamedIdentifier(name, names) ?? name,
       mapSchema(schema, (node) => rewriteCollisionRef(node, names)),
     ]),

@@ -283,3 +283,32 @@ describe('two keys that read as one identifier (#582)', () => {
     )
   })
 })
+
+describe('a response schema that points into a component (#681)', () => {
+  it('writes the part it points at, not the component its last token spells', () => {
+    const components = {
+      schemas: {
+        Envelope: {
+          type: 'object',
+          properties: {
+            Pet: { type: 'object', required: ['name'], properties: { name: { type: 'string' } } },
+          },
+        },
+        Pet: { type: 'object', properties: { id: { type: 'integer' } } },
+      },
+      responses: {
+        PetDetail: {
+          description: 'The detail',
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/Envelope/properties/Pet' },
+            },
+          },
+        },
+      },
+    } as const satisfies Components
+    expect(makeResponsesCode(components, zod, false)).toBe(
+      'export const PetDetailResponse={description:"The detail",content:{"application/json":{schema:z.object({name:z.string()})}}}',
+    )
+  })
+})

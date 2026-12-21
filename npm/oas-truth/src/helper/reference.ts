@@ -20,7 +20,7 @@ export type ReferenceKind = {
  * The URI fragment is percent-decoded, then read as an RFC 6901 JSON pointer, where `~1` is
  * `/` and `~0` is `~`.
  */
-function pointerTarget(document: unknown, ref: string) {
+export function pointerTarget(document: unknown, ref: string) {
   if (!ref.startsWith('#/')) return undefined
   return safeDecode(ref.slice(2))
     .split('/')
