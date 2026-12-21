@@ -1,5 +1,13 @@
 # oas-truth
 
+## 0.24.3
+
+### Patch Changes
+
+- [#695](https://github.com/nakita628/truth/pull/695) [`c5a6f5f`](https://github.com/nakita628/truth/commit/c5a6f5f0cde4596798acde8aa260c4cadb75df33) Thanks [@nakita628](https://github.com/nakita628)! - `toIdentifierPascalCase` and `makeSafeKey` are schema-truth's own, re-exported, and a `$ref` is decoded with schema-truth's `safeDecode`: the copies oas-truth kept are gone. Nothing generated changes.
+- Updated dependencies [[`c5a6f5f`](https://github.com/nakita628/truth/commit/c5a6f5f0cde4596798acde8aa260c4cadb75df33)]:
+  - schema-truth@0.24.0
+
 ## 0.24.2
 
 ### Patch Changes
