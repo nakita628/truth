@@ -1,19 +1,8 @@
-import { DEFINITION_REF_PREFIXES } from '../constants/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { ownValue } from '../utils/index.js'
+import { definitionRef } from './definition-ref.js'
 
 type Definitions = { readonly [name: string]: JSONSchema }
-
-/** The definition name a `$ref` names and the prefix it is written with. */
-function refParts(ref: string) {
-  for (const prefix of DEFINITION_REF_PREFIXES) {
-    if (!ref.startsWith(prefix)) continue
-    const rest = ref.slice(prefix.length)
-    if (rest === '' || rest.includes('/')) return undefined
-    return { prefix, name: decodeURIComponent(rest) }
-  }
-  return undefined
-}
 
 /** A definition's own shape: the definition without the union that lists its subtypes. */
 function baseOf(schema: JSONSchema) {
@@ -40,12 +29,12 @@ export function separatePolymorphicBases(definitions: Definitions) {
     const members = schema.oneOf ?? schema.anyOf
     if (members === undefined || members.length === 0) continue
     const subtypes = members.flatMap((member) => {
-      const parts = member.$ref === undefined ? undefined : refParts(member.$ref)
+      const parts = member.$ref === undefined ? undefined : definitionRef(member.$ref)
       return parts === undefined ? [] : [parts.name]
     })
     const extending = subtypes.filter((subtype) =>
       ownValue(definitions, subtype)?.allOf?.some(
-        (member) => member.$ref !== undefined && refParts(member.$ref)?.name === name,
+        (member) => member.$ref !== undefined && definitionRef(member.$ref)?.name === name,
       ),
     )
     if (extending.length === 0) continue
@@ -59,7 +48,7 @@ export function separatePolymorphicBases(definitions: Definitions) {
         ...subtypeSchema,
         // oxlint-disable-next-line oxc/no-map-spread -- a member is the document's own object, so the one that names the base is copied, never written to
         allOf: subtypeSchema.allOf.map((member) => {
-          const parts = member.$ref === undefined ? undefined : refParts(member.$ref)
+          const parts = member.$ref === undefined ? undefined : definitionRef(member.$ref)
           return parts?.name === name
             ? { ...member, $ref: `${parts.prefix}${encodeURIComponent(baseName)}` }
             : member

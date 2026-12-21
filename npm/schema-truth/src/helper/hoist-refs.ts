@@ -1,6 +1,7 @@
-import { DEFINITION_REF_PREFIXES } from '../constants/index.js'
 import { isSchemaNode } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
+import { safeDecode } from '../utils/index.js'
+import { definitionRef } from './definition-ref.js'
 
 /** Keywords whose values are data, not schemas: a `$ref` string there is not a reference. */
 export const DATA_KEYWORDS: ReadonlySet<string> = new Set([
@@ -11,17 +12,8 @@ export const DATA_KEYWORDS: ReadonlySet<string> = new Set([
   'examples',
 ])
 
-/** Whether a `$ref` already names a definition directly (`#/$defs/X`). */
-function isDefinitionRef(ref: string) {
-  return DEFINITION_REF_PREFIXES.some((prefix) => {
-    if (!ref.startsWith(prefix)) return false
-    const rest = ref.slice(prefix.length)
-    return rest !== '' && !rest.includes('/')
-  })
-}
-
 function decodeToken(token: string) {
-  return decodeURIComponent(token).replaceAll('~1', '/').replaceAll('~0', '~')
+  return safeDecode(token).replaceAll('~1', '/').replaceAll('~0', '~')
 }
 
 function resolvePointer(document: unknown, ref: string) {
@@ -45,7 +37,7 @@ function collectNestedPointers(node: unknown, found: Set<string>) {
       key === '$ref' &&
       typeof value === 'string' &&
       value.startsWith('#/') &&
-      !isDefinitionRef(value)
+      definitionRef(value) === undefined
     if (isNested) found.add(value)
     else if (!DATA_KEYWORDS.has(key)) collectNestedPointers(value, found)
   }

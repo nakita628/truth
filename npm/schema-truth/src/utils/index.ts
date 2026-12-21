@@ -23,6 +23,19 @@ export function encodeNonAscii(name: string) {
     .join('')
 }
 
+/**
+ * `value` with its percent-encoding decoded, and `value` as it is written when a sequence of
+ * it is malformed (`%ZZ`, a lone `%`): a `$ref` written badly names what it spells, and does
+ * not stop the generation.
+ */
+export function safeDecode(value: string) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 export function normalizeTypes(types?: string | readonly string[]) {
   if (types === undefined) return []
   if (typeof types === 'string') return [types]

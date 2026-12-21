@@ -1,19 +1,20 @@
 import { ANCHOR_REF_PATTERN, DEFINITION_POINTER_PATTERN } from '../constants/index.js'
 import { isRootRef } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { analyzeGraph } from '../utils/index.js'
+import { analyzeGraph, safeDecode } from '../utils/index.js'
 import { collectDefinitions } from './schema.js'
 import { walkSchema } from './walk.js'
 
 /**
  * The definition a local `$ref` names, in any form the generators understand:
- * `#/definitions/X`, `#/$defs/X` and the bare `#X` shorthand. `undefined` for the
- * whole-document reference and for a pointer into a sub-schema.
+ * `#/definitions/X`, `#/$defs/X` and the bare `#X` shorthand, percent-decoded as the other
+ * readers of a `$ref` read it. `undefined` for the whole-document reference and for a
+ * pointer into a sub-schema.
  */
 export function localDefinitionName(ref: string) {
-  return (
+  const name =
     DEFINITION_POINTER_PATTERN.exec(ref)?.groups?.name ?? ANCHOR_REF_PATTERN.exec(ref)?.groups?.name
-  )
+  return name === undefined ? undefined : safeDecode(name)
 }
 
 /**

@@ -4,7 +4,7 @@ import {
   OPENAPI_COMPONENT_SUFFIX_MAP,
 } from '../constants/index.js'
 import { isValidIdentifier } from '../guard/index.js'
-import { encodeNonAscii } from '../utils/index.js'
+import { encodeNonAscii, safeDecode } from '../utils/index.js'
 
 /**
  * Convert string to PascalCase (first character uppercase).
@@ -70,7 +70,7 @@ export function toIdentifierPascalCase(name: string) {
 export function resolveOpenAPIRef($ref: string) {
   for (const { prefix, suffix } of OPENAPI_COMPONENT_SUFFIX_MAP) {
     if ($ref.startsWith(prefix)) {
-      const rawName = decodeURIComponent($ref.slice(prefix.length))
+      const rawName = safeDecode($ref.slice(prefix.length))
       return toIdentifierPascalCase(rawName) + suffix
     }
   }

@@ -1,7 +1,7 @@
-import { ownValue } from 'schema-truth'
+import { ownValue, toIdentifierPascalCase } from 'schema-truth'
 
 import type { Schema } from '../openapi/index.js'
-import { isRecord, toIdentifierPascalCase } from '../utils/index.js'
+import { isRecord } from '../utils/index.js'
 import { acyclicSchema, acyclicSchemas } from './cycle.js'
 import { makeSchemaIdentifiers, schemaRefToName } from './naming.js'
 

@@ -9,7 +9,7 @@ import {
   isShapelessMember,
 } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { normalizeTypes } from '../utils/index.js'
+import { normalizeTypes, safeDecode } from '../utils/index.js'
 import { isPlainIntegerMember } from './all-of.js'
 import { bigintValueLiteral } from './bigint.js'
 import { makeSafeKey, toPascalCase } from './identifier.js'
@@ -58,11 +58,11 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
     if (isRootRef(schema.$ref)) return flavour.inferRoot(rootName)
     for (const prefix of DEFINITION_REF_PREFIXES) {
       if (schema.$ref.startsWith(prefix)) {
-        return `_${toPascalCase(schema.$ref.slice(prefix.length))}`
+        return `_${toPascalCase(safeDecode(schema.$ref.slice(prefix.length)))}`
       }
     }
     if (schema.$ref.startsWith('#')) {
-      const refName = schema.$ref.slice(1)
+      const refName = safeDecode(schema.$ref.slice(1))
       if (refName === '') return flavour.inferRoot(rootName)
       if (!refName.includes('/')) return `_${toPascalCase(refName)}`
     }

@@ -31,6 +31,14 @@ describe('discriminatedMembers', () => {
     })
   })
 
+  // `100%` is no percent-encoding: the name is read as it is written, and nothing throws.
+  it('reads a member whose reference is malformed as it is written', () => {
+    const member: JSONSchema = { $ref: '#/$defs/100%' }
+    expect(
+      discriminatedMembers({ discriminator: { propertyName: 'kind' } }, [member]),
+    ).toStrictEqual({ propertyName: 'kind', members: [{ member, values: ['100%'] }] })
+  })
+
   it('is undefined without a discriminator property', () => {
     expect(discriminatedMembers({}, members)).toBeUndefined()
   })

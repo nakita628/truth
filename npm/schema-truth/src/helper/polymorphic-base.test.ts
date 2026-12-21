@@ -11,6 +11,20 @@ const connection: JSONSchema = {
 }
 
 describe('separatePolymorphicBases', () => {
+  // `100%` is no percent-encoding: the name is read as it is written, and nothing throws.
+  it('reads a base whose reference is malformed as it is written', () => {
+    expect(
+      separatePolymorphicBases({
+        '100%': { type: 'object', oneOf: [{ $ref: '#/$defs/Half' }] },
+        Half: { allOf: [{ $ref: '#/$defs/100%' }] },
+      }),
+    ).toStrictEqual({
+      '100%': { type: 'object', oneOf: [{ $ref: '#/$defs/Half' }] },
+      '100%Base': { type: 'object' },
+      Half: { allOf: [{ $ref: '#/$defs/100%25Base' }] },
+    })
+  })
+
   it('points the subtypes at the base without its union (#402)', () => {
     const result = separatePolymorphicBases({
       Connection: connection,

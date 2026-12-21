@@ -5,13 +5,9 @@ export { resolveParameter } from './helper/parameter.js'
 export { resolveRequestBody } from './helper/request-body.js'
 export { resolveResponse } from './helper/response.js'
 export { makeSchemaReplacements } from './helper/schema-replacements.js'
-export {
-  declarationFileName,
-  isRecord,
-  makeSafeKey,
-  toIdentifierPascalCase,
-  toPascalCase,
-} from './utils/index.js'
+export { declarationFileName, isRecord, toPascalCase } from './utils/index.js'
+// The names oas-truth writes are the names schema-truth declares: one function gives both.
+export { makeSafeKey, toIdentifierPascalCase } from 'schema-truth'
 export { makeSchemaIdentifiers, makeSchemaVarName, schemaRefToName } from './helper/naming.js'
 export type {
   ComponentCodeOptions,

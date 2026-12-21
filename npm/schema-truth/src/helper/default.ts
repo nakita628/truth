@@ -1,4 +1,4 @@
-import { DEFINITION_REF_PREFIXES, NUMBER_RANGES } from '../constants/index.js'
+import { NUMBER_RANGES } from '../constants/index.js'
 import { isPlainObject } from '../guard/index.js'
 import {
   integerDigits,
@@ -7,6 +7,7 @@ import {
   ownValue,
   walkOnce,
 } from '../utils/index.js'
+import { definitionRef } from './definition-ref.js'
 
 /** The keywords of a schema node {@link coerceDefault} reads a `default` against. */
 export type DefaultSchema = {
@@ -437,15 +438,8 @@ export function definitionOf<T extends DefaultSchema>(
   ref: string,
   definitions: { readonly [name: string]: T } | undefined,
 ) {
-  if (definitions === undefined) return undefined
-  for (const prefix of DEFINITION_REF_PREFIXES) {
-    if (!ref.startsWith(prefix)) continue
-    const rest = ref.slice(prefix.length)
-    if (rest === '' || rest.includes('/')) return undefined
-    const name = decodeURIComponent(rest)
-    return ownValue(definitions, name)
-  }
-  return undefined
+  const name = definitionRef(ref)?.name
+  return definitions === undefined || name === undefined ? undefined : ownValue(definitions, name)
 }
 
 function typeOf(value: unknown) {

@@ -63,7 +63,7 @@ import {
 import type { SchemaDefinitions } from '../../../helper/index.js'
 import type { TypeboxOptions } from '../../../options/index.js'
 import type { JSONSchema } from '../../../parser/index.js'
-import { normalizeTypes, quotedOwnKey } from '../../../utils/index.js'
+import { normalizeTypes, quotedOwnKey, safeDecode } from '../../../utils/index.js'
 import { _enum } from './enum.js'
 import { integer } from './integer.js'
 import { number } from './number.js'
@@ -514,10 +514,12 @@ export function typebox(
       }
       const toName = schemaNamer(options?.openapi)
       for (const prefix of DEFINITION_REF_PREFIXES) {
-        if (s.$ref?.startsWith(prefix)) return named(toName(s.$ref.slice(prefix.length)), s)
+        if (s.$ref?.startsWith(prefix)) {
+          return named(toName(safeDecode(s.$ref.slice(prefix.length))), s)
+        }
       }
       if (s.$ref?.startsWith('#')) {
-        const refName = s.$ref.slice(1)
+        const refName = safeDecode(s.$ref.slice(1))
         return refName === '' ? named(rootName, s) : named(toName(refName), s)
       }
       if (s.$ref?.includes('#')) return 'Type.Unknown()'
