@@ -29,3 +29,27 @@ describe('fmt', () => {
     )
   })
 })
+
+// Every option reaches oxfmt through one argument, so one option and the empty object are
+// enough to show it arrives; the options themselves are oxfmt's to test.
+describe('fmt with a config', () => {
+  it('formats with the option the config gives', async () => {
+    await expect(runGenerator(fmt("const x = 'hello'", { semi: true }))).resolves.toBe(
+      "const x = 'hello';\n",
+    )
+  })
+
+  // A caller usually sets one option. Losing the merge with the defaults would turn the
+  // single quotes and the missing semicolons of every generated file back with it.
+  it('keeps the other defaults beside the option the config gives', async () => {
+    await expect(
+      runGenerator(
+        fmt('const pair = ["aaaaaaaaaa", "bbbbbbbbbb", "cccccccccc"];', { printWidth: 30 }),
+      ),
+    ).resolves.toBe("const pair = [\n  'aaaaaaaaaa',\n  'bbbbbbbbbb',\n  'cccccccccc',\n]\n")
+  })
+
+  it('formats with the defaults for an empty config', async () => {
+    await expect(runGenerator(fmt('const x = "hello";', {}))).resolves.toBe("const x = 'hello'\n")
+  })
+})

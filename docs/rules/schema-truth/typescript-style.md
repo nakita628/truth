@@ -55,14 +55,13 @@ Dependencies run one way. The `no-restricted-imports` overrides in
 directory may import:
 
 ```text
-constants  utils  file  format  json     (leaves: nothing of the project)
+constants  utils  file  format  json  testing     (leaves: nothing of the project)
 parser     -> constants
 guard      -> constants, parser
 options    -> helper, parser             (types)
 helper     -> constants, guard, options, parser, utils
 generator  -> constants, guard, helper, options, parser, utils
 cli        -> file, format, guard, parser
-testing    -> file
 ```
 
 Inside `generator/`, three more hold: a generator imports no other generator, `index.ts` and

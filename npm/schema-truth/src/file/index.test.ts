@@ -66,6 +66,13 @@ describe('file', () => {
       await fsp.mkdir(emptyDir, { recursive: true })
       await expect(runGenerator(readdir(emptyDir))).resolves.toStrictEqual([])
     })
+
+    // The directory is read, not looked for first: what fails is the read that was asked for.
+    it('fails as the read of the directory when a file blocks the path', async () => {
+      const blocked = path.join(TEST_DIR, 'a.txt', 'inside')
+      const result = await runGeneratorError(readdir(blocked))
+      expect(result.message).toBe(`BadResource: FileSystem.readDirectory (${blocked})`)
+    })
   })
 
   describe('readFile', () => {
@@ -86,6 +93,14 @@ describe('file', () => {
     it('fails when the path is a directory', async () => {
       const result = await runGeneratorError(readFile(TEST_DIR))
       expect(result.message).toBe(`BadResource: FileSystem.readFile (${TEST_DIR})`)
+    })
+
+    // The file is read, not looked for first: what fails is the read that was asked for.
+    it('fails as the read of the file when a file blocks the path', async () => {
+      await fsp.writeFile(path.join(TEST_DIR, 'file.txt'), 'in the way')
+      const blocked = path.join(TEST_DIR, 'file.txt', 'inside.txt')
+      const result = await runGeneratorError(readFile(blocked))
+      expect(result.message).toBe(`BadResource: FileSystem.readFile (${blocked})`)
     })
   })
 

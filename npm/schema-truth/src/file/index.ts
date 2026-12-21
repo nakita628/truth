@@ -1,15 +1,6 @@
-import * as NodeFileSystem from '@effect/platform-node/NodeFileSystem'
 import * as Effect from 'effect/Effect'
 import * as FileSystem from 'effect/FileSystem'
-
-/**
- * Node's `FileSystem` implementation.
- *
- * Every function below reads the service out of the environment, so a program that
- * uses them provides this once at its boundary — the CLI folds it in through
- * `NodeServices.layer`.
- */
-export const fileSystemLayer = NodeFileSystem.layer
+import * as Predicate from 'effect/Predicate'
 
 /** Removes a file. A path that is already gone is not an error. */
 export function unlink(path: string) {
@@ -31,8 +22,13 @@ export function mkdir(dir: string) {
 export function readdir(dir: string) {
   return Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem
-    if (!(yield* fs.exists(dir))) return []
-    return yield* fs.readDirectory(dir)
+    const entries: readonly string[] = yield* fs.readDirectory(dir).pipe(
+      Effect.catchIf(
+        (error) => Predicate.isTagged(error.reason, 'NotFound'),
+        () => Effect.succeed<string[]>([]),
+      ),
+    )
+    return entries
   })
 }
 
@@ -40,13 +36,17 @@ export function readdir(dir: string) {
 export function readFile(path: string) {
   return Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem
-    if (!(yield* fs.exists(path))) return null
-    return yield* fs.readFileString(path)
+    return yield* fs.readFileString(path).pipe(
+      Effect.catchIf(
+        (error) => Predicate.isTagged(error.reason, 'NotFound'),
+        () => Effect.succeed(null),
+      ),
+    )
   })
 }
 
 /**
- * Writes a UTF-8 file, leaving it untouched when the contents already match.
+ * Writes `content` to `path` unless the file already holds it.
  *
  * Skipping the identical write keeps a no-op generation from changing mtime. An
  * unreadable existing file falls through to the write rather than failing here.
