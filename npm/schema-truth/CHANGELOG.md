@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.22.0
+
+### Minor Changes
+
+- [#693](https://github.com/nakita628/truth/pull/693) [`01046a2`](https://github.com/nakita628/truth/commit/01046a211e9dbcf485b1bd327b2753ff018a7674) Thanks [@nakita628](https://github.com/nakita628)! - `fmt` takes the oxfmt options to format with as a second argument, laid over the defaults (`printWidth: 100`, single quotes, no semicolons): `fmt(code, { semi: true })`.
+
 ## 0.21.0
 
 ### Minor Changes
