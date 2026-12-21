@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import { makeAdapter } from '../../adapter/index.js'
+import { analyzeSchemas } from '../../helper/graph.js'
 import type { Components, Schema } from '../../openapi/index.js'
 import { makeSchemaDeclarations, makeSchemasCode, schemaImportLine } from './schemas.js'
 
@@ -24,6 +25,17 @@ const arktype = makeAdapter('arktype')
 const typebox = makeAdapter('typebox')
 
 const libs = ['zod', 'valibot', 'arktype', 'typebox', 'effect'] as const
+
+// For each library, the source of a function that says whether the schema named `schema` takes
+// a value. A module that uses TypeBox's imports `Value` from `typebox/value` as well.
+const checks = {
+  zod: (schema: string) => `(value: unknown) => ${schema}.safeParse(value).success`,
+  valibot: (schema: string) => `(value: unknown) => v.safeParse(${schema}, value).success`,
+  effect: (schema: string) =>
+    `(value: unknown) => Schema.decodeUnknownResult(${schema})(value)._tag === 'Success'`,
+  typebox: (schema: string) => `(value: unknown) => Value.Check(${schema}, value)`,
+  arktype: (schema: string) => `(value: unknown) => !(${schema}(value) instanceof type.errors)`,
+} as const
 
 const selfCycle = {
   Node: {
@@ -1626,12 +1638,6 @@ export const KeyNamedSchema:Schema.Codec<KeyNamedType, unknown>=Schema.Struct({n
     },
   )
 
-  const checks = {
-    zod: (schema: string) => `(value: unknown) => ${schema}.safeParse(value).success`,
-    valibot: (schema: string) => `(value: unknown) => v.safeParse(${schema}, value).success`,
-    effect: (schema: string) =>
-      `(value: unknown) => Schema.decodeUnknownResult(${schema})(value)._tag === 'Success'`,
-  } as const
   const rows = [
     ['ApostropheSchema', { name: "O'Neil", child: { name: 'Ann' } }, true],
     ['ApostropheSchema', { name: 'A1' }, false],
@@ -1766,15 +1772,6 @@ describe('a boolean component schema (#682)', () => {
     [{ name: 'a', extra: 1 }, false],
   ] as const
 
-  const checks = {
-    zod: (schema: string) => `(value: unknown) => ${schema}.safeParse(value).success`,
-    valibot: (schema: string) => `(value: unknown) => v.safeParse(${schema}, value).success`,
-    effect: (schema: string) =>
-      `(value: unknown) => Schema.decodeUnknownResult(${schema})(value)._tag === 'Success'`,
-    typebox: (schema: string) => `(value: unknown) => Value.Check(${schema}, value)`,
-    arktype: (schema: string) => `(value: unknown) => !(${schema}(value) instanceof type.errors)`,
-  } as const
-
   it.each(libs)(
     '%s: a referenced false takes no value, and a referenced true takes any',
     async (lib) => {
@@ -1792,4 +1789,135 @@ ${lib === 'typebox' ? "import { Value } from 'typebox/value'\n" : ''}export cons
       expect(results).toStrictEqual(rows.map((row) => row[1]))
     },
   )
+})
+
+describe('a pointer into a component (#681)', () => {
+  beforeEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+    fs.mkdirSync(tmpDir, { recursive: true })
+  })
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+
+  // `Pet.detail` points at the property of `Envelope` named `Pet`: a part of a component, which
+  // nothing declares, so it is written where it is referenced. Its last token spells `Pet`,
+  // which is no reference to `Pet` itself.
+  const pointerSchemas = {
+    Envelope: {
+      type: 'object',
+      properties: {
+        Pet: { type: 'object', required: ['name'], properties: { name: { type: 'string' } } },
+      },
+    },
+    Pet: {
+      type: 'object',
+      required: ['detail'],
+      properties: { detail: { $ref: '#/components/schemas/Envelope/properties/Pet' } },
+    },
+  } as const
+
+  it('reads no cycle into a pointer whose last token spells a component', () => {
+    expect([...analyzeSchemas(pointerSchemas).cycles.keys()]).toStrictEqual([])
+  })
+
+  const objectOnly =
+    '.and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))'
+
+  it.each([
+    [
+      'zod',
+      [
+        'export const EnvelopeSchema=z.object({Pet:z.object({name:z.string()}).exactOptional()})',
+        'export const PetSchema=z.object({detail:z.object({name:z.string()})})',
+      ],
+    ],
+    [
+      'valibot',
+      [
+        'export const EnvelopeSchema=v.object({Pet:v.exactOptional(v.object({name:v.string()}))})',
+        'export const PetSchema=v.object({detail:v.object({name:v.string()})})',
+      ],
+    ],
+    [
+      'arktype',
+      [
+        `export const EnvelopeSchema=type({"Pet?":type({name:"string"})${objectOnly}})${objectOnly}`,
+        `export const PetSchema=type({detail:type({name:"string"})${objectOnly}})`,
+      ],
+    ],
+    [
+      'typebox',
+      [
+        'export const EnvelopeSchema=Type.Object({Pet:Type.Optional(Type.Object({name:Type.String()}))})',
+        'export const PetSchema=Type.Object({detail:Type.Object({name:Type.String()})})',
+      ],
+    ],
+    [
+      'effect',
+      [
+        'export const EnvelopeSchema=Schema.Struct({Pet:Schema.optionalKey(Schema.Struct({name:Schema.String}))})',
+        'export const PetSchema=Schema.Struct({detail:Schema.Struct({name:Schema.String})})',
+      ],
+    ],
+  ] as const)('%s: writes the part where the pointer is', (lib, codes) => {
+    expect(
+      makeSchemaDeclarations(pointerSchemas, makeAdapter(lib)).map(({ code }) => code),
+    ).toStrictEqual(codes)
+  })
+
+  const rows = [
+    [{ detail: { name: 'A' } }, true],
+    [{ detail: {} }, false],
+    [{ detail: 42 }, false],
+  ] as const
+
+  it.each(libs)('%s: checks what the pointer names', async (lib) => {
+    const calls = rows.map(([value]) => `(${checks[lib]('PetSchema')})(${JSON.stringify(value)})`)
+    const source = `${makeSchemasCode({ schemas: pointerSchemas }, makeAdapter(lib))}
+${lib === 'typebox' ? "import { Value } from 'typebox/value'\n" : ''}export const results = [${calls.join(',')}]
+`
+    const file = path.join(tmpDir, `${lib}-component-pointer.mts`)
+    fs.writeFileSync(file, source)
+    const { results } = (await import(pathToFileURL(file).href)) as {
+      results: readonly boolean[]
+    }
+    expect(results).toStrictEqual(rows.map((row) => row[1]))
+  })
+
+  it('follows what the part references, and reads a pointer it cannot write as any value', () => {
+    const schemas = {
+      Pet: {
+        type: 'object',
+        properties: {
+          // The part is a reference to `Owner`, which `Pet` depends on; the description
+          // beside the pointer applies with it.
+          owner: { $ref: '#/components/schemas/Envelope/properties/owner', description: 'Who' },
+          // `Envelope` has no `Pet`: the pointer names nothing, and is no reference to `Pet`.
+          lost: { $ref: '#/components/schemas/Envelope/properties/Pet' },
+        },
+      },
+      Envelope: { type: 'object', properties: { owner: { $ref: '#/components/schemas/Owner' } } },
+      Owner: { type: 'object', required: ['id'], properties: { id: { type: 'integer' } } },
+      // The part holds its own pointer: it is written once more, and left as any value there.
+      Tree: {
+        type: 'object',
+        properties: {
+          node: {
+            type: 'object',
+            properties: {
+              kids: { type: 'array', items: { $ref: '#/components/schemas/Tree/properties/node' } },
+            },
+          },
+        },
+      },
+    } as const
+    expect(makeSchemaDeclarations(schemas, zod).map(({ code }) => code)).toStrictEqual([
+      'export const OwnerSchema=z.object({id:z.int()})',
+      'export const PetSchema=z.object({owner:OwnerSchema.meta({description:"Who"}).exactOptional(),lost:z.unknown().exactOptional()})',
+      'export const EnvelopeSchema=z.object({owner:OwnerSchema.exactOptional()})',
+      'export const TreeSchema=z.object({node:z.object({kids:z.array(z.object({kids:z.array(z.unknown()).exactOptional()})).exactOptional()}).exactOptional()})',
+    ])
+  })
 })

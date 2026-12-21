@@ -308,7 +308,9 @@ describe('the #158 second review', () => {
     )
   })
 
-  it('leaves a deep component pointer as it is', () => {
+  // The rename leaves the pointer alone: it names the part (a string), not the `bar` (a
+  // boolean) or `Bar` (a number) component its last token spells (#681).
+  it('reads a deep component pointer as the part it points at', () => {
     const components = {
       schemas: {
         Foo: { type: 'object', properties: { bar: { type: 'string' } } },
@@ -322,7 +324,7 @@ describe('the #158 second review', () => {
       },
     } as unknown as Components
     expect(makeHeadersDeclarations(components, zod)[0]?.code).toBe(
-      'export const HHeaderSchema=z.array(z.unknown())',
+      'export const HHeaderSchema=z.array(z.string())',
     )
   })
 })

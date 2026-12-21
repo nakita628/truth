@@ -67,8 +67,8 @@ describe('critical identifier edge cases', () => {
     expect(makeSchemaVarName('#/components/schemas/%ZZ')).toBe('ZZSchema')
   })
 
-  it('makeSchemaVarName greedily captures a slashed ref tail (current behavior)', () => {
-    expect(makeSchemaVarName('#/components/schemas/a/b')).toBe('ABSchema')
+  it('makeSchemaVarName names no variable for a pointer into a component (#681)', () => {
+    expect(makeSchemaVarName('#/components/schemas/a/b')).toBeUndefined()
   })
 })
 

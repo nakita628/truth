@@ -7,6 +7,7 @@ import {
   prepareInlineSchema,
   definitionsOption,
   inlineWireReferences,
+  isPointerIntoComponent,
   schemaIdentifiersOf,
 } from './discriminator.js'
 import { makeSchemaVarName } from './naming.js'
@@ -15,7 +16,9 @@ import { valueToCode, valueToLiteral } from './ref-resolver.js'
 
 function isInlineSchema(value: unknown): value is Schema {
   if (!isRecord(value)) return false
-  if ('$ref' in value) return false
+  // A pointer into a component names a part of it, which no module declares: the part is
+  // written where it is referenced (#681).
+  if ('$ref' in value) return typeof value.$ref === 'string' && isPointerIntoComponent(value.$ref)
   return (
     'type' in value ||
     'properties' in value ||
@@ -117,7 +120,10 @@ function contentSlot(
   }
 }
 
-/** Whether `schema` holds a `$ref` that names no component schema, which no module declares. */
+/**
+ * Whether `schema` holds a `$ref` that names neither a component schema nor a part of one,
+ * which no module declares.
+ */
 function hasForeignReference(
   schema: unknown,
   identifiers: ReadonlyMap<string, string> | undefined,
@@ -125,7 +131,11 @@ function hasForeignReference(
 ): boolean {
   if (schema === null || typeof schema !== 'object' || seen.has(schema)) return false
   const reference = isRecord(schema) && typeof schema.$ref === 'string' ? schema.$ref : undefined
-  if (reference !== undefined && !makeSchemaVarName(reference, identifiers)) return true
+  const isForeign =
+    reference !== undefined &&
+    !makeSchemaVarName(reference, identifiers) &&
+    !isPointerIntoComponent(reference)
+  if (isForeign) return true
   seen.add(schema)
   return Object.values(schema).some((child) => hasForeignReference(child, identifiers, seen))
 }

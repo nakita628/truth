@@ -48,7 +48,9 @@ export function entriesWithIdentifiers<T>(record: { readonly [k: string]: T }) {
  * the suffixed name (`User` → `User2Schema`).
  */
 export function makeSchemaVarName(ref: string, identifiers?: ReadonlyMap<string, string>) {
-  const match = /^#\/components\/schemas\/(.+)$/u.exec(ref)
+  // A pointer into a component (`#/components/schemas/Envelope/properties/Pet`) names a part
+  // of it, which has no variable (#681).
+  const match = /^#\/components\/schemas\/([^/]+)$/u.exec(ref)
   const name = match?.[1]
   if (name === undefined) return undefined
   const key = safeDecode(name)

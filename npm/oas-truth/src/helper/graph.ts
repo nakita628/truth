@@ -3,8 +3,7 @@ import { analyzeGraph, coerceDefault } from 'schema-truth'
 import type { CyclicTypeStyle } from '../adapter/index.js'
 import type { Schema } from '../openapi/index.js'
 import { isRecord } from '../utils/index.js'
-import { isSchema, subschemas } from './discriminator.js'
-import { schemaRefToName } from './naming.js'
+import { componentSchemaKey, isSchema, subschemas } from './discriminator.js'
 
 /**
  * Every `components.schemas` name a schema reaches through `$ref`, at any depth. Only
@@ -14,12 +13,10 @@ import { schemaRefToName } from './naming.js'
  */
 export function collectSchemaRefs(node: unknown): readonly string[] {
   if (!isSchema(node)) return []
-  const { $ref } = node
-  const own =
-    typeof $ref === 'string' && $ref.startsWith('#/components/schemas/')
-      ? [schemaRefToName($ref)]
-      : []
-  return [...own, ...subschemas(node).flatMap(collectSchemaRefs)]
+  // A pointer into a component (`#/components/schemas/Envelope/properties/Pet`) names a part
+  // of it, not the component its last token spells (#681).
+  const key = typeof node.$ref === 'string' ? componentSchemaKey(node.$ref) : undefined
+  return [...(key === undefined ? [] : [key]), ...subschemas(node).flatMap(collectSchemaRefs)]
 }
 
 /**
@@ -55,7 +52,10 @@ function makeTypeString(
   const withNull = (base: string) =>
     nullable ? (base && base !== 'null' ? `(${base}|null)` : 'null') : base || 'unknown'
   if (schema.$ref) {
-    const name = schemaRefToName(schema.$ref)
+    // A reference that names no component (a pointer into one) has no type to infer: the
+    // library reads it as any value.
+    const name = componentSchemaKey(schema.$ref)
+    if (name === undefined) return withNull('unknown')
     return withNull(name === self.name ? self.typeName : infer(name))
   }
   const union = schema.oneOf ?? schema.anyOf

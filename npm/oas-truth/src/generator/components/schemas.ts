@@ -1,21 +1,22 @@
 import { toIdentifierPascalCase } from 'schema-truth'
 
 import type { ComponentAdapter } from '../../adapter/index.js'
-import { acyclicSchemas } from '../../helper/cycle.js'
 import {
+  componentSchemaKey,
   definitionsOption,
   isSchema,
   mapSchema,
   mappingTargetKey,
   pinOwnDiscriminatorValues,
   pinRenamedMemberValues,
+  readSchemas,
   rewriteCollisionRef,
   rewriteMappingTargets,
   rewriteRef,
 } from '../../helper/discriminator.js'
 import { analyzeSchemas, collectSchemaRefs, makeCyclicType } from '../../helper/graph.js'
 import { wrapReferences } from '../../helper/identifiers.js'
-import { makeSchemaIdentifiers, schemaRefToName } from '../../helper/naming.js'
+import { makeSchemaIdentifiers } from '../../helper/naming.js'
 import type { Components, Schema } from '../../openapi/index.js'
 import { claimName, declarationFileName } from '../../utils/index.js'
 import { declarationParts } from './declaration.js'
@@ -185,7 +186,7 @@ function makeCyclicContainer(
   // and a mapping target left outside the cycle follows a collision rename.
   const localize = (node: Schema) => {
     const discriminated = rewriteMappingTargets(localizeDiscriminator(node), identifiers)
-    const key = discriminated.$ref ? schemaRefToName(discriminated.$ref) : undefined
+    const key = discriminated.$ref ? componentSchemaKey(discriminated.$ref) : undefined
     if (key === undefined) return discriminated
     const groupIdent = groupIdentifiers.get(key)
     if (groupIdent !== undefined) {
@@ -254,8 +255,9 @@ export function makeSchemaDeclarations(
   options?: SchemasOptions,
 ) {
   const identifiers = makeSchemaIdentifiers(schemas)
-  // A recursion the document holds as an object is a reference from here on.
-  const held = acyclicSchemas(schemas)
+  // A recursion the document holds as an object is a reference from here on, and a pointer
+  // into a component is the part it points at: the graph below follows the part (#681).
+  const held = readSchemas(schemas)
   const pinned = Object.fromEntries(
     Object.entries(held).map(([name, schema]) => [
       name,
