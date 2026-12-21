@@ -1,5 +1,7 @@
+import { analyzeGraph } from 'schema-truth'
+
 import type { Ref, Schema } from '../openapi/index.js'
-import { analyzeGraph, isRecord } from '../utils/index.js'
+import { isRecord } from '../utils/index.js'
 
 /** Whether `value` holds further values: an object or an array. */
 function isHolder(value: unknown): value is object {
