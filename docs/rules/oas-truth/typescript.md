@@ -27,6 +27,14 @@ be worked around. `*.test.ts` relaxes some of it — see the testing rule.
   `toStrictEqual` (`custom/exact-matcher`, see [testing.md](./testing.md)).
 - Names say what they hold (`id-length`, `id-denylist`): one letter only for `k` / `v`,
   `a` / `b`, `s`, `i` and type parameters; no `d`, `fn`, `str`, `data`. Tests are exempt.
+- A lookup table is written `as const`, with `satisfies` where its values share a type
+  (`['path', 'query', 'header', 'cookie'] as const satisfies readonly Parameter['in'][]`): its
+  members are literal types and the type of a member is read off the table. A table is not
+  declared with an index signature (`custom/const-table`); a declared type that names the keys
+  (a mapped type over a union, as `ADAPTERS` has) stays.
+- A name the document supplies reads a record through `ownValue(record, name)` (from
+  `schema-truth`). `record[name]` answers `constructor` and `toString` with what every object
+  inherits, so a schema named like one would be found where the document holds none.
 - `noUncheckedIndexedAccess` is on: an index read may be `undefined`; check it or
   destructure. Conditions are booleans (`strict-boolean-expressions`,
   `no-unnecessary-condition`): test a nullable value against `undefined`, a length against

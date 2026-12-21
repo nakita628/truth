@@ -3,6 +3,7 @@ import { formatPattern } from '../../../helper/format.js'
 import { valibotError, valibotErrorPart } from '../../../helper/index.js'
 import { regexLiteral } from '../../../helper/regex.js'
 import type { JSONSchema } from '../../../parser/index.js'
+import { ownValue } from '../../../utils/index.js'
 
 /**
  * The Valibot schema of a string node. `minLength` / `maxLength` count code points, as
@@ -12,7 +13,7 @@ import type { JSONSchema } from '../../../parser/index.js'
  */
 export function string(schema: JSONSchema) {
   /** The formats Valibot checks with an action of its own, keyed by the lower-cased format. */
-  const FORMAT_ACTION: { readonly [k: string]: string } = {
+  const FORMAT_ACTION = {
     email: 'v.email()',
     emoji: 'v.emoji()',
     base64: 'v.base64()',
@@ -28,14 +29,14 @@ export function string(schema: JSONSchema) {
     url: 'v.url()',
     httpurl: 'v.url()',
     creditcard: 'v.creditCard()',
-  }
+  } as const
 
   /** The formats that normalise the value rather than check it, keyed by the lower-cased format. */
-  const TRANSFORM_FORMATS: { readonly [k: string]: string } = {
+  const TRANSFORM_FORMATS = {
     trim: 'v.trim()',
     tolowercase: 'v.toLowerCase()',
     touppercase: 'v.toUpperCase()',
-  }
+  } as const
 
   /** An `http` / `https` URL, which `v.url()` alone does not require. */
   const HTTP_URL_PATTERN = String.raw`/^https?:\/\//`
@@ -47,7 +48,7 @@ export function string(schema: JSONSchema) {
   function formatActions(format: string, errorArg: string) {
     const withError = (action: string) =>
       errorArg ? action.replace(/\(\)$/u, `(${errorArg})`) : action
-    const action = FORMAT_ACTION[format]
+    const action = ownValue(FORMAT_ACTION, format)
     if (action !== undefined) {
       return format === 'httpurl'
         ? [withError(action), `v.regex(${HTTP_URL_PATTERN}${errorArg ? `,${errorArg}` : ''})`]
@@ -82,7 +83,8 @@ export function string(schema: JSONSchema) {
   const maxErrorPart = valibotErrorPart(maximumMessage)
   const format =
     formatName === undefined ? [] : formatActions(formatName, errorMessage ? baseErrorArg : '')
-  const transformFormat = formatName === undefined ? undefined : TRANSFORM_FORMATS[formatName]
+  const transformFormat =
+    formatName === undefined ? undefined : ownValue(TRANSFORM_FORMATS, formatName)
   const isFixedLength = hasFixedLength(schema)
   const trim = schema['x-trim'] === true || transformFormat === 'v.trim()' ? 'v.trim()' : undefined
   const toLowerCase =

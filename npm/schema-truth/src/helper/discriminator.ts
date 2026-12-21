@@ -1,6 +1,7 @@
 import { DEFINITION_REF_PREFIXES } from '../constants/index.js'
 import { isSchemaObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
+import { ownValue } from '../utils/index.js'
 import type { SchemaDefinitions } from './schema.js'
 
 function definitionName(ref: string) {
@@ -26,7 +27,8 @@ function ownDiscriminatorValues(
   for (const holder of holders) {
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
     if (typeof holder !== 'object' || holder === null) continue
-    const property = holder.properties?.[propertyName]
+    const property =
+      holder.properties === undefined ? undefined : ownValue(holder.properties, propertyName)
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- parsed JSON: a null can sit where the type says a schema
     if (property === null || !isSchemaObject(property)) continue
     if (typeof property.const === 'string') return [property.const]
@@ -114,8 +116,7 @@ export function discriminatedMembers(
         return target === member.$ref || targetName === name
       })
       .map(([value]) => value)
-    const definition =
-      definitions !== undefined && Object.hasOwn(definitions, name) ? definitions[name] : undefined
+    const definition = definitions === undefined ? undefined : ownValue(definitions, name)
     const own =
       mapped.length > 0 || definition === undefined
         ? undefined

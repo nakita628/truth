@@ -1,5 +1,6 @@
 import { DATE_PATTERN_SOURCE, FORMAT_PATTERNS, OFFSET_PATTERN_SOURCE } from '../constants/index.js'
 import type { JSONSchema } from '../parser/index.js'
+import { ownValue } from '../utils/index.js'
 
 /** A regular expression as the literal that reproduces it in generated source. */
 export function regexSource(pattern: RegExp) {
@@ -94,6 +95,6 @@ export function formatPattern(schema: JSONSchema, format: string) {
   if (format === 'uuid' || /^uuidv[1-8]$/u.test(format)) {
     return uuidPattern(uuidVersionOf(schema, format))
   }
-  const pattern = FORMAT_PATTERNS[format]
+  const pattern = ownValue(FORMAT_PATTERNS, format)
   return pattern === undefined ? undefined : regexSource(pattern)
 }

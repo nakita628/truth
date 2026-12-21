@@ -1,6 +1,6 @@
 import { isPlainObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { normalizeTypes } from '../utils/index.js'
+import { normalizeTypes, ownValue } from '../utils/index.js'
 import { definitionOf } from './default.js'
 
 /**
@@ -32,7 +32,7 @@ type Shape =
   | 'discriminator'
   | 'examples'
 
-const SHAPES: { readonly [keyword: string]: Shape } = {
+const SHAPES = {
   $schema: 'string',
   $id: 'string',
   $ref: 'string',
@@ -96,7 +96,7 @@ const SHAPES: { readonly [keyword: string]: Shape } = {
   discriminator: 'discriminator',
   xml: 'object',
   externalDocs: 'object',
-}
+} as const satisfies { readonly [keyword: string]: Shape }
 
 /** A schema position holds an object or a boolean schema. */
 function isSchemaValue(value: unknown) {
@@ -220,7 +220,7 @@ function sanitizeObject(schema: { readonly [k: string]: unknown }) {
     // message: the keyword falls back to `x-error-message`, then to the validator's own text,
     // in every target (#358).
     if (value === '' && key.startsWith('x-') && key.endsWith('-message')) continue
-    const shape = Object.hasOwn(SHAPES, key) ? SHAPES[key] : undefined
+    const shape = ownValue(SHAPES, key)
     if (shape === undefined) {
       out[key] = value
       continue
@@ -302,7 +302,7 @@ const ITEM_EVALUATORS = [
   'unevaluatedItems',
   '$ref',
   '$dynamicRef',
-]
+] as const
 
 /**
  * Whether `schema` may evaluate an element of the array it applies to: through a keyword of

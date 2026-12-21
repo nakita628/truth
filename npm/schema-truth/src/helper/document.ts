@@ -1,6 +1,7 @@
 import { DEFAULT_ROOT_NAME, MISSING_DEFINITION_PREFIX } from '../constants/index.js'
 import type { EmitOptions, GenerateOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
+import { ownValue } from '../utils/index.js'
 import { toIdentifierPascalCase, toPascalCase } from './identifier.js'
 import { resolveSchemaDependenciesFromSchema } from './resolve-schema-dependencies-from-schema.js'
 import { sanitizeSchema } from './sanitize.js'
@@ -134,7 +135,7 @@ export function planDocument(schema: JSONSchema, rootName: string) {
   const definitions = collectDefinitions(schema)
   const hasDefinitions = Object.keys(definitions).length > 0
   const orderedNames = hasDefinitions ? resolveSchemaDependenciesFromSchema(schema) : []
-  const rootDefinition = definitions[rootName]
+  const rootDefinition = ownValue(definitions, rootName)
   return {
     rootName,
     definitions,

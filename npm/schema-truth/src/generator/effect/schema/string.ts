@@ -3,6 +3,7 @@ import { formatPattern } from '../../../helper/format.js'
 import { effectError, effectErrorPart } from '../../../helper/index.js'
 import { regexLiteral } from '../../../helper/regex.js'
 import type { JSONSchema } from '../../../parser/index.js'
+import { ownValue } from '../../../utils/index.js'
 
 /**
  * The Effect schema of a string node. `minLength` / `maxLength` count code points, as
@@ -15,7 +16,7 @@ export function string(schema: JSONSchema) {
    * v3 shipped `Schema.UUID` / `Schema.ULID` schemas; v4 expresses both as
    * filters instead.
    */
-  const FORMAT_CHECK: { readonly [k: string]: string } = {
+  const FORMAT_CHECK = {
     uuid: 'Schema.isUUID()',
     uuidv4: 'Schema.isUUID(4)',
     uuidv6: 'Schema.isUUID(6)',
@@ -27,30 +28,30 @@ export function string(schema: JSONSchema) {
     uri: 'Schema.makeFilter((input)=>globalThis.URL.canParse(input))',
     url: 'Schema.makeFilter((input)=>globalThis.URL.canParse(input))',
     httpurl: String.raw`Schema.makeFilter((input)=>globalThis.URL.canParse(input)&&/^https?:\/\//.test(input))`,
-  }
+  } as const
 
   /** The formats checked with a pattern of this generator's own. */
-  const FORMAT_PATTERN: { readonly [k: string]: string } = {
+  const FORMAT_PATTERN = {
     email: 'Schema.isPattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$/)',
-  }
+  } as const
 
   /** The formats that normalise the value rather than check it, keyed by the lower-cased format. */
-  const TRANSFORM_FORMATS: { readonly [k: string]: string } = {
+  const TRANSFORM_FORMATS = {
     trim: 'trim',
     tolowercase: 'toLowerCase',
     touppercase: 'toUpperCase',
-  }
+  } as const
 
   /** The checks that verify a string `format`, or `[]` for a format with none here. */
   function formatChecks(format: string, patternMessage: string | undefined) {
     const withMessage = (check: string) =>
       patternMessage ? check.replace(/\)$/u, `,${effectError(patternMessage)})`) : check
-    const check = FORMAT_CHECK[format]
+    const check = ownValue(FORMAT_CHECK, format)
     if (check !== undefined) return [check]
     if (format === 'uuid' && typeof schema['x-uuidVersion'] === 'string') {
       return [`Schema.isUUID(${schema['x-uuidVersion'].slice(1)})`]
     }
-    const own = FORMAT_PATTERN[format]
+    const own = ownValue(FORMAT_PATTERN, format)
     if (own !== undefined) return [withMessage(own)]
     const pattern = formatPattern(schema, format)
     return pattern === undefined ? [] : [withMessage(`Schema.isPattern(${pattern})`)]
@@ -141,6 +142,8 @@ export function string(schema: JSONSchema) {
     ...(formatName === undefined ? [] : formatChecks(formatName, patternMessage)),
     ...lengthChecks,
   ]
-  const base = stringBase(formatName === undefined ? undefined : TRANSFORM_FORMATS[formatName])
+  const base = stringBase(
+    formatName === undefined ? undefined : ownValue(TRANSFORM_FORMATS, formatName),
+  )
   return annotate(checks.length > 0 ? `${base}.check(${checks.join(',')})` : base)
 }

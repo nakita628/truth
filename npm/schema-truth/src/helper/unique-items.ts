@@ -3,7 +3,7 @@ import { isWithinTypes } from './sanitize.js'
 import { arrayElementOf } from './schema.js'
 
 /** The JSON types whose values a `Set` tells apart as JSON equality does. */
-const SCALAR_TYPES: readonly string[] = ['string', 'number', 'integer', 'boolean', 'null']
+const SCALAR_TYPES = ['string', 'number', 'integer', 'boolean', 'null'] as const
 
 /**
  * Whether every element of the array `schema` describes is a JSON scalar, by what its

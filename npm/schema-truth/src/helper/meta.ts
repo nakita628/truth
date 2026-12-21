@@ -1,7 +1,7 @@
 import { INTEGER_TEXT_PATTERN, NUMBER_RANGES } from '../constants/index.js'
 import { isSchemaObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { isBigintDigits, normalizeTypes, walkOnce } from '../utils/index.js'
+import { isBigintDigits, normalizeTypes, ownValue, walkOnce } from '../utils/index.js'
 import { bigintFormatOf, bigintWireText, isBigintSchema, isBigintWire } from './bigint.js'
 import { coerceDefault, definitionOf } from './default.js'
 import type { DefaultSchema } from './default.js'
@@ -253,7 +253,7 @@ function wireDefaultText(schema: JSONSchema, value: unknown) {
   const text =
     typeof raw === 'string' && INTEGER_TEXT_PATTERN.test(raw) ? raw : bigintWireText(value)
   if (!INTEGER_TEXT_PATTERN.test(text)) return text
-  const range = schema.format === undefined ? undefined : NUMBER_RANGES[schema.format]
+  const range = schema.format === undefined ? undefined : ownValue(NUMBER_RANGES, schema.format)
   const digits = BigInt(text)
   if (
     range !== undefined &&

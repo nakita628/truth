@@ -1,3 +1,5 @@
+import { ownValue } from 'schema-truth'
+
 import type { Schema } from '../openapi/index.js'
 import { isRecord, toIdentifierPascalCase } from '../utils/index.js'
 import { assertAcyclicSchema } from './cycle.js'
@@ -95,7 +97,8 @@ function ownDiscriminatorValues(
   // A schema's own `properties` win: a subtype (`allOf: [{ $ref: Pet }, { ... const: cat }]`)
   // narrows the base's values, and a `$ref` beside its own `properties` is narrowed by them.
   for (const holder of holders) {
-    const property = holder.properties?.[propertyName]
+    const property =
+      holder.properties === undefined ? undefined : ownValue(holder.properties, propertyName)
     if (!isSchema(property)) continue
     if (typeof property.const === 'string') return [property.const]
     const values = listOf(property.enum).filter(
@@ -105,7 +108,7 @@ function ownDiscriminatorValues(
   }
   for (const holder of holders) {
     const key = typeof holder.$ref === 'string' ? componentSchemaKey(holder.$ref) : undefined
-    const target = key !== undefined && Object.hasOwn(schemas, key) ? schemas[key] : undefined
+    const target = key === undefined ? undefined : ownValue(schemas, key)
     const followed =
       target === undefined
         ? undefined
@@ -179,7 +182,7 @@ export function pinOwnDiscriminatorValues(node: Schema, schemas: { readonly [k: 
     const ref = member.$ref
     const key = componentSchemaKey(ref)
     if (key === undefined || mapped.has(key)) return []
-    const target = Object.hasOwn(schemas, key) ? schemas[key] : undefined
+    const target = ownValue(schemas, key)
     const own =
       target === undefined ? undefined : ownDiscriminatorValues(target, propertyName, schemas)
     return [{ ref, name: key, own }]
@@ -269,7 +272,7 @@ function isWireText(
 
 /** The schema `schemas` holds under `key` itself: never a name it inherits. */
 function ownSchema(schemas: { readonly [k: string]: Schema }, key: string) {
-  const schema: unknown = Object.hasOwn(schemas, key) ? schemas[key] : undefined
+  const schema: unknown = ownValue(schemas, key)
   return isSchema(schema) ? schema : undefined
 }
 

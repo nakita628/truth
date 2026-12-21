@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { normalizeTypes, walkOnce } from './index.js'
+import { normalizeTypes, ownValue, walkOnce } from './index.js'
 
 describe('normalizeTypes', () => {
   it('should return empty array if type is undefined', () => {
@@ -53,5 +53,36 @@ describe('walkOnce', () => {
     expect(walk.read(node, undefined, cutting)).toBe(1)
     expect(walk.read(node, undefined, () => 2)).toBe(2)
     expect(walk.read(node, undefined, () => 3)).toBe(2)
+  })
+})
+
+describe('ownValue', () => {
+  const table = { email: 'email()', uuid: 'uuid()' } as const
+  // A parsed document holds `__proto__` and `constructor` as members of its own.
+  const parsed: { readonly [k: string]: unknown } = JSON.parse(
+    '{"__proto__":{"type":"string"},"constructor":1,"a":null}',
+  )
+
+  it.concurrent.each<[{ readonly [k: string]: unknown }, PropertyKey, unknown]>([
+    [table, 'email', 'email()'],
+    [table, 'uuid', 'uuid()'],
+    [table, 'date', undefined],
+    [table, '', undefined],
+    [table, 'constructor', undefined],
+    [table, 'toString', undefined],
+    [table, 'hasOwnProperty', undefined],
+    [table, '__proto__', undefined],
+    [table, Symbol.iterator, undefined],
+    [parsed, '__proto__', { type: 'string' }],
+    [parsed, 'constructor', 1],
+    [parsed, 'a', null],
+    [parsed, 'toString', undefined],
+  ])('ownValue(%o, %o) -> %o', (held, key, expected) => {
+    expect(ownValue(held, key)).toStrictEqual(expected)
+  })
+
+  it('is typed as what the table holds', () => {
+    const held = ownValue(table, 'uuid') satisfies 'email()' | 'uuid()' | undefined
+    expect(held).toBe('uuid()')
   })
 })

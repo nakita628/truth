@@ -55,6 +55,16 @@ describe('analyzeSchemas', () => {
       ['Tree', ['Tree']],
     ])
   })
+
+  // `constructor` and `toString` are members every object inherits: no schema of the document.
+  it.each(['constructor', 'toString', '__proto__', 'Missing'])(
+    'declares no schema for a reference to %s, which the schemas do not hold',
+    (name) => {
+      const { order, cycles } = analyzeSchemas({ A: { properties: { x: ref(name) } } } as never)
+      expect(order).toStrictEqual(['A'])
+      expect([...cycles]).toStrictEqual([])
+    },
+  )
 })
 
 const infer = (name: string) => `z.infer<typeof ${name}Schema>`

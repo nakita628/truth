@@ -2,7 +2,7 @@ import { NUMBER_RANGES, INTEGER_TEXT_PATTERN } from '../constants/index.js'
 import { isQuoted, isStringWireLocation } from '../guard/index.js'
 import type { EmitOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { normalizeTypes } from '../utils/index.js'
+import { normalizeTypes, ownValue } from '../utils/index.js'
 import { callbackReturn } from './arktype-wrap.js'
 import { regexSource } from './format.js'
 import { isFractionalStep, fractionalMultipleOfTest } from './multiple-of.js'
@@ -52,7 +52,7 @@ export function numericConstraints(schema: JSONSchema) {
 
 /** The range comparators of a fixed-width numeric `format`, if it has one. */
 export function rangeConstraints(format: string | undefined) {
-  const range = format === undefined ? undefined : NUMBER_RANGES[format]
+  const range = format === undefined ? undefined : ownValue(NUMBER_RANGES, format)
   if (range === undefined) return []
   return [
     { op: '>=', value: range.minimum },

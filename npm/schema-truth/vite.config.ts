@@ -79,6 +79,19 @@ export default defineConfig({
       // OK:      function isSchema(value: unknown): value is JSONSchema { return isRecord(value) }
       // OK:      function load(path: string) { return Effect.gen(function* () { ... }) }
       'custom/no-single-use-wrapper': 'error',
+      // Purpose: a constant table keeps the literal type of every member, so the type of a
+      //          member is read off the table and nothing restates it. A table with no declared
+      //          type is `as const`; a table is not declared with an index signature, which
+      //          lets any string index it and `TABLE[key]` answer `constructor` for a `format`
+      //          named like it. A key that comes from a document is read with `ownValue`.
+      //          A declared type that names the keys (a mapped type over a union) stays.
+      // NG:      const FORMAT_STRING: { readonly [format: string]: string } = { email: 'z.email()' }
+      //          FORMAT_STRING[schema.format]
+      // NG:      const STRIPPED_KEYS = ['constructor', 'prototype']
+      // OK:      const FORMAT_STRING = { email: 'z.email()' } as const
+      //          ownValue(FORMAT_STRING, schema.format)
+      // OK:      const SHAPES = { items: 'schema' } as const satisfies { readonly [k: string]: Shape }
+      'custom/const-table': 'error',
       'custom/type-pascal-case': 'error',
       'custom/predicate-is-name': 'error',
       'custom/no-effect-run': 'error',

@@ -170,15 +170,13 @@ export const INTEGER_WIRE_PATTERN = /^-?(?:0|[1-9]\d*)$/
 export const NUMBER_WIRE_PATTERN = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/
 
 /** The range of each fixed-width numeric format, as the literals the generators emit. */
-export const NUMBER_RANGES: {
-  readonly [k: string]: { readonly minimum: string; readonly maximum: string }
-} = {
+export const NUMBER_RANGES = {
   int32: { minimum: '-2147483648', maximum: '2147483647' },
   uint32: { minimum: '0', maximum: '4294967295' },
   int64: { minimum: '-9223372036854775808n', maximum: '9223372036854775807n' },
   uint64: { minimum: '0n', maximum: '18446744073709551615n' },
   float32: { minimum: '-3.4028234663852886e38', maximum: '3.4028234663852886e38' },
-}
+} as const
 
 /**
  * The `style` values of an OpenAPI Parameter Object: how the parameter's text maps onto its
@@ -222,7 +220,7 @@ export const OBJECT_PROTOTYPE_PROPERTIES = [
  *
  * @see https://github.com/colinhacks/zod/blob/main/packages/zod/src/v4/core/regexes.ts
  */
-export const FORMAT_PATTERNS: { readonly [k: string]: RegExp } = {
+export const FORMAT_PATTERNS = {
   guid: /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/,
   cuid: /^[cC][0-9a-z]{6,}$/,
   cuid2: /^[0-9a-z]+$/,
@@ -247,7 +245,7 @@ export const FORMAT_PATTERNS: { readonly [k: string]: RegExp } = {
     /^(?=.{1,253}\.?$)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[-0-9a-zA-Z]{0,61}[0-9a-zA-Z])?)*\.?$/,
   e164: /^\+[1-9]\d{6,14}$/,
   hex: /^[0-9a-fA-F]*$/,
-}
+} as const
 
 /**
  * The source of an RFC 3339 `full-date` that is a real calendar date: the month decides
@@ -294,10 +292,7 @@ export const COMPONENT_SCHEMA_REF_PREFIX = '#/components/schemas/'
  *
  * @see https://swagger.io/docs/specification/v3_0/components/
  */
-export const OPENAPI_COMPONENT_SUFFIX_MAP: readonly {
-  readonly prefix: string
-  readonly suffix: string
-}[] = [
+export const OPENAPI_COMPONENT_SUFFIX_MAP = [
   { prefix: '#/components/schemas/', suffix: 'Schema' },
   { prefix: '#/components/parameters/', suffix: 'ParamsSchema' },
   { prefix: '#/components/headers/', suffix: 'HeaderSchema' },
@@ -309,7 +304,7 @@ export const OPENAPI_COMPONENT_SUFFIX_MAP: readonly {
   { prefix: '#/components/callbacks/', suffix: 'Callback' },
   { prefix: '#/components/pathItems/', suffix: 'PathItem' },
   { prefix: '#/components/mediaTypes/', suffix: 'MediaTypeSchema' },
-]
+] as const satisfies readonly { readonly prefix: string; readonly suffix: string }[]
 
 /** The name a root schema is exported under when the document has no `title`. */
 export const DEFAULT_ROOT_NAME = 'Schema'

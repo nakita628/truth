@@ -54,7 +54,7 @@ export function object(
    * The undeclared keys, other than `__proto__`, that the object drops from its output before
    * a check reads it (#130). A keyword that waits on one declares it, so it is kept (#314).
    */
-  const STRIPPED_KEYS = ['constructor', 'prototype']
+  const STRIPPED_KEYS = ['constructor', 'prototype'] as const
 
   /**
    * The value of a property named like an `Object.prototype` member, as an own key holds it:

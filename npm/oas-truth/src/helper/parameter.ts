@@ -4,11 +4,16 @@ import type { ReferenceKind } from './reference.js'
 import { resolveReference } from './reference.js'
 
 /** The locations a Parameter Object's `in` may name. */
-const PARAMETER_LOCATIONS: ReadonlySet<unknown> = new Set(['path', 'query', 'header', 'cookie'])
+const PARAMETER_LOCATIONS = [
+  'path',
+  'query',
+  'header',
+  'cookie',
+] as const satisfies readonly Parameter['in'][]
 
 /** Whether `value` is a location a Parameter Object's `in` may name. */
-export function isParameterLocation(value: unknown): value is Parameter['in'] {
-  return PARAMETER_LOCATIONS.has(value)
+export function isParameterLocation(value: unknown): value is (typeof PARAMETER_LOCATIONS)[number] {
+  return PARAMETER_LOCATIONS.some((location) => location === value)
 }
 
 /** How a parameter resolver names what it looks for, in what it reports. */

@@ -1,6 +1,12 @@
 import { DEFINITION_REF_PREFIXES, NUMBER_RANGES } from '../constants/index.js'
 import { isPlainObject } from '../guard/index.js'
-import { integerDigits, isPatternMatch, normalizeTypes, walkOnce } from '../utils/index.js'
+import {
+  integerDigits,
+  isPatternMatch,
+  normalizeTypes,
+  ownValue,
+  walkOnce,
+} from '../utils/index.js'
 
 /** The keywords of a schema node {@link coerceDefault} reads a `default` against. */
 export type DefaultSchema = {
@@ -347,7 +353,7 @@ function readObject(
   const isOpen = !isClosed && (schema.properties === undefined || canHoldUndeclaredKeys(schema))
   const kept: { [key: string]: unknown } = {}
   for (const [key, item] of Object.entries(value)) {
-    const property = Object.hasOwn(declared, key) ? declared[key] : undefined
+    const property = ownValue(declared, key)
     const matching = patterns.flatMap(([pattern, patternSchema]) =>
       isPatternMatch(pattern, key) ? [patternSchema] : [],
     )
@@ -437,7 +443,7 @@ export function definitionOf<T extends DefaultSchema>(
     const rest = ref.slice(prefix.length)
     if (rest === '' || rest.includes('/')) return undefined
     const name = decodeURIComponent(rest)
-    return Object.hasOwn(definitions, name) ? definitions[name] : undefined
+    return ownValue(definitions, name)
   }
   return undefined
 }
@@ -498,7 +504,7 @@ export function bigintDigits(
   if (text === undefined && written === undefined) return undefined
   const n = BigInt(text ?? written ?? 0)
   // The 64-bit range `NUMBER_RANGES` holds as literals; `bigint` has none.
-  const range = format === 'bigint' ? undefined : NUMBER_RANGES[format]
+  const range = format === 'bigint' ? undefined : ownValue(NUMBER_RANGES, format)
   if (
     range !== undefined &&
     (n < BigInt(range.minimum.slice(0, -1)) || n > BigInt(range.maximum.slice(0, -1)))

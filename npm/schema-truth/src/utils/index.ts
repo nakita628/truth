@@ -108,3 +108,15 @@ export function integerDigits(value: unknown) {
 export function isBigintDigits(value: unknown): value is string {
   return typeof value === 'string' && /^-?\d+$/u.test(value)
 }
+
+/**
+ * What `table` holds under `key` as a member of its own, and `undefined` for any other key.
+ * A key read from a document may name a member every object inherits (`constructor`,
+ * `toString`), which `table[key]` hands back as if the table held it. A table written
+ * `as const` has no index signature, so the compiler refuses that read and this is the one
+ * left.
+ */
+export function ownValue<T extends object>(table: T, key: PropertyKey) {
+  const isOwn = (candidate: PropertyKey): candidate is keyof T => Object.hasOwn(table, candidate)
+  return isOwn(key) ? table[key] : undefined
+}

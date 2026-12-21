@@ -1,6 +1,7 @@
 import { hasType } from '../guard/index.js'
 import type { EmitOptions } from '../options/index.js'
 import type { JSONSchema, ParamIn, ParamStyle } from '../parser/index.js'
+import { ownValue } from '../utils/index.js'
 
 /**
  * How an OpenAPI Parameter Object's text is read into the value its schema describes:
@@ -60,7 +61,7 @@ export function propertyEmitOptions(
   options: EmitOptions | undefined,
 ) {
   if (options?.paramIn === undefined) return undefined
-  const named = options.properties?.[key]
+  const named = options.properties === undefined ? undefined : ownValue(options.properties, key)
   const style = named?.style ?? property['x-style']
   const explode = named?.explode ?? property['x-explode']
   const allowEmptyValue = named?.allowEmptyValue === true || property['x-allowEmptyValue'] === true

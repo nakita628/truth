@@ -1,3 +1,5 @@
+import { ownValue } from 'schema-truth'
+
 import type { Components, Schema } from '../openapi/index.js'
 import { isRecord, safeDecode } from '../utils/index.js'
 
@@ -22,7 +24,11 @@ function resolveMedia(
   const name = safeDecode(ref.slice(MEDIA_TYPE_REF_PREFIX.length))
     .replaceAll('~1', '/')
     .replaceAll('~0', '~')
-  return resolveMedia(mediaTypes?.[name], mediaTypes, new Set([...seen, ref]))
+  return resolveMedia(
+    mediaTypes === undefined ? undefined : ownValue(mediaTypes, name),
+    mediaTypes,
+    new Set([...seen, ref]),
+  )
 }
 
 /**

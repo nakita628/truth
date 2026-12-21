@@ -62,6 +62,19 @@ export default defineConfig({
       // OK:      const expression = written.replaceAll(LAZY, '$1')
       // OK:      function isSchema(value: unknown): value is Schema { return isRecord(value) }
       'custom/no-single-use-wrapper': 'error',
+      // Purpose: a constant table keeps the literal type of every member, so the type of a
+      //          member is read off the table and nothing restates it. A table with no declared
+      //          type is `as const`; a table is not declared with an index signature, which
+      //          lets any string index it and `TABLE[name]` answer `constructor` for a name
+      //          the document spells like it. A name that comes from a document is read with
+      //          `ownValue`. A declared type that names the keys (a mapped type over a union)
+      //          stays.
+      // NG:      const SUFFIX: { readonly [kind: string]: string } = { schemas: 'Schema' }
+      //          SUFFIX[kind]
+      // NG:      const PARAMETER_LOCATIONS = ['path', 'query', 'header', 'cookie']
+      // OK:      const PARAMETER_LOCATIONS = ['path', 'query', 'header', 'cookie'] as const
+      // OK:      const ADAPTERS: { readonly [K in SchemaLib]: Make } = { zod, valibot, ... }
+      'custom/const-table': 'error',
       'custom/type-pascal-case': 'error',
       'custom/predicate-is-name': 'error',
       'custom/identifier-case': 'error',
