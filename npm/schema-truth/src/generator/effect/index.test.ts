@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import type { SchemaParts } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { schemaToEffect, schemaToEffectParts } from './index.js'
+import { schemaToEffect } from './index.js'
 
 describe('schemaToEffect', () => {
   it('should drop a scalar default on an array schema', () => {
@@ -1330,32 +1329,24 @@ describe('#421: a union member no wire text reads as, past a $ref member', () =>
   })
 })
 
-describe('schemaToEffectParts', () => {
-  it.concurrent.each<[JSONSchema, GenerateOptions | undefined, SchemaParts]>([
+describe('a module is its comments, its import, what the root reads, the root and its type', () => {
+  it.concurrent.each<[JSONSchema, GenerateOptions | undefined, string]>([
     [
       { type: 'string' },
       undefined,
-      {
-        comments: [],
-        imports: 'import { Schema } from "effect"',
-        declarations: [],
-        declaration: 'export const Schema_ = Schema.String',
-        expression: 'Schema.String',
-        type: 'export type Schema_ = typeof Schema_.Type',
-      },
+      `import { Schema } from "effect"
+
+export const Schema_ = Schema.String
+
+export type Schema_ = typeof Schema_.Type`,
     ],
     // The import names each module the code reads: `Effect` backs a decoding default.
     [
       { type: 'string', default: 'a' },
       { exportType: false },
-      {
-        comments: [],
-        imports: 'import { Effect, Schema } from "effect"',
-        declarations: [],
-        declaration:
-          'export const Schema_ = Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("a")))',
-        expression: 'Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("a")))',
-      },
+      `import { Effect, Schema } from "effect"
+
+export const Schema_ = Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("a")))`,
     ],
     // What the root reads is declared ahead of it, and the root is annotated.
     [
@@ -1367,19 +1358,17 @@ describe('schemaToEffectParts', () => {
         $defs: { Animal: { type: 'string' } },
       },
       { exportType: false },
-      {
-        comments: [],
-        imports: 'import { Schema } from "effect"',
-        declarations: [
-          'type _Zoo = {readonly animal: _Animal}\n\ntype _Animal = string',
-          'const Animal: Schema.Schema<_Animal> = Schema.String',
-        ],
-        declaration:
-          'export const Zoo: Schema.Schema<_Zoo> = Schema.Struct({animal:Schema.suspend(() => Animal)})',
-        expression: 'Schema.Struct({animal:Schema.suspend(() => Animal)})',
-      },
+      `import { Schema } from "effect"
+
+type _Zoo = {readonly animal: _Animal}
+
+type _Animal = string
+
+const Animal: Schema.Schema<_Animal> = Schema.String
+
+export const Zoo: Schema.Schema<_Zoo> = Schema.Struct({animal:Schema.suspend(() => Animal)})`,
     ],
-  ])('schemaToEffectParts(%o, %o)', (schema, options, expected) => {
-    expect(schemaToEffectParts(schema, options)).toStrictEqual(expected)
+  ])('schemaToEffect(%o, %o)', (schema, options, expected) => {
+    expect(schemaToEffect(schema, options)).toBe(expected)
   })
 })

@@ -629,34 +629,9 @@ export default defineConfig({
       {
         files: ['src/adapter/**'],
         rules: {
-          // Purpose: an adapter takes a schema from schema-truth as parts. `schemaTo<Lib>`
-          //          returns the text of a module, and an expression read back out of that
-          //          text is what the parts replace: the import line dropped by its first
-          //          word, the declaration matched by a pattern.
-          // NG:      import { schemaToZod } from 'schema-truth/zod'
-          // OK:      import { schemaToZodParts } from 'schema-truth/zod'
           'no-restricted-imports': [
             'error',
             {
-              paths: [
-                'schema-truth',
-                'schema-truth/arktype',
-                'schema-truth/effect',
-                'schema-truth/typebox',
-                'schema-truth/valibot',
-                'schema-truth/zod',
-              ].map((name) => ({
-                name,
-                importNames: [
-                  'schemaToArktype',
-                  'schemaToEffect',
-                  'schemaToTypebox',
-                  'schemaToValibot',
-                  'schemaToZod',
-                ],
-                message:
-                  "an adapter takes a schema as parts (`schemaTo<Lib>Parts`): a module's text is not read back",
-              })),
               patterns: [
                 {
                   regex: '^(\\.\\./)+(generator|helper|utils)(/.*)?$',

@@ -5,7 +5,6 @@ import {
   findCodeExtensionKeysInSchema,
   hasRootSelfReference,
   hoistNestedRefs,
-  joinParts,
   planDocument,
   renderDefinitions,
   rootNameOf,
@@ -31,10 +30,10 @@ function annotation(name: string) {
 }
 
 /**
- * A JSON Schema document as the parts of a Valibot module: what `schemaToValibot` joins. A
- * caller that writes a module of its own takes the root's expression and declares it itself.
+ * A whole JSON Schema document as a Valibot module: imports, `$defs` in dependency
+ * order, the root export, and the inferred output type.
  */
-export function schemaToValibotParts(input: JSONSchema, options?: GenerateOptions) {
+export function schemaToValibot(input: JSONSchema, options?: GenerateOptions) {
   // Every schema a reference reaches is a top-level definition, and a polymorphic base
   // and its subtypes do not refer to each other in a loop.
   const prepared = withPolymorphicBases(hoistNestedRefs(sanitizeSchema(input)))
@@ -67,29 +66,20 @@ export function schemaToValibotParts(input: JSONSchema, options?: GenerateOption
     (def, name) => `const ${name}: ${annotation(name)} = ${valibot(def, name, true, emitOptions)}`,
   )
 
-  const expression = valibot(plan.root, rootName, true, emitOptions)
+  const rootSchema = valibot(plan.root, rootName, true, emitOptions)
+  const rootExport = needsTypeDef
+    ? `export const ${rootName}: ${annotation(rootName)} = ${rootSchema}`
+    : `export const ${rootName} = ${rootSchema}`
 
-  return {
-    comments: [
-      ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
-      shadowedWireMemberComments(schema, emitOptions).join('\n'),
-    ].filter(Boolean),
-    imports: `import * as v from 'valibot'`,
-    declarations: [typeDefsCode, schemaDefsCode].filter(Boolean),
-    declaration: needsTypeDef
-      ? `export const ${rootName}: ${annotation(rootName)} = ${expression}`
-      : `export const ${rootName} = ${expression}`,
-    expression,
-    ...(exportType && {
-      type: `export type ${rootName}Output = v.InferOutput<typeof ${rootName}>`,
-    }),
-  }
-}
-
-/**
- * A whole JSON Schema document as a Valibot module: imports, `$defs` in dependency
- * order, the root export, and the inferred output type.
- */
-export function schemaToValibot(input: JSONSchema, options?: GenerateOptions) {
-  return joinParts(schemaToValibotParts(input, options))
+  return [
+    ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
+    shadowedWireMemberComments(schema, emitOptions).join('\n'),
+    `import * as v from 'valibot'`,
+    typeDefsCode,
+    schemaDefsCode,
+    rootExport,
+    ...(exportType ? [`export type ${rootName}Output = v.InferOutput<typeof ${rootName}>`] : []),
+  ]
+    .filter(Boolean)
+    .join('\n\n')
 }

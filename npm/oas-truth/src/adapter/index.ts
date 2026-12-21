@@ -1,10 +1,10 @@
 import { PARAM_STYLES, UNSAFE_GENERATED_MARKER } from 'schema-truth'
-import type { GenerateOptions, ParamIn, ParamStyle, SchemaParts } from 'schema-truth'
-import { schemaToArktypeParts } from 'schema-truth/arktype'
-import { schemaToEffectParts } from 'schema-truth/effect'
-import { schemaToTypeboxParts } from 'schema-truth/typebox'
-import { schemaToValibotParts } from 'schema-truth/valibot'
-import { schemaToZodParts } from 'schema-truth/zod'
+import type { GenerateOptions, ParamIn, ParamStyle } from 'schema-truth'
+import { schemaToArktype } from 'schema-truth/arktype'
+import { schemaToEffect } from 'schema-truth/effect'
+import { schemaToTypebox } from 'schema-truth/typebox'
+import { schemaToValibot } from 'schema-truth/valibot'
+import { schemaToZod } from 'schema-truth/zod'
 
 import type { Schema } from '../openapi/index.js'
 
@@ -198,9 +198,8 @@ export type AdapterOptions = {
 }
 
 /**
- * An adapter's `toExpression` and `toExpressionParts` over one `schemaTo<Lib>Parts`, which
- * hands the expression and the comment blocks over apart: nothing is read back out of a
- * module's text. Every adapter asks the same of it: no type export; the OpenAPI keywords; the
+ * An adapter's `toExpression` and `toExpressionParts` over one `schemaTo<Lib>`, read from the
+ * module it writes. Every adapter asks the same of it: no type export; the OpenAPI keywords; the
  * code extensions, unless the host turned them off; and the wire options of the slot, without
  * an `undefined` member. `ref` is handed over apart, for the one library that takes it.
  *
@@ -215,12 +214,12 @@ function expressionMethods(
     schema: { readonly [k: string]: unknown },
     options: GenerateOptions,
     ref: string | undefined,
-  ) => SchemaParts,
+  ) => string,
   adapterOptions: AdapterOptions | undefined,
   lazy?: RegExp,
 ) {
   function toExpressionParts(schema: Schema, paramIn?: ParamIn, options?: ToExpressionOptions) {
-    const { comments, declarations, declaration, expression } = generate(
+    const module = generate(
       schema,
       {
         exportType: false,
@@ -237,21 +236,28 @@ function expressionMethods(
       },
       options?.ref,
     )
-    // A document that declares more than its root is those declarations, as no one expression
-    // holds them: the `$defs` document of a cycle, which the schemas builder reads as the
-    // container of its members. An expression loses the `;` or the line break a code
-    // extension ended its text with: a builder writes more after it.
-    const code =
-      declarations.length === 0
-        ? expression.replace(/;?\s*$/u, '')
-        : [...declarations, declaration].join('\n\n').trim()
+    // The module is its comment lines, its import line, then what it declares. oas-truth
+    // writes an import line of its own, so it reads what is above that line and what is below.
+    const lines = module.split('\n')
+    const importLine = lines.findIndex((line) => line.startsWith('import '))
+    const body = lines
+      .slice(importLine + 1)
+      .join('\n')
+      .trim()
+    // A module that declares its root alone is the root's expression. One that declares more
+    // is all of it, as no one expression holds those declarations: the `$defs` document of a
+    // cycle, which the schemas builder reads as the container of its members. An expression
+    // loses the `;` or the line break a code extension ended its text with: a builder writes
+    // more after it.
+    const root = /^export const [\w$]+ = /u.exec(body)?.[0]
+    const code = root === undefined ? body : body.slice(root.length).replace(/;?\s*$/u, '')
     return {
       expression: lazy === undefined ? code : code.replaceAll(lazy, '$1'),
       // The marker of the code extensions says nothing here, as oas-truth reads them unless
       // the host turned them off: it is left out.
-      comments: comments
-        .flatMap((block) => block.split('\n'))
-        .filter((line) => line !== UNSAFE_GENERATED_MARKER),
+      comments: lines
+        .slice(0, importLine)
+        .filter((line) => line !== '' && line !== UNSAFE_GENERATED_MARKER),
     }
   }
   return {
@@ -309,7 +315,7 @@ function arktypeScope(containerExpr: string, externals: readonly string[], selec
 function makeZodAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   return {
     readsContentType: true,
-    ...expressionMethods(schemaToZodParts, adapterOptions, /z\.lazy\(\(\)\s*=>\s*(\w+Schema)\)/gu),
+    ...expressionMethods(schemaToZod, adapterOptions, /z\.lazy\(\(\)\s*=>\s*(\w+Schema)\)/gu),
     renderImport() {
       return "import * as z from 'zod'"
     },
@@ -331,11 +337,7 @@ function makeZodAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
 function makeValibotAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   return {
     readsContentType: true,
-    ...expressionMethods(
-      schemaToValibotParts,
-      adapterOptions,
-      /v\.lazy\(\(\)\s*=>\s*(\w+Schema)\)/gu,
-    ),
+    ...expressionMethods(schemaToValibot, adapterOptions, /v\.lazy\(\(\)\s*=>\s*(\w+Schema)\)/gu),
     renderImport() {
       return "import * as v from 'valibot'"
     },
@@ -362,7 +364,7 @@ function makeValibotAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
 
 function makeArktypeAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   return {
-    ...expressionMethods(schemaToArktypeParts, adapterOptions),
+    ...expressionMethods(schemaToArktype, adapterOptions),
     renderImport(options) {
       // A file of nothing but `scope({...}).export().Member`, or of a `$ref` alias
       // (`export const FooSchema=BarSchema`), never calls `type`, and an unused import fails
@@ -398,7 +400,7 @@ function makeTypeboxAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
     // which puts it in the options of the outermost builder.
     ...expressionMethods(
       (schema, options, ref) =>
-        schemaToTypeboxParts(schema, ref === undefined ? options : { ...options, ref }),
+        schemaToTypebox(schema, ref === undefined ? options : { ...options, ref }),
       adapterOptions,
     ),
     renderImport(options) {
@@ -421,7 +423,7 @@ function makeTypeboxAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
 function makeEffectAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   return {
     ...expressionMethods(
-      schemaToEffectParts,
+      schemaToEffect,
       adapterOptions,
       /Schema\.suspend\(\(\)\s*=>\s*(\w+Schema)\)/gu,
     ),
