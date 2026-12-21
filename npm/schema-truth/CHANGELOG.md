@@ -1,5 +1,15 @@
 # schema-truth
 
+## 0.25.0
+
+### Minor Changes
+
+- [#696](https://github.com/nakita628/truth/pull/696) [`d40f9ed`](https://github.com/nakita628/truth/commit/d40f9ed83d2089abd820ad1141387c1362100fcb) Thanks [@nakita628](https://github.com/nakita628)! - `schemaTo<Lib>Parts` and the `SchemaParts` type are removed: `schemaTo<Lib>` is the one document function of a library, and writes its module as before. Nothing generated changes.
+
+### Patch Changes
+
+- [#701](https://github.com/nakita628/truth/pull/701) [`63f0088`](https://github.com/nakita628/truth/commit/63f008887a2d60fc94b6b8f3df7d289cb151a9af) Thanks [@nakita628](https://github.com/nakita628)! - TypeBox: the boolean schema `false` as the root carries the `ref` option, as every other root does: `Type.Never({ref:"X"})`.
+
 ## 0.24.0
 
 ### Minor Changes
