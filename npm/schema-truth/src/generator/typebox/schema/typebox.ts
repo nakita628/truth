@@ -437,8 +437,12 @@ export function typebox(
     return typeof msg === 'string' ? [`errorMessage:${JSON.stringify(msg)}`] : []
   }
 
-  // The boolean schema `false` matches no value, wherever it sits (a property, a member).
-  if (isFalseSchema(schema)) return 'Type.Never()'
+  // The boolean schema `false` matches no value, wherever it sits (a property, a member). As
+  // the root, it carries the `ref` a host registers it under, as every other root does (#682).
+  if (isFalseSchema(schema)) {
+    const refOpts = typeboxRefOpt(options?.ref)
+    return refOpts.length === 0 ? 'Type.Never()' : `Type.Never({${refOpts.join(',')}})`
+  }
   // `x-codec` is a complete expression of the library that replaces the node, whatever the
   // node is (#610). Read only with `unsafeCodeExtensions`.
   const codec = readCodeExtension(schema, 'x-codec', options)

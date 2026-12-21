@@ -1665,3 +1665,131 @@ export const results = [${calls.join(',')}]
     },
   )
 })
+
+describe('a boolean component schema (#682)', () => {
+  beforeEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+    fs.mkdirSync(tmpDir, { recursive: true })
+  })
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+
+  // OpenAPI 3.1 takes a boolean as a Schema Object (JSON Schema §4.3.2): `false` takes no
+  // value and `true` takes any, whether a property holds it or names a component that is it.
+  const booleanComponents = {
+    Retired: false,
+    Open: true,
+    Update: {
+      type: 'object',
+      properties: {
+        name: { type: 'string' },
+        legacy: { $ref: '#/components/schemas/Retired' },
+        inline: false,
+        any: { $ref: '#/components/schemas/Open' },
+      },
+      required: ['name'],
+      additionalProperties: false,
+    },
+  } as unknown as { readonly [k: string]: Schema }
+
+  it.each([
+    [
+      'zod',
+      [
+        'export const RetiredSchema=z.never()',
+        'export const OpenSchema=z.any()',
+        'export const UpdateSchema=z.strictObject({name:z.string(),legacy:RetiredSchema.exactOptional(),inline:z.never().exactOptional(),any:OpenSchema.exactOptional()})',
+      ],
+    ],
+    [
+      'valibot',
+      [
+        'export const RetiredSchema=v.never()',
+        'export const OpenSchema=v.any()',
+        'export const UpdateSchema=v.strictObject({name:v.string(),legacy:v.exactOptional(RetiredSchema),inline:v.exactOptional(v.never()),any:v.exactOptional(OpenSchema)})',
+      ],
+    ],
+    [
+      'arktype',
+      [
+        'export const RetiredSchema=type("never")',
+        'export const OpenSchema=type("unknown")',
+        'export const UpdateSchema=type({name:"string","legacy?":RetiredSchema,"inline?":"never","any?":OpenSchema,"+":"reject"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))',
+      ],
+    ],
+    [
+      'typebox',
+      [
+        'export const RetiredSchema=Type.Never()',
+        'export const OpenSchema=Type.Any()',
+        'export const UpdateSchema=Type.Object({name:Type.String(),legacy:Type.Optional(RetiredSchema),inline:Type.Optional(Type.Never()),any:Type.Optional(OpenSchema)},{additionalProperties:false})',
+      ],
+    ],
+    [
+      'effect',
+      [
+        'export const RetiredSchema=Schema.Never',
+        'export const OpenSchema=Schema.Unknown',
+        'export const UpdateSchema=Schema.StructWithRest(Schema.Struct({name:Schema.String,legacy:Schema.optionalKey(RetiredSchema),inline:Schema.optionalKey(Schema.Never),any:Schema.optionalKey(OpenSchema)}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>globalThis.Object.keys(input).every((key)=>["name","legacy","inline","any"].includes(key))))',
+      ],
+    ],
+  ] as const)(
+    '%s: a false component is the never schema, and a true one takes any',
+    (lib, codes) => {
+      expect(
+        makeSchemaDeclarations(booleanComponents, makeAdapter(lib)).map(({ code }) => code),
+      ).toStrictEqual(codes)
+    },
+  )
+
+  it.each([
+    ['zod', 'z.never().meta({ref:"Retired"})'],
+    ['valibot', 'v.pipe(v.never(),v.metadata({ref:"Retired"}))'],
+    ['arktype', 'type("never").configure({ref:"Retired"})'],
+    ['typebox', 'Type.Never({ref:"Retired"})'],
+    ['effect', 'Schema.Never.annotate({identifier:"Retired"})'],
+  ] as const)('%s: a false component is registered under its key', (lib, expression) => {
+    const [retired] = makeSchemaDeclarations(booleanComponents, makeAdapter(lib), { ref: true })
+    expect(retired?.code).toBe(`export const RetiredSchema=${expression}`)
+  })
+
+  const rows = [
+    [{ name: 'a' }, true],
+    [{ name: 'a', legacy: 42 }, false],
+    [{ name: 'a', legacy: null }, false],
+    [{ name: 'a', inline: 42 }, false],
+    [{ name: 'a', inline: null }, false],
+    [{ name: 'a', any: 42 }, true],
+    [{}, false],
+    [{ name: 'a', extra: 1 }, false],
+  ] as const
+
+  const checks = {
+    zod: (schema: string) => `(value: unknown) => ${schema}.safeParse(value).success`,
+    valibot: (schema: string) => `(value: unknown) => v.safeParse(${schema}, value).success`,
+    effect: (schema: string) =>
+      `(value: unknown) => Schema.decodeUnknownResult(${schema})(value)._tag === 'Success'`,
+    typebox: (schema: string) => `(value: unknown) => Value.Check(${schema}, value)`,
+    arktype: (schema: string) => `(value: unknown) => !(${schema}(value) instanceof type.errors)`,
+  } as const
+
+  it.each(libs)(
+    '%s: a referenced false takes no value, and a referenced true takes any',
+    async (lib) => {
+      const calls = rows.map(
+        ([value]) => `(${checks[lib]('UpdateSchema')})(${JSON.stringify(value)})`,
+      )
+      const source = `${makeSchemasCode({ schemas: booleanComponents }, makeAdapter(lib))}
+${lib === 'typebox' ? "import { Value } from 'typebox/value'\n" : ''}export const results = [${calls.join(',')}]
+`
+      const file = path.join(tmpDir, `${lib}-boolean-components.mts`)
+      fs.writeFileSync(file, source)
+      const { results } = (await import(pathToFileURL(file).href)) as {
+        results: readonly boolean[]
+      }
+      expect(results).toStrictEqual(rows.map((row) => row[1]))
+    },
+  )
+})
