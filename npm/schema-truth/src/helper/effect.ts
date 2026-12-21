@@ -1,9 +1,12 @@
-import { INTEGER_TEXT_PATTERN } from '../constants/index.js'
+import {
+  INTEGER_TEXT_PATTERN,
+  INTEGER_WIRE_PATTERN,
+  NUMBER_WIRE_PATTERN,
+} from '../constants/index.js'
 import type { BigintSchema } from './bigint.js'
 import { regexSource } from './format.js'
 import { effectErrorPart, effectError } from './message.js'
 import { deepEqualExpression } from './value.js'
-import { integerWirePattern, numberWirePattern } from './wire.js'
 
 /**
  * A schema of JSON values compared by deep equality: `Schema.Literal` takes only a
@@ -87,7 +90,7 @@ export function effectNumberChecks(
  * number. `Schema.FiniteFromString` uses `Number`, which accepts `""`, `" "` and `"0x10"`.
  */
 export function effectWireNumericInput(kind: 'integer' | 'number') {
-  const pattern = kind === 'integer' ? integerWirePattern() : numberWirePattern()
+  const pattern = regexSource(kind === 'integer' ? INTEGER_WIRE_PATTERN : NUMBER_WIRE_PATTERN)
   return `Schema.String.check(Schema.isPattern(${pattern})).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)})))`
 }
 

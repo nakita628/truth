@@ -33,9 +33,20 @@ alone will not tell you.
   at module level. See [generators.md](./generators.md).
   `unicorn/consistent-function-scoping` is off for those modules, since it would move every
   step back out.
-- **No wrapper around one expression** (`custom/no-single-use-wrapper`): a private
-  module-level function that returns one short expression and is named in one place is
-  written where it is used. A type guard and an Effect program each stay a function.
+- **No wrapper around one expression** (`custom/no-single-use-wrapper`): a private function
+  that returns one short expression and is named in one place is written where it is used.
+  It may be a declaration or an arrow bound to a const, at the top of a module or inside
+  another function. A type guard and an Effect program each stay a function.
+- **No function for a constant** (`custom/no-constant-function`): a function that takes
+  nothing and returns one expression built from literals, UPPER_SNAKE_CASE constants and
+  calls on them is a constant (`STRINGBOOL_PATTERN_TEXT`), or that expression where it was
+  called (`regexSource(INTEGER_WIRE_PATTERN)`). A function handed over as a callback, one
+  that returns a value of the caller's own (an object, an array, `new`, a regular
+  expression) and one that reads a local of the function around it each stay.
+- **No second name for a function** (`custom/no-pass-through-function`): a function that
+  only calls another one with its own parameters, each in its place, is that function. A
+  call that fixes a type argument, a declared return type, a default and a changed order
+  each say something the callee does not.
 
 ## Where a module may import from
 

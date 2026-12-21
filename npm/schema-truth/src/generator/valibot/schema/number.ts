@@ -1,5 +1,6 @@
+import { NUMBER_WIRE_PATTERN } from '../../../constants/index.js'
 import {
-  numberWirePattern,
+  regexSource,
   valibotError,
   valibotRangeActions,
   valibotNumberActions,
@@ -29,7 +30,7 @@ export function number(schema: JSONSchema, options?: { readonly wire?: boolean }
   const base = `v.number(${baseErrorArg})`
   if (options?.wire === true) {
     const regexError = baseErrorArg === '' ? '' : `,${baseErrorArg}`
-    return `v.pipe(v.string(),v.regex(${numberWirePattern()}${regexError}),${valibotWireNumberMetadata('number', schema)},v.transform((input)=>globalThis.Number(input)),${base},${actions.join(',')})`
+    return `v.pipe(v.string(),v.regex(${regexSource(NUMBER_WIRE_PATTERN)}${regexError}),${valibotWireNumberMetadata('number', schema)},v.transform((input)=>globalThis.Number(input)),${base},${actions.join(',')})`
   }
   if (actions.length > 0) return `v.pipe(${base},${actions.join(',')})`
   return errorMessage ? base : 'v.number()'

@@ -22,10 +22,16 @@
 //                                 the module imports nothing, declares only exported
 //                                 functions, and none of them calls another. A function that
 //                                 needs a constant or another function is a `helper`
-//   custom/no-single-use-wrapper  a private module-level function that returns one short
-//                                 expression and is named in one place is written where it
-//                                 is used, with or without a comment above it. A type guard
-//                                 stays a function, as it narrows only as one
+//   custom/no-single-use-wrapper  a private function that returns one short expression and is
+//                                 named in one place is written where it is used, with or
+//                                 without a comment above it: a declaration or an arrow bound
+//                                 to a const, at the top of a module or inside a function.
+//                                 A type guard stays a function, as it narrows only as one
+//   custom/no-constant-function   a function that takes nothing and returns an expression
+//                                 built from literals, UPPER_SNAKE_CASE constants and calls on
+//                                 them is a constant, or that expression where it is called
+//   custom/no-pass-through-function a function that only calls another one with its own
+//                                 parameters, each in its place, is that function
 //   custom/no-throw               shipped code does not throw: what a document holds is read
 //                                 as what it can mean, and a failure is a value
 //   custom/const-table            a constant table (an UPPER_SNAKE_CASE object or array
@@ -194,10 +200,126 @@ function matcherModifiers(node) {
 function isBindingReference(node) {
   const { parent } = node
   if (parent.type === 'FunctionDeclaration' && parent.id === node) return false
+  if (parent.type === 'VariableDeclarator' && parent.id === node) return false
   if (parent.type === 'MemberExpression' && parent.property === node && !parent.computed) {
     return false
   }
   return !(parent.type === 'Property' && parent.key === node && !parent.shorthand)
+}
+
+// The expression a function returns, when returning it is all the function does.
+function soleReturn(callable) {
+  if (callable.body?.type !== 'BlockStatement') {
+    return callable.type === 'ArrowFunctionExpression' ? callable.body : undefined
+  }
+  const [only] = callable.body.body
+  if (callable.body.body.length !== 1 || only.type !== 'ReturnStatement') return undefined
+  return only.argument ?? undefined
+}
+
+// A named function as `[the identifier it is bound to, the function]`: a `function`
+// declaration, or a variable bound to an arrow or a function expression.
+function namedFunction(node) {
+  if (node.type === 'FunctionDeclaration') return node.id ? [node.id, node] : []
+  const { id, init } = node
+  if (id.type !== 'Identifier') return []
+  return init?.type === 'ArrowFunctionExpression' || init?.type === 'FunctionExpression'
+    ? [id, init]
+    : []
+}
+
+// Whether a declaration is exported where it is written.
+function isExportedDeclaration(node) {
+  const holder = node.type === 'VariableDeclarator' ? node.parent.parent : node.parent
+  return holder.type === 'ExportNamedDeclaration' || holder.type === 'ExportDefaultDeclaration'
+}
+
+// Whether an expression gives the same value however often it is evaluated: a string, a
+// number, a boolean or `null`, a constant named in UPPER_SNAKE_CASE, what one of those holds,
+// and what an operator, a template or a call makes of them. `bound` holds the parameters of a
+// callback the expression is read in. A regular expression keeps a `lastIndex`, and an object,
+// an array and `new` give a value of their own each time, so a function that returns one hands
+// its caller something no constant replaces.
+function isConstantValue(node, bound) {
+  if (
+    node.type === 'TSAsExpression' ||
+    node.type === 'TSSatisfiesExpression' ||
+    node.type === 'TSNonNullExpression' ||
+    node.type === 'ParenthesizedExpression' ||
+    node.type === 'ChainExpression'
+  ) {
+    return isConstantValue(node.expression, bound)
+  }
+  if (node.type === 'Literal') return node.regex === undefined
+  if (node.type === 'Identifier') return UPPER_SNAKE_CASE.test(node.name) || bound.has(node.name)
+  if (node.type === 'TemplateLiteral') {
+    return node.expressions.every((expression) => isConstantValue(expression, bound))
+  }
+  if (node.type === 'UnaryExpression') {
+    return node.operator !== 'delete' && isConstantValue(node.argument, bound)
+  }
+  if (node.type === 'BinaryExpression' || node.type === 'LogicalExpression') {
+    return isConstantValue(node.left, bound) && isConstantValue(node.right, bound)
+  }
+  if (node.type === 'ConditionalExpression') {
+    return [node.test, node.consequent, node.alternate].every((part) =>
+      isConstantValue(part, bound),
+    )
+  }
+  if (node.type === 'MemberExpression') {
+    return (
+      isConstantValue(node.object, bound) &&
+      (!node.computed || isConstantValue(node.property, bound))
+    )
+  }
+  if (node.type !== 'CallExpression') return false
+  // A function called by its name, or a method of a constant: `regexSource(PATTERN)`,
+  // `NAMES.join('|')`. A method of anything else (`Date.now()`, `process.cwd()`) reads the world.
+  const { callee } = node
+  const isCallable =
+    callee.type === 'Identifier' ||
+    (callee.type === 'MemberExpression' && isConstantValue(callee, bound))
+  return isCallable && node.arguments.every((argument) => isConstantArgument(argument, bound))
+}
+
+// Whether an argument is the same on every call. What a call is handed is its own to use, so a
+// regular expression, an array, an object and a callback count here.
+function isConstantArgument(node, bound) {
+  if (node.type === 'Literal') return true
+  if (node.type === 'SpreadElement') return isConstantArgument(node.argument, bound)
+  if (node.type === 'ArrayExpression') {
+    return node.elements.every((element) => element !== null && isConstantArgument(element, bound))
+  }
+  if (node.type === 'ObjectExpression') {
+    return node.properties.every((property) =>
+      property.type === 'Property'
+        ? (!property.computed || isConstantValue(property.key, bound)) &&
+          isConstantArgument(property.value, bound)
+        : isConstantArgument(property, bound),
+    )
+  }
+  if (node.type === 'ArrowFunctionExpression' && node.body.type !== 'BlockStatement') {
+    const names = node.params.flatMap(bindingsOf).map((binding) => binding.name)
+    return isConstantArgument(node.body, new Set([...bound, ...names]))
+  }
+  return isConstantValue(node, bound)
+}
+
+// Whether a function does nothing but call another one with its own parameters, each in its
+// place: `(a, b) => other(a, b)`, `(...rest) => other(...rest)`, `() => other()`.
+function isPassThrough(callable, call) {
+  if (call.type !== 'CallExpression' || call.callee.type !== 'Identifier') return false
+  // A call that fixes a type argument (`read<User>(value)`) says more than the callee.
+  if (call.typeArguments ?? call.typeParameters) return false
+  if (call.arguments.length !== callable.params.length) return false
+  return callable.params.every((param, index) => {
+    const argument = call.arguments[index]
+    const [passed, taken] =
+      param.type === 'RestElement' && argument.type === 'SpreadElement'
+        ? [param.argument, argument.argument]
+        : [param, argument]
+    return passed.type === 'Identifier' && taken.type === 'Identifier' && taken.name === passed.name
+  })
 }
 
 // The literal a table is written as, under any `satisfies`, and whether it is `as const`.
@@ -243,19 +365,19 @@ export default {
         if (isTestPath(filenameOf(context))) return {}
         const wrappers = new Map()
         const uses = new Map()
+        const consider = (node) => {
+          const [id, callable] = namedFunction(node)
+          if (!id || isExportedDeclaration(node) || callable.async || callable.generator) return
+          const returned = soleReturn(callable)
+          if (!returned) return
+          const { start, end } = returned.loc
+          if (end.line - start.line >= WRAPPER_MAX_LINES) return
+          if (callable.returnType?.typeAnnotation?.type === 'TSTypePredicate') return
+          wrappers.set(id.name, id)
+        }
         return {
-          Program(node) {
-            for (const statement of node.body) {
-              if (statement.type !== 'FunctionDeclaration' || !statement.id) continue
-              const [only] = statement.body.body
-              if (statement.body.body.length !== 1 || only.type !== 'ReturnStatement') continue
-              if (!only.argument) continue
-              const { start, end } = only.argument.loc
-              if (end.line - start.line >= WRAPPER_MAX_LINES) continue
-              if (statement.returnType?.typeAnnotation?.type === 'TSTypePredicate') continue
-              wrappers.set(statement.id.name, statement.id)
-            }
-          },
+          FunctionDeclaration: consider,
+          VariableDeclarator: consider,
           Identifier(node) {
             if (!isBindingReference(node)) return
             uses.set(node.name, (uses.get(node.name) ?? 0) + 1)
@@ -270,6 +392,67 @@ export default {
             }
           },
         }
+      },
+    },
+    'no-constant-function': {
+      meta: {
+        docs: { description: 'a function that takes nothing and returns a constant is a constant' },
+      },
+      create(context) {
+        if (isTestPath(filenameOf(context))) return {}
+        const constants = []
+        const passed = new Set()
+        const consider = (node) => {
+          const [id, callable] = namedFunction(node)
+          if (!id || callable.params.length > 0 || callable.async || callable.generator) return
+          const returned = soleReturn(callable)
+          // `() => other()` is a pass-through, which `no-pass-through-function` reports.
+          if (!returned || isPassThrough(callable, returned)) return
+          if (!isConstantValue(returned, new Set())) return
+          constants.push({ id, isExported: isExportedDeclaration(node) })
+        }
+        return {
+          FunctionDeclaration: consider,
+          VariableDeclarator: consider,
+          Identifier(node) {
+            if (!isBindingReference(node)) return
+            const { parent } = node
+            if (parent.type !== 'CallExpression' || parent.callee !== node) passed.add(node.name)
+          },
+          'Program:exit'() {
+            for (const { id, isExported } of constants) {
+              // Handed over as a callback, it is a function its receiver calls.
+              if (!isExported && passed.has(id.name)) continue
+              context.report({
+                node: id,
+                message: `\`${id.name}\` takes nothing and returns the same value every time: declare the value as a constant, or write it where \`${id.name}()\` is called.`,
+              })
+            }
+          },
+        }
+      },
+    },
+    'no-pass-through-function': {
+      meta: {
+        docs: {
+          description: 'a function that only hands its parameters to another one is that function',
+        },
+      },
+      create(context) {
+        if (isTestPath(filenameOf(context))) return {}
+        const check = (node) => {
+          const [id, callable] = namedFunction(node)
+          // A return type of its own, a type guard included, is what such a function adds.
+          if (!id || callable.async || callable.generator || callable.returnType) return
+          const call = soleReturn(callable)
+          if (!call || !isPassThrough(callable, call)) return
+          const target = call.callee.name
+          context.report({
+            node: id,
+            message: `\`${id.name}\` only hands its parameters to \`${target}\`: call \`${target}\` where \`${id.name}\` is called. Where it is passed as a callback, pass \`${target}\`, or an arrow that calls it when the receiver hands over more arguments than it takes.`,
+          })
+        }
+        return { FunctionDeclaration: check, VariableDeclarator: check }
       },
     },
     'const-table': {

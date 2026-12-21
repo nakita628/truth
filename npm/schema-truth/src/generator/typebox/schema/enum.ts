@@ -7,15 +7,6 @@ export function _enum(schema: JSONSchema, ref?: string) {
   // A member is written as JSON holds it: a number stays a number, whatever the format.
   const lit = (v: unknown) => enumLiteral(v, false, (text) => JSON.stringify(text))
 
-  /**
-   * One enum member as a TypeBox type. TypeBox v1's `TLiteralValue` excludes `null`
-   * (string | number | boolean | bigint only), so a `null` member is `Type.Null()`, not
-   * `Type.Literal(null)`.
-   */
-  function member(v: unknown) {
-    return v === null ? 'Type.Null()' : `Type.Literal(${lit(v)})`
-  }
-
   // v3.0: x-enum-message overrides x-error-message for enum mismatch.
   const enumMessage = schema['x-enum-message']
   const errorMessage = enumMessage ?? schema['x-error-message']
@@ -38,5 +29,8 @@ export function _enum(schema: JSONSchema, ref?: string) {
       ? `Type.Null(${optsParts.length > 0 ? `{${optsParts.join(',')}}` : ''})`
       : `Type.Literal(${lit(schema.enum[0])}${optsTrailer})`
   }
-  return `Type.Union([${schema.enum.map(member).join(',')}]${optsTrailer})`
+  // TypeBox v1's `TLiteralValue` excludes `null` (string | number | boolean | bigint only), so
+  // a `null` member is `Type.Null()`, not `Type.Literal(null)`.
+  const members = schema.enum.map((v) => (v === null ? 'Type.Null()' : `Type.Literal(${lit(v)})`))
+  return `Type.Union([${members.join(',')}]${optsTrailer})`
 }

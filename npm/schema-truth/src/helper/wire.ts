@@ -23,7 +23,6 @@ import type { JSONSchema } from '../parser/index.js'
 import { normalizeTypes, ownValue, walkOnce } from '../utils/index.js'
 import { bigintValueLiteral, bigintWireText, defaultBigintFormat } from './bigint.js'
 import { coerceDefault, definitionOf } from './default.js'
-import { regexSource } from './format.js'
 import { withoutParameterSerialization } from './parameter.js'
 import { itemsSchemaOf } from './schema.js'
 import type { SchemaDefinitions } from './schema.js'
@@ -117,16 +116,6 @@ export function wireNullText(param: string) {
  */
 export function ownProperties(param: string) {
   return `(${param})=>(typeof ${param}==="object"&&${param}!==null&&!globalThis.Array.isArray(${param})?globalThis.Object.assign(globalThis.Object.create(null),${param}):${param})`
-}
-
-/** The regex literal of integer text on the wire. */
-export function integerWirePattern() {
-  return regexSource(INTEGER_WIRE_PATTERN)
-}
-
-/** The regex literal of JSON number text on the wire. */
-export function numberWirePattern() {
-  return regexSource(NUMBER_WIRE_PATTERN)
 }
 
 /**
@@ -918,27 +907,15 @@ export function mixedBigintRead(values: readonly unknown[], param: string) {
   )
 }
 
-/** The regex literal of every spelling of a boolean on the wire. */
-export function stringboolPattern() {
-  return regexSource(STRINGBOOL_PATTERN)
-}
-
-/** The regex literal of the spellings that read as `true`. */
-export function stringboolTruthyPattern() {
-  return regexSource(STRINGBOOL_TRUTHY_PATTERN)
-}
-
 /**
  * {@link STRINGBOOL_PATTERN} as a JSON Schema `pattern`, which is a string and has no
  * flags: each letter is spelled as a class of both its cases (`[Tt][Rr][Uu][Ee]`), so the
  * text matches exactly what the `i` flag matches.
  */
-export function stringboolPatternText() {
-  return STRINGBOOL_PATTERN.source.replaceAll(
-    /[a-z]/g,
-    (letter) => `[${letter.toUpperCase()}${letter}]`,
-  )
-}
+export const STRINGBOOL_PATTERN_TEXT = STRINGBOOL_PATTERN.source.replaceAll(
+  /[a-z]/g,
+  (letter) => `[${letter.toUpperCase()}${letter}]`,
+)
 
 /** How the scalars of a default were spelled: as their text, as themselves, or both. */
 type DefaultSpelling = { readonly value: unknown; readonly kinds: ReadonlySet<'text' | 'value'> }

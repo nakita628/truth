@@ -69,16 +69,44 @@ export default defineConfig({
       'custom/function-declaration': 'error',
       // Purpose: keep a step that is one short expression where it is used. A private function
       //          that returns three lines or fewer and is named in one place gives the reader a
-      //          jump and nothing else. A comment above it does not make it a function: what the
-      //          comment says is written above the line that holds the expression.
+      //          jump and nothing else, whether it is declared at the top of a module or inside
+      //          another function, as a `function` or as an arrow bound to a const. A comment
+      //          above it does not make it a function: what the comment says is written above
+      //          the line that holds the expression.
       //          A type guard narrows only as a function, and an Effect program is a named
       //          function by `effect-gen-return`: each stays.
       // NG:      function schemaName(ref: string) { return ref.split('/').at(-1) ?? '' }
       //          const name = schemaName(schema.$ref)
+      // NG:      const annotate = (base: string) => (message ? `${base}.annotate(${message})` : base)
+      //          return annotate(checked)
       // OK:      const name = schema.$ref.split('/').at(-1) ?? ''
+      // OK:      return message ? `${checked}.annotate(${message})` : checked
       // OK:      function isSchema(value: unknown): value is JSONSchema { return isRecord(value) }
       // OK:      function load(path: string) { return Effect.gen(function* () { ... }) }
       'custom/no-single-use-wrapper': 'error',
+      // Purpose: a function that takes nothing and returns one expression built from literals,
+      //          UPPER_SNAKE_CASE constants and calls on them gives the same value on every
+      //          call, so it is a value: a constant, or the expression where it was called.
+      //          Not reported: a function handed over as a callback; one that returns an
+      //          object, an array, a `new` value or a regular expression, which gives each
+      //          caller one of its own; and one that reads a parameter or a local of the
+      //          function around it.
+      // NG:      function integerWirePattern() { return regexSource(INTEGER_WIRE_PATTERN) }
+      //          `v.regex(${integerWirePattern()})`
+      // OK:      `v.regex(${regexSource(INTEGER_WIRE_PATTERN)})`
+      // OK:      const STRINGBOOL = `type(${regexSource(STRINGBOOL_PATTERN)})`
+      // OK:      const seen = () => new Set<object>()
+      'custom/no-constant-function': 'error',
+      // Purpose: a function that only calls another one with its own parameters, each in its
+      //          place, is a second name for that function: call the function itself.
+      //          Not reported: a call that fixes a type argument, and a function that declares
+      //          a return type (a type guard included), gives a parameter a default or passes
+      //          its parameters in another order. Each says something the callee does not.
+      // NG:      const innerLit = (v: unknown) => valueSchema(v)
+      //          schema.enum.map(innerLit)
+      // OK:      schema.enum.map(valueSchema)
+      // OK:      const walk = () => walkOnce<WireInput>()
+      'custom/no-pass-through-function': 'error',
       // Purpose: shipped code does not throw. A generator is handed a document someone else
       //          wrote: what it cannot take as written it reads as what it can mean and
       //          generates that, and what went wrong in the CLI is an Effect failure, which the

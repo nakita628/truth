@@ -43,13 +43,12 @@ export type ZodWrapOptions = CodeExtensionOptions & {
  * @see https://zod.dev/metadata
  */
 export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOptions) {
-  // A `default` beside a `$ref` is the bigint its target holds. Read only for a number.
-  const bigintFormat = () => bigintFormatOf(schema, options?.definitions, isBigintSchema)
   const formatLiteral = (value: unknown) => {
     if (typeof value === 'boolean') return `${value}`
     // Digits past 2^53 on an integer node are its bigint (#312); a string node keeps text.
+    // A `default` beside a `$ref` is the bigint its target holds.
     const digits = isBigintDigitsReader(schema, options?.definitions)
-      ? bigintDigitsLiteral(bigintFormat(), value)
+      ? bigintDigitsLiteral(bigintFormatOf(schema, options?.definitions, isBigintSchema), value)
       : undefined
     if (digits !== undefined) return digits
     if (typeof value === 'number') {

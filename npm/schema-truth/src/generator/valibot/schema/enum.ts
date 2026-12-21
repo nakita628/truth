@@ -38,10 +38,6 @@ export function _enum(schema: JSONSchema) {
   }
   const innerLit = (v: unknown) => litSchema(v, '')
   const outerLit = (v: unknown) => litSchema(v, errorArg)
-  const innerTuple = (members: readonly unknown[]) =>
-    `v.tuple([${members.map(innerLit).join(',')}])`
-  const outerTuple = (members: readonly unknown[]) =>
-    `v.tuple([${members.map(innerLit).join(',')}]${errorArg})`
   if (hasType(schema, 'number') || hasType(schema, 'integer') || hasType(schema, 'boolean')) {
     return schema.enum.length > 1
       ? `v.union([${schema.enum.map(innerLit).join(',')}]${errorArg})`
@@ -49,9 +45,11 @@ export function _enum(schema: JSONSchema) {
   }
   if (hasType(schema, 'array')) {
     if (schema.enum.length === 1 && Array.isArray(schema.enum[0])) {
-      return outerTuple(schema.enum[0])
+      return `v.tuple([${schema.enum[0].map(innerLit).join(',')}]${errorArg})`
     }
-    const parts = schema.enum.map((v: unknown) => (Array.isArray(v) ? innerTuple(v) : innerLit(v)))
+    const parts = schema.enum.map((v: unknown) =>
+      Array.isArray(v) ? `v.tuple([${v.map(innerLit).join(',')}])` : innerLit(v),
+    )
     return `v.union([${parts.join(',')}]${errorArg})`
   }
   if (schema.enum.every((v: unknown) => typeof v === 'string')) {

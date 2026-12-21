@@ -1,4 +1,4 @@
-import { INTEGER_TEXT_PATTERN } from '../../../constants/index.js'
+import { INTEGER_TEXT_PATTERN, INTEGER_WIRE_PATTERN } from '../../../constants/index.js'
 import { isInt64 } from '../../../guard/index.js'
 import { bigintBounds, bigintCall, bigintLiteral } from '../../../helper/bigint.js'
 import { regexSource } from '../../../helper/format.js'
@@ -9,7 +9,6 @@ import {
   valibotRangeActions,
   valibotWireNumberMetadata,
 } from '../../../helper/index.js'
-import { integerWirePattern } from '../../../helper/wire.js'
 import type { JSONSchema } from '../../../parser/index.js'
 
 /**
@@ -60,7 +59,7 @@ export function integer(schema: JSONSchema, options?: { readonly wire?: boolean 
   const input = isWire
     ? [
         'v.string()',
-        `v.regex(${integerWirePattern()}${regexError})`,
+        `v.regex(${regexSource(INTEGER_WIRE_PATTERN)}${regexError})`,
         valibotWireNumberMetadata('integer', schema),
         'v.transform((input)=>globalThis.Number(input))',
       ]

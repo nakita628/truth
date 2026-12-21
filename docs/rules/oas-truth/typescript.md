@@ -21,11 +21,22 @@ be worked around. `*.test.ts` relaxes some of it — see the testing rule.
   `type` alias is PascalCase, a boolean predicate is named `is*` / `has*` / `can*`, a binding
   is camelCase, PascalCase or UPPER_SNAKE_CASE, `src` imports only declared
   `dependencies` / `peerDependencies`, a function of `src/utils` stands alone
-  (`custom/standalone-function`, see [architecture.md](./architecture.md)), a private
-  function that returns one short expression and is named in one place is written where it
-  is used (`custom/no-single-use-wrapper`), shipped code does not throw
-  (`custom/no-throw`), and a test asserts with `toBe` / `toStrictEqual`
+  (`custom/standalone-function`, see [architecture.md](./architecture.md)), shipped code does
+  not throw (`custom/no-throw`), and a test asserts with `toBe` / `toStrictEqual`
   (`custom/exact-matcher`, see [testing.md](./testing.md)).
+- The same plugin keeps a function from standing where an expression or a constant does:
+  - `custom/no-single-use-wrapper`: a private function that returns one short expression and
+    is named in one place is written where it is used. It may be a declaration or an arrow
+    bound to a const, at the top of a module or inside another function. A type guard stays.
+  - `custom/no-constant-function`: a function that takes nothing and returns one expression
+    built from literals, UPPER_SNAKE_CASE constants and calls on them is a constant, or that
+    expression where it was called. A function handed over as a callback, one that returns a
+    value of the caller's own (an object, an array, `new`, a regular expression) and one that
+    reads a local of the function around it each stay.
+  - `custom/no-pass-through-function`: a function that only calls another one with its own
+    parameters, each in its place, is that function. A call that fixes a type argument, a
+    declared return type, a default and a changed order each say something the callee does
+    not.
 - Names say what they hold (`id-length`, `id-denylist`): one letter only for `k` / `v`,
   `a` / `b`, `s`, `i` and type parameters; no `d`, `fn`, `str`, `data`. Tests are exempt.
 - A lookup table is written `as const`, with `satisfies` where its values share a type
