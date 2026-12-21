@@ -133,6 +133,41 @@ describe('cyclicDefinitionNames', () => {
     ]).toStrictEqual(['Node'])
   })
 
+  // `P` leads back to itself through `Q`, which is read, and closed, before `P` is reached:
+  // a walk that only marks the path it is on when an edge leads back misses it.
+  it.each<[string, JSONSchema]>([
+    [
+      'the definition reached last',
+      {
+        $defs: {
+          A: { properties: { q: { $ref: '#/$defs/Q' }, p: { $ref: '#/$defs/P' } } },
+          Q: { properties: { a: { $ref: '#/$defs/A' } } },
+          P: { properties: { q: { $ref: '#/$defs/Q' } } },
+        },
+      },
+    ],
+    [
+      'the definition reached first',
+      {
+        $defs: {
+          A: { properties: { p: { $ref: '#/$defs/P' }, q: { $ref: '#/$defs/Q' } } },
+          Q: { properties: { a: { $ref: '#/$defs/A' } } },
+          P: { properties: { q: { $ref: '#/$defs/Q' } } },
+        },
+      },
+    ],
+  ])('finds every definition of a cycle, in whatever order they are written: %s', (_, schema) => {
+    expect([...cyclicDefinitionNames(schema)].sort()).toStrictEqual(['A', 'P', 'Q'])
+  })
+
+  it('reads a name every object inherits as no definition', () => {
+    expect([
+      ...cyclicDefinitionNames({
+        $defs: { A: { properties: { x: { $ref: '#/$defs/constructor' } } } },
+      }),
+    ]).toStrictEqual([])
+  })
+
   it('finds a cycle reached through a combinator array', () => {
     expect(
       [

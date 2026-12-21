@@ -1,8 +1,8 @@
-import { coerceDefault } from 'schema-truth'
+import { analyzeGraph, coerceDefault } from 'schema-truth'
 
 import type { CyclicTypeStyle } from '../adapter/index.js'
 import type { Schema } from '../openapi/index.js'
-import { analyzeGraph, isRecord } from '../utils/index.js'
+import { isRecord } from '../utils/index.js'
 import { isSchema, subschemas } from './discriminator.js'
 import { schemaRefToName } from './naming.js'
 

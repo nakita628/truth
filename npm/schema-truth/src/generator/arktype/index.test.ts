@@ -857,6 +857,34 @@ export type Tree = typeof Tree.infer`)
   })
 })
 
+describe('a cyclic union is written first whatever order the document reads it in', () => {
+  // `Node` leads back to itself through `Group` only, and `Group` reads the members before
+  // it or after it. Read after them, every member is closed by the time `Node` is reached.
+  it.each<[string, readonly string[]]>([
+    ['the union read after its members', ['K0', 'K1', 'Node']],
+    ['the union read before its members', ['Node', 'K0', 'K1']],
+  ])('%s', (_, order) => {
+    const result = schemaToArktype(
+      {
+        $ref: '#/$defs/Group',
+        $defs: {
+          Group: {
+            type: 'object',
+            properties: Object.fromEntries(
+              order.map((name) => [name.toLowerCase(), { $ref: `#/$defs/${name}` }]),
+            ),
+          },
+          K0: { type: 'object', properties: { group: { $ref: '#/$defs/Group' } } },
+          K1: { type: 'object', properties: { group: { $ref: '#/$defs/Group' } } },
+          Node: { oneOf: [{ $ref: '#/$defs/K0' }, { $ref: '#/$defs/K1' }] },
+        },
+      },
+      { exportType: false },
+    )
+    expect(/scope\(\{(\w+):/u.exec(result)?.[1]).toBe('Node')
+  })
+})
+
 describe('schemaToArktypeParts', () => {
   it.concurrent.each<[JSONSchema, GenerateOptions | undefined, SchemaParts]>([
     [

@@ -47,9 +47,10 @@ be worked around. `*.test.ts` relaxes some of it — see the testing rule.
 - A name the document supplies reads a record through `ownValue(record, name)` (from
   `schema-truth`). `record[name]` answers `constructor` and `toString` with what every object
   inherits, so a schema named like one would be found where the document holds none.
-- A walk that does not depend on what it visits is generic over it: `analyzeGraph<T>` orders
-  the `$ref` graph by name and a schema's own objects by identity. A type parameter is there
-  to remove a second copy of a function, not to model the document.
+- A walk that does not depend on what it visits is generic over it: `analyzeGraph<T>` (from
+  `schema-truth`, which finds the definitions on a `$ref` cycle with it) orders the `$ref`
+  graph by name and a schema's own objects by identity. A type parameter is there to remove a
+  second copy of a function, not to model the document.
 - `noUncheckedIndexedAccess` is on: an index read may be `undefined`; check it or
   destructure. Conditions are booleans (`strict-boolean-expressions`,
   `no-unnecessary-condition`): test a nullable value against `undefined`, a length against
