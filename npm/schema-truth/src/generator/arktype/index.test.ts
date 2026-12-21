@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import type { SchemaParts } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { schemaToArktype, schemaToArktypeParts } from './index.js'
+import { schemaToArktype } from './index.js'
 
 describe('schemaToArktype', () => {
   it('should drop a scalar default on an array schema', () => {
@@ -885,19 +884,16 @@ describe('a cyclic union is written first whatever order the document reads it i
   })
 })
 
-describe('schemaToArktypeParts', () => {
-  it.concurrent.each<[JSONSchema, GenerateOptions | undefined, SchemaParts]>([
+describe('a module is its comments, its import, what the root reads, the root and its type', () => {
+  it.concurrent.each<[JSONSchema, GenerateOptions | undefined, string]>([
     [
       { type: 'string' },
       undefined,
-      {
-        comments: [],
-        imports: 'import { type } from "arktype"',
-        declarations: [],
-        declaration: 'export const Schema = type("string")',
-        expression: 'type("string")',
-        type: 'export type Schema = typeof Schema.infer',
-      },
+      `import { type } from "arktype"
+
+export const Schema = type("string")
+
+export type Schema = typeof Schema.infer`,
     ],
     // A document with definitions declares a scope, and its root is the member read from it.
     [
@@ -909,33 +905,26 @@ describe('schemaToArktypeParts', () => {
         $defs: { Animal: { type: 'string', description: 'd' } },
       },
       { exportType: false },
-      {
-        comments: [],
-        imports: 'import { scope } from "arktype"',
-        declarations: [
-          'const types = scope({Animal:["string","@","d"],Zoo:{animal:"Animal"}}).export()',
-        ],
-        declaration: 'export const Zoo = types.Zoo',
-        expression: 'types.Zoo',
-      },
+      `import { scope } from "arktype"
+
+const types = scope({Animal:["string","@","d"],Zoo:{animal:"Animal"}}).export()
+
+export const Zoo = types.Zoo`,
     ],
     // `x-allOf-message` at the root: the strict schema is declared ahead of the root, and the
     // exported type is read from it.
     [
       { title: 'Both', allOf: [{ type: 'string' }], 'x-allOf-message': 'bad' },
       undefined,
-      {
-        comments: [],
-        imports: 'import { type } from "arktype"',
-        declarations: ['const BothInner = type("string")'],
-        declaration:
-          'export const Both = type(\'unknown\').narrow((data, ctx) => {const result = BothInner(data); if (result instanceof type.errors) {for (const issue of result) ctx.reject({ message: "bad", path: issue.path }); return false;} return true;})',
-        expression:
-          'type(\'unknown\').narrow((data, ctx) => {const result = BothInner(data); if (result instanceof type.errors) {for (const issue of result) ctx.reject({ message: "bad", path: issue.path }); return false;} return true;})',
-        type: 'export type Both = typeof BothInner.infer',
-      },
+      `import { type } from "arktype"
+
+const BothInner = type("string")
+
+export const Both = type('unknown').narrow((data, ctx) => {const result = BothInner(data); if (result instanceof type.errors) {for (const issue of result) ctx.reject({ message: "bad", path: issue.path }); return false;} return true;})
+
+export type Both = typeof BothInner.infer`,
     ],
-  ])('schemaToArktypeParts(%o, %o)', (schema, options, expected) => {
-    expect(schemaToArktypeParts(schema, options)).toStrictEqual(expected)
+  ])('schemaToArktype(%o, %o)', (schema, options, expected) => {
+    expect(schemaToArktype(schema, options)).toBe(expected)
   })
 })

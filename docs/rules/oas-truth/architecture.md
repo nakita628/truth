@@ -39,12 +39,12 @@ type, a constant or another function is a `helper`.
   (`UserSchema`). Two keys of one kind that read as one
   identifier are kept apart by `makeSchemaIdentifiers` over that kind's keys (`id` → `Id`, `Id` →
   `Id2`); every kind goes through `entriesWithIdentifiers` for it.
-- An adapter takes a schema from schema-truth as parts (`schemaTo<Lib>Parts`): the root's
-  expression, the comment lines above it, and the declarations a `$defs` document holds.
-  Nothing is read back out of a module's text, and `no-restricted-imports` keeps
-  `schemaTo<Lib>`, which returns that text, out of `src/adapter`. The import line is the
-  adapter's own (`renderImport`), since it serves a whole file: it names what that file's
-  code reads.
+- An adapter takes a schema from schema-truth's `schemaTo<Lib>`, the one function a library
+  has, and reads the file it writes: the comment lines are what is above the import line, and
+  the code is what is below it. A file that declares the root alone is the root's expression
+  (what follows `export const <Name> =`); one that declares more, as the `$defs` document of a
+  cycle does, is all of it. The import line is the adapter's own (`renderImport`), since it
+  serves a whole file: it names what that file's code reads.
 - The output is **not formatted**: `=` without spaces, `;` between declarations. Formatting is the
   consumer's job; do not add a formatter here.
 - A `$ref` to `#/components/schemas/*` becomes the schema variable name, never an inline copy, so

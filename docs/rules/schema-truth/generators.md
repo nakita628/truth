@@ -6,13 +6,13 @@ and the others mirror it. Ajv is a first slice (object / string / number / integ
 that emits a reconstructed schema object plus `ajv.compile`, not a chain API. Yup is
 a first slice of the same shape and falls back to `yup.mixed()` for unsupported nodes.
 
-| Module                                                                    | Role                                                                                                                                                                                                       |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.ts`                                                                | `schemaTo<Lib>Parts(schema, options)` — a whole document as the parts of a file: comments, the import line, `$defs` in dependency order, the root, the type export — and `schemaTo<Lib>`, which joins them |
-| `schema/index.ts`                                                         | the barrel of the emitters below: `index.ts` and the package root read an emitter through it, never from its module                                                                                        |
-| `schema/<lib>.ts`                                                         | `<lib>(schema, ...)` — **one schema node to one expression**. The recursion entry point; every other emitter funnels back through it                                                                       |
-| `schema/type.ts`                                                          | the TypeScript type declaration that accompanies a recursive schema (`_Category`): a flavour of the shared `helper/type.ts`; ArkType has none — it emits a `scope` instead                                 |
-| `schema/object.ts` / `string.ts` / `number.ts` / `integer.ts` / `enum.ts` | per-type emitters, keyword by keyword                                                                                                                                                                      |
+| Module                                                                    | Role                                                                                                                                                                       |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`                                                                | `schemaTo<Lib>(schema, options)` — a whole document to a whole file: comments, the import line, `$defs` in dependency order, the root, the type export; cycle handling     |
+| `schema/index.ts`                                                         | the barrel of the emitters below: `index.ts` and the package root read an emitter through it, never from its module                                                        |
+| `schema/<lib>.ts`                                                         | `<lib>(schema, ...)` — **one schema node to one expression**. The recursion entry point; every other emitter funnels back through it                                       |
+| `schema/type.ts`                                                          | the TypeScript type declaration that accompanies a recursive schema (`_Category`): a flavour of the shared `helper/type.ts`; ArkType has none — it emits a `scope` instead |
+| `schema/object.ts` / `string.ts` / `number.ts` / `integer.ts` / `enum.ts` | per-type emitters, keyword by keyword                                                                                                                                      |
 
 **One module, one function** (`custom/single-function-module`): every module of `schema/`
 declares the function it exports and nothing beside it. A table or a step the function needs
@@ -74,12 +74,13 @@ generator, and the `no-restricted-imports` overrides hold it to that — see
   A target with no equivalent is a silent no-op, never a thrown error.
 - **Never break a message slot.** A keyword that accepts `x-<keyword>-message` must keep
   honouring it — see [vendor-extensions.md](./vendor-extensions.md).
-- **A document is its parts first.** `schemaTo<Lib>Parts` returns a `SchemaParts`
-  (`helper/document.ts`): the comment blocks, the import line, the declarations the root
-  reads, the root's declaration and its expression, and the type export. `schemaTo<Lib>` is
-  `joinParts` over it and nothing more, so the two cannot differ. A caller that lays out a
-  module of its own, as oas-truth does, takes the parts: nothing reads a module's text back.
-  Ajv and Yup, which no such caller reads, write their file in one function.
+- **A library has one document function.** `schemaTo<Lib>` writes the whole file, in
+  `index.ts`, and returns it as text, in one order: the comment lines, the import line, what
+  the root reads (recursive types, definitions, a scope), the root's `export const`, the type
+  export. Each generator assembles its own file: nothing shared joins the five, and no second
+  function hands the same file over in pieces. oas-truth reads that order, so keep it: what
+  is above the import line is a comment, what is below it is declared, and a file that
+  declares the root alone is the root's expression.
 - **A `$ref` writes a name percent-encoded, and every reader decodes it.** `#/$defs/My%20Pet`
   names the definition `My Pet` (RFC 6901 §6). A helper that writes a `$ref` encodes the name
   (`encodeURIComponent`), and whatever cuts a name out of one reads it through `safeDecode`

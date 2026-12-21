@@ -5,7 +5,6 @@ import {
   emitOptionsOf,
   findCodeExtensionKeysInSchema,
   hoistNestedRefs,
-  joinParts,
   missingDefinitionComment,
   planDocument,
   rootNameOf,
@@ -21,12 +20,11 @@ import type { JSONSchema } from '../../parser/index.js'
 import { arktype } from './schema/index.js'
 
 /**
- * A JSON Schema document as the parts of an ArkType module: what `schemaToArktype` joins. A
- * caller that writes a module of its own takes the root's expression and declares it itself.
- * A document with definitions declares a `scope({...}).export()` so members can name one
- * another, and its root is the member read from it; one without is a bare `type(...)`.
+ * A whole JSON Schema document as an ArkType module. A document with definitions becomes
+ * a `scope({...}).export()` so members can name one another; one without is a bare
+ * `type(...)` export.
  */
-export function schemaToArktypeParts(input: JSONSchema, options?: GenerateOptions) {
+export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
   // Every schema a reference reaches is a top-level definition, and a polymorphic base
   // and its subtypes do not refer to each other in a loop.
   const prepared = withPolymorphicBases(hoistNestedRefs(sanitizeSchema(input)))
@@ -46,7 +44,7 @@ export function schemaToArktypeParts(input: JSONSchema, options?: GenerateOption
     shadowedWireMemberComments(schema, emitOptions).join('\n'),
   ].filter(Boolean)
   const { rootName } = plan
-  const typeExport = exportType && { type: `export type ${rootName} = typeof ${rootName}.infer` }
+  const typeExport = exportType ? [`export type ${rootName} = typeof ${rootName}.infer`] : []
 
   if (plan.hasDefinitions) {
     // A readonly object in a scope is a thunk (`() => $.type({...}).readonly()`). The thunk
@@ -89,15 +87,13 @@ export function schemaToArktypeParts(input: JSONSchema, options?: GenerateOption
       ? `const $ = scope({${entries}})\n\nconst types = $.export()`
       : `const types = scope({${entries}}).export()`
     const usesType = /(?<![\w$.])type[(.]/u.test(scopeBody)
-    const expression = `types.${rootName}`
-    return {
-      comments,
-      imports: `import { scope${usesType ? ', type' : ''} } from "arktype"`,
-      declarations: [scopeBody],
-      declaration: `export const ${rootName} = ${expression}`,
-      expression,
+    return [
+      ...comments,
+      `import { scope${usesType ? ', type' : ''} } from "arktype"`,
+      scopeBody,
+      `export const ${rootName} = types.${rootName}`,
       ...typeExport,
-    }
+    ].join('\n\n')
   }
 
   const rootSchema = arktype(schema, rootName, false, emitOptions)
@@ -115,32 +111,20 @@ export function schemaToArktypeParts(input: JSONSchema, options?: GenerateOption
   if (allOfMessage) {
     const innerName = `${rootName}Inner`
     const msgExpr = issueMessageExpression(allOfMessage)
-    const expression = `type('unknown').narrow((data, ctx) => {const result = ${innerName}(data); if (result instanceof type.errors) {for (const issue of result) ctx.reject({ message: ${msgExpr}, path: issue.path }); return false;} return true;})`
-    return {
-      comments,
-      imports: `import { type } from "arktype"`,
-      declarations: [`const ${innerName} = ${rootExpr}`],
-      declaration: `export const ${rootName} = ${expression}`,
-      expression,
-      ...(exportType && { type: `export type ${rootName} = typeof ${innerName}.infer` }),
-    }
+    const wrapped = `type('unknown').narrow((data, ctx) => {const result = ${innerName}(data); if (result instanceof type.errors) {for (const issue of result) ctx.reject({ message: ${msgExpr}, path: issue.path }); return false;} return true;})`
+    return [
+      ...comments,
+      `import { type } from "arktype"`,
+      `const ${innerName} = ${rootExpr}`,
+      `export const ${rootName} = ${wrapped}`,
+      ...(exportType ? [`export type ${rootName} = typeof ${innerName}.infer`] : []),
+    ].join('\n\n')
   }
 
-  return {
-    comments,
-    imports: `import { type } from "arktype"`,
-    declarations: [],
-    declaration: `export const ${rootName} = ${rootExpr}`,
-    expression: rootExpr,
+  return [
+    ...comments,
+    `import { type } from "arktype"`,
+    `export const ${rootName} = ${rootExpr}`,
     ...typeExport,
-  }
-}
-
-/**
- * A whole JSON Schema document as an ArkType module. A document with definitions becomes
- * a `scope({...}).export()` so members can name one another; one without is a bare
- * `type(...)` export.
- */
-export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
-  return joinParts(schemaToArktypeParts(input, options))
+  ].join('\n\n')
 }

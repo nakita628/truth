@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import type { SchemaParts } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { schemaToValibot, schemaToValibotParts } from './index.js'
+import { schemaToValibot } from './index.js'
 
 describe('schemaToValibot', () => {
   it('should drop a scalar default on an array schema', () => {
@@ -1162,19 +1161,16 @@ describe('#421: a union member no wire text reads as, past a $ref member', () =>
   })
 })
 
-describe('schemaToValibotParts', () => {
-  it.concurrent.each<[JSONSchema, GenerateOptions | undefined, SchemaParts]>([
+describe('a module is its comments, its import, what the root reads, the root and its type', () => {
+  it.concurrent.each<[JSONSchema, GenerateOptions | undefined, string]>([
     [
       { type: 'string' },
       undefined,
-      {
-        comments: [],
-        imports: "import * as v from 'valibot'",
-        declarations: [],
-        declaration: 'export const Schema = v.string()',
-        expression: 'v.string()',
-        type: 'export type SchemaOutput = v.InferOutput<typeof Schema>',
-      },
+      `import * as v from 'valibot'
+
+export const Schema = v.string()
+
+export type SchemaOutput = v.InferOutput<typeof Schema>`,
     ],
     // What the root reads is declared ahead of it, and the root is annotated.
     [
@@ -1186,31 +1182,26 @@ describe('schemaToValibotParts', () => {
         $defs: { Animal: { type: 'string' } },
       },
       { exportType: false },
-      {
-        comments: [],
-        imports: "import * as v from 'valibot'",
-        declarations: [
-          'type _Zoo = {animal: _Animal}\n\ntype _Animal = string',
-          'const Animal: v.GenericSchema<unknown, _Animal> = v.string()',
-        ],
-        declaration:
-          'export const Zoo: v.GenericSchema<unknown, _Zoo> = v.object({animal:v.lazy(() => Animal)})',
-        expression: 'v.object({animal:v.lazy(() => Animal)})',
-      },
+      `import * as v from 'valibot'
+
+type _Zoo = {animal: _Animal}
+
+type _Animal = string
+
+const Animal: v.GenericSchema<unknown, _Animal> = v.string()
+
+export const Zoo: v.GenericSchema<unknown, _Zoo> = v.object({animal:v.lazy(() => Animal)})`,
     ],
     [
       { type: 'string', 'x-transform': 'v.transform((value) => value.trim())' },
       { exportType: false, unsafeCodeExtensions: true },
-      {
-        comments: ['// @generated-with-unsafe-code-extensions'],
-        imports: "import * as v from 'valibot'",
-        declarations: [],
-        declaration:
-          'export const Schema = v.pipe(v.string(),v.transform((value) => value.trim()))',
-        expression: 'v.pipe(v.string(),v.transform((value) => value.trim()))',
-      },
+      `// @generated-with-unsafe-code-extensions
+
+import * as v from 'valibot'
+
+export const Schema = v.pipe(v.string(),v.transform((value) => value.trim()))`,
     ],
-  ])('schemaToValibotParts(%o, %o)', (schema, options, expected) => {
-    expect(schemaToValibotParts(schema, options)).toStrictEqual(expected)
+  ])('schemaToValibot(%o, %o)', (schema, options, expected) => {
+    expect(schemaToValibot(schema, options)).toBe(expected)
   })
 })

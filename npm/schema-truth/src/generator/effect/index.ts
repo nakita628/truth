@@ -5,7 +5,6 @@ import {
   findCodeExtensionKeysInSchema,
   hasRootSelfReference,
   hoistNestedRefs,
-  joinParts,
   planDocument,
   renderDefinitions,
   rootNameOf,
@@ -20,11 +19,13 @@ import type { JSONSchema } from '../../parser/index.js'
 import { effect, type } from './schema/index.js'
 
 /**
- * A JSON Schema document as the parts of an Effect Schema module: what `schemaToEffect`
- * joins. A caller that writes a module of its own takes the root's expression and declares
- * it itself.
+ * A whole JSON Schema document as an Effect Schema module: imports, `$defs` in
+ * dependency order, the root export, and the inferred type.
+ *
+ * `options.readonly` is accepted for API symmetry and is a no-op: `Schema.Struct` and
+ * `Schema.Array` are already readonly at the type level.
  */
-export function schemaToEffectParts(input: JSONSchema, options?: GenerateOptions) {
+export function schemaToEffect(input: JSONSchema, options?: GenerateOptions) {
   /** The root name when the document has none, or when its title would shadow the import. */
   const EFFECT_ROOT_FALLBACK = `${DEFAULT_ROOT_NAME}_`
 
@@ -68,15 +69,15 @@ export function schemaToEffectParts(input: JSONSchema, options?: GenerateOptions
       `const ${name}: Schema.Schema<_${name}> = ${effect(def, name, true, emitOptions)}`,
   )
 
-  const expression = effect(plan.root, rootName, true, emitOptions)
-  const declaration = needsTypeDef
-    ? `export const ${rootName}: Schema.Schema<_${rootName}> = ${expression}`
-    : `export const ${rootName} = ${expression}`
+  const rootSchema = effect(plan.root, rootName, true, emitOptions)
+  const rootExport = needsTypeDef
+    ? `export const ${rootName}: Schema.Schema<_${rootName}> = ${rootSchema}`
+    : `export const ${rootName} = ${rootSchema}`
 
   // `Effect` backs decoding defaults, `SchemaGetter` / `SchemaIssue` an intersection that
   // decodes every member, and `SchemaTransformation` the string case/boolean conversions;
   // import each only when one is emitted.
-  const emitted = `${schemaDefsCode}\n${declaration}`
+  const emitted = `${schemaDefsCode}\n${rootExport}`
   const modules = [
     ...(/(?<![\w.])Effect\./u.test(emitted) ? ['Effect'] : []),
     'Schema',
@@ -85,26 +86,15 @@ export function schemaToEffectParts(input: JSONSchema, options?: GenerateOptions
     ...(emitted.includes('SchemaTransformation.') ? ['SchemaTransformation'] : []),
   ]
 
-  return {
-    comments: [
-      ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
-      shadowedWireMemberComments(schema, emitOptions).join('\n'),
-    ].filter(Boolean),
-    imports: `import { ${modules.join(', ')} } from "effect"`,
-    declarations: [typeDefsCode, schemaDefsCode].filter(Boolean),
-    declaration,
-    expression,
-    ...(exportType && { type: `export type ${rootName} = typeof ${rootName}.Type` }),
-  }
-}
-
-/**
- * A whole JSON Schema document as an Effect Schema module: imports, `$defs` in
- * dependency order, the root export, and the inferred type.
- *
- * `options.readonly` is accepted for API symmetry and is a no-op: `Schema.Struct` and
- * `Schema.Array` are already readonly at the type level.
- */
-export function schemaToEffect(input: JSONSchema, options?: GenerateOptions) {
-  return joinParts(schemaToEffectParts(input, options))
+  return [
+    ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
+    shadowedWireMemberComments(schema, emitOptions).join('\n'),
+    `import { ${modules.join(', ')} } from "effect"`,
+    typeDefsCode,
+    schemaDefsCode,
+    rootExport,
+    ...(exportType ? [`export type ${rootName} = typeof ${rootName}.Type`] : []),
+  ]
+    .filter(Boolean)
+    .join('\n\n')
 }
