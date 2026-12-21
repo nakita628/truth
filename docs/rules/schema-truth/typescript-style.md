@@ -28,6 +28,34 @@ alone will not tell you.
 - **A function of `utils` stands alone** (`custom/standalone-function`): `src/utils` imports
   nothing, declares only exported functions, and none of them calls another. The moment a
   function needs a constant, a type or another function, it moves to `helper/`.
+- **A module of a generator is one function** (`custom/single-function-module`):
+  `generator/<lib>/index.ts` and every module of `generator/<lib>/schema/` declare the
+  function they export and nothing else at module level. See
+  [generators.md](./generators.md). `unicorn/consistent-function-scoping` is off for those
+  modules, since it would move every step back out.
+
+## Where a module may import from
+
+Dependencies run one way. The `no-restricted-imports` overrides in
+`npm/schema-truth/vite.config.ts` are the map, each with a message that says what the
+directory may import:
+
+```text
+constants  utils  file  format  json     (leaves: nothing of the project)
+parser     -> constants
+guard      -> constants, parser
+options    -> helper, parser             (types)
+helper     -> constants, guard, options, parser, utils
+generator  -> constants, guard, helper, options, parser, utils
+cli        -> file, format, guard, parser
+testing    -> file
+```
+
+Inside `generator/`, three more hold: a generator imports no other generator, `index.ts` and
+the package root read an emitter through the barrel `schema/index.js`, and an emitter never
+imports the document generator above it (`../index.js`). A new edge is a change to that map
+and its override first, and to the code second; a new `src/` directory gets its override and
+a line here. Tests are exempt: a suite reaches for whatever it asserts on.
 
 ## Everything else worth knowing before you write
 

@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { ajv } from './ajv/ajv.js'
-import { arktype } from './arktype/arktype.js'
+import { ajv } from './ajv/schema/ajv.js'
 import { schemaToArktype } from './arktype/index.js'
-import { effect } from './effect/effect.js'
+import { arktype } from './arktype/schema/arktype.js'
 import { schemaToEffect } from './effect/index.js'
-import { typebox } from './typebox/typebox.js'
-import { valibot } from './valibot/valibot.js'
-import { yup } from './yup/yup.js'
+import { effect } from './effect/schema/effect.js'
+import { typebox } from './typebox/schema/typebox.js'
+import { valibot } from './valibot/schema/valibot.js'
+import { yup } from './yup/schema/yup.js'
 import { schemaToZod } from './zod/index.js'
-import { zod } from './zod/zod.js'
+import { zod } from './zod/schema/zod.js'
 
 // The boolean schema `false` matches no value, and `true` matches any (JSON Schema 2020-12
 // core §4.3.2). The document is parsed JSON, so a boolean sits where the type says a schema

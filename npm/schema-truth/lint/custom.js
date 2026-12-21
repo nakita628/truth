@@ -42,6 +42,10 @@
 //                                 the module imports nothing, declares only exported
 //                                 functions, and none of them calls another. A function that
 //                                 needs a constant or another function is a `helper`
+//   custom/single-function-module a module of a generator declares one function, the one it
+//                                 exports: a table or a step is written inside it, and a
+//                                 second exported function is a module of its own. A barrel
+//                                 only re-exports, so it stays as it is
 //
 // Tests are exempt from the structural rules: a test arranges and asserts imperatively
 // when that is the clearest way to spell a fixture out.
@@ -598,6 +602,34 @@ export default {
               node,
               message: `\`${node.name}\` is another function of \`utils\`: a function that calls one belongs in \`helper\`.`,
             })
+          },
+        }
+      },
+    },
+    'single-function-module': {
+      meta: { docs: { description: 'a module declares one function, the one it exports' } },
+      create(context) {
+        if (isTestPath(filenameOf(context))) return {}
+        return {
+          Program(node) {
+            let hasFunction = false
+            for (const statement of node.body) {
+              // An import and a re-export declare nothing here.
+              if (statement.source) continue
+              if (
+                !hasFunction &&
+                statement.type === 'ExportNamedDeclaration' &&
+                statement.declaration?.type === 'FunctionDeclaration'
+              ) {
+                hasFunction = true
+                continue
+              }
+              context.report({
+                node: statement,
+                message:
+                  'This module declares one function, the one it exports. Write a constant or a step inside that function and a type in its signature; a second exported function is a module of its own.',
+              })
+            }
           },
         }
       },

@@ -160,7 +160,7 @@ describe('valibotWrap wireDocument', () => {
 
 describe('valibot wire documents in the generator (#77)', () => {
   it('documents a bigint-format wire integer and keeps a leading string for a union', async () => {
-    const { valibot } = await import('../generator/valibot/valibot.js')
+    const { valibot } = await import('../generator/valibot/schema/valibot.js')
     expect(valibot({ type: 'integer', format: 'bigint' }, 'S', false, { paramIn: 'query' })).toBe(
       'v.pipe(v.string(),v.metadata({type:"integer",format:"bigint"}),v.pipe(v.string(),v.regex(/^-?\\d+$/),v.transform((input)=>globalThis.BigInt(input)),v.bigint()))',
     )
@@ -170,7 +170,7 @@ describe('valibot wire documents in the generator (#77)', () => {
   })
 
   it('documents a wire list default as the list it is read into', async () => {
-    const { valibot } = await import('../generator/valibot/valibot.js')
+    const { valibot } = await import('../generator/valibot/schema/valibot.js')
     expect(
       valibot({ type: 'array', items: { type: 'integer' }, default: [1] }, 'S', false, {
         paramIn: 'query',
@@ -181,7 +181,7 @@ describe('valibot wire documents in the generator (#77)', () => {
   })
 
   it('writes the document once ahead of the parameter readers', async () => {
-    const { valibot } = await import('../generator/valibot/valibot.js')
+    const { valibot } = await import('../generator/valibot/schema/valibot.js')
     const code = valibot({ type: 'boolean' }, 'S', false, {
       paramIn: 'query',
       allowEmptyValue: true,

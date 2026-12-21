@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { arktype } from './arktype/arktype.js'
-import { effect } from './effect/effect.js'
-import { typebox } from './typebox/typebox.js'
-import { valibot } from './valibot/valibot.js'
-import { zod } from './zod/zod.js'
+import { arktype } from './arktype/schema/arktype.js'
+import { effect } from './effect/schema/effect.js'
+import { typebox } from './typebox/schema/typebox.js'
+import { valibot } from './valibot/schema/valibot.js'
+import { zod } from './zod/schema/zod.js'
 
 const oneOf: JSONSchema = {
   oneOf: [{ type: 'string' }, { type: 'number' }],

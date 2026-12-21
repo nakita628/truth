@@ -64,3 +64,39 @@ export type GenerateOptions = {
 
 /** The options threaded through every node emitter: `GenerateOptions` without `exportType`. */
 export type EmitOptions = Omit<GenerateOptions, 'exportType'>
+
+/**
+ * Generation options threaded through every TypeBox emitter.
+ *
+ * `cyclicRefs` holds the PascalCase names that `schemaToTypebox` is emitting
+ * inside a single `Type.Cyclic($defs, root)` map. References to those names
+ * become `Type.Ref('Name')` instead of a bare identifier, because a `const`
+ * cannot reference a peer that is declared later in the cycle.
+ *
+ * `ref` is a host `$ref` name for the **current** node only (the outermost
+ * `Type.*` factory). Nested calls drop it so properties and `$defs` members
+ * do not inherit the root's name.
+ */
+export type TypeboxOptions = {
+  readonly openapi?: boolean
+  readonly readonly?: boolean
+  readonly paramIn?: ParamIn
+  readonly cyclicRefs?: ReadonlySet<string>
+  readonly ref?: string
+  /** Definitions a `default` beside a `$ref` is checked against. */
+  readonly definitions?: SchemaDefinitions
+  /** Read `x-codec`, the one code extension TypeBox has. Unsafe: see `helper/code-extensions.ts`. */
+  readonly unsafeCodeExtensions?: boolean
+}
+
+/** The options of `schemaToTypebox`: the common ones, plus a host `$ref` name. */
+export type TypeboxGenerateOptions = GenerateOptions & {
+  /**
+   * Host `$ref` name for OpenAPI component registration. TypeBox has no
+   * post-construction `.meta()`, so this lands in the outermost builder's
+   * options (`Type.String({ref})`, `Type.Object({…},{ref})`, or the third
+   * argument of `Type.Cyclic`). Named `$defs` members are not given this
+   * value. Omit it and the emit is unchanged.
+   */
+  readonly ref?: string
+}

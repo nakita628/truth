@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { arktype } from './arktype/arktype.js'
-import { effect } from './effect/effect.js'
-import { typebox } from './typebox/typebox.js'
-import { valibot } from './valibot/valibot.js'
-import { zod } from './zod/zod.js'
+import { arktype } from './arktype/schema/arktype.js'
+import { effect } from './effect/schema/effect.js'
+import { typebox } from './typebox/schema/typebox.js'
+import { valibot } from './valibot/schema/valibot.js'
+import { zod } from './zod/schema/zod.js'
 
 // Keywords that read an object's keys, with no `type`, hold only when the value is an
 // object; they compiled to "any value" before (#170).

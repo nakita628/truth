@@ -16,8 +16,7 @@ import {
 } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { type } from './type.js'
-import { zod } from './zod.js'
+import { type, zod } from './schema/index.js'
 
 /**
  * A whole JSON Schema document as a Zod module: imports, `$defs` in dependency order,

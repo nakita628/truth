@@ -16,25 +16,24 @@ import {
 } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { type } from './type.js'
-import { valibot } from './valibot.js'
-
-/**
- * A recursive declaration needs an explicit annotation, since the schema is referenced
- * inside its own initializer. `GenericSchema<TInput, TOutput>` pins the input to the
- * output when given a single argument, which rejects any schema whose input differs — a
- * field with a `default`, say — so only the output is constrained here. `_X` describes
- * the output, which is what `v.InferOutput` reads.
- */
-function annotation(name: string) {
-  return `v.GenericSchema<unknown, _${name}>`
-}
+import { type, valibot } from './schema/index.js'
 
 /**
  * A whole JSON Schema document as a Valibot module: imports, `$defs` in dependency
  * order, the root export, and the inferred output type.
  */
 export function schemaToValibot(input: JSONSchema, options?: GenerateOptions) {
+  /**
+   * A recursive declaration needs an explicit annotation, since the schema is referenced
+   * inside its own initializer. `GenericSchema<TInput, TOutput>` pins the input to the
+   * output when given a single argument, which rejects any schema whose input differs — a
+   * field with a `default`, say — so only the output is constrained here. `_X` describes
+   * the output, which is what `v.InferOutput` reads.
+   */
+  function annotation(name: string) {
+    return `v.GenericSchema<unknown, _${name}>`
+  }
+
   // Every schema a reference reaches is a top-level definition, and a polymorphic base
   // and its subtypes do not refer to each other in a loop.
   const prepared = withPolymorphicBases(hoistNestedRefs(sanitizeSchema(input)))

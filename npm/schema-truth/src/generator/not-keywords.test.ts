@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { arktype } from './arktype/arktype.js'
-import { effect } from './effect/effect.js'
-import { typebox } from './typebox/typebox.js'
-import { valibot } from './valibot/valibot.js'
-import { zod } from './zod/zod.js'
+import { arktype } from './arktype/schema/arktype.js'
+import { effect } from './effect/schema/effect.js'
+import { typebox } from './typebox/schema/typebox.js'
+import { valibot } from './valibot/schema/valibot.js'
+import { zod } from './zod/schema/zod.js'
 
 // A `not` refuses a value only when its whole schema takes it (JSON Schema 2020-12 core
 // §10.2.1.4): `{ type: 'string', maxLength: 1 }` takes `"a"` and not `"ab"`. Read by its

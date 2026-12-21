@@ -16,11 +16,7 @@ import {
 } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { effect } from './effect.js'
-import { type } from './type.js'
-
-/** The root name when the document has none, or when its title would shadow the import. */
-const EFFECT_ROOT_FALLBACK = `${DEFAULT_ROOT_NAME}_`
+import { effect, type } from './schema/index.js'
 
 /**
  * A whole JSON Schema document as an Effect Schema module: imports, `$defs` in
@@ -30,6 +26,9 @@ const EFFECT_ROOT_FALLBACK = `${DEFAULT_ROOT_NAME}_`
  * `Schema.Array` are already readonly at the type level.
  */
 export function schemaToEffect(input: JSONSchema, options?: GenerateOptions) {
+  /** The root name when the document has none, or when its title would shadow the import. */
+  const EFFECT_ROOT_FALLBACK = `${DEFAULT_ROOT_NAME}_`
+
   // Every schema a reference reaches is a top-level definition, and a polymorphic base
   // and its subtypes do not refer to each other in a loop.
   const prepared = withPolymorphicBases(hoistNestedRefs(sanitizeSchema(input)))
