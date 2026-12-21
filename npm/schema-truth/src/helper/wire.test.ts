@@ -9,13 +9,13 @@ import {
   mixedWireTexts,
   shadowedDefaultMember,
   shadowedWireMemberComments,
-  stringboolPatternText,
+  STRINGBOOL_PATTERN_TEXT,
   wireContainerDefault,
   wireInputOf,
   mixedBigintRead,
 } from './wire.js'
 
-describe('stringboolPatternText', () => {
+describe('STRINGBOOL_PATTERN_TEXT', () => {
   it('folds a source made only of literal words, digits and plain groups', () => {
     // The fold rewrites every lowercase letter, so an escape (`\s`) or a class (`[a-z]`)
     // in STRINGBOOL_PATTERN would break it; this guard fails before that can ship.
@@ -47,7 +47,7 @@ describe('stringboolPatternText', () => {
     ' true',
     'yes\n',
   ])('matches %j exactly when the case-insensitive pattern does', (text) => {
-    expect(new RegExp(stringboolPatternText()).test(text)).toBe(STRINGBOOL_PATTERN.test(text))
+    expect(new RegExp(STRINGBOOL_PATTERN_TEXT).test(text)).toBe(STRINGBOOL_PATTERN.test(text))
   })
 })
 

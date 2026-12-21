@@ -54,14 +54,40 @@ export default defineConfig({
     rules: {
       // Purpose: keep a step that is one short expression where it is used. A private function
       //          that returns three lines or fewer and is named in one place gives the reader a
-      //          jump and nothing else. A comment above it does not make it a function: what the
-      //          comment says is written above the line that holds the expression.
+      //          jump and nothing else, whether it is declared at the top of a module or inside
+      //          another function, as a `function` or as an arrow bound to a const. A comment
+      //          above it does not make it a function: what the comment says is written above
+      //          the line that holds the expression.
       //          A type guard narrows only as a function, so it stays one.
       // NG:      function stripZodLazy(code: string) { return code.replaceAll(LAZY, '$1') }
       //          const expression = stripZodLazy(written)
+      // NG:      const label = (name: string) => `components.schemas.${name}`
+      //          return label(name)
       // OK:      const expression = written.replaceAll(LAZY, '$1')
       // OK:      function isSchema(value: unknown): value is Schema { return isRecord(value) }
       'custom/no-single-use-wrapper': 'error',
+      // Purpose: a function that takes nothing and returns one expression built from literals,
+      //          UPPER_SNAKE_CASE constants and calls on them gives the same value on every
+      //          call, so it is a value: a constant, or the expression where it was called.
+      //          Not reported: a function handed over as a callback; one that returns an
+      //          object, an array, a `new` value or a regular expression, which gives each
+      //          caller one of its own; and one that reads a parameter or a local of the
+      //          function around it.
+      // NG:      function schemasPrefix() { return `#/${COMPONENTS}/schemas/` }
+      //          ref.startsWith(schemasPrefix())
+      // OK:      const SCHEMAS_PREFIX = `#/${COMPONENTS}/schemas/`
+      // OK:      const seen = () => new Set<object>()
+      'custom/no-constant-function': 'error',
+      // Purpose: a function that only calls another one with its own parameters, each in its
+      //          place, is a second name for that function: call the function itself.
+      //          Not reported: a call that fixes a type argument, and a function that declares
+      //          a return type (a type guard included), gives a parameter a default or passes
+      //          its parameters in another order. Each says something the callee does not.
+      // NG:      const toCode = (value: unknown) => valueToCode(value)
+      //          entries.map(([name, value]) => `${name}:${toCode(value)}`)
+      // OK:      entries.map(([name, value]) => `${name}:${valueToCode(value)}`)
+      // OK:      const read = (value: unknown) => resolveReference<Schema>(value)
+      'custom/no-pass-through-function': 'error',
       // Purpose: shipped code does not throw. A builder is handed a document someone else
       //          wrote: what it cannot take as written it reads as what it can mean and
       //          generates that, and `parseOpenAPI` returns what went wrong as

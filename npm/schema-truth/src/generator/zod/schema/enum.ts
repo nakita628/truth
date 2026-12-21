@@ -42,31 +42,23 @@ export function _enum(schema: JSONSchema) {
     }
     return `z.literal(${lit(v)})`
   }
-  // Inner literal — used inside a wrapper (z.union / z.tuple) that
-  // already carries `errorArg`, so we don't repeat it.
-  const innerLit = (v: unknown) => valueSchema(v)
   // Outer literal — used when the literal is the entire schema output.
   // Composite single values carry no error arg (rare; structural matcher only).
   const outerLit = (v: unknown) =>
     isComposite(v) ? valueSchema(v) : `z.literal(${lit(v)}${errorArg})`
-  // Inner tuple — used inside a z.union of multiple tuples; the outer
-  // union's errorArg covers this tuple too, so neither the tuple wrapper
-  // nor its inner literals receive errorArg.
-  const innerTuple = (members: readonly unknown[]) =>
-    `z.tuple([${members.map(innerLit).join(',')}])`
-  // Outer tuple — used when a single tuple is the entire schema output.
-  const outerTuple = (members: readonly unknown[]) =>
-    `z.tuple([${members.map(innerLit).join(',')}]${errorArg})`
   if (hasType(schema, 'number') || hasType(schema, 'integer') || hasType(schema, 'boolean')) {
     return schema.enum.length > 1
-      ? `z.union([${schema.enum.map(innerLit).join(',')}]${errorArg})`
+      ? `z.union([${schema.enum.map(valueSchema).join(',')}]${errorArg})`
       : outerLit(schema.enum[0])
   }
   if (hasType(schema, 'array')) {
     if (schema.enum.length === 1 && Array.isArray(schema.enum[0])) {
-      return outerTuple(schema.enum[0])
+      // A single tuple is the entire schema output, so it carries `errorArg`.
+      return `z.tuple([${schema.enum[0].map(valueSchema).join(',')}]${errorArg})`
     }
-    const parts = schema.enum.map((v) => (Array.isArray(v) ? innerTuple(v) : innerLit(v)))
+    // Inside a `z.union` of several tuples the union's `errorArg` covers each tuple, so
+    // neither a tuple nor a literal in it repeats it.
+    const parts = schema.enum.map(valueSchema)
     return `z.union([${parts.join(',')}]${errorArg})`
   }
   if (schema.enum.every((v) => typeof v === 'string')) {
@@ -76,7 +68,7 @@ export function _enum(schema: JSONSchema) {
     return outerLit(schema.enum[0])
   }
   if (schema.enum.length > 1) {
-    return `z.union([${schema.enum.map(innerLit).join(',')}]${errorArg})`
+    return `z.union([${schema.enum.map(valueSchema).join(',')}]${errorArg})`
   }
   return outerLit(schema.enum[0])
 }

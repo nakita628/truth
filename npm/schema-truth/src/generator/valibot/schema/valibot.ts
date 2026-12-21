@@ -1,4 +1,10 @@
-import { DEFAULT_ROOT_NAME } from '../../../constants/index.js'
+import {
+  DEFAULT_ROOT_NAME,
+  INTEGER_WIRE_PATTERN,
+  NUMBER_WIRE_PATTERN,
+  STRINGBOOL_PATTERN,
+  STRINGBOOL_TRUTHY_PATTERN,
+} from '../../../constants/index.js'
 import {
   hasFixedItemCount,
   isDefaultOnlyMember,
@@ -22,7 +28,6 @@ import {
   foldAllOfMembers,
   hasParameterSerialization,
   impliedWireType,
-  integerWirePattern,
   isKeywordOnlyMember,
   isNullTextRead,
   isPrimitiveUnion,
@@ -32,11 +37,9 @@ import {
   notPredicate,
   soleKeyword,
   valueListLiteral,
-  numberWirePattern,
   parameterReaders,
   refTarget,
-  stringboolPattern,
-  stringboolTruthyPattern,
+  regexSource,
   unionPrimitiveTypes,
   valibotWrap as _valibotWrap,
   wireArrayOnce,
@@ -104,20 +107,6 @@ export function valibot(
   isValibot = false,
   options?: EmitOptions,
 ): string {
-  /**
-   * Whether a wire expression reads its text through a `v.transform` of its own, ahead of any
-   * nested schema: a number, boolean, literal or date read from text, a list split from it,
-   * or an object taken from a record with inherited names. An object whose properties alone
-   * read text is documented by those properties.
-   */
-  function readsWireText(expression: string) {
-    return (
-      expression.startsWith('v.pipe(v.unknown(),v.transform(') ||
-      (expression.startsWith('v.pipe(v.string(') && expression.includes('v.transform(')) ||
-      (expression.startsWith('v.union([') && expression.includes('v.transform('))
-    )
-  }
-
   /** Whether pipe items that read wire text document the value ahead of their transform. */
   function isSelfDocumented(items: readonly string[] | undefined) {
     return items?.some((item) => item.startsWith('v.metadata(')) === true
@@ -154,14 +143,9 @@ export function valibot(
   function stringboolItems(errorArg: string) {
     return [
       `v.string(${errorArg})`,
-      `v.regex(${stringboolPattern()}${errorArg ? `,${errorArg}` : ''})`,
-      `v.transform((input)=>${stringboolTruthyPattern()}.test(input))`,
+      `v.regex(${regexSource(STRINGBOOL_PATTERN)}${errorArg ? `,${errorArg}` : ''})`,
+      `v.transform((input)=>${regexSource(STRINGBOOL_TRUTHY_PATTERN)}.test(input))`,
     ]
-  }
-
-  /** The boolean spellings of the wire, read into a boolean as `z.stringbool()` reads them. */
-  function stringbool(errorArg: string) {
-    return `v.pipe(${stringboolItems(errorArg).join(',')})`
   }
 
   function elementMessageWrap(inner: string, msg: string) {
@@ -223,10 +207,6 @@ export function valibot(
     return constraintChecks(member, 'input').map(
       ({ predicate, message }) => `v.check((input) => ${predicate}${valibotErrorPart(message)})`,
     )
-  }
-
-  function keywordConstraint(member: JSONSchema) {
-    return `v.pipe(v.any(),${keywordChecks(member).join(',')})`
   }
 
   function node(current: JSONSchema): string {
@@ -302,11 +282,15 @@ export function valibot(
       // reach them as text and be refused, whatever `x-coerce` the node carries (#436). Where
       // nothing is known of them (a definition not at hand), the node's own `x-coerce` decides.
       const isCoerced = s['x-coerce'] !== false
-      const readsText = (input: ReturnType<typeof wireInputOf>) =>
-        input === 'text' || (input === 'any' && isCoerced)
+      const nullInput =
+        isNullTextRead(s) && readers !== undefined
+          ? wireInputOf(readers, options.definitions)
+          : undefined
       const isNullText =
         isNullTextRead(s) &&
-        (readers === undefined ? isCoerced : readsText(wireInputOf(readers, options.definitions)))
+        (nullInput === undefined
+          ? isCoerced
+          : nullInput === 'text' || (nullInput === 'any' && isCoerced))
       return {
         ...(isTextDefault && { stringWire: true }),
         ...(isNullText && { nullText: true }),
@@ -328,9 +312,17 @@ export function valibot(
         ...(extra?.typedDefault === true && { typedDefault: true }),
         ...codeExtOpts,
         ...wireOptions(s, extra?.readers),
+        // A wire expression that reads its text through a `v.transform` of its own, ahead of
+        // any nested schema, is documented: a number, boolean, literal or date read from text,
+        // a list split from it, or an object taken from a record with inherited names. An
+        // object whose properties alone read text is documented by those properties.
         ...(isWireCoerced &&
           extra?.documented !== true &&
-          readsWireText(valibotStr) && { wireDocument: true }),
+          (valibotStr.startsWith('v.pipe(v.unknown(),v.transform(') ||
+            (valibotStr.startsWith('v.pipe(v.string(') && valibotStr.includes('v.transform(')) ||
+            (valibotStr.startsWith('v.union([') && valibotStr.includes('v.transform('))) && {
+            wireDocument: true,
+          }),
         ...(options?.definitions !== undefined && { definitions: options.definitions }),
       })
     // The combinator transforms values, so its output cannot merge with the object member's:
@@ -353,7 +345,9 @@ export function valibot(
         if (isInt64(current)) return valibotInt64Input(isWireCoerced)
         if (isWireCoerced) {
           const kind = wireNumericKind(current, values)
-          const pattern = kind === 'integer' ? integerWirePattern() : numberWirePattern()
+          const pattern = regexSource(
+            kind === 'integer' ? INTEGER_WIRE_PATTERN : NUMBER_WIRE_PATTERN,
+          )
           return [
             'v.string()',
             `v.regex(${pattern})`,
@@ -539,7 +533,7 @@ export function valibot(
             ]
           : members.map((s) =>
               isKeywordOnlyMember(s)
-                ? keywordConstraint(s)
+                ? `v.pipe(v.any(),${keywordChecks(s).join(',')})`
                 : valibot(s, rootName, isValibot, options),
             )
       if (schemas.length === 0) return valibotWrap('v.any()', merged, { readers })
@@ -647,7 +641,10 @@ export function valibot(
       if (primitiveType !== 'boolean') return undefined
       const errorMessage = current['x-error-message']
       const errorArg = errorMessage ? valibotError(errorMessage) : ''
-      return isWireCoerced ? stringbool(errorArg) : `v.boolean(${errorArg})`
+      // The boolean spellings of the wire, read into a boolean as `z.stringbool()` reads them.
+      return isWireCoerced
+        ? `v.pipe(${stringboolItems(errorArg).join(',')})`
+        : `v.boolean(${errorArg})`
     }
     if (isPrimitiveUnion(types, isWireCoerced)) {
       const members = unionPrimitiveTypes(types, isWireCoerced)

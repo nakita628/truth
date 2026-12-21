@@ -185,12 +185,6 @@ export function object(
         ? 'reject'
         : undefined
     const required = new Set(schema.required)
-    // A parameter object is copied onto a null-prototype object first (below), so its keys
-    // are own already.
-    const isInheritedOptional = (key: string) =>
-      !required.has(key) &&
-      isObjectPrototypeProperty(key) &&
-      !isStringWireLocation(options?.paramIn)
     // The type of each such key, which the narrow below checks it against.
     const inheritedOptionalTypes = new Map<string, string>()
     const props = [
@@ -211,8 +205,13 @@ export function object(
               ? JSON.stringify(`${key}?`)
               : `"${key}?"`
           // An optional key named like an `Object.prototype` member is checked in a narrow
-          // below, as an own key (#182).
-          if (isInheritedOptional(key)) {
+          // below, as an own key (#182). A parameter object is copied onto a null-prototype
+          // object first (below), so its keys are own already.
+          if (
+            !required.has(key) &&
+            isObjectPrototypeProperty(key) &&
+            !isStringWireLocation(options?.paramIn)
+          ) {
             inheritedOptionalTypes.set(key, parsed)
             return `${safeKey}:"unknown"`
           }

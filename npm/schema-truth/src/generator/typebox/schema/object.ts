@@ -208,10 +208,10 @@ export function object(
     const oneOf = read(keySchema.oneOf)?.filter((member) => member !== false)
     const allOf = read(keySchema.allOf)
     if (anyOf?.length === 0 || oneOf?.length === 0 || allOf?.includes(false) === true) return false
-    const not = parsedSchema(keySchema.not)
     // `not: true` allows no key; `not: false` (or a `not` that allows none) allows every key.
-    if (not === true) return false
-    const negated = not === undefined ? undefined : asKeySchema(not)
+    // Parsed JSON can hold a boolean where the type says a schema, which `===` would not compare.
+    if (Object.is(keySchema.not, true)) return false
+    const negated = keySchema.not === undefined ? undefined : asKeySchema(keySchema.not)
     const { allOf: _allOf, anyOf: _anyOf, oneOf: _oneOf, not: _not, ...own } = keySchema
     const union: JSONSchema | undefined =
       anyOf !== undefined ? { anyOf } : oneOf !== undefined ? { oneOf } : undefined
@@ -230,11 +230,6 @@ export function object(
       ...(allOf ?? []).filter((member) => member !== false),
     ]
     return members.length === 1 && members[0] !== undefined ? members[0] : { allOf: members }
-  }
-
-  /** A subschema as parsed JSON can hold it: a boolean where the type says a schema. */
-  function parsedSchema(value: JSONSchema | boolean | undefined) {
-    return value
   }
 
   const childOptions = nestedTypeboxOptions(options)

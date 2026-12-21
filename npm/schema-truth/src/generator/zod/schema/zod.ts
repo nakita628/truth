@@ -114,19 +114,11 @@ export function zod(
     return whole === 'z.any()' ? undefined : `(val) => !${whole}.safeParse(val).success`
   }
 
-  function elementMessageWrap(inner: string, msg: string) {
-    return nestedIssueMessageWrap(inner, msg)
-  }
-
   /** A keyword-only `allOf` member: the keywords apply when the value has their type. */
   function keywordRefines(member: JSONSchema) {
     return constraintChecks(member, 'val')
       .map(({ predicate, message }) => `.refine((val) => ${predicate}${zodErrorPart(message)})`)
       .join('')
-  }
-
-  function keywordConstraint(member: JSONSchema) {
-    return `z.any()${keywordRefines(member)}`
   }
 
   /** Push a key's issues (`result`, for the value `v` under key `k`) under that key. */
@@ -356,7 +348,9 @@ export function zod(
                 .join('')}`,
             ]
           : members.map((s) =>
-              isKeywordOnlyMember(s) ? keywordConstraint(s) : zod(s, rootName, isZod, options),
+              isKeywordOnlyMember(s)
+                ? `z.any()${keywordRefines(s)}`
+                : zod(s, rootName, isZod, options),
             )
       if (schemas.length === 0) return zodWrap('z.any()', { ...current, nullable })
       const intersected =
@@ -500,7 +494,7 @@ export function zod(
         const tupleExpr = `z.tuple(${tupleArgs}${tupleError})${tupleLength}`
         const prefixItemsMessage = current['x-prefixItems-message']
         const wrapped = prefixItemsMessage
-          ? elementMessageWrap(tupleExpr, prefixItemsMessage)
+          ? nestedIssueMessageWrap(tupleExpr, prefixItemsMessage)
           : tupleExpr
         return readonly(zodWrap(wireArray(wrapped), current))
       }
@@ -515,7 +509,7 @@ export function zod(
             : zod(element.schema, rootName, isZod, options)
       const itemsMessage = element.message
       const arrayBase = `z.array(${item}${baseError})`
-      const base = itemsMessage ? elementMessageWrap(arrayBase, itemsMessage) : arrayBase
+      const base = itemsMessage ? nestedIssueMessageWrap(arrayBase, itemsMessage) : arrayBase
       // `uniqueItems` compares the elements as JSON does (#641): scalars through a `Set`, and
       // an object or an array by its content, on the input when reading may change it.
       const isUniqueOnInput =

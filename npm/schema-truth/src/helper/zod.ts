@@ -1,5 +1,6 @@
+import { INTEGER_WIRE_PATTERN, NUMBER_WIRE_PATTERN } from '../constants/index.js'
+import { regexSource } from './format.js'
 import { issueMessageExpression } from './message.js'
-import { integerWirePattern, numberWirePattern } from './wire.js'
 
 /**
  * Zod v4 issue codes, in the order `zod/v4/core/errors.d.ts` declares them. The
@@ -55,7 +56,7 @@ export function zodInt64Input(isWire: boolean, baseErrorArg = '') {
  * by its input and a preprocess by `inner`: the parameter stays the spec's number.
  */
 export function zodWireNumber(kind: 'integer' | 'number', inner: string) {
-  const pattern = kind === 'integer' ? integerWirePattern() : numberWirePattern()
+  const pattern = regexSource(kind === 'integer' ? INTEGER_WIRE_PATTERN : NUMBER_WIRE_PATTERN)
   return `z.preprocess((val)=>typeof val==='string'&&${pattern}.test(val)?globalThis.Number(val):val,${inner})`
 }
 

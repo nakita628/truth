@@ -1,4 +1,9 @@
-import { NUMBER_RANGES, INTEGER_TEXT_PATTERN } from '../constants/index.js'
+import {
+  NUMBER_RANGES,
+  INTEGER_TEXT_PATTERN,
+  INTEGER_WIRE_PATTERN,
+  NUMBER_WIRE_PATTERN,
+} from '../constants/index.js'
 import { isQuoted, isStringWireLocation } from '../guard/index.js'
 import type { EmitOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
@@ -6,7 +11,6 @@ import { normalizeTypes, ownValue } from '../utils/index.js'
 import { callbackReturn } from './arktype-wrap.js'
 import { regexSource } from './format.js'
 import { isFractionalStep, fractionalMultipleOfTest } from './multiple-of.js'
-import { integerWirePattern, numberWirePattern } from './wire.js'
 
 /** One numeric comparator. `value` is the source literal, which may be exponent notation. */
 type NumericBound = {
@@ -196,7 +200,9 @@ export function hasPerKeywordMessage(schema: JSONSchema) {
  * for an integer, `"1e3"`.
  */
 export function numberMorph(guard: 'isFinite' | 'isSafeInteger', expected: string) {
-  const pattern = guard === 'isSafeInteger' ? integerWirePattern() : numberWirePattern()
+  const pattern = regexSource(
+    guard === 'isSafeInteger' ? INTEGER_WIRE_PATTERN : NUMBER_WIRE_PATTERN,
+  )
   return `type("string").pipe((data, ctx) => { const value = ${pattern}.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.${guard}(value) ? value : ctx.error(${JSON.stringify(expected)}) })`
 }
 

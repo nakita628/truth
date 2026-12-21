@@ -1,4 +1,8 @@
-import { DEFAULT_ROOT_NAME } from '../../../constants/index.js'
+import {
+  DEFAULT_ROOT_NAME,
+  STRINGBOOL_PATTERN,
+  STRINGBOOL_TRUTHY_PATTERN,
+} from '../../../constants/index.js'
 import {
   hasFixedItemCount,
   isComposite,
@@ -32,8 +36,7 @@ import {
   valueListLiteral,
   parameterReaders,
   refTarget,
-  stringboolPattern,
-  stringboolTruthyPattern,
+  regexSource,
   unionPrimitiveTypes,
   wireArrayOnce,
   wireNumericKind,
@@ -103,13 +106,10 @@ export function effect(
    * shipped a `Schema.BooleanFromString` for `true` / `false`; v4 has no such schema, so
    * the transformation is spelled out.
    */
-  function stringbool() {
-    return (
-      `Schema.String.check(Schema.isPattern(${stringboolPattern()})).pipe(Schema.decodeTo(Schema.Boolean,` +
-      `SchemaTransformation.transform({decode:(input)=>${stringboolTruthyPattern()}.test(input),` +
-      `encode:(output)=>output?"true":"false"})))`
-    )
-  }
+  const STRINGBOOL =
+    `Schema.String.check(Schema.isPattern(${regexSource(STRINGBOOL_PATTERN)})).pipe(Schema.decodeTo(Schema.Boolean,` +
+    `SchemaTransformation.transform({decode:(input)=>${regexSource(STRINGBOOL_TRUTHY_PATTERN)}.test(input),` +
+    `encode:(output)=>output?"true":"false"})))`
 
   /** The rest an open object (`additionalProperties: true`) is emitted with. */
   const OPEN_REST = ',[Schema.Record(Schema.String,Schema.Unknown)])'
@@ -585,7 +585,7 @@ export function effect(
         if (isInt64(current)) return effectInt64Input(isWireCoerced)
         if (isWireCoerced) return effectWireNumericInput(wireNumericKind(current, values))
       }
-      if (isWireCoerced && values.every((v) => typeof v === 'boolean')) return stringbool()
+      if (isWireCoerced && values.every((v) => typeof v === 'boolean')) return STRINGBOOL
       const texts = isWireCoerced ? mixedWireTexts(values) : undefined
       if (texts !== undefined && texts.length > 0) {
         // A 64-bit enum's number members are bigints, so its texts read as bigints (#407). A
@@ -805,7 +805,7 @@ export function effect(
       if (primitiveType === 'integer') return integer(current, { wire: isWireCoerced })
       if (primitiveType !== 'boolean') return undefined
       const errorMessage = current['x-error-message']
-      const base = isWireCoerced ? stringbool() : 'Schema.Boolean'
+      const base = isWireCoerced ? STRINGBOOL : 'Schema.Boolean'
       return errorMessage ? `${base}.annotate(${effectError(errorMessage)})` : base
     }
     if (isPrimitiveUnion(types, isWireCoerced)) {

@@ -2,6 +2,8 @@ import {
   DEFAULT_ROOT_NAME,
   DEFINITION_REF_PREFIXES,
   QUOTE_OR_BACKSLASH_PATTERN,
+  STRINGBOOL_PATTERN,
+  STRINGBOOL_TRUTHY_PATTERN,
 } from '../../../constants/index.js'
 import {
   hasCombinator,
@@ -46,8 +48,7 @@ import {
   valueListLiteral,
   parameterReaders,
   schemaNamer,
-  stringboolPattern,
-  stringboolTruthyPattern,
+  regexSource,
   unionPrimitiveTypes,
   wireArrayOnce,
   wireArrayOrNull,
@@ -141,13 +142,6 @@ export function arktype(
     return `[${unionOfMembers(schemas.slice(0, half), true)},"|",${unionOfMembers(schemas.slice(half), true)}]`
   }
 
-  /** `items` in consecutive groups of at most `size`. */
-  function chunksOf<T>(items: readonly T[], size: number) {
-    return Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
-      items.slice(i * size, (i + 1) * size),
-    )
-  }
-
   /**
    * A union of ArkType expressions. Quoted members join into one string-DSL union, unless
    * it has more members than {@link arktypeUnionLimit} allows: then literals become
@@ -160,8 +154,12 @@ export function arktype(
     const limit = arktypeUnionLimit(members)
     if (members.length <= limit) return `"${members.join(' | ')}"`
     if (isDslLiteralUnion(members)) return `type.enumerated(${members.join(',')})`
+    // The members in consecutive groups of at most `limit`, each one definition.
     return unionOfMembers(
-      chunksOf(members, limit).map((group) => `"${group.join(' | ')}"`),
+      Array.from(
+        { length: Math.ceil(members.length / limit) },
+        (_, i) => `"${members.slice(i * limit, (i + 1) * limit).join(' | ')}"`,
+      ),
       inScope,
     )
   }
@@ -224,11 +222,6 @@ export function arktype(
     }
   }
 
-  /** Whether an expression transforms its input: a morph, a `.to()` transform or a parsing keyword. */
-  function readsInput(source: string) {
-    return isMorph(source) || source.includes('.to(') || source.includes('.parse')
-  }
-
   /**
    * A union of wire members, each a morph over the text, tried in order: ArkType refuses
    * an unordered union of morphs with overlapping inputs, so the first branch that reads
@@ -285,9 +278,7 @@ export function arktype(
   }
 
   /** The boolean spellings of the wire, read into a boolean as `z.stringbool()` reads them. */
-  function stringbool() {
-    return `type(${stringboolPattern()}).pipe((data) => ${stringboolTruthyPattern()}.test(data))`
-  }
+  const STRINGBOOL = `type(${regexSource(STRINGBOOL_PATTERN)}).pipe((data) => ${regexSource(STRINGBOOL_TRUTHY_PATTERN)}.test(data))`
 
   /** A keyword-only `allOf` member: the keywords apply when the value has their type. */
   function keywordConstraint(member: JSONSchema) {
@@ -361,14 +352,6 @@ export function arktype(
     return `type("object").narrow(${callbackReturn('(data, ctx)', check)})`
   }
 
-  /**
-   * Whether joining `pattern` with others breaks it: a numbered backreference is renumbered,
-   * and a named group repeats its name.
-   */
-  function hasGroupReference(pattern: string) {
-    return /(?<!\\)(?:\\\\)*\\[1-9]/u.test(pattern) || /\(\?<(?![=!])/u.test(pattern)
-  }
-
   /** The value types other than an object, which a key check beside a union lets through. */
   const NON_OBJECT_TYPES = '"string | number | boolean | null | unknown[] | bigint"'
 
@@ -432,10 +415,14 @@ export function arktype(
     const value =
       unevaluated === false ? '"never"' : arktype(unevaluated, rootName, isArktype, keyOptions)
     // Joined into one key, each pattern's groups are renumbered and its group names repeat,
-    // so a pattern that refers back to a group or names one is checked on its own.
+    // so a pattern that refers back to a group (a numbered backreference) or names one is
+    // checked on its own.
     const isJoinable =
       evaluated.patterns.every(isDslPattern) &&
-      (evaluated.patterns.length < 2 || !evaluated.patterns.some(hasGroupReference))
+      (evaluated.patterns.length < 2 ||
+        !evaluated.patterns.some(
+          (pattern) => /(?<!\\)(?:\\\\)*\\[1-9]/u.test(pattern) || /\(\?<(?![=!])/u.test(pattern),
+        ))
     if (!isJoinable) {
       const regexes = regexScope()
       const isEvaluated = isEvaluatedKeyExpression(evaluated, 'key', regexes)
@@ -624,7 +611,7 @@ export function arktype(
             : numberMorph('isFinite', 'a number')
         }
       }
-      if (isWireCoerced && values.every((v) => typeof v === 'boolean')) return stringbool()
+      if (isWireCoerced && values.every((v) => typeof v === 'boolean')) return STRINGBOOL
       const texts = isWireCoerced ? mixedWireTexts(values) : undefined
       if (texts !== undefined && texts.length > 0) {
         return `type("string").pipe((data) => ${mixedWireRead(texts, 'data', isInt64(current))})`
@@ -911,7 +898,7 @@ export function arktype(
           : definition
       }
       if (primitiveType !== 'boolean') return undefined
-      return isWireCoerced ? stringbool() : '"boolean"'
+      return isWireCoerced ? STRINGBOOL : '"boolean"'
     }
     if (isPrimitiveUnion(types, isWireCoerced)) {
       const members = unionPrimitiveTypes(types, isWireCoerced)
@@ -991,9 +978,12 @@ export function arktype(
         (restSchema === false || isSchemaObject(restSchema))
           ? [current.contains, ...(isSchemaObject(restSchema) ? [restSchema] : [])]
           : undefined
+      // A member transforms its input as a morph, a `.to()` transform or a parsing keyword.
       const isContainsRestNarrowed =
-        containsRestMembers?.some((s) => readsInput(arktype(s, rootName, isArktype, options))) ===
-        true
+        containsRestMembers?.some((s) => {
+          const source = arktype(s, rootName, isArktype, options)
+          return isMorph(source) || source.includes('.to(') || source.includes('.parse')
+        }) === true
       const restOfTuple =
         containsRestMembers === undefined
           ? restSchema

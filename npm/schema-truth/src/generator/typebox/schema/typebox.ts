@@ -5,6 +5,7 @@ import {
   INTEGER_WIRE_PATTERN,
   NUMBER_RANGES,
   NUMBER_WIRE_PATTERN,
+  STRINGBOOL_TRUTHY_PATTERN,
 } from '../../../constants/index.js'
 import {
   hasNumericKeyword,
@@ -32,8 +33,8 @@ import {
   isKeywordOnlyMember,
   itemsSchemaOf,
   schemaNamer,
-  stringboolPatternText,
-  stringboolTruthyPattern,
+  regexSource,
+  STRINGBOOL_PATTERN_TEXT,
   typeboxWrap,
   discriminatedMembers,
   untypedObjectSchema,
@@ -147,7 +148,7 @@ export function typebox(
    * The first check rejects a number that overflows to `Infinity` and an integer outside
    * the safe integer range, where `Number` may round it. A fixed-width `format` (`int32`,
    * `uint32`, `float`, `float32`) adds its range after it. An int64, uint64 or bigint
-   * integer is a {@link bigintWire} instead.
+   * integer is read from its text as a bigint instead.
    */
   function numericWire(kind: 'integer' | 'number', ref?: string) {
     const pattern = kind === 'integer' ? INTEGER_WIRE_PATTERN : NUMBER_WIRE_PATTERN
@@ -156,16 +157,6 @@ export function typebox(
       ...formatRange(kind),
       ...numericBounds(),
     ])
-  }
-
-  /**
-   * A bigint-from-text wire for an `int64`, `uint64` or `bigint` integer, which the other
-   * generators decode with `BigInt`: the text is a sign and digits, and each check is a
-   * `Type.Refine` on `BigInt(value)`, so no digit is lost. `int64` / `uint64` add the
-   * format's range, a side the schema bounds as tightly left to that keyword's check.
-   */
-  function bigintWire(ref?: string) {
-    return refineWire(wireString(ref, JSON.stringify(INTEGER_TEXT_PATTERN.source)), bigintChecks())
   }
 
   /**
@@ -798,8 +789,16 @@ export function typebox(
   }
   if (types.includes('integer')) {
     if (isStringWireParam && isBigintWire(schema)) {
+      // A bigint-from-text wire for an `int64`, `uint64` or `bigint` integer, which the other
+      // generators decode with `BigInt`: the text is a sign and digits, and each check is a
+      // `Type.Refine` on `BigInt(value)`, so no digit is lost. `int64` / `uint64` add the
+      // format's range, a side the schema bounds as tightly left to that keyword's check.
+      const wire = refineWire(
+        wireString(hostRef, JSON.stringify(INTEGER_TEXT_PATTERN.source)),
+        bigintChecks(),
+      )
       return typeboxWrap(
-        `Codec(${bigintWire(hostRef)}).Decode((value)=>globalThis.BigInt(value)).Encode((value)=>globalThis.String(value))`,
+        `Codec(${wire}).Decode((value)=>globalThis.BigInt(value)).Encode((value)=>globalThis.String(value))`,
         schema,
         undefined,
         { stringWire: true },
@@ -818,9 +817,9 @@ export function typebox(
   }
   if (types.includes('boolean')) {
     if (isStringWireParam) {
-      const wire = wireString(hostRef, JSON.stringify(stringboolPatternText()))
+      const wire = wireString(hostRef, JSON.stringify(STRINGBOOL_PATTERN_TEXT))
       return typeboxWrap(
-        `Codec(${wire}).Decode((value)=>${stringboolTruthyPattern()}.test(value)).Encode((value)=>value?'true':'false')`,
+        `Codec(${wire}).Decode((value)=>${regexSource(STRINGBOOL_TRUTHY_PATTERN)}.test(value)).Encode((value)=>value?'true':'false')`,
         schema,
         undefined,
         { stringWire: true },

@@ -25,8 +25,6 @@ export function integer(schema: JSONSchema, options?: { readonly wire?: boolean 
 
   const isWire = options?.wire === true
   const errorMessage = schema['x-error-message'] ?? schema['x-required-message']
-  const annotate = (base: string) =>
-    errorMessage ? `${base}.annotate(${effectError(errorMessage)})` : base
   if (schema.format === 'bigint' || isInt64(schema)) {
     const lit = schema.format === 'bigint' ? bigintCall : bigintLiteral
     const checks = [
@@ -39,7 +37,8 @@ export function integer(schema: JSONSchema, options?: { readonly wire?: boolean 
           ? 'Schema.BigIntFromString'
           : 'Schema.BigInt'
         : effectInt64Input(isWire)
-    return annotate(checks.length > 0 ? `${input}.check(${checks.join(',')})` : input)
+    const checked = checks.length > 0 ? `${input}.check(${checks.join(',')})` : input
+    return errorMessage ? `${checked}.annotate(${effectError(errorMessage)})` : checked
   }
   const intCheck =
     schema.format === 'int32' || schema.format === 'uint32'

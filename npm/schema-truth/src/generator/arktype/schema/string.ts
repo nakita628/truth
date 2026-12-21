@@ -75,13 +75,6 @@ export function string(schema: JSONSchema, inScope = false) {
     return `.narrow((data, ctx) => ${count} ${operator} ${length} || ${failure})`
   }
 
-  /** `expr` validated against `definition` after its morphs: `.to()` for a definition, `.pipe()` for a type. */
-  function validateWith(expr: string, definition: string) {
-    return isArktypeDefinition(definition)
-      ? `${expr}.to(${definition})`
-      : `${expr}.pipe(${definition})`
-  }
-
   const errorMessage = nonEmptyMessage(schema['x-error-message']) ?? schema['x-required-message']
   const describe = errorMessage ? `.describe(${JSON.stringify(errorMessage)})` : ''
   const formatName = schema.format?.toLowerCase()
@@ -116,11 +109,6 @@ export function string(schema: JSONSchema, inScope = false) {
   ].filter((transform) => transform !== undefined)
   const format = formatDefinition(transformFormat === undefined ? formatName : undefined)
   const hasMorph = transforms.length > 0
-  // After a morph the checks apply to its output, so a pattern is validated with `.to()`
-  // rather than intersected into the input.
-  const constrain = (expr: string, pattern: string) =>
-    hasMorph ? `${expr}.to(${pattern})` : `${expr}.and(${pattern})`
-
   const narrows: string[] = []
   if (schema.pattern && patternMessage) {
     narrows.push(
@@ -155,14 +143,20 @@ export function string(schema: JSONSchema, inScope = false) {
     (acc, transform) => (acc === undefined ? `type("${transform}")` : `${acc}.to("${transform}")`),
     undefined,
   )
+  // The format is validated after the morphs: `.to()` for a definition, `.pipe()` for a type.
   const based =
-    morphed === undefined ? format : format === '"string"' ? morphed : validateWith(morphed, format)
+    morphed === undefined
+      ? format
+      : format === '"string"'
+        ? morphed
+        : isArktypeDefinition(format)
+          ? `${morphed}.to(${format})`
+          : `${morphed}.pipe(${format})`
+  // After a morph the checks apply to its output, so a pattern is validated with `.to()`
+  // rather than intersected into the input.
   const patterned =
     schema.pattern && !patternMessage
-      ? constrain(
-          isArktypeDefinition(based) ? `type(${based})` : based,
-          regexLiteral(schema.pattern),
-        )
+      ? `${isArktypeDefinition(based) ? `type(${based})` : based}.${hasMorph ? 'to' : 'and'}(${regexLiteral(schema.pattern)})`
       : based
   if (narrows.length === 0 && !errorMessage) return patterned
   const runtime = isArktypeDefinition(patterned) ? `type(${patterned})` : patterned
