@@ -1,7 +1,7 @@
 import { DEFAULT_ROOT_NAME, MISSING_DEFINITION_PREFIX } from '../constants/index.js'
 import type { EmitOptions, GenerateOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { toIdentifierPascalCase, toPascalCase } from '../utils/index.js'
+import { toIdentifierPascalCase, toPascalCase } from './identifier.js'
 import { resolveSchemaDependenciesFromSchema } from './resolve-schema-dependencies-from-schema.js'
 import { sanitizeSchema } from './sanitize.js'
 import { collectDefinitions } from './schema.js'

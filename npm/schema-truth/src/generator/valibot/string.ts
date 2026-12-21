@@ -1,8 +1,8 @@
 import { hasFixedLength } from '../../guard/index.js'
 import { formatPattern } from '../../helper/format.js'
+import { valibotError, valibotErrorPart } from '../../helper/index.js'
 import { regexLiteral } from '../../helper/regex.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { valibotError, valibotErrorPart } from '../../utils/index.js'
 
 /** The formats Valibot checks with an action of its own, keyed by the lower-cased format. */
 const FORMAT_ACTION: { readonly [k: string]: string } = {

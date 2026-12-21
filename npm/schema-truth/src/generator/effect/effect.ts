@@ -60,19 +60,17 @@ import {
   typeBesideUnion,
   readsItemsAsSent,
   arrayElementOf,
+  definitionOf,
+  effectError,
+  effectErrorPart,
+  makeOwnKey,
+  coerceDefault,
 } from '../../helper/index.js'
 import type { EffectWrapOptions, SchemaDefinitions } from '../../helper/index.js'
 import { regexScope } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import {
-  definitionOf,
-  effectError,
-  effectErrorPart,
-  makeOwnKey,
-  normalizeTypes,
-  coerceDefault,
-} from '../../utils/index.js'
+import { normalizeTypes } from '../../utils/index.js'
 import { _enum, deepEqualSchema } from './enum.js'
 import { int64Input, integer, isInt64 } from './integer.js'
 import { number, wireNumericInput } from './number.js'

@@ -1,7 +1,7 @@
 import { DEFAULT_ROOT_NAME, DEFINITION_REF_PREFIXES } from '../constants/index.js'
 import { isDeepLocalPointer, isRootRef } from '../guard/index.js'
-import { resolveOpenAPIRef } from '../utils/index.js'
 import { schemaNamer } from './document.js'
+import { resolveOpenAPIRef } from './identifier.js'
 
 /**
  * Resolves a `$ref` for the Zod, Valibot and Effect generators, which name declarations

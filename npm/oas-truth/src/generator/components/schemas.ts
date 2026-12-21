@@ -13,14 +13,9 @@ import {
 } from '../../helper/discriminator.js'
 import { analyzeSchemas, collectSchemaRefs, makeCyclicType } from '../../helper/graph.js'
 import { wrapReferences } from '../../helper/identifiers.js'
+import { makeSchemaIdentifiers, schemaRefToName } from '../../helper/naming.js'
 import type { Components, Schema } from '../../openapi/index.js'
-import {
-  claimName,
-  declarationFileName,
-  makeSchemaIdentifiers,
-  schemaRefToName,
-  toIdentifierPascalCase,
-} from '../../utils/index.js'
+import { claimName, declarationFileName, toIdentifierPascalCase } from '../../utils/index.js'
 import { declarationParts } from './declaration.js'
 
 export type SchemasOptions = {

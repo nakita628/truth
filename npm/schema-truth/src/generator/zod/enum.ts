@@ -1,7 +1,7 @@
 import { hasType, isComposite, isPlainObject } from '../../guard/index.js'
 import { bigintValueLiteral } from '../../helper/bigint.js'
+import { makeOwnKey, zodErrorPart } from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { makeOwnKey, zodErrorPart } from '../../utils/index.js'
 import { isInt64 } from './integer.js'
 
 /**

@@ -2,8 +2,9 @@ import { coerceDefault } from 'schema-truth'
 
 import type { CyclicTypeStyle } from '../adapter/index.js'
 import type { Schema } from '../openapi/index.js'
-import { isRecord, schemaRefToName } from '../utils/index.js'
+import { isRecord } from '../utils/index.js'
 import { isSchema, subschemas } from './discriminator.js'
+import { schemaRefToName } from './naming.js'
 
 /**
  * Every `components.schemas` name a schema reaches through `$ref`, at any depth. Only

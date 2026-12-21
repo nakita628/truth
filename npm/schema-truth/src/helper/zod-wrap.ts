@@ -1,6 +1,5 @@
 import { isNullable } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { coerceDefault, jsonLiteral } from '../utils/index.js'
 import {
   bigintDefaultLiteral,
   bigintDigitsLiteral,
@@ -14,9 +13,11 @@ import {
 } from './bigint.js'
 import { readCodeExtension } from './code-extensions.js'
 import type { CodeExtensionOptions } from './code-extensions.js'
+import { coerceDefault } from './default.js'
 import { serializeJSValue } from './meta.js'
 import { examplesOf } from './schema.js'
 import type { SchemaDefinitions } from './schema.js'
+import { jsonLiteral } from './value.js'
 
 /** The options of {@link zodWrap}. */
 export type ZodWrapOptions = CodeExtensionOptions & {

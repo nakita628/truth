@@ -1,7 +1,8 @@
 import { hasCombinator, readsObjectKeys } from '../../guard/index.js'
+import { makeOwnKey } from '../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../helper/meta.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { makeOwnKey, quotedOwnKey } from '../../utils/index.js'
+import { quotedOwnKey } from '../../utils/index.js'
 import { nestedTypeboxOptions, typebox } from './typebox.js'
 import type { TypeboxOptions } from './typebox.js'
 

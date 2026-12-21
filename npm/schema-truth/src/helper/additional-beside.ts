@@ -1,7 +1,8 @@
 import { ALL_CODE_EXTENSION_KEYS } from '../constants/index.js'
 import { isDefaultOnlyMember, isJSONValue, isRecord } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { coerceDefault, definitionOf, normalizeTypes } from '../utils/index.js'
+import { normalizeTypes } from '../utils/index.js'
+import { coerceDefault, definitionOf } from './default.js'
 import type { SchemaDefinitions } from './schema.js'
 import { evaluatedProperties, withoutShadowedUnevaluated } from './unevaluated.js'
 

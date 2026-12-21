@@ -574,6 +574,19 @@ export default defineConfig({
         },
       },
       {
+        files: ['src/utils/**'],
+        rules: {
+          // Purpose: a function of `utils` stands alone: the module imports nothing, not
+          //          `constants` either, declares only exported functions, and none of them
+          //          calls another. A function that needs a constant or a function is a `helper`.
+          // NG:      import { DEFAULT_ROOT_NAME } from '../constants/index.js'
+          // NG:      type DefaultResult = { readonly keep: boolean }
+          // NG:      export function bigintDigits(value: unknown) { return integerDigits(value) }
+          // OK:      export function quotedOwnKey(key: string) { return JSON.stringify(key) }
+          'custom/standalone-function': 'error',
+        },
+      },
+      {
         // The one intentional cycle: a JSON Schema object holds schemas, and a schema
         // may be an object, so each generator's `object.ts` and its entry module call
         // each other. Untangling it would mean passing the entry point in as a

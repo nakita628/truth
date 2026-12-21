@@ -1,8 +1,8 @@
 import { INTEGER_TEXT_PATTERN, NUMBER_RANGES } from '../../constants/index.js'
 import { bigintBounds, bigintCall, bigintLiteral } from '../../helper/bigint.js'
 import { regexSource } from '../../helper/format.js'
+import { effectError } from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { effectError } from '../../utils/index.js'
 import { numberChecks, wireNumericInput } from './number.js'
 
 /** Whether a node is a 64-bit integer: a value beyond 2^53 that is read as a bigint. */

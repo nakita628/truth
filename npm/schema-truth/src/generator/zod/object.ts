@@ -6,6 +6,7 @@ import {
   readsObjectKeys,
   readsRecordKeys,
 } from '../../guard/index.js'
+import { makeOwnKey, zodError, zodErrorPart } from '../../helper/index.js'
 import { propertyEmitOptions } from '../../helper/parameter.js'
 import { withRegex } from '../../helper/regex.js'
 import {
@@ -22,7 +23,6 @@ import {
 } from '../../helper/unevaluated.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { makeOwnKey, zodError, zodErrorPart } from '../../utils/index.js'
 import { nestedIssueMessageWrap, zod } from './zod.js'
 
 /**

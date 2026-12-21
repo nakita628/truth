@@ -25,6 +25,9 @@ alone will not tell you.
 - **`src` imports only what `package.json` declares** as a `dependency` or
   `peerDependency` (`custom/no-undeclared-dependency`); a `devDependency` there fails at the
   consumer's first import.
+- **A function of `utils` stands alone** (`custom/standalone-function`): `src/utils` imports
+  nothing, declares only exported functions, and none of them calls another. The moment a
+  function needs a constant, a type or another function, it moves to `helper/`.
 
 ## Everything else worth knowing before you write
 

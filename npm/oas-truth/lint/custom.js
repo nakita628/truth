@@ -18,6 +18,10 @@
 //                                 `import/no-extraneous-dependencies`; without this a
 //                                 `devDependency` reaching shipped code passes every check
 //                                 here and fails at the consumer's first import
+//   custom/standalone-function    a function of `utils` depends on nothing of the project:
+//                                 the module imports nothing, declares only exported
+//                                 functions, and none of them calls another. A function that
+//                                 needs a constant or another function is a `helper`
 //
 // `func-style` already holds the function-declaration convention here. Tests are exempt:
 // a test arranges and asserts imperatively when that is the clearest way to spell a fixture
@@ -71,6 +75,13 @@ function packageOf(specifier) {
 
 function isBareSpecifier(specifier) {
   return !specifier.startsWith('.') && !specifier.startsWith('/') && !specifier.startsWith('node:')
+}
+
+// The module-level function declaration a node is written in, if any: the outermost one.
+function moduleFunctionOf(node, found) {
+  const { parent } = node
+  if (!parent) return found
+  return moduleFunctionOf(parent, parent.type === 'FunctionDeclaration' ? parent : found)
 }
 
 /** Every identifier a binding pattern declares. */
@@ -306,6 +317,57 @@ export default {
           },
           ImportExpression(node) {
             check(node.source)
+          },
+        }
+      },
+    },
+    'standalone-function': {
+      meta: { docs: { description: 'a function of `utils` depends on nothing of the project' } },
+      create(context) {
+        if (isTestPath(filenameOf(context))) return {}
+        const names = new Set()
+        return {
+          Program(node) {
+            for (const statement of node.body) {
+              if (statement.type === 'ImportDeclaration') {
+                context.report({
+                  node: statement,
+                  message:
+                    '`utils` imports nothing: a function that needs a constant or another module belongs in `helper`.',
+                })
+              } else if (
+                statement.type === 'ExportNamedDeclaration' &&
+                statement.declaration?.type === 'FunctionDeclaration'
+              ) {
+                names.add(statement.declaration.id.name)
+              } else {
+                context.report({
+                  node: statement,
+                  message:
+                    '`utils` declares only exported functions: a function that needs a module-level constant, a type alias or a private function belongs in `helper`.',
+                })
+              }
+            }
+          },
+          Identifier(node) {
+            if (!names.has(node.name)) return
+            const { parent } = node
+            if (parent.type === 'FunctionDeclaration' && parent.id === node) return
+            if (
+              parent.type === 'MemberExpression' &&
+              parent.property === node &&
+              !parent.computed
+            ) {
+              return
+            }
+            // A key that merely shares the name: `{ isRecord: true }`, `{ isRecord: boolean }`.
+            if (parent.key === node && !parent.computed && !parent.shorthand) return
+            // A function may call itself: that is still one function.
+            if (moduleFunctionOf(node)?.id?.name === node.name) return
+            context.report({
+              node,
+              message: `\`${node.name}\` is another function of \`utils\`: a function that calls one belongs in \`helper\`.`,
+            })
           },
         }
       },

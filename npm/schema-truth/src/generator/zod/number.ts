@@ -1,6 +1,10 @@
-import { integerWirePattern, numberWirePattern } from '../../helper/index.js'
+import {
+  integerWirePattern,
+  numberWirePattern,
+  zodBaseError,
+  zodError,
+} from '../../helper/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { zodBaseError, zodError } from '../../utils/index.js'
 
 /**
  * Wire text that matches the integer or JSON number grammar, read with `Number` ahead of

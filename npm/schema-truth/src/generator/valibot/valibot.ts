@@ -70,19 +70,17 @@ import {
   readsItemsAsSent,
   uniqueElementsTest,
   arrayElementOf,
+  coerceDefault,
+  issueMessageExpression,
+  valibotError,
+  valibotErrorPart,
+  makeSafeKey,
 } from '../../helper/index.js'
 import type { ValibotWrapOptions } from '../../helper/index.js'
 import { regexScope } from '../../helper/regex.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import {
-  coerceDefault,
-  issueMessageExpression,
-  normalizeTypes,
-  valibotError,
-  valibotErrorPart,
-  makeSafeKey,
-} from '../../utils/index.js'
+import { normalizeTypes } from '../../utils/index.js'
 import { _enum } from './enum.js'
 import { int64Input, integer, isInt64 } from './integer.js'
 import { number, wireNumberMetadata } from './number.js'

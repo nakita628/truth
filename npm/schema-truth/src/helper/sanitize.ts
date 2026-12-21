@@ -1,6 +1,7 @@
 import { isPlainObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { definitionOf, normalizeTypes } from '../utils/index.js'
+import { normalizeTypes } from '../utils/index.js'
+import { definitionOf } from './default.js'
 
 /**
  * What a keyword's value has to be. A document read from the wild carries values of the

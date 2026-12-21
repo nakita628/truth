@@ -1,19 +1,16 @@
 import type { JSONSchema } from '../parser/index.js'
+import { isBigintDigits, isPatternMatch, walkOnce, normalizeTypes } from '../utils/index.js'
 import {
   coerceDefault,
   definitionOf,
   bigintDigits,
   firstSchemaOf,
-  isBigintDigits,
   isDefaultSchemaList,
   isDefaultSchemaObject,
-  isPatternMatch,
   keptMemberIndex,
   readsBigintDigits,
-  walkOnce,
-  normalizeTypes,
-} from '../utils/index.js'
-import type { DefaultSchema } from '../utils/index.js'
+} from './default.js'
+import type { DefaultSchema } from './default.js'
 
 /**
  * A schema whose `multipleOf` may be a bigint: a divisor above 2^53 that a number literal

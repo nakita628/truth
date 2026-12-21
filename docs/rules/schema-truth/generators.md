@@ -25,15 +25,18 @@ Shared code sits outside the generator directories:
   recursive schema), `wire` (what every target shares about a string-wire parameter),
   `format` (the regexes the targets check string formats with), `parameter` (a
   parameter's `style` / `explode` / `content` readers), `regex`, `meta`, `value`,
-  `code-extensions`, and one `<lib>-wrap.ts` per target for the wrapping rules that
-  library needs.
-- `npm/schema-truth/src/utils` — naming (`toPascalCase`,
-  `toIdentifierPascalCase`, `makeSafeKey`), `normalizeTypes`, `coerceDefault`, the
-  per-library error helpers (`zodError`, `valibotError`, `effectError`) and OpenAPI `$ref`
-  resolution.
+  `code-extensions`, `identifier` (naming: `toPascalCase`, `toIdentifierPascalCase`,
+  `makeSafeKey`, and OpenAPI `$ref` resolution), `default` (`coerceDefault`: a `default`
+  held to the schema it is written beside), `message` (the per-library error helpers
+  `zodError`, `valibotError`, `effectError`), and one `<lib>-wrap.ts` per target for the
+  wrapping rules that library needs.
+- `npm/schema-truth/src/utils` — the functions that stand alone (`normalizeTypes`,
+  `walkOnce`, `quotedOwnKey`, `integerDigits`): the module imports nothing, declares only
+  exported functions, and none of them calls another (`custom/standalone-function`). A
+  function that needs a constant, a type or another function is a helper.
 
-Put anything shared by two or more generators in `helper/` or `utils/`, not in one
-generator with an import reaching across.
+Put anything shared by two or more generators in `helper/`, or in `utils/` when it stands
+alone, not in one generator with an import reaching across.
 
 ## Rules
 

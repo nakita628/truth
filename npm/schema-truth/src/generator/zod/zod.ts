@@ -55,17 +55,15 @@ import {
   readsItemsAsSent,
   uniqueElementsTest,
   arrayElementOf,
+  issueMessageExpression,
+  makeOwnKey,
+  zodError,
+  zodErrorPart,
 } from '../../helper/index.js'
 import type { CodeExtensionOptions } from '../../helper/index.js'
 import type { EmitOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import {
-  issueMessageExpression,
-  makeOwnKey,
-  normalizeTypes,
-  zodError,
-  zodErrorPart,
-} from '../../utils/index.js'
+import { normalizeTypes } from '../../utils/index.js'
 import { _enum } from './enum.js'
 import { int64Input, integer, isInt64 } from './integer.js'
 import { number, zodWireNumber } from './number.js'

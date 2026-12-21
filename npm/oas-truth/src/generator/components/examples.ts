@@ -1,6 +1,7 @@
+import { entriesWithIdentifiers } from '../../helper/naming.js'
 import { valueToCode } from '../../helper/ref-resolver.js'
 import type { Components } from '../../openapi/index.js'
-import { declarationFileName, entriesWithIdentifiers } from '../../utils/index.js'
+import { declarationFileName } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
 import { joinDeclarations } from './declaration.js'
 

@@ -1,10 +1,11 @@
 import type { ComponentAdapter } from '../../adapter/index.js'
+import { entriesWithIdentifiers } from '../../helper/naming.js'
 import { valueToCode } from '../../helper/ref-resolver.js'
 import { resolveReference } from '../../helper/reference.js'
 import { isResponse, RESPONSE_KIND } from '../../helper/response.js'
 import { makeSchemaReplacements } from '../../helper/schema-replacements.js'
 import type { Components } from '../../openapi/index.js'
-import { declarationFileName, entriesWithIdentifiers } from '../../utils/index.js'
+import { declarationFileName } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
 import { joinDeclarations } from './declaration.js'
 

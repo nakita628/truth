@@ -5,8 +5,9 @@ import {
   definitionsOption,
   schemaIdentifiersOf,
 } from '../../helper/discriminator.js'
+import { entriesWithIdentifiers } from '../../helper/naming.js'
 import type { Components } from '../../openapi/index.js'
-import { declarationFileName, isRecord, entriesWithIdentifiers } from '../../utils/index.js'
+import { declarationFileName, isRecord } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
 import { declarationParts, joinDeclarations } from './declaration.js'
 

@@ -7,10 +7,11 @@ import {
   inlineWireReferences,
   schemaIdentifiersOf,
 } from '../../helper/discriminator.js'
+import { entriesWithIdentifiers } from '../../helper/naming.js'
 import { isParameter, PARAMETER_KIND } from '../../helper/parameter.js'
 import { resolveReference } from '../../helper/reference.js'
 import type { Components } from '../../openapi/index.js'
-import { declarationFileName, entriesWithIdentifiers } from '../../utils/index.js'
+import { declarationFileName } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
 import { declarationParts, joinDeclarations } from './declaration.js'
 
