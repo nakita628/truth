@@ -1,4 +1,4 @@
-import type { ComponentAdapter, ToExpressionOptions } from '../../adapter/index.js'
+import type { ComponentAdapter } from '../../adapter/index.js'
 import { assertAcyclicSchema } from '../../helper/cycle.js'
 import {
   definitionsOption,
@@ -202,23 +202,10 @@ function makeCyclicContainer(
       mapSchema(schemas[name] ?? {}, localize),
     ]),
   )
-  return expressionParts(
-    adapter,
-    { title: varName, $defs },
-    {
-      ...(ref !== undefined && { ref }),
-      ...definitionsOption(schemas, identifiers),
-    },
-  )
-}
-
-/** The adapter's expression for a schema declaration, with the comments to write above it. */
-function expressionParts(
-  adapter: ComponentAdapter,
-  schema: Schema,
-  options: ToExpressionOptions | undefined,
-) {
-  return declarationParts(adapter, schema, undefined, options)
+  return declarationParts(adapter, { title: varName, $defs }, undefined, {
+    ...(ref !== undefined && { ref }),
+    ...definitionsOption(schemas, identifiers),
+  })
 }
 
 /**
@@ -353,15 +340,11 @@ export function makeSchemaDeclarations(
         : `${sharedContainer.name}.${varName}${arktypeReadonly ? '.readonly()' : ''}`
     const parts =
       container === undefined
-        ? expressionParts(
-            adapter,
-            { ...schema, title: varName },
-            {
-              ...(adapter.withRef === undefined && hostRef !== undefined && { ref: hostRef }),
-              // A value beside a `$ref` is read against the component it names (#216).
-              ...definitionsOption(schemas, identifiers),
-            },
-          )
+        ? declarationParts(adapter, { ...schema, title: varName }, undefined, {
+            ...(adapter.withRef === undefined && hostRef !== undefined && { ref: hostRef }),
+            // A value beside a `$ref` is read against the component it names (#216).
+            ...definitionsOption(schemas, identifiers),
+          })
         : undefined
     const expression = member ?? parts?.expression ?? ''
     const comments = container?.comments ?? parts?.comments

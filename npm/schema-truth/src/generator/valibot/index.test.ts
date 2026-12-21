@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { schemaToValibot } from './index.js'
+import type { SchemaParts } from '../../helper/index.js'
+import type { GenerateOptions } from '../../options/index.js'
+import type { JSONSchema } from '../../parser/index.js'
+import { schemaToValibot, schemaToValibotParts } from './index.js'
 
 describe('schemaToValibot', () => {
   it('should drop a scalar default on an array schema', () => {
@@ -1156,5 +1159,58 @@ describe('#421: a union member no wire text reads as, past a $ref member', () =>
       '// ⚠️ union member 1 is never read from the wire: its text "1" reads as the earlier member "1"',
       "import * as v from 'valibot'",
     ])
+  })
+})
+
+describe('schemaToValibotParts', () => {
+  it.concurrent.each<[JSONSchema, GenerateOptions | undefined, SchemaParts]>([
+    [
+      { type: 'string' },
+      undefined,
+      {
+        comments: [],
+        imports: "import * as v from 'valibot'",
+        declarations: [],
+        declaration: 'export const Schema = v.string()',
+        expression: 'v.string()',
+        type: 'export type SchemaOutput = v.InferOutput<typeof Schema>',
+      },
+    ],
+    // What the root reads is declared ahead of it, and the root is annotated.
+    [
+      {
+        title: 'Zoo',
+        type: 'object',
+        properties: { animal: { $ref: '#/$defs/Animal' } },
+        required: ['animal'],
+        $defs: { Animal: { type: 'string' } },
+      },
+      { exportType: false },
+      {
+        comments: [],
+        imports: "import * as v from 'valibot'",
+        declarations: [
+          'type _Zoo = {animal: _Animal}\n\ntype _Animal = string',
+          'const Animal: v.GenericSchema<unknown, _Animal> = v.string()',
+        ],
+        declaration:
+          'export const Zoo: v.GenericSchema<unknown, _Zoo> = v.object({animal:v.lazy(() => Animal)})',
+        expression: 'v.object({animal:v.lazy(() => Animal)})',
+      },
+    ],
+    [
+      { type: 'string', 'x-transform': 'v.transform((value) => value.trim())' },
+      { exportType: false, unsafeCodeExtensions: true },
+      {
+        comments: ['// @generated-with-unsafe-code-extensions'],
+        imports: "import * as v from 'valibot'",
+        declarations: [],
+        declaration:
+          'export const Schema = v.pipe(v.string(),v.transform((value) => value.trim()))',
+        expression: 'v.pipe(v.string(),v.transform((value) => value.trim()))',
+      },
+    ],
+  ])('schemaToValibotParts(%o, %o)', (schema, options, expected) => {
+    expect(schemaToValibotParts(schema, options)).toStrictEqual(expected)
   })
 })

@@ -6,6 +6,11 @@ import { resolveReference } from './reference.js'
 /** The locations a Parameter Object's `in` may name. */
 const PARAMETER_LOCATIONS: ReadonlySet<unknown> = new Set(['path', 'query', 'header', 'cookie'])
 
+/** Whether `value` is a location a Parameter Object's `in` may name. */
+export function isParameterLocation(value: unknown): value is Parameter['in'] {
+  return PARAMETER_LOCATIONS.has(value)
+}
+
 /** How a parameter resolver names what it looks for, in what it reports. */
 export const PARAMETER_KIND: ReferenceKind = { object: 'Parameter Object', reference: 'parameter' }
 
@@ -17,7 +22,7 @@ export function isParameter(value: unknown): value is Parameter {
   return (
     isRecord(value) &&
     typeof value.name === 'string' &&
-    PARAMETER_LOCATIONS.has(value.in) &&
+    isParameterLocation(value.in) &&
     (value.description === undefined || typeof value.description === 'string') &&
     (value.required === undefined || typeof value.required === 'boolean') &&
     (value.schema === undefined || isRecord(value.schema)) &&

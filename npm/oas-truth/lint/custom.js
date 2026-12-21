@@ -22,6 +22,10 @@
 //                                 the module imports nothing, declares only exported
 //                                 functions, and none of them calls another. A function that
 //                                 needs a constant or another function is a `helper`
+//   custom/no-single-use-wrapper  a private module-level function that returns one short
+//                                 expression and is named in one place is written where it
+//                                 is used, with or without a comment above it. A type guard
+//                                 stays a function, as it narrows only as one
 //
 // `func-style` already holds the function-declaration convention here. Tests are exempt:
 // a test arranges and asserts imperatively when that is the clearest way to spell a fixture
@@ -46,6 +50,9 @@ const DECLARED = new Set([
 const BUILTINS = new Set(builtinModules)
 const PREDICATE_PREFIX = /^(is|has|can)[A-Z]/u
 const PASCAL_CASE = /^[A-Z][A-Za-z0-9]*$/u
+// The lines a returned expression may span and still be a step to write where it is used.
+// A longer one is a function of its own, even when it is one `return`.
+const WRAPPER_MAX_LINES = 3
 const COMPARISON_OPERATORS = new Set([
   '===',
   '!==',
@@ -71,10 +78,6 @@ function isTestPath(filename) {
 function packageOf(specifier) {
   const segments = specifier.split('/')
   return specifier.startsWith('@') ? segments.slice(0, 2).join('/') : segments[0]
-}
-
-function isBareSpecifier(specifier) {
-  return !specifier.startsWith('.') && !specifier.startsWith('/') && !specifier.startsWith('node:')
 }
 
 // The module-level function declaration a node is written in, if any: the outermost one.
@@ -180,9 +183,58 @@ function matcherModifiers(node) {
   return isExpectCall(object) ? modifiers : undefined
 }
 
+// Whether an identifier names a binding, not a member or a key that happens to be spelled alike.
+function isBindingReference(node) {
+  const { parent } = node
+  if (parent.type === 'FunctionDeclaration' && parent.id === node) return false
+  if (parent.type === 'MemberExpression' && parent.property === node && !parent.computed) {
+    return false
+  }
+  return !(parent.type === 'Property' && parent.key === node && !parent.shorthand)
+}
+
 export default {
   meta: { name: 'custom' },
   rules: {
+    'no-single-use-wrapper': {
+      meta: {
+        docs: {
+          description: 'a short one-expression private function used once is written inline',
+        },
+      },
+      create(context) {
+        if (isTestPath(filenameOf(context))) return {}
+        const wrappers = new Map()
+        const uses = new Map()
+        return {
+          Program(node) {
+            for (const statement of node.body) {
+              if (statement.type !== 'FunctionDeclaration' || !statement.id) continue
+              const [only] = statement.body.body
+              if (statement.body.body.length !== 1 || only.type !== 'ReturnStatement') continue
+              if (!only.argument) continue
+              const { start, end } = only.argument.loc
+              if (end.line - start.line >= WRAPPER_MAX_LINES) continue
+              if (statement.returnType?.typeAnnotation?.type === 'TSTypePredicate') continue
+              wrappers.set(statement.id.name, statement.id)
+            }
+          },
+          Identifier(node) {
+            if (!isBindingReference(node)) return
+            uses.set(node.name, (uses.get(node.name) ?? 0) + 1)
+          },
+          'Program:exit'() {
+            for (const [name, id] of wrappers) {
+              if (uses.get(name) !== 1) continue
+              context.report({
+                node: id,
+                message: `\`${name}\` is one short expression and is used in one place: write the expression there. What its name or a comment above it says goes in a comment above that line.`,
+              })
+            }
+          },
+        }
+      },
+    },
     'exact-matcher': {
       meta: { docs: { description: 'a test states the whole value it expects' } },
       create(context) {
@@ -295,7 +347,7 @@ export default {
         if (isTestPath(filename) || !SHIPPED_FILE.test(filename.replaceAll('\\', '/'))) return {}
         function check(source) {
           if (source?.type !== 'Literal' || typeof source.value !== 'string') return
-          if (!isBareSpecifier(source.value)) return
+          if (['.', '/', 'node:'].some((prefix) => source.value.startsWith(prefix))) return
           const name = packageOf(source.value)
           if (DECLARED.has(name)) return
           context.report({

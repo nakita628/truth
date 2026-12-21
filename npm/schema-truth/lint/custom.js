@@ -42,10 +42,14 @@
 //                                 the module imports nothing, declares only exported
 //                                 functions, and none of them calls another. A function that
 //                                 needs a constant or another function is a `helper`
-//   custom/single-function-module a module of a generator declares one function, the one it
-//                                 exports: a table or a step is written inside it, and a
-//                                 second exported function is a module of its own. A barrel
-//                                 only re-exports, so it stays as it is
+//   custom/single-function-module a module of a generator's `schema/` declares one function,
+//                                 the one it exports: a table or a step is written inside it,
+//                                 and a second exported function is a module of its own. A
+//                                 barrel only re-exports, so it stays as it is
+//   custom/no-single-use-wrapper  a private module-level function that returns one short
+//                                 expression and is named in one place is written where it
+//                                 is used, with or without a comment above it. A type guard
+//                                 and an Effect program each stay a function
 //
 // Tests are exempt from the structural rules: a test arranges and asserts imperatively
 // when that is the clearest way to spell a fixture out.
@@ -76,6 +80,9 @@ const EFFECT_RUNNERS = new Set([
   'runFork',
   'runCallback',
 ])
+// The lines a returned expression may span and still be a step to write where it is used.
+// A longer one is a function of its own, even when it is one `return`.
+const WRAPPER_MAX_LINES = 3
 const FUNCTION_TYPES = new Set([
   'FunctionDeclaration',
   'FunctionExpression',
@@ -142,10 +149,6 @@ function packageOf(specifier) {
   return specifier.startsWith('@') ? segments.slice(0, 2).join('/') : segments[0]
 }
 
-function isBareSpecifier(specifier) {
-  return !specifier.startsWith('.') && !specifier.startsWith('/') && !specifier.startsWith('node:')
-}
-
 /** Every identifier a binding pattern declares. */
 function bindingsOf(pattern) {
   if (!pattern) return []
@@ -188,18 +191,6 @@ function outermostPipe(node) {
     return outermostPipe(parent.parent)
   }
   return node
-}
-
-function declarationOf(statement) {
-  return statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement
-}
-
-function isAnonymousFunctionInit(init) {
-  return (
-    init !== null &&
-    init !== undefined &&
-    (init.type === 'ArrowFunctionExpression' || init.type === 'FunctionExpression')
-  )
 }
 
 function isBooleanExpression(node) {
@@ -282,9 +273,72 @@ function matcherModifiers(node) {
   return isExpectCall(object) ? modifiers : undefined
 }
 
+// Whether an identifier names a binding, not a member or a key that happens to be spelled alike.
+function isBindingReference(node) {
+  const { parent } = node
+  if (parent.type === 'FunctionDeclaration' && parent.id === node) return false
+  if (parent.type === 'MemberExpression' && parent.property === node && !parent.computed) {
+    return false
+  }
+  return !(parent.type === 'Property' && parent.key === node && !parent.shorthand)
+}
+
+// The call a `.pipe(...)` chain starts from: `Effect.gen(...).pipe(a).pipe(b)` is `Effect.gen(...)`.
+function pipeSource(node) {
+  return node.type === 'CallExpression' &&
+    node.callee.type === 'MemberExpression' &&
+    !node.callee.computed &&
+    node.callee.property.name === 'pipe'
+    ? pipeSource(node.callee.object)
+    : node
+}
+
 export default {
   meta: { name: 'custom' },
   rules: {
+    'no-single-use-wrapper': {
+      meta: {
+        docs: {
+          description: 'a short one-expression private function used once is written inline',
+        },
+      },
+      create(context) {
+        if (isTestPath(filenameOf(context))) return {}
+        const wrappers = new Map()
+        const uses = new Map()
+        return {
+          Program(node) {
+            for (const statement of node.body) {
+              if (statement.type !== 'FunctionDeclaration' || !statement.id) continue
+              const [only] = statement.body.body
+              if (statement.body.body.length !== 1 || only.type !== 'ReturnStatement') continue
+              if (!only.argument) continue
+              const { start, end } = only.argument.loc
+              if (end.line - start.line >= WRAPPER_MAX_LINES) continue
+              if (statement.returnType?.typeAnnotation?.type === 'TSTypePredicate') continue
+              const source = pipeSource(only.argument)
+              if (source.type === 'CallExpression' && effectMember(source.callee) === 'gen') {
+                continue
+              }
+              wrappers.set(statement.id.name, statement.id)
+            }
+          },
+          Identifier(node) {
+            if (!isBindingReference(node)) return
+            uses.set(node.name, (uses.get(node.name) ?? 0) + 1)
+          },
+          'Program:exit'() {
+            for (const [name, id] of wrappers) {
+              if (uses.get(name) !== 1) continue
+              context.report({
+                node: id,
+                message: `\`${name}\` is one short expression and is used in one place: write the expression there. What its name or a comment above it says goes in a comment above that line.`,
+              })
+            }
+          },
+        }
+      },
+    },
     'exact-matcher': {
       meta: { docs: { description: 'a test states the whole value it expects' } },
       create(context) {
@@ -339,11 +393,13 @@ export default {
         return {
           Program(node) {
             for (const statement of node.body) {
-              const declaration = declarationOf(statement)
+              const declaration =
+                statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement
               if (declaration?.type !== 'VariableDeclaration') continue
               for (const declarator of declaration.declarations) {
                 if (declarator.id.type !== 'Identifier' || declarator.id.typeAnnotation) continue
-                if (!isAnonymousFunctionInit(declarator.init)) continue
+                const type = declarator.init?.type
+                if (type !== 'ArrowFunctionExpression' && type !== 'FunctionExpression') continue
                 context.report({
                   node: declarator.id,
                   message: `Declare \`${declarator.id.name}\` as \`function ${declarator.id.name}(...) { ... }\`. A named declaration reads as what it is, hoists, and shows up by name in stack traces; an anonymous function bound to a const is only warranted when the const carries a contextual type annotation.`,
@@ -529,7 +585,7 @@ export default {
         if (isTestPath(filename) || !SHIPPED_FILE.test(filename.replaceAll('\\', '/'))) return {}
         function check(source) {
           if (source?.type !== 'Literal' || typeof source.value !== 'string') return
-          if (!isBareSpecifier(source.value)) return
+          if (['.', '/', 'node:'].some((prefix) => source.value.startsWith(prefix))) return
           const name = packageOf(source.value)
           if (DECLARED.has(name)) return
           context.report({

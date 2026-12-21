@@ -1,4 +1,4 @@
-import type { ComponentAdapter, ParamIn, SchemaSlot } from '../adapter/index.js'
+import type { ComponentAdapter, SchemaSlot } from '../adapter/index.js'
 import { isParamStyle } from '../adapter/index.js'
 import type { Components, Schema } from '../openapi/index.js'
 import { isRecord } from '../utils/index.js'
@@ -11,6 +11,7 @@ import {
   schemaIdentifiersOf,
 } from './discriminator.js'
 import { makeSchemaVarName } from './naming.js'
+import { isParameterLocation } from './parameter.js'
 import { valueToCode, valueToLiteral } from './ref-resolver.js'
 
 function isInlineSchema(value: unknown): value is Schema {
@@ -84,20 +85,6 @@ function keywordsOf(path: readonly string[], isNamed: boolean) {
   }, start).keywords
 }
 
-/** Whether `path` reaches data (an example's value, a Link Object) rather than a slot. */
-function isDataPath(path: readonly string[], options: SchemaReplacementsOptions | undefined) {
-  return keywordsOf(path, options?.isNamed === true).some(
-    (key) => key === 'examples' || key === 'example' || key === 'links',
-  )
-}
-
-/** The locations a Parameter Object's `in` names. */
-const PARAM_INS: readonly string[] = ['query', 'path', 'header', 'cookie'] satisfies ParamIn[]
-
-function isParamIn(value: unknown): value is ParamIn {
-  return typeof value === 'string' && PARAM_INS.includes(value)
-}
-
 /**
  * The schema of a header or parameter at `path` given by `content`, with the options its
  * text is read by: the media type (JSON parsed before the check) and, for a parameter, its
@@ -113,14 +100,14 @@ function contentSlot(
   const owner = path.at(-2)
   if (owner !== 'headers' && owner !== 'parameters') return undefined
   // A Parameter Object names its location.
-  if (owner === 'parameters' && !isParamIn(v.in)) return undefined
+  if (owner === 'parameters' && !isParameterLocation(v.in)) return undefined
   const content = contentSchema(v.content, options?.mediaTypes)
   if (content === undefined || !isRecord(content.entry)) return undefined
   const isParameter = owner === 'parameters'
   return {
     ...content,
     entry: content.entry,
-    paramIn: isParameter && isParamIn(v.in) ? v.in : undefined,
+    paramIn: isParameter && isParameterLocation(v.in) ? v.in : undefined,
     allowEmptyValue: isParameter && v.allowEmptyValue === true,
   }
 }
@@ -149,7 +136,7 @@ function parameterSlot(
   path: readonly string[],
   identifiers: ReadonlyMap<string, string> | undefined,
 ) {
-  if (!isRecord(v) || path.at(-2) !== 'parameters' || !isParamIn(v.in)) return undefined
+  if (!isRecord(v) || path.at(-2) !== 'parameters' || !isParameterLocation(v.in)) return undefined
   if (!isRecord(v.schema)) return undefined
   if (hasForeignReference(v.schema, identifiers)) return undefined
   return {
@@ -183,6 +170,21 @@ function slotAt(path: readonly string[], fallback?: SchemaSlot) {
   return fallback ?? 'media-type'
 }
 
+/** `expr` through the host's hook for the slot at `path`, or as it is without one. */
+function wrapSlot(
+  expr: string,
+  adapter: ComponentAdapter,
+  path: readonly string[],
+  options: SchemaReplacementsOptions | undefined,
+) {
+  return adapter.wrapSchema ? adapter.wrapSchema(expr, slotAt(path, options?.slot)) : expr
+}
+
+/** Where `path` sits in the document, as a circular schema's error names it. */
+function labelAt(path: readonly string[], options: SchemaReplacementsOptions | undefined) {
+  return [...(options?.label === undefined ? [] : [options.label]), ...path].join('.')
+}
+
 export function makeSchemaReplacements(
   value: unknown,
   adapter: ComponentAdapter,
@@ -212,34 +214,27 @@ function makeEntries(
   // Cycle guard: a circular structure (e.g. from a bundled circular $ref) would
   // otherwise recurse forever.
   if (seen.has(v)) return []
-  // An example's value or a Link Object is data, whatever its keys are named.
-  if (isDataPath(path, options)) return []
-  const wrap = (expr: string) =>
-    adapter.wrapSchema ? adapter.wrapSchema(expr, slotAt(path, options?.slot)) : expr
+  // An example's value or a Link Object is data, whatever its keys are named: a path that
+  // reaches one holds no slot.
+  const isData = keywordsOf(path, options?.isNamed === true).some(
+    (key) => key === 'examples' || key === 'example' || key === 'links',
+  )
+  if (isData) return []
   if (isUnreadContentSchema(path, adapter)) return [[v, valueToLiteral(v)]]
   if (path.at(-1) === 'schema') {
     if (isInlineSchema(v)) {
       // A circular schema never reaches a generator.
-      assertAcyclicSchema(
-        v,
-        [...(options?.label === undefined ? [] : [options.label]), ...path].join('.'),
+      assertAcyclicSchema(v, labelAt(path, options))
+      const raw = adapter.toExpression(
+        prepareInlineSchema(v, options?.schemas, options?.identifiers),
+        undefined,
+        definitionsOption(options?.schemas, options?.identifiers),
       )
-      return [
-        [
-          v,
-          wrap(
-            adapter.toExpression(
-              prepareInlineSchema(v, options?.schemas, options?.identifiers),
-              undefined,
-              definitionsOption(options?.schemas, options?.identifiers),
-            ),
-          ),
-        ],
-      ]
+      return [[v, wrapSlot(raw, adapter, path, options)]]
     }
     if (isRecord(v) && typeof v.$ref === 'string') {
       const varName = makeSchemaVarName(v.$ref, options?.identifiers)
-      if (varName) return [[v, wrap(varName)]]
+      if (varName) return [[v, wrapSlot(varName, adapter, path, options)]]
     }
   }
   const content = contentSlot(v, path, adapter, options)
@@ -281,16 +276,13 @@ function parameterSlotCode(
 ) {
   const schemaPath = [...path, 'schema']
   const schema = inlineWireReferences(parameter.schema, options?.schemas)
-  assertAcyclicSchema(
-    schema,
-    [...(options?.label === undefined ? [] : [options.label]), ...schemaPath].join('.'),
-  )
+  assertAcyclicSchema(schema, labelAt(schemaPath, options))
   const raw = adapter.toExpression(
     prepareInlineSchema(schema, options?.schemas, options?.identifiers),
     parameter.paramIn,
     { ...parameter.options, ...definitionsOption(options?.schemas, options?.identifiers) },
   )
-  const expr = adapter.wrapSchema ? adapter.wrapSchema(raw, slotAt(schemaPath, options?.slot)) : raw
+  const expr = wrapSlot(raw, adapter, schemaPath, options)
   const { schema: _schema, ...rest } = v
   seen.add(v)
   const nested = makeEntries(rest, adapter, seen, path, options)
@@ -320,10 +312,7 @@ function contentSlotCode(
 ) {
   const mediaPath = [...path, 'content', content.mediaType]
   const contentPath = [...mediaPath, 'schema']
-  assertAcyclicSchema(
-    content.schema,
-    [...(options?.label === undefined ? [] : [options.label]), ...contentPath].join('.'),
-  )
+  assertAcyclicSchema(content.schema, labelAt(contentPath, options))
   const raw = adapter.toExpression(
     prepareInlineSchema(content.schema, options?.schemas, options?.identifiers),
     content.paramIn,
@@ -333,9 +322,7 @@ function contentSlotCode(
       ...definitionsOption(options?.schemas, options?.identifiers),
     },
   )
-  const expr = adapter.wrapSchema
-    ? adapter.wrapSchema(raw, slotAt(contentPath, options?.slot))
-    : raw
+  const expr = wrapSlot(raw, adapter, contentPath, options)
   const { $ref: _ref, ...referenceKeys } = content.entry
   const { schema: _schema, ...media } = {
     ...content.media,

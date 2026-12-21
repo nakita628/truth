@@ -1,5 +1,5 @@
 import { DEFINITION_REF_PREFIXES } from '../constants/index.js'
-import type { JSONSchema, Ref } from '../parser/index.js'
+import type { JSONSchema } from '../parser/index.js'
 
 type Definitions = { readonly [name: string]: JSONSchema }
 
@@ -56,20 +56,17 @@ export function separatePolymorphicBases(definitions: Definitions) {
       if (subtypeSchema?.allOf === undefined) continue
       result[subtype] = {
         ...subtypeSchema,
+        // oxlint-disable-next-line oxc/no-map-spread -- a member is the document's own object, so the one that names the base is copied, never written to
         allOf: subtypeSchema.allOf.map((member) => {
           const parts = member.$ref === undefined ? undefined : refParts(member.$ref)
           return parts?.name === name
-            ? withRef(member, `${parts.prefix}${encodeURIComponent(baseName)}`)
+            ? { ...member, $ref: `${parts.prefix}${encodeURIComponent(baseName)}` }
             : member
         }),
       }
     }
   }
   return changed ? result : definitions
-}
-
-function withRef(schema: JSONSchema, $ref: Ref) {
-  return { ...schema, $ref }
 }
 
 function unusedName(name: string, taken: Definitions) {

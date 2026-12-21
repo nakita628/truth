@@ -1,7 +1,6 @@
 import { QUOTE_OR_BACKSLASH_PATTERN } from '../../../constants/index.js'
 import { isComposite, isInt64 } from '../../../guard/index.js'
-import { bigintValueLiteral } from '../../../helper/bigint.js'
-import { arktypeUnionLimit, nonEmptyMessage } from '../../../helper/index.js'
+import { arktypeUnionLimit, enumLiteral, nonEmptyMessage } from '../../../helper/index.js'
 import type { JSONSchema } from '../../../parser/index.js'
 
 /**
@@ -10,15 +9,6 @@ import type { JSONSchema } from '../../../parser/index.js'
  * int64 / uint64 enum are bigint literals, as the value they match is.
  */
 export function _enum(schema: JSONSchema) {
-  function lit(v: unknown, isBigint: boolean) {
-    if (v === null) return 'null'
-    if (typeof v === 'string') return `'${v}'`
-    if (typeof v === 'number' && isBigint) return bigintValueLiteral(v)
-    if (typeof v === 'number' || typeof v === 'boolean') return String(v)
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- JSON.stringify returns undefined for undefined, a function or a symbol; lib.d.ts types it as string
-    return JSON.stringify(v) ?? 'null'
-  }
-
   // v3.0: x-enum-message overrides x-error-message for the enum wrapper.
   const enumMessage = schema['x-enum-message']
   const errorMessage = nonEmptyMessage(enumMessage) ?? nonEmptyMessage(schema['x-error-message'])
@@ -26,6 +16,7 @@ export function _enum(schema: JSONSchema) {
 
   if (!schema.enum || schema.enum.length === 0) return '"unknown"'
   const isBigint = isInt64(schema)
+  const lit = (v: unknown) => enumLiteral(v, isBigint, (text) => `'${text}'`)
 
   // ArkType enums are a `"a | b | c"` string union, which can't represent
   // array/object members (their JSON form embeds quotes that break the string).
@@ -44,12 +35,12 @@ export function _enum(schema: JSONSchema) {
   }
 
   if (schema.enum.length === 1) {
-    const expr = `"${lit(schema.enum[0], isBigint)}"`
+    const expr = `"${lit(schema.enum[0])}"`
     if (errorMessage) return `type(${expr})${describe}`
     return expr
   }
 
-  const members = schema.enum.map((v) => lit(v, isBigint))
+  const members = schema.enum.map(lit)
   if (members.length > arktypeUnionLimit(members)) {
     return `type.enumerated(${members.join(',')})${describe}`
   }

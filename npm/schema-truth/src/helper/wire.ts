@@ -418,11 +418,6 @@ function spelledMember(value: unknown) {
   return typeof value === 'string' ? JSON.stringify(value) : String(value)
 }
 
-/** The earlier reader a text reaches, as a comment names it: a `const` by its value, a type by its kind. */
-function spelledReader(reader: WireReader, value: unknown) {
-  return reader.reads === 'const' ? `member ${spelledMember(value)}` : `${reader.reads} member`
-}
-
 /**
  * The comment lines for the `const` members of a union that no wire text reads as (#409):
  * every text such a member reads reaches an earlier reader with another value first, whatever
@@ -440,11 +435,16 @@ function hiddenConstMemberComments(readers: readonly UnionReader[]) {
         ? earlier.some((other) => other !== undefined && isEveryTextRead(other, kind, value))
         : texts.every((each) => firstReaderOf(earlier, each) !== undefined)
     const by = firstReaderOf(earlier, text)
-    return isHidden && by !== undefined && by.value !== value
-      ? [
-          `// ⚠️ union member ${spelledMember(value)} is never read from the wire: its text ${JSON.stringify(text)} reads as the earlier ${spelledReader(by.reader, by.value)}`,
-        ]
-      : []
+    if (!isHidden || by === undefined || by.value === value) return []
+    // The earlier reader the text reaches, as the comment names it: a `const` by its value, a
+    // type by its kind.
+    const earlierReader =
+      by.reader.reads === 'const'
+        ? `member ${spelledMember(by.value)}`
+        : `${by.reader.reads} member`
+    return [
+      `// ⚠️ union member ${spelledMember(value)} is never read from the wire: its text ${JSON.stringify(text)} reads as the earlier ${earlierReader}`,
+    ]
   })
 }
 
@@ -943,11 +943,6 @@ export function stringboolPatternText() {
 /** How the scalars of a default were spelled: as their text, as themselves, or both. */
 type DefaultSpelling = { readonly value: unknown; readonly kinds: ReadonlySet<'text' | 'value'> }
 
-/** A property `properties` names itself: never one it inherits (`constructor`, `toString`). */
-function ownProperty(properties: JSONSchema['properties'], key: string) {
-  return properties !== undefined && Object.hasOwn(properties, key) ? properties[key] : undefined
-}
-
 /** Whether a node is an array its items read: no primitive type shares its `type`. */
 function isArrayNode(node: JSONSchema) {
   const types = normalizeTypes(node.type)
@@ -1020,7 +1015,15 @@ export function wireContainerDefault(
     }
     return Object.fromEntries(
       Object.entries(written).map(([key, field]: [string, unknown]) => {
-        const named = defined(flat.map((node) => ownProperty(node.properties, key)))
+        // A property `properties` names itself: never one it inherits (`constructor`,
+        // `toString`).
+        const named = defined(
+          flat.map(({ properties }) =>
+            properties !== undefined && Object.hasOwn(properties, key)
+              ? properties[key]
+              : undefined,
+          ),
+        )
         const rest = defined(
           flat.map((node) =>
             isSchemaObject(node.additionalProperties) ? node.additionalProperties : undefined,

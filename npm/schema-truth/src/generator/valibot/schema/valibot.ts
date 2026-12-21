@@ -658,7 +658,7 @@ export function valibot(
     for (const primitiveType of ['string', 'number', 'integer', 'boolean']) {
       if (!types.includes(primitiveType)) continue
       const expression = primitive(primitiveType)
-      // A wire number documents itself (`wireNumberMetadata`) ahead of its transform.
+      // A wire number documents itself (`valibotWireNumberMetadata`) ahead of its transform.
       const documented =
         primitiveType === 'number' ||
         (primitiveType === 'integer' && !isInt64(current) && current.format !== 'bigint')

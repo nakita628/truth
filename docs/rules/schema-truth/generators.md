@@ -6,18 +6,18 @@ and the others mirror it. Ajv is a first slice (object / string / number / integ
 that emits a reconstructed schema object plus `ajv.compile`, not a chain API. Yup is
 a first slice of the same shape and falls back to `yup.mixed()` for unsupported nodes.
 
-| Module                                                                    | Role                                                                                                                                                                       |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.ts`                                                                | `schemaTo<Lib>(schema, options)` — a whole document to a whole file: imports, `$defs` in dependency order, type exports, cycle handling                                    |
-| `schema/index.ts`                                                         | the barrel of the emitters below: `index.ts` and the package root read an emitter through it, never from its module                                                        |
-| `schema/<lib>.ts`                                                         | `<lib>(schema, ...)` — **one schema node to one expression**. The recursion entry point; every other emitter funnels back through it                                       |
-| `schema/type.ts`                                                          | the TypeScript type declaration that accompanies a recursive schema (`_Category`): a flavour of the shared `helper/type.ts`; ArkType has none — it emits a `scope` instead |
-| `schema/object.ts` / `string.ts` / `number.ts` / `integer.ts` / `enum.ts` | per-type emitters, keyword by keyword                                                                                                                                      |
+| Module                                                                    | Role                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`                                                                | `schemaTo<Lib>Parts(schema, options)` — a whole document as the parts of a file: comments, the import line, `$defs` in dependency order, the root, the type export — and `schemaTo<Lib>`, which joins them |
+| `schema/index.ts`                                                         | the barrel of the emitters below: `index.ts` and the package root read an emitter through it, never from its module                                                                                        |
+| `schema/<lib>.ts`                                                         | `<lib>(schema, ...)` — **one schema node to one expression**. The recursion entry point; every other emitter funnels back through it                                                                       |
+| `schema/type.ts`                                                          | the TypeScript type declaration that accompanies a recursive schema (`_Category`): a flavour of the shared `helper/type.ts`; ArkType has none — it emits a `scope` instead                                 |
+| `schema/object.ts` / `string.ts` / `number.ts` / `integer.ts` / `enum.ts` | per-type emitters, keyword by keyword                                                                                                                                                                      |
 
-**One module, one function** (`custom/single-function-module`): `index.ts` and every module of
-`schema/` declare the function they export and nothing beside it. A table or a step the
-function needs is written inside it, so the module reads from its signature down; a parameter
-a step would only be handed the function's own argument for is read from the closure instead.
+**One module, one function** (`custom/single-function-module`): every module of `schema/`
+declares the function it exports and nothing beside it. A table or a step the function needs
+is written inside it, so the module reads from its signature down; a parameter a step would
+only be handed the function's own argument for is read from the closure instead.
 What two modules of a generator share is a function of `helper/<lib>.ts`, and a second
 exported function is a module of its own. A step that neither reads the function's arguments
 nor calls an emitter is a helper as well when it holds a table worth building once (a `Set`,
@@ -71,6 +71,15 @@ generator, and the `no-restricted-imports` overrides hold it to that — see
   A target with no equivalent is a silent no-op, never a thrown error.
 - **Never break a message slot.** A keyword that accepts `x-<keyword>-message` must keep
   honouring it — see [vendor-extensions.md](./vendor-extensions.md).
+- **A document is its parts first.** `schemaTo<Lib>Parts` returns a `SchemaParts`
+  (`helper/document.ts`): the comment blocks, the import line, the declarations the root
+  reads, the root's declaration and its expression, and the type export. `schemaTo<Lib>` is
+  `joinParts` over it and nothing more, so the two cannot differ. A caller that lays out a
+  module of its own, as oas-truth does, takes the parts: nothing reads a module's text back.
+  Ajv and Yup, which no such caller reads, write their file in one function.
+- **The import line is written where the file is assembled**, in `index.ts`, and names only
+  what the code reads (`Codec`, `scope`, `SchemaGetter`, `addFormats`): `noUnusedLocals`
+  fails a generated module on an import nothing reads.
 - The `import/no-cycle` exception for `schema/object.ts` ↔ `schema/<lib>.ts` is deliberate
   (an object holds schemas, a schema may be an object). Do not add new cycles; do not "fix"
   that one.

@@ -67,6 +67,18 @@ export default defineConfig({
     // pedantic / style / restriction / nursery categories, which no category enables.
     rules: {
       'custom/function-declaration': 'error',
+      // Purpose: keep a step that is one short expression where it is used. A private function
+      //          that returns three lines or fewer and is named in one place gives the reader a
+      //          jump and nothing else. A comment above it does not make it a function: what the
+      //          comment says is written above the line that holds the expression.
+      //          A type guard narrows only as a function, and an Effect program is a named
+      //          function by `effect-gen-return`: each stays.
+      // NG:      function schemaName(ref: string) { return ref.split('/').at(-1) ?? '' }
+      //          const name = schemaName(schema.$ref)
+      // OK:      const name = schema.$ref.split('/').at(-1) ?? ''
+      // OK:      function isSchema(value: unknown): value is JSONSchema { return isRecord(value) }
+      // OK:      function load(path: string) { return Effect.gen(function* () { ... }) }
+      'custom/no-single-use-wrapper': 'error',
       'custom/type-pascal-case': 'error',
       'custom/predicate-is-name': 'error',
       'custom/no-effect-run': 'error',
@@ -836,7 +848,7 @@ export default defineConfig({
         },
       },
       {
-        files: ['src/generator/*/index.ts', 'src/generator/*/schema/**'],
+        files: ['src/generator/*/schema/**'],
         // The tests beside the emitters keep every rule: an override that names them here
         // would turn `unicorn/consistent-function-scoping` off for them as well.
         excludeFiles: ['**/*.test.ts'],

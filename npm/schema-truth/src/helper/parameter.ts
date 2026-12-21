@@ -114,21 +114,6 @@ function entries(parts: string) {
   return `${parts}.reduce<{[k:string]:string}>((acc,part)=>{const i=part.indexOf('=');return i<0?{...acc,[part]:''}:{...acc,[part.slice(0,i)]:part.slice(i+1)}},{})`
 }
 
-/** An empty value stands for an absent parameter, so its default applies. */
-function emptyValueReader(param: string) {
-  return `(${param})=>(${param}===''?undefined:${param})`
-}
-
-/** The text of a `content: application/json` parameter, read as the JSON document it holds. */
-function jsonReader(param: string) {
-  return `(${param})=>{if(typeof ${param}!=='string')return ${param};try{return globalThis.JSON.parse(${param})}catch{return ${param}}}`
-}
-
-/** `deep[age]=5&deep[name]=bob`, gathered into the one object `{ age, name }`. */
-function deepObjectReader(param: string) {
-  return String.raw`(${param})=>{if(typeof ${param}!=='object'||${param}===null||globalThis.Array.isArray(${param}))return ${param};const out=globalThis.Object.entries(${param}).reduce<{[k:string]:unknown}>((acc,[key,value])=>{const name=/^[^[\]]+\[([^\]]+)\]$/u.exec(key)?.[1];return name===undefined?acc:{...acc,[name]:value}},{});return globalThis.Object.keys(out).length>0?out:${param}}`
-}
-
 /** A reader of a string value: `body` maps `text`, the value with `prefix` removed. */
 function textReader(param: string, body: string, prefix?: string) {
   const text = prefix === undefined ? param : `${param}.replace(${prefix},'')`
@@ -153,7 +138,10 @@ function arrayReader(param: string, style: ParamStyle, explode: boolean) {
 }
 
 function objectReader(param: string, style: ParamStyle, explode: boolean) {
-  if (style === 'deepObject') return deepObjectReader(param)
+  // `deep[age]=5&deep[name]=bob`, gathered into the one object `{ age, name }`.
+  if (style === 'deepObject') {
+    return String.raw`(${param})=>{if(typeof ${param}!=='object'||${param}===null||globalThis.Array.isArray(${param}))return ${param};const out=globalThis.Object.entries(${param}).reduce<{[k:string]:unknown}>((acc,[key,value])=>{const name=/^[^[\]]+\[([^\]]+)\]$/u.exec(key)?.[1];return name===undefined?acc:{...acc,[name]:value}},{});return globalThis.Object.keys(out).length>0?out:${param}}`
+  }
   if (style === 'simple') return textReader(param, (explode ? entries : pairs)(split('text', ',')))
   if (style === 'label') {
     return textReader(
@@ -207,12 +195,14 @@ export function parameterReaders(
     options?.contentType === undefined
       ? (options?.style ?? defaultStyle(options?.paramIn))
       : undefined
+  // The text of a `content: application/json` parameter is read as the JSON document it holds.
   const reader = isJsonMediaType(options?.contentType)
-    ? jsonReader(param)
+    ? `(${param})=>{if(typeof ${param}!=='string')return ${param};try{return globalThis.JSON.parse(${param})}catch{return ${param}}}`
     : style === undefined
       ? undefined
       : styleReader(param, schema, style, options?.explode ?? style === 'form')
-  return [options?.allowEmptyValue === true ? emptyValueReader(param) : undefined, reader].filter(
-    (step) => step !== undefined,
-  )
+  // An empty value stands for an absent parameter, so its default applies.
+  const emptyValueReader =
+    options?.allowEmptyValue === true ? `(${param})=>(${param}===''?undefined:${param})` : undefined
+  return [emptyValueReader, reader].filter((step) => step !== undefined)
 }

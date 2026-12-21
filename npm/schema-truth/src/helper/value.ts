@@ -1,4 +1,5 @@
 import { quotedOwnKey } from '../utils/index.js'
+import { bigintValueLiteral } from './bigint.js'
 
 /** Whether `JSON.stringify` writes nothing for `value` (and `null` for it in an array). */
 function isUnwritable(value: unknown) {
@@ -45,6 +46,20 @@ export function jsLiteral(value: unknown) {
   if (typeof value === 'boolean') return `${value}`
   if (typeof value === 'number') return `${value}`
   return jsonLiteral(value)
+}
+
+/**
+ * An `enum` member as the literal a schema matches it by: a string as `quote` spells it,
+ * each library in its own quotes; a number of an int64 / uint64 enum as a bigint literal;
+ * anything else as JSON writes it.
+ */
+export function enumLiteral(value: unknown, isBigint: boolean, quote: (text: string) => string) {
+  if (value === null) return 'null'
+  if (typeof value === 'string') return quote(value)
+  if (typeof value === 'number' && isBigint) return bigintValueLiteral(value)
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- JSON.stringify returns undefined for undefined, a function or a symbol; lib.d.ts types it as string
+  return JSON.stringify(value) ?? 'null'
 }
 
 /**

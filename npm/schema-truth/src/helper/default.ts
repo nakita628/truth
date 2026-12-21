@@ -1,4 +1,5 @@
 import { DEFINITION_REF_PREFIXES, NUMBER_RANGES } from '../constants/index.js'
+import { isPlainObject } from '../guard/index.js'
 import { integerDigits, isPatternMatch, normalizeTypes, walkOnce } from '../utils/index.js'
 
 /** The keywords of a schema node {@link coerceDefault} reads a `default` against. */
@@ -328,7 +329,7 @@ function readObject(
   value: unknown,
   conform: (schema: DefaultSchema, value: unknown) => DefaultResult,
 ) {
-  if (!isDeclaredObject(value)) return undefined
+  if (!isPlainObject(value)) return undefined
   const declared = schema.properties ?? {}
   const patterns = Object.entries(schema.patternProperties ?? {})
   const { additionalProperties } = schema
@@ -446,7 +447,7 @@ function typeOf(value: unknown) {
   if (typeof value === 'number') return Number.isInteger(value) ? 'integer' : 'number'
   if (typeof value === 'string') return 'string'
   if (Array.isArray(value)) return 'array'
-  if (isDeclaredObject(value)) return 'object'
+  if (isPlainObject(value)) return 'object'
   return undefined
 }
 
@@ -466,10 +467,6 @@ export function isDefaultSchemaList(
 export function firstSchemaOf(list: readonly DefaultSchema[]) {
   const [first] = list
   return isDefaultSchemaObject(first) ? first : undefined
-}
-
-function isDeclaredObject(value: unknown): value is { readonly [key: string]: unknown } {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /** Whether a generated object type accepts keys the schema does not name. */

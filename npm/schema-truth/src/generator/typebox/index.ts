@@ -7,6 +7,7 @@ import {
   hasNotKeyword,
   hasRootSelfReference,
   hoistNestedRefs,
+  joinParts,
   missingDefinitionComment,
   planDocument,
   renderDefinitions,
@@ -24,17 +25,18 @@ import { typebox } from './schema/index.js'
 
 export type { TypeboxGenerateOptions } from '../../options/index.js'
 
-/**
- * A whole JSON Schema document as a TypeBox module. A `$ref` cycle cannot be expressed
- * with plain `const` declarations, so a cyclic document becomes one
- * `Type.Cyclic($defs, root)` map instead.
- */
-export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOptions) {
-  /** The import line, carrying `Codec` only when the emitted source calls it. */
-  function importLine(emitted: string) {
-    return `import { ${emitted.includes('Codec(') ? 'Codec, ' : ''}Type, type Static } from 'typebox'`
-  }
+/** The import line, carrying `Codec` only when the emitted source calls it. */
+function importLine(emitted: string) {
+  return `import { ${emitted.includes('Codec(') ? 'Codec, ' : ''}Type, type Static } from 'typebox'`
+}
 
+/**
+ * A JSON Schema document as the parts of a TypeBox module: what `schemaToTypebox` joins. A
+ * caller that writes a module of its own takes the root's expression and declares it itself.
+ * A `$ref` cycle cannot be expressed with plain `const` declarations, so the root of a cyclic
+ * document is one `Type.Cyclic($defs, root)` map instead.
+ */
+export function schemaToTypeboxParts(input: JSONSchema, options?: TypeboxGenerateOptions) {
   // Every schema a reference reaches is a top-level definition, and a polymorphic base
   // and its subtypes do not refer to each other in a loop.
   const prepared = withPolymorphicBases(hoistNestedRefs(sanitizeSchema(input)))
@@ -56,9 +58,13 @@ export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOpti
     ...(options?.unsafeCodeExtensions === true && { unsafeCodeExtensions: true }),
   }
   const rootOptions = hostRef === undefined ? genOptions : { ...genOptions, ref: hostRef }
-  const notKeywordPresent = hasNotKeyword(schema)
   const codeExtensionsPresent =
     options?.unsafeCodeExtensions === true && findCodeExtensionKeysInSchema(prepared).length > 0
+  const comments = [
+    ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
+    ...(hasNotKeyword(schema) ? [NOT_KEYWORD_UNSUPPORTED_MARKER] : []),
+  ]
+  const typeExport = exportType && { type: `export type ${rootName} = Static<typeof ${rootName}>` }
 
   // A `$ref` cycle cannot be expressed with plain `const` declarations: the
   // first one would reference a peer declared later. TypeBox v1 answers this
@@ -87,17 +93,16 @@ export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOpti
     ].join(',\n')
 
     const cyclicRefOpt = hostRef === undefined ? '' : `,{ref:${JSON.stringify(hostRef)}}`
-    const cyclicExport = `export const ${rootName} = Type.Cyclic({\n${members}\n},'${rootName}'${cyclicRefOpt})`
-
-    return [
-      ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
-      ...(notKeywordPresent ? [NOT_KEYWORD_UNSUPPORTED_MARKER] : []),
-      importLine(cyclicExport),
-      cyclicExport,
-      ...(exportType ? [`export type ${rootName} = Static<typeof ${rootName}>`] : []),
-    ]
-      .filter(Boolean)
-      .join('\n\n')
+    const expression = `Type.Cyclic({\n${members}\n},'${rootName}'${cyclicRefOpt})`
+    const declaration = `export const ${rootName} = ${expression}`
+    return {
+      comments,
+      imports: importLine(declaration),
+      declarations: [],
+      declaration,
+      expression,
+      ...typeExport,
+    }
   }
 
   const schemaDefsCode = renderDefinitions(
@@ -106,18 +111,23 @@ export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOpti
     (def, name) => `const ${name} = ${typebox(def, name, true, genOptions)}`,
   )
 
-  const rootExport = `export const ${rootName} = ${typebox(plan.root, rootName, true, rootOptions)}`
+  const expression = typebox(plan.root, rootName, true, rootOptions)
+  const declaration = `export const ${rootName} = ${expression}`
+  return {
+    comments,
+    imports: importLine(`${schemaDefsCode}\n${declaration}`),
+    declarations: [schemaDefsCode].filter(Boolean),
+    declaration,
+    expression,
+    ...typeExport,
+  }
+}
 
-  // `Codec(...)` (string-wire coercion / transform) is a separate named export
-  // from `typebox`; import it only when the generated code emitted one.
-  return [
-    ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
-    ...(notKeywordPresent ? [NOT_KEYWORD_UNSUPPORTED_MARKER] : []),
-    importLine(`${schemaDefsCode}\n${rootExport}`),
-    schemaDefsCode,
-    rootExport,
-    ...(exportType ? [`export type ${rootName} = Static<typeof ${rootName}>`] : []),
-  ]
-    .filter(Boolean)
-    .join('\n\n')
+/**
+ * A whole JSON Schema document as a TypeBox module. A `$ref` cycle cannot be expressed
+ * with plain `const` declarations, so a cyclic document becomes one
+ * `Type.Cyclic($defs, root)` map instead.
+ */
+export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOptions) {
+  return joinParts(schemaToTypeboxParts(input, options))
 }

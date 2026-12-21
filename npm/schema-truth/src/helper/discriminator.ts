@@ -14,15 +14,6 @@ function definitionName(ref: string) {
 }
 
 /**
- * The definition a discriminator `mapping` target names: a reference such as
- * `#/components/schemas/Cat`, or a bare schema name such as `Cat`, which the Discriminator
- * Object also allows.
- */
-function mappingTargetName(target: string) {
-  return target.includes('#') || target.includes('/') ? definitionName(target) : target
-}
-
-/**
  * The string values a schema's own `propertyName` property is held to (`const`, or the
  * strings of `enum`), read from its `properties` or from those of an `allOf` member;
  * `undefined` when it holds the property to no fixed value.
@@ -113,8 +104,15 @@ export function discriminatedMembers(
   const resolved = members.map((member) => {
     const name = member.$ref === undefined ? undefined : definitionName(member.$ref)
     if (name === undefined) return { member, name, mapped: [], own: undefined }
+    // A `mapping` target names a definition by a reference such as
+    // `#/components/schemas/Cat`, or by a bare schema name such as `Cat`, which the
+    // Discriminator Object also allows.
     const mapped = mapping
-      .filter(([, target]) => target === member.$ref || mappingTargetName(target) === name)
+      .filter(([, target]) => {
+        const targetName =
+          target.includes('#') || target.includes('/') ? definitionName(target) : target
+        return target === member.$ref || targetName === name
+      })
       .map(([value]) => value)
     const definition =
       definitions !== undefined && Object.hasOwn(definitions, name) ? definitions[name] : undefined

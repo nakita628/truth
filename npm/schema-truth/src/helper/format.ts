@@ -23,11 +23,6 @@ function timeSource(precision: number | undefined, seconds: boolean) {
   return String.raw`${hhmm}:[0-5]\d\.\d{${precision}}`
 }
 
-/** The regex literal of an RFC 3339 `full-date` that is a real calendar date. */
-function datePattern() {
-  return `/^${DATE_PATTERN_SOURCE}$/`
-}
-
 /**
  * The regex literal of an RFC 3339 time: a `partial-time`, with the offset optional
  * unless `offset` is `false`, in which case none is accepted.
@@ -86,7 +81,8 @@ function isoPrecisionOf(schema: JSONSchema) {
  * formats and `x-uuidVersion` on `uuid`. `undefined` for a format with no pattern here.
  */
 export function formatPattern(schema: JSONSchema, format: string) {
-  if (format === 'date') return datePattern()
+  // An RFC 3339 `full-date` that is a real calendar date.
+  if (format === 'date') return `/^${DATE_PATTERN_SOURCE}$/`
   if (format === 'time') return timePattern(isoPrecisionOf(schema), schema['x-isoOffset'] !== false)
   if (format === 'date-time') {
     return datetimePattern({

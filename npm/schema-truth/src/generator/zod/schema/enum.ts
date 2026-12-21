@@ -1,37 +1,28 @@
 import { hasType, isComposite, isInt64, isPlainObject } from '../../../guard/index.js'
-import { bigintValueLiteral } from '../../../helper/bigint.js'
-import { makeOwnKey, zodErrorPart } from '../../../helper/index.js'
+import { enumLiteral, makeOwnKey, zodErrorPart } from '../../../helper/index.js'
 import type { JSONSchema } from '../../../parser/index.js'
 
+/**
+ * Generates a Zod enum schema. String enums map to `z.enum`, number/integer/
+ * boolean enums to `z.union([z.literal(...), ...])`, array enums to `z.tuple`
+ * or `z.union`, single values to `z.literal`.
+ *
+ * `x-error-message` (whole-enum) is applied **only to the outermost
+ * wrapper** (z.enum / z.union / z.tuple, or the bare z.literal in the
+ * single-value case). Inner z.literal entries inside a wrapper never
+ * receive a duplicate `error:` arg — Zod's outer wrapper already shadows
+ * inner messages on validation failure, so the inner copy was dead.
+ *
+ * Per-literal `x-enum-error-messages` was removed entirely: a rejected
+ * value by definition isn't in the enum, so a per-literal
+ * `value === 'admin'` branch can never match. Whole-enum messages
+ * come from `x-error-message`; finer-grained business rules belong in
+ * handler code, not the schema.
+ */
 export function _enum(schema: JSONSchema) {
-  /**
-   * Generates a Zod enum schema. String enums map to `z.enum`, number/integer/
-   * boolean enums to `z.union([z.literal(...), ...])`, array enums to `z.tuple`
-   * or `z.union`, single values to `z.literal`.
-   *
-   * `x-error-message` (whole-enum) is applied **only to the outermost
-   * wrapper** (z.enum / z.union / z.tuple, or the bare z.literal in the
-   * single-value case). Inner z.literal entries inside a wrapper never
-   * receive a duplicate `error:` arg — Zod's outer wrapper already shadows
-   * inner messages on validation failure, so the inner copy was dead.
-   *
-   * Per-literal `x-enum-error-messages` was removed entirely: a rejected
-   * value by definition isn't in the enum, so a per-literal
-   * `value === 'admin'` branch can never match. Whole-enum messages
-   * come from `x-error-message`; finer-grained business rules belong in
-   * handler code, not the schema.
-   */
-  function lit(v: unknown, isBigint: boolean) {
-    if (v === null) return 'null'
-    if (typeof v === 'string') return `'${v.replaceAll("'", "\\'")}'`
-    if (typeof v === 'number' && isBigint) return bigintValueLiteral(v)
-    if (typeof v === 'number' || typeof v === 'boolean') return String(v)
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- JSON.stringify returns undefined for undefined, a function or a symbol; lib.d.ts types it as string
-    return JSON.stringify(v) ?? 'null'
-  }
-
   // The members of an int64 / uint64 enum are bigint literals, as the value they match is.
   const isBigint = isInt64(schema)
+  const lit = (v: unknown) => enumLiteral(v, isBigint, (text) => `'${text.replaceAll("'", "\\'")}'`)
   if (!schema.enum || schema.enum.length === 0) return 'z.any()'
   // v3.0: x-enum-message overrides x-error-message for the enum wrapper.
   // Zod v4 `z.enum` emits a single issue code (`invalid_value`) for both
@@ -49,7 +40,7 @@ export function _enum(schema: JSONSchema) {
       const entries = Object.entries(v)
       return `z.strictObject({${entries.map(([k, member]) => `${makeOwnKey(k)}:${valueSchema(member)}`).join(',')}})`
     }
-    return `z.literal(${lit(v, isBigint)})`
+    return `z.literal(${lit(v)})`
   }
   // Inner literal — used inside a wrapper (z.union / z.tuple) that
   // already carries `errorArg`, so we don't repeat it.
@@ -57,7 +48,7 @@ export function _enum(schema: JSONSchema) {
   // Outer literal — used when the literal is the entire schema output.
   // Composite single values carry no error arg (rare; structural matcher only).
   const outerLit = (v: unknown) =>
-    isComposite(v) ? valueSchema(v) : `z.literal(${lit(v, isBigint)}${errorArg})`
+    isComposite(v) ? valueSchema(v) : `z.literal(${lit(v)}${errorArg})`
   // Inner tuple — used inside a z.union of multiple tuples; the outer
   // union's errorArg covers this tuple too, so neither the tuple wrapper
   // nor its inner literals receive errorArg.

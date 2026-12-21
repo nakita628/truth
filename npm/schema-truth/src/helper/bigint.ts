@@ -1,3 +1,4 @@
+import { isPlainObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { isBigintDigits, isPatternMatch, walkOnce, normalizeTypes } from '../utils/index.js'
 import {
@@ -294,16 +295,6 @@ export function bigintWireText(value: unknown) {
   return String(value)
 }
 
-/** Whether `value` is a plain object a default holds, not an array or `null`. */
-function isRecordValue(value: unknown): value is { readonly [key: string]: unknown } {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-/** An object literal key, a `__proto__` one computed so it stays an own key. */
-function objectKey(key: string) {
-  return key === '__proto__' ? '["__proto__"]' : JSON.stringify(key)
-}
-
 /**
  * A default written with bigint literals wherever a 64-bit integer node holds one of its
  * numbers (`[4n]`, `{"id":4n}`): `literal` spells every other value. The value is walked as
@@ -391,7 +382,7 @@ export function bigintDefaultLiteral(
       )
       return joined(parts, `[${parts.map((part) => part.text).join(',')}]`)
     }
-    if (isRecordValue(item)) {
+    if (isPlainObject(item)) {
       const sources = holders.filter(
         (holder) =>
           holder.properties !== undefined ||
@@ -406,7 +397,11 @@ export function bigintDefaultLiteral(
           element,
         ),
       )
-      const text = parts.map((part, index) => `${objectKey(keys[index] ?? '')}:${part.text}`)
+      // A `__proto__` key is computed, so it stays an own key of the object literal.
+      const text = parts.map((part, index) => {
+        const key = keys[index] ?? ''
+        return `${key === '__proto__' ? '["__proto__"]' : JSON.stringify(key)}:${part.text}`
+      })
       return joined(parts, `{${text.join(',')}}`)
     }
     return plain(item)
@@ -424,7 +419,7 @@ export function bigintDefaultLiteral(
     return plain(item)
   }
   // A scalar default is the callers' own (a number, `BigInt(...)`); this writes containers.
-  if (!Array.isArray(value) && !isRecordValue(value)) return undefined
+  if (!Array.isArray(value) && !isPlainObject(value)) return undefined
   const written = write(schema, value, new Set())
   if (!written.bigint) return undefined
   return written.dropped ? null : written.text

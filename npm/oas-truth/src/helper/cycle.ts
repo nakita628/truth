@@ -1,10 +1,5 @@
 import { isRecord } from '../utils/index.js'
 
-/** A JSON Pointer token, with `~` and `/` escaped. */
-function pointerToken(key: string) {
-  return key.replaceAll('~', '~0').replaceAll('/', '~1')
-}
-
 /**
  * Throws when `schema` refers back to one of its own ancestors as an object, as a
  * dereferenced document can (`s.properties.self = s`): oas-truth and the generators
@@ -24,7 +19,8 @@ export function assertAcyclicSchema(schema: unknown, slot: string, done = new We
     }
     ancestors.add(value)
     for (const [key, child] of Object.entries(value)) {
-      walk(child, `${pointer}/${pointerToken(key)}`)
+      // The key as a JSON Pointer token, with `~` and `/` escaped.
+      walk(child, `${pointer}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`)
     }
     ancestors.delete(value)
     done.add(value)
