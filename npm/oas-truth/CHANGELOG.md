@@ -1,5 +1,13 @@
 # oas-truth
 
+## 0.24.2
+
+### Patch Changes
+
+- [#694](https://github.com/nakita628/truth/pull/694) [`5efbca0`](https://github.com/nakita628/truth/commit/5efbca05ccb9daeb9dca4385629af3a432850976) Thanks [@nakita628](https://github.com/nakita628)! - Read the graph walk that orders schemas and finds recursion from `schema-truth`, which now exports it, instead of keeping a copy. Nothing generated changes.
+- Updated dependencies [[`5efbca0`](https://github.com/nakita628/truth/commit/5efbca05ccb9daeb9dca4385629af3a432850976)]:
+  - schema-truth@0.23.0
+
 ## 0.24.1
 
 ### Patch Changes
