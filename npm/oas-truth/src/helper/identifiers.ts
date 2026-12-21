@@ -41,10 +41,6 @@ function codePointAt(source: string, index: number) {
   return point === undefined ? '' : String.fromCodePoint(point)
 }
 
-function isIdentStart(ch: string) {
-  return /^[\p{ID_Start}$_]$/u.test(ch)
-}
-
 function isIdentPart(ch: string) {
   return /^[\p{ID_Continue}$\u200C\u200D]$/u.test(ch)
 }
@@ -131,10 +127,6 @@ const STARTS_REGEX_AFTER: { readonly [K in Previous['kind']]: (text: string) => 
   punctuator: (text) => text !== ')' && text !== ']' && text !== '}',
 }
 
-function startsRegex(previous: Previous) {
-  return STARTS_REGEX_AFTER[previous.kind](previous.text)
-}
-
 /** The first character after `start` that is not whitespace. */
 function nextSignificant(source: string, start: number) {
   let i = start
@@ -179,7 +171,8 @@ export function wrapReferences(
       result += expr.slice(start, i)
       continue
     }
-    const regexClose = ch === '/' && startsRegex(previous) ? regexEnd(expr, i) : undefined
+    const regexClose =
+      ch === '/' && STARTS_REGEX_AFTER[previous.kind](previous.text) ? regexEnd(expr, i) : undefined
     if (regexClose !== undefined) {
       i = regexClose
       result += expr.slice(start, i)
@@ -198,7 +191,7 @@ export function wrapReferences(
       previous = { kind: 'literal', text: '' }
       continue
     }
-    if (isIdentStart(ch)) {
+    if (/^[\p{ID_Start}$_]$/u.test(ch)) {
       i = readWord(expr, i + ch.length, isIdentPart)
       const ident = expr.slice(start, i)
       const isReference = names.has(ident) && !isPropertyName(expr, i, previous)

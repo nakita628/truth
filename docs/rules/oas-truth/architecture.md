@@ -38,6 +38,12 @@ type, a constant or another function is a `helper`.
   schema-truth emits for `components.schemas` (`UserSchema`). Two keys of one kind that read as one
   identifier are kept apart by `makeSchemaIdentifiers` over that kind's keys (`id` → `Id`, `Id` →
   `Id2`); every kind goes through `entriesWithIdentifiers` for it.
+- An adapter takes a schema from schema-truth as parts (`schemaTo<Lib>Parts`): the root's
+  expression, the comment lines above it, and the declarations a `$defs` document holds.
+  Nothing is read back out of a module's text, and `no-restricted-imports` keeps
+  `schemaTo<Lib>`, which returns that text, out of `src/adapter`. The import line is the
+  adapter's own (`renderImport`), since it serves a whole file: it names what that file's
+  code reads.
 - The output is **not formatted**: `=` without spaces, `;` between declarations. Formatting is the
   consumer's job; do not add a formatter here.
 - A `$ref` to `#/components/schemas/*` becomes the schema variable name, never an inline copy, so

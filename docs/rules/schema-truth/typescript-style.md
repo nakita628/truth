@@ -28,11 +28,14 @@ alone will not tell you.
 - **A function of `utils` stands alone** (`custom/standalone-function`): `src/utils` imports
   nothing, declares only exported functions, and none of them calls another. The moment a
   function needs a constant, a type or another function, it moves to `helper/`.
-- **A module of a generator is one function** (`custom/single-function-module`):
-  `generator/<lib>/index.ts` and every module of `generator/<lib>/schema/` declare the
-  function they export and nothing else at module level. See
-  [generators.md](./generators.md). `unicorn/consistent-function-scoping` is off for those
-  modules, since it would move every step back out.
+- **A module of a generator's `schema/` is one function** (`custom/single-function-module`):
+  every module of `generator/<lib>/schema/` declares the function it exports and nothing else
+  at module level. See [generators.md](./generators.md).
+  `unicorn/consistent-function-scoping` is off for those modules, since it would move every
+  step back out.
+- **No wrapper around one expression** (`custom/no-single-use-wrapper`): a private
+  module-level function that returns one short expression and is named in one place is
+  written where it is used. A type guard and an Effect program each stay a function.
 
 ## Where a module may import from
 

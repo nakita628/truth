@@ -1,17 +1,8 @@
 import type { Components, Schema } from '../openapi/index.js'
-import { isRecord } from '../utils/index.js'
+import { isRecord, safeDecode } from '../utils/index.js'
 
 /** The prefix of a reference to a Media Type Object under `components.mediaTypes`. */
 const MEDIA_TYPE_REF_PREFIX = '#/components/mediaTypes/'
-
-/** `value` percent-decoded, or as it is when it holds a malformed sequence (`%ZZ`). */
-function percentDecoded(value: string) {
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return value
-  }
-}
 
 /**
  * The Media Type Object `entry` stands for: itself, or what its `$ref` names under
@@ -28,7 +19,7 @@ function resolveMedia(
   if (typeof ref !== 'string') return entry
   if (!ref.startsWith(MEDIA_TYPE_REF_PREFIX) || seen.has(ref)) return undefined
   // A URI fragment is percent-decoded first, then RFC 6901 reads `~1` as `/` and `~0` as `~`.
-  const name = percentDecoded(ref.slice(MEDIA_TYPE_REF_PREFIX.length))
+  const name = safeDecode(ref.slice(MEDIA_TYPE_REF_PREFIX.length))
     .replaceAll('~1', '/')
     .replaceAll('~0', '~')
   return resolveMedia(mediaTypes?.[name], mediaTypes, new Set([...seen, ref]))

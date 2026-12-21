@@ -1,44 +1,25 @@
-import { schemaToArktype } from 'schema-truth/arktype'
-import { schemaToEffect } from 'schema-truth/effect'
-import { schemaToTypebox } from 'schema-truth/typebox'
-import { schemaToValibot } from 'schema-truth/valibot'
-import { schemaToZod } from 'schema-truth/zod'
+import { PARAM_STYLES, UNSAFE_GENERATED_MARKER } from 'schema-truth'
+import type { GenerateOptions, ParamIn, ParamStyle, SchemaParts } from 'schema-truth'
+import { schemaToArktypeParts } from 'schema-truth/arktype'
+import { schemaToEffectParts } from 'schema-truth/effect'
+import { schemaToTypeboxParts } from 'schema-truth/typebox'
+import { schemaToValibotParts } from 'schema-truth/valibot'
+import { schemaToZodParts } from 'schema-truth/zod'
 
 import type { Schema } from '../openapi/index.js'
 
 /**
- * Where a value arrives as text: an OpenAPI parameter location, or `formData` for a field of
- * a form body. schema-truth coerces the value from text for every one of them.
- */
-export type ParamIn = 'query' | 'path' | 'header' | 'cookie' | 'formData'
-
-/**
- * A Parameter Object's `style`: how its text is split into an array or an object.
+ * Where a value arrives as text (an OpenAPI parameter location, or `formData` for a field of
+ * a form body) and a Parameter Object's `style` (how its text is split into an array or an
+ * object): schema-truth's own, as it is what reads them.
  *
  * @see https://spec.openapis.org/oas/v3.2.0.html#style-values
  */
-export type ParamStyle =
-  | 'matrix'
-  | 'label'
-  | 'simple'
-  | 'form'
-  | 'spaceDelimited'
-  | 'pipeDelimited'
-  | 'deepObject'
-
-const PARAM_STYLES: readonly string[] = [
-  'matrix',
-  'label',
-  'simple',
-  'form',
-  'spaceDelimited',
-  'pipeDelimited',
-  'deepObject',
-] satisfies readonly ParamStyle[]
+export type { ParamIn, ParamStyle } from 'schema-truth'
 
 /** Narrow a Parameter Object's free-form `style` to one schema-truth reads. */
 export function isParamStyle(style: string): style is ParamStyle {
-  return PARAM_STYLES.includes(style)
+  return PARAM_STYLES.some((known) => known === style)
 }
 
 export type SchemaLib = 'zod' | 'valibot' | 'arktype' | 'effect' | 'typebox'
@@ -204,85 +185,6 @@ function isBareIdent(expr: string) {
   return /^[A-Za-z_$][\w$]*$/u.test(expr)
 }
 
-/**
- * Widen the rich `Schema` type to a bare JSON-Schema object for schema-truth.
- * `Schema` is not structurally assignable to its `JSONSchema` (e.g. `x-emailPattern`
- * literal unions differ), so this `as`-free bridge erases the incompatible members.
- */
-function toJsonSchema(schema: Schema): { readonly [k: string]: unknown } {
-  return schema
-}
-
-/** The wire options and definitions schema-truth reads, without an `undefined` member. */
-function wireOptions(paramIn: ParamIn | undefined, options: ToExpressionOptions | undefined) {
-  return {
-    ...(paramIn && { paramIn }),
-    ...(options?.style !== undefined && { style: options.style }),
-    ...(options?.explode !== undefined && { explode: options.explode }),
-    ...(options?.allowEmptyValue !== undefined && { allowEmptyValue: options.allowEmptyValue }),
-    ...(options?.contentType !== undefined && { contentType: options.contentType }),
-    ...(options?.properties !== undefined && { properties: options.properties }),
-    ...(options?.definitions !== undefined && { definitions: options.definitions }),
-  }
-}
-
-/**
- * The line schema-truth writes above a declaration that carries a code extension. oas-truth
- * reads the code extensions unless the host turned them off, so the line says nothing here and
- * is left out.
- */
-const CODE_EXTENSIONS_MARKER = '// @generated-with-unsafe-code-extensions'
-
-/**
- * Pull the bare expression out of a `export const X = <expr>` wrapper, then strip
- * cross-schema refs. The `//` comment lines above the declaration are returned apart, so a
- * marker never lands between `=` and the expression; the marker of the code extensions is
- * dropped.
- */
-function extractParts(code: string, stripRefs: (expr: string) => string = (s) => s) {
-  const lines = code.split('\n').filter((line) => !line.startsWith('import '))
-  const firstCode = lines.findIndex((line) => line.trim() !== '' && !line.startsWith('//'))
-  const head = firstCode === -1 ? lines : lines.slice(0, firstCode)
-  const comments = head.filter((line) => line.startsWith('//') && line !== CODE_EXTENSIONS_MARKER)
-  const joined = (firstCode === -1 ? [] : lines.slice(firstCode)).join('\n').trim()
-  const match = /^export const \w+ = (.+)$/su.exec(joined)
-  const expr = match?.[1]
-  const expression = stripRefs(expr === undefined ? joined : expr.replace(/;?\s*$/u, ''))
-  return { expression, comments }
-}
-
-/** An adapter's `toExpression` and `toExpressionParts` over one schema-truth call. */
-function expressionMethods(
-  generate: (
-    schema: Schema,
-    paramIn: ParamIn | undefined,
-    options: ToExpressionOptions | undefined,
-  ) => string,
-  stripRefs?: (expr: string) => string,
-) {
-  const toExpressionParts = (schema: Schema, paramIn?: ParamIn, options?: ToExpressionOptions) =>
-    extractParts(generate(schema, paramIn, options), stripRefs)
-  return {
-    toExpressionParts,
-    toExpression: (schema: Schema, paramIn?: ParamIn, options?: ToExpressionOptions) =>
-      toExpressionParts(schema, paramIn, options).expression,
-  }
-}
-
-/**
- * The `effect` modules `code` names, `Schema` always among them: the rule schema-truth's
- * Effect CLI writes its import line by.
- */
-function effectModules(code: string) {
-  return [
-    ...(/(?<![\w.])Effect\./u.test(code) ? ['Effect'] : []),
-    'Schema',
-    ...(/(?<![\w.])SchemaGetter\./u.test(code) ? ['SchemaGetter'] : []),
-    ...(/(?<![\w.])SchemaIssue\./u.test(code) ? ['SchemaIssue'] : []),
-    ...(/(?<![\w.])SchemaTransformation\./u.test(code) ? ['SchemaTransformation'] : []),
-  ]
-}
-
 /** What a host chooses once for every schema an adapter emits. */
 export type AdapterOptions = {
   /**
@@ -295,9 +197,68 @@ export type AdapterOptions = {
   readonly unsafeCodeExtensions?: boolean
 }
 
-/** The opt-in schema-truth reads: on unless the host turned the code extensions off. */
-function codeExtensionOptions(options: AdapterOptions | undefined) {
-  return { unsafeCodeExtensions: options?.unsafeCodeExtensions !== false }
+/**
+ * An adapter's `toExpression` and `toExpressionParts` over one `schemaTo<Lib>Parts`, which
+ * hands the expression and the comment blocks over apart: nothing is read back out of a
+ * module's text. Every adapter asks the same of it: no type export; the OpenAPI keywords; the
+ * code extensions, unless the host turned them off; and the wire options of the slot, without
+ * an `undefined` member. `ref` is handed over apart, for the one library that takes it.
+ *
+ * `lazy` matches the wrapper the library puts around a reference (`z.lazy(() => XSchema)`),
+ * which is taken off: the schemas builder wraps the references of a cycle itself, and no
+ * other.
+ */
+function expressionMethods(
+  // `Schema` is not assignable to schema-truth's `JSONSchema` (the literal unions of
+  // `x-emailPattern` differ), so the generator is taken as one that reads any JSON object.
+  generate: (
+    schema: { readonly [k: string]: unknown },
+    options: GenerateOptions,
+    ref: string | undefined,
+  ) => SchemaParts,
+  adapterOptions: AdapterOptions | undefined,
+  lazy?: RegExp,
+) {
+  function toExpressionParts(schema: Schema, paramIn?: ParamIn, options?: ToExpressionOptions) {
+    const { comments, declarations, declaration, expression } = generate(
+      schema,
+      {
+        exportType: false,
+        openapi: true,
+        readonly: false,
+        unsafeCodeExtensions: adapterOptions?.unsafeCodeExtensions !== false,
+        ...(paramIn && { paramIn }),
+        ...(options?.style !== undefined && { style: options.style }),
+        ...(options?.explode !== undefined && { explode: options.explode }),
+        ...(options?.allowEmptyValue !== undefined && { allowEmptyValue: options.allowEmptyValue }),
+        ...(options?.contentType !== undefined && { contentType: options.contentType }),
+        ...(options?.properties !== undefined && { properties: options.properties }),
+        ...(options?.definitions !== undefined && { definitions: options.definitions }),
+      },
+      options?.ref,
+    )
+    // A document that declares more than its root is those declarations, as no one expression
+    // holds them: the `$defs` document of a cycle, which the schemas builder reads as the
+    // container of its members. An expression loses the `;` or the line break a code
+    // extension ended its text with: a builder writes more after it.
+    const code =
+      declarations.length === 0
+        ? expression.replace(/;?\s*$/u, '')
+        : [...declarations, declaration].join('\n\n').trim()
+    return {
+      expression: lazy === undefined ? code : code.replaceAll(lazy, '$1'),
+      // The marker of the code extensions says nothing here, as oas-truth reads them unless
+      // the host turned them off: it is left out.
+      comments: comments
+        .flatMap((block) => block.split('\n'))
+        .filter((line) => line !== UNSAFE_GENERATED_MARKER),
+    }
+  }
+  return {
+    toExpressionParts,
+    toExpression: (schema: Schema, paramIn?: ParamIn, options?: ToExpressionOptions) =>
+      toExpressionParts(schema, paramIn, options).expression,
+  }
 }
 
 /** One factory per library; the mapped type makes a missing library a compile error. */
@@ -323,27 +284,13 @@ export function makeAdapter(lib: SchemaLib, options?: AdapterOptions) {
   return ADAPTERS[lib](options)
 }
 
-/** Inline `z.lazy(() => XSchema)` back to the bare `XSchema` reference. */
-function stripZodLazy(code: string) {
-  return code.replaceAll(/z\.lazy\(\(\)\s*=>\s*(\w+Schema)\)/gu, '$1')
-}
-
-/** Inline `v.lazy(() => XSchema)` back to the bare `XSchema` reference. */
-function stripValibotLazy(code: string) {
-  return code.replaceAll(/v\.lazy\(\(\)\s*=>\s*(\w+Schema)\)/gu, '$1')
-}
-
-/** Inline `Schema.suspend(() => XSchema)` back to the bare `XSchema` reference. */
-function stripEffectSuspend(code: string) {
-  return code.replaceAll(/Schema\.suspend\(\(\)\s*=>\s*(\w+Schema)\)/gu, '$1')
-}
-
 /**
- * Arktype's `$defs` document becomes `const types = scope({...}).export()` plus
- * a selected member. The schemas builder needs the `scope` body so it can alias
- * references that leave the cycle.
+ * Arktype's `$defs` document is `const types = scope({...}).export()` and a selected member.
+ * This is that scope as one expression, with the references that leave the cycle aliased into
+ * it, and `selection` read from what it exports: `.Member`, or nothing for the whole export.
+ * `undefined` when `containerExpr` holds no scope.
  */
-function renderArktypeCyclic(varName: string, containerExpr: string, externals: readonly string[]) {
+function arktypeScope(containerExpr: string, externals: readonly string[], selection: string) {
   const aliases = externals.map((ref) => `${ref}:${ref}`)
   // A scope its own entries reach through `$.type` (a wrapper inside the scope, #102) is
   // named `$`, so it is declared in an expression of its own.
@@ -351,43 +298,18 @@ function renderArktypeCyclic(varName: string, containerExpr: string, externals: 
     containerExpr,
   )?.[1]
   if (named !== undefined) {
-    return `(()=>{const $=scope({${[...aliases, named].join(',')}});return $.export().${varName}})()`
+    return `(()=>{const $=scope({${[...aliases, named].join(',')}});return $.export()${selection}})()`
   }
   const body = /scope\(\{([\s\S]*)\}\)\.export\(\)/u.exec(containerExpr)?.[1]
-  if (body === undefined) return containerExpr
-  return `scope({${[...aliases, body].join(',')}}).export().${varName}`
-}
-
-/**
- * The scope of a cycle with every member exported, for the members to share (#561): the
- * expression {@link renderArktypeCyclic} selects one member from, without the selection.
- */
-function renderArktypeCyclicContainer(containerExpr: string, externals: readonly string[]) {
-  const aliases = externals.map((ref) => `${ref}:${ref}`)
-  const named = /const \$ = scope\(\{([\s\S]*)\}\)\s*const types = \$\.export\(\)/u.exec(
-    containerExpr,
-  )?.[1]
-  if (named !== undefined) {
-    return `(()=>{const $=scope({${[...aliases, named].join(',')}});return $.export()})()`
-  }
-  const body = /scope\(\{([\s\S]*)\}\)\.export\(\)/u.exec(containerExpr)?.[1]
-  return body === undefined ? undefined : `scope({${[...aliases, body].join(',')}}).export()`
+  return body === undefined
+    ? undefined
+    : `scope({${[...aliases, body].join(',')}}).export()${selection}`
 }
 
 function makeZodAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   return {
     readsContentType: true,
-    ...expressionMethods(
-      (schema, paramIn, options) =>
-        schemaToZod(toJsonSchema(schema), {
-          exportType: false,
-          openapi: true,
-          readonly: false,
-          ...codeExtensionOptions(adapterOptions),
-          ...wireOptions(paramIn, options),
-        }),
-      stripZodLazy,
-    ),
+    ...expressionMethods(schemaToZodParts, adapterOptions, /z\.lazy\(\(\)\s*=>\s*(\w+Schema)\)/gu),
     renderImport() {
       return "import * as z from 'zod'"
     },
@@ -410,15 +332,9 @@ function makeValibotAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   return {
     readsContentType: true,
     ...expressionMethods(
-      (schema, paramIn, options) =>
-        schemaToValibot(toJsonSchema(schema), {
-          exportType: false,
-          openapi: true,
-          readonly: false,
-          ...codeExtensionOptions(adapterOptions),
-          ...wireOptions(paramIn, options),
-        }),
-      stripValibotLazy,
+      schemaToValibotParts,
+      adapterOptions,
+      /v\.lazy\(\(\)\s*=>\s*(\w+Schema)\)/gu,
     ),
     renderImport() {
       return "import * as v from 'valibot'"
@@ -446,15 +362,7 @@ function makeValibotAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
 
 function makeArktypeAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   return {
-    ...expressionMethods((schema, paramIn, options) =>
-      schemaToArktype(toJsonSchema(schema), {
-        exportType: false,
-        openapi: true,
-        readonly: false,
-        ...codeExtensionOptions(adapterOptions),
-        ...wireOptions(paramIn, options),
-      }),
-    ),
+    ...expressionMethods(schemaToArktypeParts, adapterOptions),
     renderImport(options) {
       // A file of nothing but `scope({...}).export().Member`, or of a `$ref` alias
       // (`export const FooSchema=BarSchema`), never calls `type`, and an unused import fails
@@ -468,8 +376,14 @@ function makeArktypeAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
     renderTypeInfer(constName) {
       return `export type ${constName}=typeof ${constName}.infer`
     },
-    renderCyclic: renderArktypeCyclic,
-    renderCyclicContainer: renderArktypeCyclicContainer,
+    // The schemas builder aliases the references that leave the cycle into the scope.
+    renderCyclic(varName, containerExpr, externals) {
+      return arktypeScope(containerExpr, externals, `.${varName}`) ?? containerExpr
+    },
+    // The scope with every member exported, for the members of one module to share (#561).
+    renderCyclicContainer(containerExpr, externals) {
+      return arktypeScope(containerExpr, externals, '')
+    },
     reservedTypeNames: ['type', 'scope'],
     readsContentType: true,
     withRef(expr, ref) {
@@ -480,18 +394,16 @@ function makeArktypeAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
 
 function makeTypeboxAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   return {
-    ...expressionMethods((schema, paramIn, options) =>
-      schemaToTypebox(toJsonSchema(schema), {
-        exportType: false,
-        openapi: true,
-        readonly: false,
-        ...codeExtensionOptions(adapterOptions),
-        ...wireOptions(paramIn, options),
-        ...(options?.ref !== undefined && { ref: options.ref }),
-      }),
+    // TypeBox has no wrap that registers a name afterwards, so `ref` goes to schema-truth,
+    // which puts it in the options of the outermost builder.
+    ...expressionMethods(
+      (schema, options, ref) =>
+        schemaToTypeboxParts(schema, ref === undefined ? options : { ...options, ref }),
+      adapterOptions,
     ),
     renderImport(options) {
-      // `Codec` only when the code calls it: a wire parameter read from its text.
+      // `Codec` only when the code calls it (a wire parameter read from its text), and
+      // `Static` only when type aliases are exported.
       const names = [
         ...(options?.code?.includes('Codec(') === true ? ['Codec'] : []),
         'Type',
@@ -509,18 +421,23 @@ function makeTypeboxAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
 function makeEffectAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
   return {
     ...expressionMethods(
-      (schema, paramIn, options) =>
-        schemaToEffect(toJsonSchema(schema), {
-          exportType: false,
-          openapi: true,
-          readonly: false,
-          ...codeExtensionOptions(adapterOptions),
-          ...wireOptions(paramIn, options),
-        }),
-      stripEffectSuspend,
+      schemaToEffectParts,
+      adapterOptions,
+      /Schema\.suspend\(\(\)\s*=>\s*(\w+Schema)\)/gu,
     ),
     renderImport(options) {
-      return `import { ${effectModules(options?.code ?? '').join(', ')} } from 'effect'`
+      // The `effect` modules the code names, `Schema` always among them: an import nothing
+      // reads fails `noUnusedLocals`. A name at the end of a longer one (`MySchemaIssue.`) or
+      // after a dot is no call.
+      const code = options?.code ?? ''
+      const modules = [
+        ...(/(?<![\w.])Effect\./u.test(code) ? ['Effect'] : []),
+        'Schema',
+        ...(/(?<![\w.])SchemaGetter\./u.test(code) ? ['SchemaGetter'] : []),
+        ...(/(?<![\w.])SchemaIssue\./u.test(code) ? ['SchemaIssue'] : []),
+        ...(/(?<![\w.])SchemaTransformation\./u.test(code) ? ['SchemaTransformation'] : []),
+      ]
+      return `import { ${modules.join(', ')} } from 'effect'`
     },
     renderTypeInfer(constName) {
       return `export type ${constName}=Schema.Schema.Type<typeof ${constName}>`

@@ -1,5 +1,14 @@
-import type { ComponentAdapter, ParamIn, ToExpressionOptions } from '../../adapter/index.js'
-import type { Schema } from '../../openapi/index.js'
+import type {
+  ComponentAdapter,
+  ParamIn,
+  SchemaSlot,
+  ToExpressionOptions,
+} from '../../adapter/index.js'
+import { valueToCode } from '../../helper/ref-resolver.js'
+import type { SchemaReplacementsOptions } from '../../helper/schema-replacements.js'
+import { makeSchemaReplacements } from '../../helper/schema-replacements.js'
+import type { Components, Schema } from '../../openapi/index.js'
+import { declarationFileName } from '../../utils/index.js'
 
 export type ComponentDeclaration = {
   readonly name: string
@@ -17,22 +26,95 @@ export type ComponentCodeOptions = {
 /**
  * Join declaration bodies the way `make<Kind>Code` already does: `;` between
  * entries, no `import ` line. `trailingNewline` matches examples / links /
- * security-schemes / parameters / headers. `importLine` is the line itself, or
- * built from the joined code, so it imports what the declarations name.
+ * security-schemes / parameters / headers. `importLine` is built from the joined code, so
+ * it imports what the declarations name.
  */
 export function joinDeclarations(
   declarations: readonly ComponentDeclaration[],
   options?: {
     readonly trailingNewline?: boolean
-    readonly importLine?: string | ((code: string) => string)
+    readonly importLine?: (code: string) => string
   },
 ) {
   if (declarations.length === 0) return ''
   const body = declarations.map((declaration) => declaration.code).join(';')
   const text = options?.trailingNewline === true ? `${body}\n` : body
-  const importLine =
-    typeof options?.importLine === 'function' ? options.importLine(body) : options?.importLine
+  const importLine = options?.importLine?.(body)
   return importLine === undefined || importLine === '' ? text : `${importLine}\n\n${text}`
+}
+
+/**
+ * The declaration of a component that is data: `export const <Ident><suffix>=<code>`, `as
+ * const` with `readonly`, under the name the component has in the document and in the file
+ * named after its identifier.
+ */
+export function makeValueDeclaration(
+  name: string,
+  ident: string,
+  suffix: string,
+  code: string,
+  options: ComponentCodeOptions | undefined,
+) {
+  const varName = `${ident}${suffix}`
+  const asConst = options?.readonly === true ? ' as const' : ''
+  return {
+    name,
+    varName,
+    fileName: declarationFileName(ident),
+    code: `export const ${varName}=${code}${asConst}`,
+  }
+}
+
+/**
+ * The declaration of a component that is a schema (a parameter, a header, a media type):
+ * `export const <Ident><suffix>=<expression>` under the comment lines schema-truth wrote for
+ * it, the host's `wrapSchema` applied for its slot, and the inferred type after it when types
+ * are exported.
+ */
+export function makeSchemaDeclaration(
+  adapter: ComponentAdapter,
+  declared: {
+    readonly name: string
+    readonly ident: string
+    readonly suffix: string
+    readonly slot: SchemaSlot
+  },
+  parts: { readonly expression: string; readonly leading: string },
+  options: ComponentCodeOptions | undefined,
+) {
+  const varName = `${declared.ident}${declared.suffix}`
+  const expression = adapter.wrapSchema
+    ? adapter.wrapSchema(parts.expression, declared.slot)
+    : parts.expression
+  const typeExport = options?.exportTypes === true ? `\n\n${adapter.renderTypeInfer(varName)}` : ''
+  return {
+    name: declared.name,
+    varName,
+    fileName: declarationFileName(declared.ident),
+    code: `${parts.leading}export const ${varName}=${expression}${typeExport}`,
+  }
+}
+
+/**
+ * `value` as code, with every schema slot under it replaced by the adapter's expression: what
+ * a component that holds slots (a response, a request body, a path item, a callback) is
+ * declared as. A slot and a nested `$ref` read the caller's collision map and the document's
+ * schemas and media types.
+ */
+export function slottedCode(
+  value: unknown,
+  adapter: ComponentAdapter,
+  components: Components,
+  options: ComponentCodeOptions | undefined,
+  slot: Pick<SchemaReplacementsOptions, 'label' | 'slot' | 'isNamed'>,
+) {
+  const replacements = makeSchemaReplacements(value, adapter, {
+    ...slot,
+    ...(options?.identifiers && { identifiers: options.identifiers }),
+    ...(components.schemas && { schemas: components.schemas }),
+    ...(components.mediaTypes && { mediaTypes: components.mediaTypes }),
+  })
+  return valueToCode(value, replacements, options?.identifiers)
 }
 
 /**

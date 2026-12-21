@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { schemaToTypebox } from './index.js'
+import type { SchemaParts } from '../../helper/index.js'
+import type { TypeboxGenerateOptions } from '../../options/index.js'
+import type { JSONSchema } from '../../parser/index.js'
+import { schemaToTypebox, schemaToTypeboxParts } from './index.js'
 
 describe('schemaToTypebox', () => {
   it('should drop a scalar default on an array schema', () => {
@@ -828,5 +831,82 @@ const Count = Type.Integer()
 export const Root = Type.Object({p:Type.Object({count:Type.Optional(Count)})})
 
 export type Root = Static<typeof Root>`)
+  })
+})
+
+describe('schemaToTypeboxParts', () => {
+  it.concurrent.each<[JSONSchema, TypeboxGenerateOptions | undefined, SchemaParts]>([
+    [
+      { type: 'string' },
+      undefined,
+      {
+        comments: [],
+        imports: "import { Type, type Static } from 'typebox'",
+        declarations: [],
+        declaration: 'export const Schema = Type.String()',
+        expression: 'Type.String()',
+        type: 'export type Schema = Static<typeof Schema>',
+      },
+    ],
+    [
+      {
+        title: 'Zoo',
+        type: 'object',
+        properties: { animal: { $ref: '#/$defs/Animal' } },
+        required: ['animal'],
+        $defs: { Animal: { type: 'string' } },
+      },
+      { exportType: false },
+      {
+        comments: [],
+        imports: "import { Type, type Static } from 'typebox'",
+        declarations: ['const Animal = Type.String()'],
+        declaration: 'export const Zoo = Type.Object({animal:Animal})',
+        expression: 'Type.Object({animal:Animal})',
+      },
+    ],
+    // A cycle is one `Type.Cyclic` map, the root's expression: nothing is declared ahead of it.
+    [
+      { title: 'Node', type: 'object', properties: { next: { $ref: '#' } } },
+      { exportType: false, ref: 'Node' },
+      {
+        comments: [],
+        imports: "import { Type, type Static } from 'typebox'",
+        declarations: [],
+        declaration:
+          "export const Node = Type.Cyclic({\nNode: Type.Object({next:Type.Optional(Type.Ref('Node'))})\n},'Node',{ref:\"Node\"})",
+        expression:
+          "Type.Cyclic({\nNode: Type.Object({next:Type.Optional(Type.Ref('Node'))})\n},'Node',{ref:\"Node\"})",
+      },
+    ],
+    [
+      { title: 'Odd', type: 'object', not: { type: 'string' } },
+      { exportType: false },
+      {
+        comments: [
+          '// FIXME: JSON Schema `not` is not enforced by this generator; TypeBox v1 has no runtime `Type.Not` and `Value.Check` ignores the keyword (the schema is generated without it)',
+        ],
+        imports: "import { Type, type Static } from 'typebox'",
+        declarations: [],
+        declaration: 'export const Odd = Type.Object({})',
+        expression: 'Type.Object({})',
+      },
+    ],
+    // `Codec` is imported when the code calls it: a wire value read from its text.
+    [
+      { type: 'integer' },
+      { exportType: false, paramIn: 'query' },
+      {
+        comments: [],
+        imports: "import { Codec, Type, type Static } from 'typebox'",
+        declarations: [],
+        declaration:
+          'export const Schema = Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
+        expression:
+          'Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))',
+      },
+    ],
+  ])('schemaToTypeboxParts(%o, %o)', (schema, options, expected) => {
+    expect(schemaToTypeboxParts(schema, options)).toStrictEqual(expected)
   })
 })

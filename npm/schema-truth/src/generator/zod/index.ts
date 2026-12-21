@@ -5,6 +5,7 @@ import {
   findCodeExtensionKeysInSchema,
   hasRootSelfReference,
   hoistNestedRefs,
+  joinParts,
   planDocument,
   renderDefinitions,
   rootNameOf,
@@ -19,10 +20,10 @@ import type { JSONSchema } from '../../parser/index.js'
 import { type, zod } from './schema/index.js'
 
 /**
- * A whole JSON Schema document as a Zod module: imports, `$defs` in dependency order,
- * the root export, and the inferred type.
+ * A JSON Schema document as the parts of a Zod module: what `schemaToZod` joins. A caller
+ * that writes a module of its own takes the root's expression and declares it itself.
  */
-export function schemaToZod(input: JSONSchema, options?: GenerateOptions) {
+export function schemaToZodParts(input: JSONSchema, options?: GenerateOptions) {
   // Every schema a reference reaches is a top-level definition, and a polymorphic base
   // and its subtypes do not refer to each other in a loop.
   const prepared = withPolymorphicBases(hoistNestedRefs(sanitizeSchema(input)))
@@ -55,20 +56,27 @@ export function schemaToZod(input: JSONSchema, options?: GenerateOptions) {
     (def, name) => `const ${name}: z.ZodType<_${name}> = ${zod(def, name, true, emitOptions)}`,
   )
 
-  const rootSchema = zod(plan.root, rootName, true, emitOptions)
-  const rootExport = needsTypeDef
-    ? `export const ${rootName}: z.ZodType<_${rootName}> = ${rootSchema}`
-    : `export const ${rootName} = ${rootSchema}`
+  const expression = zod(plan.root, rootName, true, emitOptions)
 
-  return [
-    ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
-    shadowedWireMemberComments(schema, emitOptions).join('\n'),
-    `import * as z from 'zod'`,
-    typeDefsCode,
-    schemaDefsCode,
-    rootExport,
-    ...(exportType ? [`export type ${rootName} = z.infer<typeof ${rootName}>`] : []),
-  ]
-    .filter(Boolean)
-    .join('\n\n')
+  return {
+    comments: [
+      ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
+      shadowedWireMemberComments(schema, emitOptions).join('\n'),
+    ].filter(Boolean),
+    imports: `import * as z from 'zod'`,
+    declarations: [typeDefsCode, schemaDefsCode].filter(Boolean),
+    declaration: needsTypeDef
+      ? `export const ${rootName}: z.ZodType<_${rootName}> = ${expression}`
+      : `export const ${rootName} = ${expression}`,
+    expression,
+    ...(exportType && { type: `export type ${rootName} = z.infer<typeof ${rootName}>` }),
+  }
+}
+
+/**
+ * A whole JSON Schema document as a Zod module: imports, `$defs` in dependency order,
+ * the root export, and the inferred type.
+ */
+export function schemaToZod(input: JSONSchema, options?: GenerateOptions) {
+  return joinParts(schemaToZodParts(input, options))
 }

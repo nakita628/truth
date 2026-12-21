@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { schemaToZod } from './index.js'
+import type { SchemaParts } from '../../helper/index.js'
+import type { GenerateOptions } from '../../options/index.js'
+import type { JSONSchema } from '../../parser/index.js'
+import { schemaToZod, schemaToZodParts } from './index.js'
 
 describe('schemaToZod', () => {
   it('should generate simple schema without definitions', () => {
@@ -1229,5 +1232,71 @@ describe('schemaToZod with definitions from the caller', () => {
     expect(() =>
       schemaToZod(schema, { exportType: false, openapi: true, definitions: malformed }),
     ).not.toThrow()
+  })
+})
+
+describe('schemaToZodParts', () => {
+  it.concurrent.each<[JSONSchema, GenerateOptions | undefined, SchemaParts]>([
+    [
+      { type: 'string' },
+      undefined,
+      {
+        comments: [],
+        imports: "import * as z from 'zod'",
+        declarations: [],
+        declaration: 'export const Schema = z.string()',
+        expression: 'z.string()',
+        type: 'export type Schema = z.infer<typeof Schema>',
+      },
+    ],
+    // What the root reads is declared ahead of it, and the root is annotated.
+    [
+      {
+        title: 'Zoo',
+        type: 'object',
+        properties: { animal: { $ref: '#/$defs/Animal' } },
+        required: ['animal'],
+        $defs: { Animal: { type: 'string' } },
+      },
+      { exportType: false },
+      {
+        comments: [],
+        imports: "import * as z from 'zod'",
+        declarations: [
+          'type _Zoo = {animal: _Animal}\n\ntype _Animal = string',
+          'const Animal: z.ZodType<_Animal> = z.string()',
+        ],
+        declaration: 'export const Zoo: z.ZodType<_Zoo> = z.object({animal:z.lazy(() => Animal)})',
+        expression: 'z.object({animal:z.lazy(() => Animal)})',
+      },
+    ],
+    [
+      { type: 'string', 'x-transform': '.transform((value) => value.trim())' },
+      { exportType: false, unsafeCodeExtensions: true },
+      {
+        comments: ['// @generated-with-unsafe-code-extensions'],
+        imports: "import * as z from 'zod'",
+        declarations: [],
+        declaration: 'export const Schema = z.string().transform((value) => value.trim())',
+        expression: 'z.string().transform((value) => value.trim())',
+      },
+    ],
+    [
+      { title: 'Flag', oneOf: [{ type: 'integer' }, { type: 'string', enum: ['1'] }] },
+      { exportType: false, paramIn: 'query' },
+      {
+        comments: [
+          '// ⚠️ union member "1" is never read from the wire: its text "1" reads as the earlier integer member',
+        ],
+        imports: "import * as z from 'zod'",
+        declarations: [],
+        declaration:
+          "export const Flag = z.union([z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()),z.literal('1')])",
+        expression:
+          "z.union([z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()),z.literal('1')])",
+      },
+    ],
+  ])('schemaToZodParts(%o, %o)', (schema, options, expected) => {
+    expect(schemaToZodParts(schema, options)).toStrictEqual(expected)
   })
 })

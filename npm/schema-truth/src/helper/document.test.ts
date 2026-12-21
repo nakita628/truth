@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 
+import type { SchemaParts } from './document.js'
 import {
   emitOptionsOf,
+  joinParts,
   missingDefinitionComment,
   planDocument,
   renderDefinitions,
@@ -94,5 +96,42 @@ describe('renderDefinitions', () => {
 
   it('writes the missing-definition comment with the name', () => {
     expect(missingDefinitionComment('User')).toBe('// ⚠️ missing definition for User')
+  })
+})
+
+describe('joinParts', () => {
+  it.concurrent.each<[SchemaParts, string]>([
+    [
+      {
+        comments: [],
+        imports: "import * as z from 'zod'",
+        declarations: [],
+        declaration: 'export const Name = z.string()',
+        expression: 'z.string()',
+      },
+      "import * as z from 'zod'\n\nexport const Name = z.string()",
+    ],
+    // A blank line stands between two parts; the lines of one comment block stay together.
+    [
+      {
+        comments: ['// marker', '// first\n// second'],
+        imports: "import * as z from 'zod'",
+        declarations: ['type _Tree = {kids?: _Tree[]}', 'const Leaf = z.string()'],
+        declaration: 'export const Tree: z.ZodType<_Tree> = z.object({})',
+        expression: 'z.object({})',
+        type: 'export type Tree = z.infer<typeof Tree>',
+      },
+      [
+        '// marker',
+        '// first\n// second',
+        "import * as z from 'zod'",
+        'type _Tree = {kids?: _Tree[]}',
+        'const Leaf = z.string()',
+        'export const Tree: z.ZodType<_Tree> = z.object({})',
+        'export type Tree = z.infer<typeof Tree>',
+      ].join('\n\n'),
+    ],
+  ])('joinParts(%o) -> %s', (parts, expected) => {
+    expect(joinParts(parts)).toBe(expected)
   })
 })

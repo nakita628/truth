@@ -286,11 +286,6 @@ export function objectGuard(schema: JSONSchema, options: EmitOptions | undefined
   )
 }
 
-/** A combinator member with no `type` and no `$ref`, whose type the node gives it. */
-function isUntypedMember(member: JSONSchema) {
-  return member.type === undefined && member.$ref === undefined
-}
-
 /**
  * A member typed `object` and no other value type, which carries its own guard
  * (`['object', 'array']` takes arrays and carries none).
@@ -313,9 +308,12 @@ export function objectGuardMember(
   options: EmitOptions | undefined,
   isUnion = false,
 ) {
-  // One member typed `object` guards an intersection; a union lets an array in through any
-  // untyped member, so it takes the guard whatever the other members are.
-  if (!members.some(isUntypedMember)) return undefined
+  // An untyped member has no `type` and no `$ref`: the node gives it its type. One member
+  // typed `object` guards an intersection; a union lets an array in through any untyped
+  // member, so it takes the guard whatever the other members are.
+  if (!members.some((member) => member.type === undefined && member.$ref === undefined)) {
+    return undefined
+  }
   if (!isUnion && members.some(isTypedObjectMember)) return undefined
   // Only a node of no other value type: `['object', 'string']` takes a string. `null` (a
   // nullable node) joins outside this member, so the guard does not refuse it.

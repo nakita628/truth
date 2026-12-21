@@ -27,11 +27,6 @@ export type TypeFlavour = {
   readonly omitsProto?: boolean
 }
 
-/** Whether an `allOf` member is a 64-bit integer, or a `$ref` that may name one. */
-function mayHoldBigint(member: JSONSchema) {
-  return member.$ref !== undefined || (member.type === 'integer' && isInt64(member))
-}
-
 /**
  * The TypeScript type of a schema, as the declaration that accompanies a recursive
  * schema (`type _Category = ...`) spells it. A `$ref` names a sibling declaration
@@ -87,7 +82,9 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
     const written = schema.allOf.filter((s) => !isShapelessMember(s))
     // A plain `integer` member beside a 64-bit one, or beside a `$ref` that may name one,
     // is read as its keywords (#402), so the value's type is the other member's.
-    const hostAt = written.findIndex(mayHoldBigint)
+    const hostAt = written.findIndex(
+      (member) => member.$ref !== undefined || (member.type === 'integer' && isInt64(member)),
+    )
     const members = written
       .filter((member, index) => hostAt === -1 || index === hostAt || !isPlainIntegerMember(member))
       .map(type)

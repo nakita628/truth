@@ -1,6 +1,5 @@
 import { hasType, isComposite, isInt64 } from '../../../guard/index.js'
-import { bigintValueLiteral } from '../../../helper/bigint.js'
-import { effectError, deepEqualSchema } from '../../../helper/index.js'
+import { effectError, deepEqualSchema, enumLiteral } from '../../../helper/index.js'
 import type { JSONSchema } from '../../../parser/index.js'
 
 /**
@@ -21,18 +20,9 @@ import type { JSONSchema } from '../../../parser/index.js'
  * finer-grained business rules belong in handler code, not the schema.
  */
 export function _enum(schema: JSONSchema) {
-  function literal(v: unknown, isBigint: boolean) {
-    if (v === null) return 'null'
-    if (typeof v === 'string') return `"${v}"`
-    if (typeof v === 'number' && isBigint) return bigintValueLiteral(v)
-    if (typeof v === 'number' || typeof v === 'boolean') return String(v)
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- JSON.stringify returns undefined for undefined, a function or a symbol; lib.d.ts types it as string
-    return JSON.stringify(v) ?? 'null'
-  }
-
   if (!schema.enum || schema.enum.length === 0) return 'Schema.Unknown'
   const isBigint = isInt64(schema)
-  const lit = (v: unknown) => literal(v, isBigint)
+  const lit = (v: unknown) => enumLiteral(v, isBigint, (text) => `"${text}"`)
 
   // v3.0: x-enum-message overrides x-error-message for the enum wrapper.
   const enumMessage = schema['x-enum-message']

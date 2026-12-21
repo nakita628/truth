@@ -1,7 +1,7 @@
-import { DEFINITION_REF_PREFIXES } from '../constants/index.js'
 import { isObjectPrototypeProperty, isRecord } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { isPatternMatch } from '../utils/index.js'
+import { definitionOf } from './default.js'
 import { regexConstructor, regexScope } from './regex.js'
 import type { RegexScope } from './regex.js'
 import { isOptionalByDefault } from './schema.js'
@@ -11,18 +11,6 @@ import type { SchemaDefinitions } from './schema.js'
 export type EvaluatedProperties = {
   readonly names: readonly string[]
   readonly patterns: readonly string[]
-}
-
-function definitionOf(ref: string, definitions: SchemaDefinitions | undefined) {
-  if (definitions === undefined) return undefined
-  for (const prefix of DEFINITION_REF_PREFIXES) {
-    if (!ref.startsWith(prefix)) continue
-    const rest = ref.slice(prefix.length)
-    if (rest === '' || rest.includes('/')) return undefined
-    const name = decodeURIComponent(rest)
-    return Object.hasOwn(definitions, name) ? definitions[name] : undefined
-  }
-  return undefined
 }
 
 /**
@@ -285,13 +273,6 @@ function isEmptyBranch(evaluated: BranchEvaluated) {
   return evaluated !== 'all' && evaluated.names.length === 0 && evaluated.patterns.length === 0
 }
 
-/** The string names of a `required` list; anything else names none. */
-function requiredNames(required: unknown): readonly string[] {
-  return Array.isArray(required)
-    ? required.filter((name): name is string => typeof name === 'string')
-    : []
-}
-
 /**
  * The keys an object's own key check reads, branch by branch ({@link ObjectEvaluatedKeys}).
  * `isOwnDefault` says whether a property's emitter fills it with a default, by default
@@ -326,13 +307,16 @@ export function objectEvaluatedKeys(
     )
   }
   const defaultedNames = Object.keys(schema.properties ?? {}).filter(isDefaulted)
+  // The string names of the `required` list of `if`; anything else names none.
+  const ifRequired: unknown = typeof schema.if === 'object' ? schema.if.required : undefined
+  const ifRequiredNames = Array.isArray(ifRequired)
+    ? ifRequired.filter((name): name is string => typeof name === 'string')
+    : []
   // The keys `if` declares, those its patterns match, and those it requires all read the
   // parsed value (#272).
   const ifReadsDefault =
     typeof schema.if === 'object' &&
-    ([...Object.keys(schema.if.properties ?? {}), ...requiredNames(schema.if.required)].some(
-      isDefaulted,
-    ) ||
+    ([...Object.keys(schema.if.properties ?? {}), ...ifRequiredNames].some(isDefaulted) ||
       Object.keys(schema.if.patternProperties ?? {}).some((pattern) =>
         defaultedNames.some((name) => isPatternMatch(pattern, name)),
       ))

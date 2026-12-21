@@ -5,6 +5,7 @@ import {
   findCodeExtensionKeysInSchema,
   hasRootSelfReference,
   hoistNestedRefs,
+  joinParts,
   planDocument,
   renderDefinitions,
   rootNameOf,
@@ -19,21 +20,21 @@ import type { JSONSchema } from '../../parser/index.js'
 import { type, valibot } from './schema/index.js'
 
 /**
- * A whole JSON Schema document as a Valibot module: imports, `$defs` in dependency
- * order, the root export, and the inferred output type.
+ * A recursive declaration needs an explicit annotation, since the schema is referenced
+ * inside its own initializer. `GenericSchema<TInput, TOutput>` pins the input to the
+ * output when given a single argument, which rejects any schema whose input differs — a
+ * field with a `default`, say — so only the output is constrained here. `_X` describes
+ * the output, which is what `v.InferOutput` reads.
  */
-export function schemaToValibot(input: JSONSchema, options?: GenerateOptions) {
-  /**
-   * A recursive declaration needs an explicit annotation, since the schema is referenced
-   * inside its own initializer. `GenericSchema<TInput, TOutput>` pins the input to the
-   * output when given a single argument, which rejects any schema whose input differs — a
-   * field with a `default`, say — so only the output is constrained here. `_X` describes
-   * the output, which is what `v.InferOutput` reads.
-   */
-  function annotation(name: string) {
-    return `v.GenericSchema<unknown, _${name}>`
-  }
+function annotation(name: string) {
+  return `v.GenericSchema<unknown, _${name}>`
+}
 
+/**
+ * A JSON Schema document as the parts of a Valibot module: what `schemaToValibot` joins. A
+ * caller that writes a module of its own takes the root's expression and declares it itself.
+ */
+export function schemaToValibotParts(input: JSONSchema, options?: GenerateOptions) {
   // Every schema a reference reaches is a top-level definition, and a polymorphic base
   // and its subtypes do not refer to each other in a loop.
   const prepared = withPolymorphicBases(hoistNestedRefs(sanitizeSchema(input)))
@@ -66,20 +67,29 @@ export function schemaToValibot(input: JSONSchema, options?: GenerateOptions) {
     (def, name) => `const ${name}: ${annotation(name)} = ${valibot(def, name, true, emitOptions)}`,
   )
 
-  const rootSchema = valibot(plan.root, rootName, true, emitOptions)
-  const rootExport = needsTypeDef
-    ? `export const ${rootName}: ${annotation(rootName)} = ${rootSchema}`
-    : `export const ${rootName} = ${rootSchema}`
+  const expression = valibot(plan.root, rootName, true, emitOptions)
 
-  return [
-    ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
-    shadowedWireMemberComments(schema, emitOptions).join('\n'),
-    `import * as v from 'valibot'`,
-    typeDefsCode,
-    schemaDefsCode,
-    rootExport,
-    ...(exportType ? [`export type ${rootName}Output = v.InferOutput<typeof ${rootName}>`] : []),
-  ]
-    .filter(Boolean)
-    .join('\n\n')
+  return {
+    comments: [
+      ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
+      shadowedWireMemberComments(schema, emitOptions).join('\n'),
+    ].filter(Boolean),
+    imports: `import * as v from 'valibot'`,
+    declarations: [typeDefsCode, schemaDefsCode].filter(Boolean),
+    declaration: needsTypeDef
+      ? `export const ${rootName}: ${annotation(rootName)} = ${expression}`
+      : `export const ${rootName} = ${expression}`,
+    expression,
+    ...(exportType && {
+      type: `export type ${rootName}Output = v.InferOutput<typeof ${rootName}>`,
+    }),
+  }
+}
+
+/**
+ * A whole JSON Schema document as a Valibot module: imports, `$defs` in dependency
+ * order, the root export, and the inferred output type.
+ */
+export function schemaToValibot(input: JSONSchema, options?: GenerateOptions) {
+  return joinParts(schemaToValibotParts(input, options))
 }

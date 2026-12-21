@@ -1,15 +1,11 @@
 import { isComposite } from '../../../guard/index.js'
+import { enumLiteral } from '../../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../../helper/meta.js'
 import type { JSONSchema } from '../../../parser/index.js'
 
 export function _enum(schema: JSONSchema, ref?: string) {
-  function lit(v: unknown) {
-    if (v === null) return 'null'
-    if (typeof v === 'string') return JSON.stringify(v)
-    if (typeof v === 'number' || typeof v === 'boolean') return String(v)
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- JSON.stringify returns undefined for undefined, a function or a symbol; lib.d.ts types it as string
-    return JSON.stringify(v) ?? 'null'
-  }
+  // A member is written as JSON holds it: a number stays a number, whatever the format.
+  const lit = (v: unknown) => enumLiteral(v, false, (text) => JSON.stringify(text))
 
   /**
    * One enum member as a TypeBox type. TypeBox v1's `TLiteralValue` excludes `null`

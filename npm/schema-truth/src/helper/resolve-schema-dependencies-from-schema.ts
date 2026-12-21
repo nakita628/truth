@@ -3,26 +3,18 @@ import { localDefinitionName } from './cyclic.js'
 import { collectDefinitions } from './schema.js'
 import { walkSchema } from './walk.js'
 
-/** The definition name the fragment of an external `$ref` points at, if it names one. */
-function fragmentDefinitionName(fragment: string) {
-  return (
-    /^\/(?:definitions|\$defs)\/(?<name>[^/]+)$/u.exec(fragment)?.groups?.name ??
-    /^\/(?<name>[^/]+)$/u.exec(fragment)?.groups?.name
-  )
-}
-
-/** A node that is a reference into a document: what it points at is the whole of what it says. */
-function isPointerNode(node: { readonly [k: string]: unknown }) {
-  return typeof node.$ref === 'string' && node.$ref.includes('#')
-}
-
 /**
  * The definition names a definition refers to, sorted. A reference node is not descended
  * into, so a sibling keyword beside a `$ref` adds no edge.
  */
 function collectRefs(definition: JSONSchema) {
   const refs = new Set<string>()
-  for (const node of walkSchema(definition, { prune: isPointerNode })) {
+  // A node that is a reference into a document is not descended into: what it points at is
+  // the whole of what it says.
+  const nodes = walkSchema(definition, {
+    prune: (node) => typeof node.$ref === 'string' && node.$ref.includes('#'),
+  })
+  for (const node of nodes) {
     const ref = node.$ref
     if (typeof ref !== 'string' || ref === '#') continue
     const local = localDefinitionName(ref)
@@ -30,7 +22,10 @@ function collectRefs(definition: JSONSchema) {
     if (!ref.includes('#')) continue
     const [, fragment] = ref.split('#')
     if (!fragment) continue
-    const external = fragmentDefinitionName(fragment)
+    // The definition name the fragment of an external `$ref` points at, if it names one.
+    const external =
+      /^\/(?:definitions|\$defs)\/(?<name>[^/]+)$/u.exec(fragment)?.groups?.name ??
+      /^\/(?<name>[^/]+)$/u.exec(fragment)?.groups?.name
     if (external !== undefined) refs.add(external)
   }
   return [...refs].toSorted()

@@ -126,9 +126,9 @@ function ownDiscriminatorValues(
  */
 function distinctOwnValues(
   mappingKeys: readonly string[],
-  takenNames: ReadonlySet<string>,
   members: readonly { readonly name: string; readonly own: readonly string[] | undefined }[],
 ) {
+  const takenNames = new Set(mappingKeys)
   const counts = new Map<string, number>()
   for (const value of [...mappingKeys, ...members.flatMap(({ own }) => [...new Set(own)])]) {
     counts.set(value, (counts.get(value) ?? 0) + 1)
@@ -187,7 +187,6 @@ export function pinOwnDiscriminatorValues(node: Schema, schemas: { readonly [k: 
   const chosen = distinctOwnValues(
     // A key whose target is not a string is no mapping entry, as schema-truth reads it.
     mapping.flatMap(([value, target]) => (typeof target === 'string' ? [value] : [])),
-    new Set(mapping.flatMap(([value, target]) => (typeof target === 'string' ? [value] : []))),
     unmapped,
   )
   const pinned = unmapped.flatMap(({ ref }, index) =>

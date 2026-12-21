@@ -20,11 +20,6 @@ function isDefinitionRef(ref: string) {
   })
 }
 
-/** A local JSON Pointer `$ref` deeper than a definition: `#/$defs/A/properties/b`. */
-function isNestedPointer(ref: string) {
-  return ref.startsWith('#/') && !isDefinitionRef(ref)
-}
-
 function decodeToken(token: string) {
   return decodeURIComponent(token).replaceAll('~1', '/').replaceAll('~0', '~')
 }
@@ -45,7 +40,13 @@ function collectNestedPointers(node: unknown, found: Set<string>) {
   }
   if (typeof node !== 'object' || node === null) return
   for (const [key, value] of Object.entries(node)) {
-    if (key === '$ref' && typeof value === 'string' && isNestedPointer(value)) found.add(value)
+    // A local JSON Pointer `$ref` deeper than a definition: `#/$defs/A/properties/b`.
+    const isNested =
+      key === '$ref' &&
+      typeof value === 'string' &&
+      value.startsWith('#/') &&
+      !isDefinitionRef(value)
+    if (isNested) found.add(value)
     else if (!DATA_KEYWORDS.has(key)) collectNestedPointers(value, found)
   }
 }

@@ -1,4 +1,4 @@
-import { isRecord } from '../utils/index.js'
+import { isRecord, makeSafeKey } from '../utils/index.js'
 import { makeSchemaVarName } from './naming.js'
 
 export function valueToCode(
@@ -48,10 +48,10 @@ function encodeValue(
       if (varName) return varName
     }
     seen.add(value)
-    const entries = Object.entries(value).map(([k, v]) => {
-      const key = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/u.test(k) ? k : JSON.stringify(k)
-      return `${key}:${encodeValue(v, codeReplacements, identifiers, seen, namesReferences)}`
-    })
+    const entries = Object.entries(value).map(
+      ([k, v]) =>
+        `${makeSafeKey(k)}:${encodeValue(v, codeReplacements, identifiers, seen, namesReferences)}`,
+    )
     seen.delete(value)
     return `{${entries.join(',')}}`
   }

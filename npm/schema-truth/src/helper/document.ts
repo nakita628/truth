@@ -72,6 +72,37 @@ export function rootNameOf(
   return schema.title ? toName(schema.title) : fallback
 }
 
+/**
+ * A generated document, apart: what `schemaTo<Lib>` joins into a module. A caller that lays
+ * out a module of its own, as oas-truth does to declare each schema under its own name, takes
+ * the parts in place of the text.
+ */
+export type SchemaParts = {
+  /** The comment blocks above the import: the marker of the code extensions, the warnings. */
+  readonly comments: readonly string[]
+  /** The import line of the library, naming what the code below it reads. */
+  readonly imports: string
+  /** What the root reads and is declared ahead of it: recursive types, definitions, a scope. */
+  readonly declarations: readonly string[]
+  /** The root's declaration: `export const <Name> = <expression>`. */
+  readonly declaration: string
+  /** The root's expression, which is all of the document when `declarations` is empty. */
+  readonly expression: string
+  /** The declaration of the inferred type, when the type is exported. */
+  readonly type?: string
+}
+
+/** The parts of a document as the text of one module, a blank line between them. */
+export function joinParts(parts: SchemaParts) {
+  return [
+    ...parts.comments,
+    parts.imports,
+    ...parts.declarations,
+    parts.declaration,
+    ...(parts.type === undefined ? [] : [parts.type]),
+  ].join('\n\n')
+}
+
 /** The comment left where a `$ref` names a definition the document does not hold. */
 export function missingDefinitionComment(name: string) {
   return `${MISSING_DEFINITION_PREFIX}${name}`

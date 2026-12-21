@@ -323,9 +323,11 @@ export function objectBesideCombinator(
   ) {
     return undefined
   }
-  // Beside `unevaluatedProperties` the generators read `patternProperties` with it, as one.
+  // Beside `unevaluatedProperties` the generators read `patternProperties`, and the message
+  // it reports, with it, as one.
   const movesOut = (key: string) =>
-    isSiblingObjectKey(key) && !(restricts && isPatternPropertiesKey(key))
+    isSiblingObjectKey(key) &&
+    !(restricts && (key === 'patternProperties' || key === 'x-patternProperties-message'))
   // With only the names left to check, the split would give back the same node.
   if (restricts && entries.every(([key, value]) => !movesOut(key) || isNamingOnly(key, value))) {
     return undefined
@@ -457,11 +459,6 @@ export function combinatorTakesObjectsOnly(
   const every = (members: readonly JSONSchema[] | undefined) =>
     members !== undefined && members.length > 0 && members.every(isObject)
   return schema.allOf?.some(isObject) === true || every(schema.anyOf) || every(schema.oneOf)
-}
-
-/** Whether `key` is `patternProperties` or the message it reports. */
-function isPatternPropertiesKey(key: string) {
-  return key === 'patternProperties' || key === 'x-patternProperties-message'
 }
 
 /** Whether the object keyword `key` only names keys: `properties` whose schemas hold nothing. */

@@ -52,6 +52,16 @@ export default defineConfig({
     // above and are not restated; this list only adds rules from the pedantic / style /
     // restriction / nursery categories, which no category enables.
     rules: {
+      // Purpose: keep a step that is one short expression where it is used. A private function
+      //          that returns three lines or fewer and is named in one place gives the reader a
+      //          jump and nothing else. A comment above it does not make it a function: what the
+      //          comment says is written above the line that holds the expression.
+      //          A type guard narrows only as a function, so it stays one.
+      // NG:      function stripZodLazy(code: string) { return code.replaceAll(LAZY, '$1') }
+      //          const expression = stripZodLazy(written)
+      // OK:      const expression = written.replaceAll(LAZY, '$1')
+      // OK:      function isSchema(value: unknown): value is Schema { return isRecord(value) }
+      'custom/no-single-use-wrapper': 'error',
       'custom/type-pascal-case': 'error',
       'custom/predicate-is-name': 'error',
       'custom/identifier-case': 'error',
@@ -571,9 +581,34 @@ export default defineConfig({
       {
         files: ['src/adapter/**'],
         rules: {
+          // Purpose: an adapter takes a schema from schema-truth as parts. `schemaTo<Lib>`
+          //          returns the text of a module, and an expression read back out of that
+          //          text is what the parts replace: the import line dropped by its first
+          //          word, the declaration matched by a pattern.
+          // NG:      import { schemaToZod } from 'schema-truth/zod'
+          // OK:      import { schemaToZodParts } from 'schema-truth/zod'
           'no-restricted-imports': [
             'error',
             {
+              paths: [
+                'schema-truth',
+                'schema-truth/arktype',
+                'schema-truth/effect',
+                'schema-truth/typebox',
+                'schema-truth/valibot',
+                'schema-truth/zod',
+              ].map((name) => ({
+                name,
+                importNames: [
+                  'schemaToArktype',
+                  'schemaToEffect',
+                  'schemaToTypebox',
+                  'schemaToValibot',
+                  'schemaToZod',
+                ],
+                message:
+                  "an adapter takes a schema as parts (`schemaTo<Lib>Parts`): a module's text is not read back",
+              })),
               patterns: [
                 {
                   regex: '^(\\.\\./)+(generator|helper|utils)(/.*)?$',

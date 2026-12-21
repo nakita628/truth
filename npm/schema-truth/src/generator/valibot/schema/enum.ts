@@ -1,6 +1,5 @@
 import { hasType, isInt64 } from '../../../guard/index.js'
-import { bigintValueLiteral } from '../../../helper/bigint.js'
-import { deepEqualExpression, valibotErrorPart } from '../../../helper/index.js'
+import { deepEqualExpression, enumLiteral, valibotErrorPart } from '../../../helper/index.js'
 import type { JSONSchema } from '../../../parser/index.js'
 
 /**
@@ -20,15 +19,6 @@ import type { JSONSchema } from '../../../parser/index.js'
  * finer-grained business rules belong in handler code, not the schema.
  */
 export function _enum(schema: JSONSchema) {
-  function lit(v: unknown, isBigint: boolean) {
-    if (v === null) return 'null'
-    if (typeof v === 'string') return `'${v.replaceAll("'", "\\'")}'`
-    if (typeof v === 'number' && isBigint) return bigintValueLiteral(v)
-    if (typeof v === 'number' || typeof v === 'boolean') return String(v)
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- JSON.stringify returns undefined for undefined, a function or a symbol; lib.d.ts types it as string
-    return JSON.stringify(v) ?? 'null'
-  }
-
   if (!schema.enum || schema.enum.length === 0) return 'v.any()'
   const isBigint = isInt64(schema)
   // v3.0: x-enum-message overrides x-error-message for the enum wrapper.
@@ -41,7 +31,8 @@ export function _enum(schema: JSONSchema) {
   const litSchema = (v: unknown, errPart: string) => {
     if (v === null) return `v.null(${errPart.replace(/^,/, '')})`
     if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
-      return `v.literal(${lit(v, isBigint)}${errPart})`
+      const literal = enumLiteral(v, isBigint, (text) => `'${text.replaceAll("'", "\\'")}'`)
+      return `v.literal(${literal}${errPart})`
     }
     return `v.custom<${JSON.stringify(v)}>((input) => ${deepEqualExpression(v, 'input')}${errPart})`
   }
