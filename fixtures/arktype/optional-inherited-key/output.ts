@@ -1,6 +1,10 @@
 import { type } from 'arktype'
 
-export const Optional = type({ 'toString?': 'unknown', 'valueOf?': 'unknown', 'name?': 'string' })
+export const OptionalSchema = type({
+  'toString?': 'unknown',
+  'valueOf?': 'unknown',
+  'name?': 'string',
+})
   .narrow(
     (data, ctx) =>
       !globalThis.Object.hasOwn(data, 'toString') ||
@@ -20,4 +24,4 @@ export const Optional = type({ 'toString?': 'unknown', 'valueOf?': 'unknown', 'n
     ),
   )
 
-export type Optional = typeof Optional.infer
+export type Optional = typeof OptionalSchema.infer

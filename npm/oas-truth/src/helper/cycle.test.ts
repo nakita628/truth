@@ -256,9 +256,9 @@ describe('a builder given a recursion as an object (#244)', () => {
     expect(makeSchemasCode({ schemas: { Node: node() } }, zod)).toBe(
       `import * as z from 'zod'
 
-type NodeType={"name"?:string;"next"?:NodeType}
+type Node={"name"?:string;"next"?:Node}
 
-export const NodeSchema:z.ZodType<NodeType>=z.object({name:z.string().exactOptional(),next:z.lazy(() => NodeSchema).exactOptional()})
+export const NodeSchema:z.ZodType<Node>=z.object({name:z.string().exactOptional(),next:z.lazy(() => NodeSchema).exactOptional()})
 `,
     )
   })

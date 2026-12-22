@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const InnerDefault = type({
+export const InnerDefaultSchema = type({
   'p?': type(
     type({ 'b?': 'string' }).and(
       type('object').narrow(
@@ -25,4 +25,4 @@ export const InnerDefault = type({
   ),
 )
 
-export type InnerDefault = typeof InnerDefault.infer
+export type InnerDefault = typeof InnerDefaultSchema.infer

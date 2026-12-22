@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Digits = v.object({
+export const DigitsSchema = v.object({
   max: v.optional(
     v.pipe(
       v.union([
@@ -106,4 +106,4 @@ export const Digits = v.object({
   ),
 })
 
-export type DigitsOutput = v.InferOutput<typeof Digits>
+export type Digits = v.InferOutput<typeof DigitsSchema>

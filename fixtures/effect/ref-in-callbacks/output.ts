@@ -1,20 +1,10 @@
 import { Schema } from 'effect'
 
-type _Doc = {
-  readonly a?: string
-  readonly list?: readonly { [key: string]: unknown }[]
-  readonly kind?: string
-}
+const BaseSchema = Schema.Struct({ meta: Schema.String })
 
-type _Base = { readonly meta: string }
+const NeedsKindSchema = Schema.Struct({ kind: Schema.String })
 
-type _NeedsKind = { readonly kind: string }
-
-const Base: Schema.Schema<_Base> = Schema.Struct({ meta: Schema.String })
-
-const NeedsKind: Schema.Schema<_NeedsKind> = Schema.Struct({ kind: Schema.String })
-
-export const Doc: Schema.Schema<_Doc> = Schema.Unknown.check(
+export const DocSchema = Schema.Unknown.check(
   Schema.makeFilter(
     (input) =>
       Schema.is(
@@ -24,8 +14,7 @@ export const Doc: Schema.Schema<_Doc> = Schema.Unknown.check(
             list: Schema.optionalKey(
               Schema.Array(Schema.Struct({})).check(
                 Schema.makeFilter(
-                  (input) =>
-                    input.filter((item) => Schema.is(Schema.suspend(() => Base))(item)).length >= 1,
+                  (input) => input.filter((item) => Schema.is(BaseSchema)(item)).length >= 1,
                 ),
               ),
             ),
@@ -45,8 +34,7 @@ export const Doc: Schema.Schema<_Doc> = Schema.Unknown.check(
           list: Schema.optionalKey(
             Schema.Array(Schema.Struct({})).check(
               Schema.makeFilter(
-                (input) =>
-                  input.filter((item) => Schema.is(Schema.suspend(() => Base))(item)).length >= 1,
+                (input) => input.filter((item) => Schema.is(BaseSchema)(item)).length >= 1,
               ),
             ),
           ),
@@ -62,7 +50,7 @@ export const Doc: Schema.Schema<_Doc> = Schema.Unknown.check(
         globalThis.Object.entries(input).every(
           ([key, value]) =>
             !($re0 ??= new globalThis.RegExp('^p-')).test(key) ||
-            Schema.is(Schema.toEncoded(Schema.suspend(() => Base)))(value),
+            Schema.is(Schema.toEncoded(BaseSchema))(value),
         ))(undefined),
     ),
     Schema.makeFilter((input) =>
@@ -71,13 +59,12 @@ export const Doc: Schema.Schema<_Doc> = Schema.Unknown.check(
           ([key, value]) =>
             ['a', 'list', 'kind'].includes(key) ||
             ($re0 ??= new globalThis.RegExp('^p-')).test(key) ||
-            Schema.is(Schema.toEncoded(Schema.suspend(() => Base)))(value),
+            Schema.is(Schema.toEncoded(BaseSchema))(value),
         ))(undefined),
     ),
     Schema.makeFilter(
-      (input) =>
-        !globalThis.Object.hasOwn(input, 'a') || Schema.is(Schema.suspend(() => NeedsKind))(input),
+      (input) => !globalThis.Object.hasOwn(input, 'a') || Schema.is(NeedsKindSchema)(input),
     ),
   )
 
-export type Doc = typeof Doc.Type
+export type Doc = typeof DocSchema.Type

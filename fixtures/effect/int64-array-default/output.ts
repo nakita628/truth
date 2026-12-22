@@ -1,6 +1,6 @@
 import { Effect, Schema, SchemaTransformation } from 'effect'
 
-export const Ids = Schema.Struct({
+export const IdsSchema = Schema.Struct({
   ids: Schema.Array(
     Schema.Union([
       Schema.BigInt,
@@ -77,4 +77,4 @@ export const Ids = Schema.Struct({
   }).pipe(Schema.withDecodingDefault(Effect.succeed({ id: globalThis.BigInt(2), name: 'x' }))),
 })
 
-export type Ids = typeof Ids.Type
+export type Ids = typeof IdsSchema.Type

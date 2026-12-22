@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Open = Type.Object({
+export const OpenSchema = Type.Object({
   open: Type.Optional(Type.Object({ a: Type.Optional(Type.String()) })),
   counted: Type.Optional(Type.Object({}, { minProperties: 2 })),
   merged: Type.Optional(
@@ -26,4 +26,4 @@ export const Open = Type.Object({
   ),
 })
 
-export type Open = Static<typeof Open>
+export type Open = Static<typeof OpenSchema>

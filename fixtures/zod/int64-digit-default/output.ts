@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Digits = z.object({
+export const DigitsSchema = z.object({
   max: z
     .union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)])
     .transform((val) => globalThis.BigInt(val))
@@ -51,4 +51,4 @@ export const Digits = z.object({
     .exactOptional(),
 })
 
-export type Digits = z.infer<typeof Digits>
+export type Digits = z.infer<typeof DigitsSchema>

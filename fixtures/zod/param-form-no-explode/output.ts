@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Ids = z.preprocess(
+export const IdsSchema = z.preprocess(
   (val) => {
     if (typeof val !== 'string') return val
     const text = val
@@ -22,4 +22,4 @@ export const Ids = z.preprocess(
   ),
 )
 
-export type Ids = z.infer<typeof Ids>
+export type Ids = z.infer<typeof IdsSchema>

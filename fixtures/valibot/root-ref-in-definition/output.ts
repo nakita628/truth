@@ -1,24 +1,14 @@
 import * as v from 'valibot'
 
-type _Node = _Branch | _Leaf
+const LeafSchema = v.object({ kind: v.literal('leaf'), value: v.exactOptional(v.number()) })
 
-type _Leaf = { kind: 'leaf'; value?: number }
+type Branch = { kind: 'branch'; children: Node[] }
 
-type _Branch = { kind: 'branch'; children: _Node[] }
-
-const Leaf: v.GenericSchema<unknown, _Leaf> = v.object({
-  kind: v.literal('leaf'),
-  value: v.exactOptional(v.number()),
-})
-
-const Branch: v.GenericSchema<unknown, _Branch> = v.object({
+const BranchSchema: v.GenericSchema<unknown, Branch> = v.object({
   kind: v.literal('branch'),
-  children: v.array(v.lazy(() => Node)),
+  children: v.array(v.lazy(() => NodeSchema)),
 })
 
-export const Node: v.GenericSchema<unknown, _Node> = v.union([
-  v.lazy(() => Branch),
-  v.lazy(() => Leaf),
-])
+export type Node = Branch | v.InferOutput<typeof LeafSchema>
 
-export type NodeOutput = v.InferOutput<typeof Node>
+export const NodeSchema: v.GenericSchema<unknown, Node> = v.union([BranchSchema, LeafSchema])

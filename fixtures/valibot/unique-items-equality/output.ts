@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Batch = v.object({
+export const BatchSchema = v.object({
   lines: v.exactOptional(
     v.pipe(
       v.unknown(),
@@ -158,4 +158,4 @@ export const Batch = v.object({
   ),
 })
 
-export type BatchOutput = v.InferOutput<typeof Batch>
+export type Batch = v.InferOutput<typeof BatchSchema>

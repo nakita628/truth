@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Product = Type.Object({
+export const ProductSchema = Type.Object({
   id: Type.Integer({ description: 'The unique identifier for a product' }),
   name: Type.String({ description: 'Name of the product' }),
   price: Type.Number({ exclusiveMinimum: 0 }),

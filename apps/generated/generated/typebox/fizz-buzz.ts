@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const FizzBuzzString = Type.Object({
+export const FizzBuzzStringSchema = Type.Object({
   value: Type.Union([
     Type.Literal('1'),
     Type.Literal('2'),

@@ -17,7 +17,7 @@ describe('makeParametersCode', () => {
       },
     } as unknown as Components
     expect(makeParametersCode(components, zod, true)).toBe(
-      "import * as z from 'zod'\n\nexport const LimitParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int().min(1))\n\nexport type LimitParamsSchema=z.infer<typeof LimitParamsSchema>\n",
+      "import * as z from 'zod'\n\nexport const LimitParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int().min(1))\n\nexport type LimitParams=z.infer<typeof LimitParamsSchema>\n",
     )
   })
 
@@ -37,7 +37,7 @@ describe('makeParametersCode', () => {
       },
     } as unknown as Components
     expect(makeParametersCode(components, valibot, true)).toBe(
-      "import * as v from 'valibot'\n\nexport const LimitParamsSchema=v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer',minimum:1}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger(),v.minValue(1))\n\nexport type LimitParamsSchema=v.InferOutput<typeof LimitParamsSchema>\n",
+      "import * as v from 'valibot'\n\nexport const LimitParamsSchema=v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer',minimum:1}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger(),v.minValue(1))\n\nexport type LimitParams=v.InferOutput<typeof LimitParamsSchema>\n",
     )
   })
 
@@ -48,7 +48,7 @@ describe('makeParametersCode', () => {
       },
     } as unknown as Components
     expect(makeParametersCode(components, arktype, true)).toBe(
-      'import { type } from \'arktype\'\n\nexport const LimitParamsSchema=type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 1")\n\nexport type LimitParamsSchema=typeof LimitParamsSchema.infer\n',
+      'import { type } from \'arktype\'\n\nexport const LimitParamsSchema=type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 1")\n\nexport type LimitParams=typeof LimitParamsSchema.infer\n',
     )
   })
 
@@ -57,7 +57,7 @@ describe('makeParametersCode', () => {
       parameters: { Limit: { name: 'limit', in: 'query', schema: { type: 'integer' } } },
     } as unknown as Components
     expect(makeParametersCode(components, effect, true)).toBe(
-      "import { Schema, SchemaTransformation } from 'effect'\n\nexport const LimitParamsSchema=Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt())\n\nexport type LimitParamsSchema=Schema.Schema.Type<typeof LimitParamsSchema>\n",
+      "import { Schema, SchemaTransformation } from 'effect'\n\nexport const LimitParamsSchema=Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt())\n\nexport type LimitParams=Schema.Schema.Type<typeof LimitParamsSchema>\n",
     )
   })
 

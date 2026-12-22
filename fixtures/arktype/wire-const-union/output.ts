@@ -3,7 +3,7 @@
 
 import { type } from 'arktype'
 
-export const Query = type({
+export const QuerySchema = type({
   'level?': type('unknown').pipe((data, ctx) => {
     for (const branch of [
       type("'1'"),
@@ -60,4 +60,4 @@ export const Query = type({
   }),
 })
 
-export type Query = typeof Query.infer
+export type Query = typeof QuerySchema.infer

@@ -1,8 +1,8 @@
 import { Type, type Static } from 'typebox'
 
-const Tags = Type.Array(Type.String())
+const TagsSchema = Type.Array(Type.String())
 
-export const Untyped = Type.Object({
+export const UntypedSchema = Type.Object({
   sized: Type.Optional(
     Type.Unsafe<any>(
       Type.Union([
@@ -68,7 +68,7 @@ export const Untyped = Type.Object({
   ),
   refSized: Type.Optional(
     Type.Intersect([
-      Tags,
+      TagsSchema,
       Type.Unsafe<any>(
         Type.Union([
           Type.Array(Type.Any(), { minItems: 1 }),
@@ -98,4 +98,4 @@ export const Untyped = Type.Object({
   ),
 })
 
-export type Untyped = Static<typeof Untyped>
+export type Untyped = Static<typeof UntypedSchema>

@@ -1,7 +1,7 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  File: [
+  FileSchema: [
     { 'name?': 'string' },
     '&',
     [
@@ -11,8 +11,8 @@ const types = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  Upload: [
-    { 'blob?': ['instanceof', globalThis.File], 'meta?': 'File' },
+  UploadSchema: [
+    { 'blob?': ['instanceof', globalThis.File], 'meta?': 'FileSchema' },
     '&',
     [
       'object',
@@ -23,6 +23,6 @@ const types = scope({
   ],
 }).export()
 
-export const Upload = types.Upload
+export const UploadSchema = types.UploadSchema
 
-export type Upload = typeof Upload.infer
+export type Upload = typeof UploadSchema.infer

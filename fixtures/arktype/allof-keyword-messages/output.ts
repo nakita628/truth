@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Messaged = type({
+export const MessagedSchema = type({
   'n?': type('unknown')
     .narrow(
       (data, ctx) =>
@@ -23,4 +23,4 @@ export const Messaged = type({
   ),
 )
 
-export type Messaged = typeof Messaged.infer
+export type Messaged = typeof MessagedSchema.infer

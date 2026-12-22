@@ -1,6 +1,6 @@
 import { Schema, SchemaTransformation } from 'effect'
 
-export const Ids = Schema.Unknown.pipe(
+export const IdsSchema = Schema.Unknown.pipe(
   Schema.decodeTo(
     Schema.Unknown,
     SchemaTransformation.transform<unknown, unknown>({
@@ -41,4 +41,4 @@ export const Ids = Schema.Unknown.pipe(
   ),
 )
 
-export type Ids = typeof Ids.Type
+export type Ids = typeof IdsSchema.Type

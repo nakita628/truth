@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Siblings = v.object({
+export const SiblingsSchema = v.object({
   bare: v.exactOptional(
     v.intersect([
       v.union([
@@ -55,4 +55,4 @@ export const Siblings = v.object({
   ),
 })
 
-export type SiblingsOutput = v.InferOutput<typeof Siblings>
+export type Siblings = v.InferOutput<typeof SiblingsSchema>

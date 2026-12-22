@@ -1,20 +1,8 @@
 import * as v from 'valibot'
 
-type _Lengths = {
-  max?: string
-  min?: string
-  nonEmpty?: string
-  empty?: string
-  exact?: string
-  messages?: string
-  member?: _Text
-}
+const TextSchema = v.string()
 
-type _Text = string
-
-const Text: v.GenericSchema<unknown, _Text> = v.string()
-
-export const Lengths: v.GenericSchema<unknown, _Lengths> = v.object({
+export const LengthsSchema = v.object({
   max: v.exactOptional(v.pipe(v.string(), v.maxCodePoints(1))),
   min: v.exactOptional(v.pipe(v.string(), v.minCodePoints(2))),
   nonEmpty: v.exactOptional(v.pipe(v.string(), v.minCodePoints(1))),
@@ -25,7 +13,7 @@ export const Lengths: v.GenericSchema<unknown, _Lengths> = v.object({
   ),
   member: v.exactOptional(
     v.intersect([
-      v.lazy(() => Text),
+      TextSchema,
       v.pipe(
         v.any(),
         v.check((input) => typeof input !== 'string' || globalThis.Array.from(input).length <= 1),
@@ -34,4 +22,4 @@ export const Lengths: v.GenericSchema<unknown, _Lengths> = v.object({
   ),
 })
 
-export type LengthsOutput = v.InferOutput<typeof Lengths>
+export type Lengths = v.InferOutput<typeof LengthsSchema>

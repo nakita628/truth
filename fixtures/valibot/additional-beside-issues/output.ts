@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Extras = v.object({
+export const ExtrasSchema = v.object({
   held: v.exactOptional(
     v.intersect([
       v.intersect([
@@ -228,4 +228,4 @@ export const Extras = v.object({
   ),
 })
 
-export type ExtrasOutput = v.InferOutput<typeof Extras>
+export type Extras = v.InferOutput<typeof ExtrasSchema>

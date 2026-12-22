@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect'
 
-export const Lists = Schema.Struct({
+export const ListsSchema = Schema.Struct({
   pair: Schema.optionalKey(
     Schema.TupleWithRest(
       Schema.Tuple([
@@ -39,4 +39,4 @@ export const Lists = Schema.Struct({
   ).pipe(Schema.withDecodingDefault(Effect.succeed(['a', 1]))),
 })
 
-export type Lists = typeof Lists.Type
+export type Lists = typeof ListsSchema.Type

@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Siblings = type({
+export const SiblingsSchema = type({
   'bare?': type(
     type(
       type(
@@ -93,4 +93,4 @@ export const Siblings = type({
   ),
 )
 
-export type Siblings = typeof Siblings.infer
+export type Siblings = typeof SiblingsSchema.infer

@@ -1,6 +1,6 @@
 import { Schema, SchemaTransformation } from 'effect'
 
-export const Ranked = Schema.Struct({
+export const RankedSchema = Schema.Struct({
   rank: Schema.Unknown.pipe(
     Schema.decodeTo(
       Schema.Unknown,
@@ -23,4 +23,4 @@ export const Ranked = Schema.Struct({
   ).pipe(Schema.decodeTo(Schema.Literals(['none', '7', -1n, 2n, 7n]))),
 })
 
-export type Ranked = typeof Ranked.Type
+export type Ranked = typeof RankedSchema.Type

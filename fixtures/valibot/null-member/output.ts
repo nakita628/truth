@@ -5,4 +5,4 @@ export const Schema = v.object({
   count: v.exactOptional(v.union([v.pipe(v.number(), v.integer(), v.minValue(0)), v.null()])),
 })
 
-export type SchemaOutput = v.InferOutput<typeof Schema>
+export type Schema = v.InferOutput<typeof Schema>

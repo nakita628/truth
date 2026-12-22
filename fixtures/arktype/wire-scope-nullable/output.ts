@@ -1,8 +1,8 @@
 import { scope, type } from 'arktype'
 
 const $ = scope({
-  Code: "'a' | 'b'",
-  Tag: type('string').narrow(
+  CodeSchema: "'a' | 'b'",
+  TagSchema: type('string').narrow(
     (data, ctx) =>
       globalThis.Array.from(data).length >= 1 ||
       ctx.reject({
@@ -11,7 +11,7 @@ const $ = scope({
         actual: globalThis.String(globalThis.Array.from(data).length),
       }),
   ),
-  Query: () =>
+  QuerySchema: () =>
     $.type([
       [
         'object',
@@ -118,7 +118,7 @@ const $ = scope({
           let branches: readonly ((data: unknown) => unknown)[] | undefined
           return type('unknown').pipe((data, ctx): unknown => {
             branches ??= [
-              $.type('Code'),
+              $.type('CodeSchema'),
               type('string').pipe((data, ctx) => {
                 const value = /^-?(?:0|[1-9]\d*)$/.test(data)
                   ? globalThis.Number(data)
@@ -148,7 +148,7 @@ const $ = scope({
                     : [data],
               ],
               '|>',
-              'Tag[] | null',
+              'TagSchema[] | null',
             ]).brand('Tags'),
         ],
         'fixed?': () =>
@@ -159,7 +159,7 @@ const $ = scope({
               (data) => (data === undefined || globalThis.Array.isArray(data) ? data : [data]),
             ],
             '|>',
-            'Tag[]',
+            'TagSchema[]',
           ]).readonly(),
       },
     ]).pipe((data) => ({ ...data })),
@@ -167,6 +167,6 @@ const $ = scope({
 
 const types = $.export()
 
-export const Query = types.Query
+export const QuerySchema = types.QuerySchema
 
-export type Query = typeof Query.infer
+export type Query = typeof QuerySchema.infer

@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Closed = z.object({
+export const ClosedSchema = z.object({
   box: z
     .intersection(
       z.intersection(
@@ -122,4 +122,4 @@ export const Closed = z.object({
     .default({}),
 })
 
-export type Closed = z.infer<typeof Closed>
+export type Closed = z.infer<typeof ClosedSchema>

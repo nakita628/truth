@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Conditionals = type({
+export const ConditionalsSchema = type({
   'code?': type('string').narrow(
     (data: unknown) =>
       !type('string')
@@ -36,4 +36,4 @@ export const Conditionals = type({
   ),
 )
 
-export type Conditionals = typeof Conditionals.infer
+export type Conditionals = typeof ConditionalsSchema.infer

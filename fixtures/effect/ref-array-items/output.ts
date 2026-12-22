@@ -1,24 +1,13 @@
 import { Effect, Schema, SchemaGetter, SchemaIssue } from 'effect'
 
-type _Batch = { readonly ids?: _List & readonly _Count[] }
+const CountSchema = Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(1))
 
-type _Count = number
+const ListSchema = Schema.Array(Schema.Number.check(Schema.isInt())).check(Schema.isMaxLength(3))
 
-type _List = readonly number[]
-
-const Count: Schema.Schema<_Count> = Schema.Number.check(
-  Schema.isInt(),
-  Schema.isGreaterThanOrEqualTo(1),
-)
-
-const List: Schema.Schema<_List> = Schema.Array(Schema.Number.check(Schema.isInt())).check(
-  Schema.isMaxLength(3),
-)
-
-export const Batch: Schema.Schema<_Batch> = Schema.Struct({
+export const BatchSchema = Schema.Struct({
   ids: (() => {
-    const M0 = Schema.suspend(() => List)
-    const M1 = Schema.Array(Schema.suspend(() => Count))
+    const M0 = ListSchema
+    const M1 = Schema.Array(CountSchema)
     const isAll = (input: unknown): input is typeof M0.Type & typeof M1.Type =>
       Schema.is(M0)(input) && Schema.is(M1)(input)
     return Schema.Unknown.pipe(
@@ -61,4 +50,4 @@ export const Batch: Schema.Schema<_Batch> = Schema.Struct({
     .annotate({ description: 'The ids to read' }),
 })
 
-export type Batch = typeof Batch.Type
+export type Batch = typeof BatchSchema.Type

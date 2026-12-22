@@ -1,10 +1,10 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  E: [
+  ESchema: [
     {
       'label?': 'string',
-      'reference?': 'E',
+      'reference?': 'ESchema',
       'flags?': [
         'string[]',
         ':',
@@ -30,12 +30,12 @@ const types = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  D: { score: 'number.integer >= 0 & number.integer <= 100', 'extra?': 'null | E' },
-  B: {
+  DSchema: { score: 'number.integer >= 0 & number.integer <= 100', 'extra?': 'null | ESchema' },
+  BSchema: {
     type: "'B'",
     name: 'string',
     detail: [
-      'D',
+      'DSchema',
       '&',
       [
         { 'comment?': 'string' },
@@ -50,8 +50,8 @@ const types = scope({
       ],
     ],
   },
-  C: { type: "'C'", entries: ['E[]', '&', 'unknown[] >= 1'] },
-  A: { id: 'string.uuid', type: "'B' | 'C'", payload: 'B | C' },
+  CSchema: { type: "'C'", entries: ['ESchema[]', '&', 'unknown[] >= 1'] },
+  ASchema: { id: 'string.uuid', type: "'B' | 'C'", payload: 'BSchema | CSchema' },
 }).export()
 
-export const A = types.A
+export const ASchema = types.ASchema

@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const FizzBuzzString = type({
+export const FizzBuzzStringSchema = type({
   value: type.enumerated(
     '1',
     '2',

@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Shape = v.variant(
+export const ShapeSchema = v.variant(
   'kind',
   [
     v.object({ kind: v.literal('circle'), radius: v.number() }),
@@ -9,4 +9,4 @@ export const Shape = v.variant(
   'Must be a valid shape',
 )
 
-export type ShapeOutput = v.InferOutput<typeof Shape>
+export type Shape = v.InferOutput<typeof ShapeSchema>

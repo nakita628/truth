@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Counter = v.object({
+export const CounterSchema = v.object({
   mixed: v.optional(v.number(), 5),
   text: v.optional(v.number(), 7),
   big: v.optional(
@@ -18,4 +18,4 @@ export const Counter = v.object({
   ),
 })
 
-export type CounterOutput = v.InferOutput<typeof Counter>
+export type Counter = v.InferOutput<typeof CounterSchema>

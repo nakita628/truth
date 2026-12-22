@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Patterns = z.object({
+export const PatternsSchema = z.object({
   action: z
     .string()
     .regex(/^(pay|details)$/i)
@@ -33,4 +33,4 @@ export const Patterns = z.object({
     .exactOptional(),
 })
 
-export type Patterns = z.infer<typeof Patterns>
+export type Patterns = z.infer<typeof PatternsSchema>

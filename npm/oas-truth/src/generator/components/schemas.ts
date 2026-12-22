@@ -25,11 +25,6 @@ export type SchemasOptions = {
   readonly exportTypes?: boolean
   readonly readonly?: boolean
   /**
-   * How to name the exported type alias. `const` (default) matches the other
-   * builders (`UserSchema`); `key` uses the OpenAPI key (`User`).
-   */
-  readonly typeAlias?: 'const' | 'key'
-  /**
    * Shape of the TS7022 helper type. `'library'` (default) matches what the
    * validator infers, so `v.GenericSchema<Helper>` / `Schema.Codec<Helper, unknown>`
    * type-check under `exactOptionalPropertyTypes`. `'literal'` is the
@@ -233,16 +228,6 @@ export function schemaImportLine(
   })
 }
 
-function exportedTypeName(
-  ident: string,
-  varName: string,
-  adapter: ComponentAdapter,
-  options: SchemasOptions | undefined,
-) {
-  if (options?.typeAlias !== 'key') return varName
-  return (adapter.reservedTypeNames ?? []).includes(ident) ? `${ident}Type` : ident
-}
-
 /**
  * One `export const <X>Schema=...` declaration per `components.schemas` entry,
  * in dependency-first order. Only references inside a `$ref` cycle are lazy
@@ -280,8 +265,6 @@ export function makeSchemaDeclarations(
     ...[...identifiers.values()].map((ident) => `${ident}Schema`),
     ...(adapter.reservedTypeNames ?? []),
   ])
-  const infer = (varName: string) =>
-    adapter.renderTypeInfer(varName).replace(`export type ${varName}=`, '')
   const style = options?.cyclicTypeStyle === 'literal' ? {} : (adapter.cyclicTypeStyle ?? {})
   const declarationRef = options?.ref === true
   // The shared container of each cycle, by its first member in declaration order.
@@ -293,6 +276,8 @@ export function makeSchemaDeclarations(
     const schema = mapSchema(original, (node) => rewriteCollisionRef(node, identifiers))
     const ident = identifiers.get(name) ?? toIdentifierPascalCase(name)
     const varName = `${ident}Schema`
+    // The type is named after the key (`User`), unless the library's import takes that name.
+    const exportedName = (adapter.reservedTypeNames ?? []).includes(ident) ? `${ident}Type` : ident
     const group = cycles.get(name)
     const arktypeReadonly = adapter.renderCyclic !== undefined && options?.readonly === true
     const hostRef = declarationRef ? name : undefined
@@ -371,7 +356,8 @@ export function makeSchemaDeclarations(
           : body
     }
     const value = valueOf(expression)
-    const helper = group && adapter.cyclicAnnotation ? claimName(`${ident}Type`, taken) : undefined
+    // The type a cycle's annotation names is the one the module exports for the schema.
+    const helper = group && adapter.cyclicAnnotation ? exportedName : undefined
     const inputInfer = adapter.cyclicInputInfer
     const renderHelper = (
       typeName: string,
@@ -379,7 +365,15 @@ export function makeSchemaDeclarations(
       defaultSide?: 'input' | 'output',
     ) =>
       `${makeCyclicType(name, typeName, original, (ref) => inferRef(`${identifiers.get(ref) ?? toIdentifierPascalCase(ref)}Schema`), options?.readonly === true, { ...style, ...(defaultSide && { defaultSide }) })}\n\n`
-    const outputDef = helper ? renderHelper(helper, infer, inputInfer ? 'output' : undefined) : ''
+    // A peer is read as the type its `const` infers.
+    const outputDef = helper
+      ? renderHelper(
+          helper,
+          (peer) => adapter.renderTypeInfer(peer, peer).replace(`export type ${peer}=`, ''),
+          inputInfer ? 'output' : undefined,
+        )
+      : ''
+    const exportTypes = options?.exportTypes === true
     // Self-only cycles without a default can reuse the output helper.
     const inputHelper =
       helper && inputInfer && renderHelper(helper, inputInfer, 'input') !== outputDef
@@ -388,17 +382,15 @@ export function makeSchemaDeclarations(
     const annotationText = helper ? adapter.cyclicAnnotation?.(helper, inputHelper) : undefined
     // Keep the helper only when the annotation names it; otherwise it is unused.
     const usesHelper = helper !== undefined && annotationText?.includes(helper) === true
-    if (helper && usesHelper) taken.add(helper)
     const usesInput = inputHelper !== undefined && annotationText?.includes(inputHelper) === true
     if (inputHelper && usesInput) taken.add(inputHelper)
     const typeDef =
-      (usesHelper ? outputDef : '') +
+      (usesHelper ? `${exportTypes ? 'export ' : ''}${outputDef}` : '') +
       (inputHelper && usesInput && inputInfer ? renderHelper(inputHelper, inputInfer, 'input') : '')
     const annotation = annotationText === undefined ? '' : `:${annotationText}`
+    // A type written out for the annotation is the one exported.
     const typeExport =
-      options?.exportTypes === true
-        ? `\n\nexport type ${exportedTypeName(ident, varName, adapter, options)}=${infer(varName)}`
-        : ''
+      exportTypes && !usesHelper ? `\n\n${adapter.renderTypeInfer(varName, exportedName)}` : ''
     const containerCycle = group !== undefined && adapter.wrapLazy === undefined
     const codeOf = (written: string) =>
       `${typeDef}${leading}export const ${varName}${annotation}=${written}${typeExport}`

@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const User = type({
+export const UserSchema = type({
   id: type('string.uuid').describe('Unique identifier for the user'),
   name: type('string')
     .narrow(

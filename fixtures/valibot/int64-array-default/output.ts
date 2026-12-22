@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Ids = v.object({
+export const IdsSchema = v.object({
   ids: v.optional(
     v.array(
       v.pipe(
@@ -55,4 +55,4 @@ export const Ids = v.object({
   ),
 })
 
-export type IdsOutput = v.InferOutput<typeof Ids>
+export type Ids = v.InferOutput<typeof IdsSchema>

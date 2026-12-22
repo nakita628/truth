@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Query = type({
+export const QuerySchema = type({
   'ratio?': type('string').pipe((data, ctx) => {
     const value = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(data)
       ? globalThis.Number(data)
@@ -29,4 +29,4 @@ export const Query = type({
     .to('number.integer <= 9007199254740991'),
 })
 
-export type Query = typeof Query.infer
+export type Query = typeof QuerySchema.infer

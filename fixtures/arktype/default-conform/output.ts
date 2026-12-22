@@ -1,13 +1,13 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  Mode: "'coerce' | 'ignore_malformed' | 'strict'",
-  Precision: 'number',
-  Settings: [
+  ModeSchema: "'coerce' | 'ignore_malformed' | 'strict'",
+  PrecisionSchema: 'number',
+  SettingsSchema: [
     {
-      'precision?': 'Precision',
-      'mode?': 'Mode',
-      'fallbackMode?': 'Mode',
+      'precision?': 'PrecisionSchema',
+      'mode?': 'ModeSchema',
+      'fallbackMode?': 'ModeSchema',
       'ratio?': 'number',
       'count?': 'number.integer | null',
       'attachments?': ["'cover' | boolean", '&', 'string'],
@@ -22,6 +22,6 @@ const types = scope({
   ],
 }).export()
 
-export const Settings = types.Settings
+export const SettingsSchema = types.SettingsSchema
 
-export type Settings = typeof Settings.infer
+export type Settings = typeof SettingsSchema.infer

@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Unevaluated = type({
+export const UnevaluatedSchema = type({
   'either?': type(type(type({ a: 'string' })).or(type({ d: 'number' }))).and({
     '[/^(?!(?:a|d)$)/]': 'never',
   }),
@@ -37,4 +37,4 @@ export const Unevaluated = type({
   ),
 )
 
-export type Unevaluated = typeof Unevaluated.infer
+export type Unevaluated = typeof UnevaluatedSchema.infer

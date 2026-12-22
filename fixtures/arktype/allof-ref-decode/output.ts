@@ -1,7 +1,7 @@
 import { scope, type } from 'arktype'
 
 const types = scope({
-  D: [
+  DSchema: [
     { 'text?': 'string' },
     '&',
     [
@@ -11,10 +11,10 @@ const types = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  Item: [
+  ItemSchema: [
     {
       'detail?': [
-        'D',
+        'DSchema',
         '&',
         [
           {
@@ -45,6 +45,6 @@ const types = scope({
   ],
 }).export()
 
-export const Item = types.Item
+export const ItemSchema = types.ItemSchema
 
-export type Item = typeof Item.infer
+export type Item = typeof ItemSchema.infer

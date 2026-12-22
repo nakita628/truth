@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const User = Schema.Struct({
+export const UserSchema = Schema.Struct({
   id: Schema.Number.check(Schema.isInt()).annotate({ description: 'unique id', readOnly: true }),
   email: Schema.String.check(
     Schema.isPattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/),
@@ -14,4 +14,4 @@ export const User = Schema.Struct({
   jsonSchemaExternalDocs: { url: 'https://example.com/users' },
 })
 
-export type User = typeof User.Type
+export type User = typeof UserSchema.Type

@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Beside = Type.Object({
+export const BesideSchema = Type.Object({
   batch: Type.Optional(
     Type.Intersect([
       Type.Array(Type.Object({ sku: Type.String() }), { minItems: 1 }),
@@ -91,4 +91,4 @@ export const Beside = Type.Object({
   kind: Type.Optional(Type.Union([Type.Literal('a'), Type.Literal('b')])),
 })
 
-export type Beside = Static<typeof Beside>
+export type Beside = Static<typeof BesideSchema>

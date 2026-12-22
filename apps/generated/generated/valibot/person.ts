@@ -1,49 +1,42 @@
 import * as v from 'valibot'
 
-type _SelfReferencingEntities = {
-  animal?: _Animal
-  person?: _Person
-  folder?: _Folder
-  comment?: _Comment
-}
+type Animal = { name: string; species: string; offspring?: Animal[] }
 
-type _Animal = { name: string; species: string; offspring?: _Animal[] }
-
-type _Comment = { author: string; text: string; replies?: _Comment[] }
-
-type _Folder = { name: string; children?: _Folder[] }
-
-type _Person = { name: string; position: string; subordinates?: _Person[] }
-
-const Animal: v.GenericSchema<unknown, _Animal> = v.strictObject({
+const AnimalSchema: v.GenericSchema<unknown, Animal> = v.strictObject({
   name: v.string(),
   species: v.string(),
-  offspring: v.exactOptional(v.array(v.lazy(() => Animal))),
+  offspring: v.exactOptional(v.array(v.lazy(() => AnimalSchema))),
 })
 
-const Comment: v.GenericSchema<unknown, _Comment> = v.strictObject({
+type Comment = { author: string; text: string; replies?: Comment[] }
+
+const CommentSchema: v.GenericSchema<unknown, Comment> = v.strictObject({
   author: v.string(),
   text: v.string(),
-  replies: v.exactOptional(v.array(v.lazy(() => Comment))),
+  replies: v.exactOptional(v.array(v.lazy(() => CommentSchema))),
 })
 
-const Folder: v.GenericSchema<unknown, _Folder> = v.strictObject({
+type Folder = { name: string; children?: Folder[] }
+
+const FolderSchema: v.GenericSchema<unknown, Folder> = v.strictObject({
   name: v.string(),
-  children: v.exactOptional(v.array(v.lazy(() => Folder))),
+  children: v.exactOptional(v.array(v.lazy(() => FolderSchema))),
 })
 
-const Person: v.GenericSchema<unknown, _Person> = v.strictObject({
+type Person = { name: string; position: string; subordinates?: Person[] }
+
+const PersonSchema: v.GenericSchema<unknown, Person> = v.strictObject({
   name: v.string(),
   position: v.string(),
-  subordinates: v.exactOptional(v.array(v.lazy(() => Person))),
+  subordinates: v.exactOptional(v.array(v.lazy(() => PersonSchema))),
 })
 
-export const SelfReferencingEntities: v.GenericSchema<unknown, _SelfReferencingEntities> = v.pipe(
+export const SelfReferencingEntitiesSchema = v.pipe(
   v.strictObject({
-    animal: v.exactOptional(v.lazy(() => Animal)),
-    person: v.exactOptional(v.lazy(() => Person)),
-    folder: v.exactOptional(v.lazy(() => Folder)),
-    comment: v.exactOptional(v.lazy(() => Comment)),
+    animal: v.exactOptional(AnimalSchema),
+    person: v.exactOptional(PersonSchema),
+    folder: v.exactOptional(FolderSchema),
+    comment: v.exactOptional(CommentSchema),
   }),
   v.description('Examples of animal, person, folder, and comment structures with self-references.'),
 )

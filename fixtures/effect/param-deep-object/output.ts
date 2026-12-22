@@ -1,6 +1,6 @@
 import { Schema, SchemaTransformation } from 'effect'
 
-export const Filter = Schema.Unknown.pipe(
+export const FilterSchema = Schema.Unknown.pipe(
   Schema.decodeTo(
     Schema.Unknown,
     SchemaTransformation.transform<unknown, unknown>({
@@ -37,4 +37,4 @@ export const Filter = Schema.Unknown.pipe(
   ),
 )
 
-export type Filter = typeof Filter.Type
+export type Filter = typeof FilterSchema.Type

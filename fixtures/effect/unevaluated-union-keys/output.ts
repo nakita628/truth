@@ -1,6 +1,6 @@
 import { Schema, SchemaIssue } from 'effect'
 
-export const UnionKeys = Schema.Struct({
+export const UnionKeysSchema = Schema.Struct({
   mixed: Schema.optionalKey(
     Schema.Unknown.check(
       Schema.makeFilter((input) => {
@@ -71,4 +71,4 @@ export const UnionKeys = Schema.Struct({
   ),
 })
 
-export type UnionKeys = typeof UnionKeys.Type
+export type UnionKeys = typeof UnionKeysSchema.Type

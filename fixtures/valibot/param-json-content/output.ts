@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Payload = v.pipe(
+export const PayloadSchema = v.pipe(
   v.unknown(),
   v.metadata({
     title: 'Payload',
@@ -19,4 +19,4 @@ export const Payload = v.pipe(
   v.object({ id: v.pipe(v.number(), v.integer()), tags: v.exactOptional(v.array(v.string())) }),
 )
 
-export type PayloadOutput = v.InferOutput<typeof Payload>
+export type Payload = v.InferOutput<typeof PayloadSchema>

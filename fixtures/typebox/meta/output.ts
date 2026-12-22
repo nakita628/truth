@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const User = Type.Object(
+export const UserSchema = Type.Object(
   {
     id: Type.Integer({ description: 'unique id', readOnly: true }),
     email: Type.String({
@@ -17,4 +17,4 @@ export const User = Type.Object(
   },
 )
 
-export type User = Static<typeof User>
+export type User = Static<typeof UserSchema>

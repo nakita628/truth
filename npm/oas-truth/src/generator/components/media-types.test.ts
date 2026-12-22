@@ -19,7 +19,7 @@ describe('makeMediaTypesCode', () => {
 
   it('appends a type alias when exportTypes is true', () => {
     expect(makeMediaTypesCode(oneString, zod, true)).toBe(
-      "import * as z from 'zod'\n\nexport const JsonMediaTypeSchema=z.string()\n\nexport type JsonMediaTypeSchema=z.infer<typeof JsonMediaTypeSchema>\n",
+      "import * as z from 'zod'\n\nexport const JsonMediaTypeSchema=z.string()\n\nexport type JsonMediaType=z.infer<typeof JsonMediaTypeSchema>\n",
     )
   })
 

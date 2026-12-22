@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Unevaluated = v.object({
+export const UnevaluatedSchema = v.object({
   either: v.exactOptional(
     v.pipe(
       v.unknown(),
@@ -104,4 +104,4 @@ export const Unevaluated = v.object({
   ),
 })
 
-export type UnevaluatedOutput = v.InferOutput<typeof Unevaluated>
+export type Unevaluated = v.InferOutput<typeof UnevaluatedSchema>

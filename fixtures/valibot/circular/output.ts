@@ -1,11 +1,9 @@
 import * as v from 'valibot'
 
-type _A = { b?: _B }
+type B = { a?: A }
 
-type _B = { a?: _A }
+const BSchema: v.GenericSchema<unknown, B> = v.object({ a: v.exactOptional(v.lazy(() => ASchema)) })
 
-const B: v.GenericSchema<unknown, _B> = v.object({ a: v.exactOptional(v.lazy(() => A)) })
+export type A = { b?: B }
 
-export const A: v.GenericSchema<unknown, _A> = v.object({ b: v.exactOptional(v.lazy(() => B)) })
-
-export type AOutput = v.InferOutput<typeof A>
+export const ASchema: v.GenericSchema<unknown, A> = v.object({ b: v.exactOptional(BSchema) })

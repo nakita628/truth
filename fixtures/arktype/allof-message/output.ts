@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-const MergedInner = type(
+const MergedSchemaInner = type(
   type({
     name: type('string').narrow(
       (data, ctx) =>
@@ -19,8 +19,8 @@ const MergedInner = type(
   ),
 ).and(type({ age: 'number.integer >= 0' }))
 
-export const Merged = type('unknown').narrow((data, ctx) => {
-  const result = MergedInner(data)
+export const MergedSchema = type('unknown').narrow((data, ctx) => {
+  const result = MergedSchemaInner(data)
   if (result instanceof type.errors) {
     for (const issue of result)
       ctx.reject({ message: 'merged validation failed', path: issue.path })
@@ -29,4 +29,4 @@ export const Merged = type('unknown').narrow((data, ctx) => {
   return true
 })
 
-export type Merged = typeof MergedInner.infer
+export type Merged = typeof MergedSchemaInner.infer

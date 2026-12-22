@@ -1,7 +1,7 @@
 import { Schema } from 'effect'
 
-export const StringOrNumber = Schema.Union([Schema.String, Schema.Number]).annotate({
+export const StringOrNumberSchema = Schema.Union([Schema.String, Schema.Number]).annotate({
   message: 'Must be string or number',
 })
 
-export type StringOrNumber = typeof StringOrNumber.Type
+export type StringOrNumber = typeof StringOrNumberSchema.Type

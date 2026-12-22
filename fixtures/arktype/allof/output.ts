@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Combined = type(
+export const CombinedSchema = type(
   type({ name: 'string' }).and(
     type('object').narrow(
       (data, ctx) =>
@@ -9,4 +9,4 @@ export const Combined = type(
   ),
 ).and(type({ age: 'number' }))
 
-export type Combined = typeof Combined.infer
+export type Combined = typeof CombinedSchema.infer

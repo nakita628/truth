@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Ranked = z.object({
+export const RankedSchema = z.object({
   rank: z.preprocess(
     (val) =>
       val === -1
@@ -18,4 +18,4 @@ export const Ranked = z.object({
   ),
 })
 
-export type Ranked = z.infer<typeof Ranked>
+export type Ranked = z.infer<typeof RankedSchema>

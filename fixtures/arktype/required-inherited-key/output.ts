@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Inherited = type({ constructor: 'unknown', toString: 'unknown' })
+export const InheritedSchema = type({ constructor: 'unknown', toString: 'unknown' })
   .narrow(
     (data) =>
       globalThis.Object.hasOwn(data, 'toString') && globalThis.Object.hasOwn(data, 'constructor'),
@@ -12,4 +12,4 @@ export const Inherited = type({ constructor: 'unknown', toString: 'unknown' })
     ),
   )
 
-export type Inherited = typeof Inherited.infer
+export type Inherited = typeof InheritedSchema.infer

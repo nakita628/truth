@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const User = type({
+export const UserSchema = type({
   name: type('string')
     .narrow(
       (data, ctx) =>
@@ -19,4 +19,4 @@ export const User = type({
     .narrow((data: unknown[], ctx) => data.length <= 5 || ctx.mustBe('Too many tags')),
 })
 
-export type User = typeof User.infer
+export type User = typeof UserSchema.infer

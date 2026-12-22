@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Merged = (() => {
+export const MergedSchema = (() => {
   const Schema = z.intersection(
     z.object({ name: z.string().min(3) }),
     z.object({ age: z.int().min(0, { error: 'age must be >= 0' }) }),
@@ -40,4 +40,4 @@ export const Merged = (() => {
     .pipe(Schema)
 })()
 
-export type Merged = z.infer<typeof Merged>
+export type Merged = z.infer<typeof MergedSchema>

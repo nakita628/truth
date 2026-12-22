@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Code = Type.Object({
+export const CodeSchema = Type.Object({
   code: Type.String({
     minLength: 6,
     maxLength: 6,
@@ -11,4 +11,4 @@ export const Code = Type.Object({
   }),
 })
 
-export type Code = Static<typeof Code>
+export type Code = Static<typeof CodeSchema>

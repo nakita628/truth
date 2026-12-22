@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Fallbacks = Type.Object({
+export const FallbacksSchema = Type.Object({
   tags: Type.Optional(
     Type.Array(Type.String(), {
       minItems: 1,
@@ -18,4 +18,4 @@ export const Fallbacks = Type.Object({
   code: Type.Optional(Type.String({ minLength: 2 })),
 })
 
-export type Fallbacks = Static<typeof Fallbacks>
+export type Fallbacks = Static<typeof FallbacksSchema>

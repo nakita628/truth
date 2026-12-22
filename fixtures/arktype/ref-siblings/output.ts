@@ -1,7 +1,7 @@
 import { scope, type } from 'arktype'
 
 const types = scope({
-  Code: type('string').narrow(
+  CodeSchema: type('string').narrow(
     (data, ctx) =>
       globalThis.Array.from(data).length >= 1 ||
       ctx.reject({
@@ -10,7 +10,7 @@ const types = scope({
         actual: globalThis.String(globalThis.Array.from(data).length),
       }),
   ),
-  Person: [
+  PersonSchema: [
     { name: 'string' },
     '&',
     [
@@ -20,12 +20,12 @@ const types = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  Tags: ['string[]', '&', 'unknown[] <= 3'],
-  RefSiblings: [
+  TagsSchema: ['string[]', '&', 'unknown[] <= 3'],
+  RefSiblingsSchema: [
     {
-      'tags?': ['Tags', '&', ['unknown[]', '&', 'unknown[] >= 1']],
+      'tags?': ['TagsSchema', '&', ['unknown[]', '&', 'unknown[] >= 1']],
       'code?': [
-        'Code',
+        'CodeSchema',
         '&',
         type('unknown').narrow(
           (data, ctx) =>
@@ -34,10 +34,10 @@ const types = scope({
             ctx.mustBe('At most 3 characters'),
         ),
       ],
-      'owner?': ['Person', '&', { email: 'string' }],
-      'leaves?': ['Tags', '&', ['Code[]', '&', 'unknown[] <= 2']],
-      'plain?': ['Code', '@', 'A type alone is not read as a keyword beside the reference'],
-      'optionalOwner?': ['Person | null', '@', 'Described and nullable only'],
+      'owner?': ['PersonSchema', '&', { email: 'string' }],
+      'leaves?': ['TagsSchema', '&', ['CodeSchema[]', '&', 'unknown[] <= 2']],
+      'plain?': ['CodeSchema', '@', 'A type alone is not read as a keyword beside the reference'],
+      'optionalOwner?': ['PersonSchema | null', '@', 'Described and nullable only'],
     },
     '&',
     [
@@ -49,6 +49,6 @@ const types = scope({
   ],
 }).export()
 
-export const RefSiblings = types.RefSiblings
+export const RefSiblingsSchema = types.RefSiblingsSchema
 
-export type RefSiblings = typeof RefSiblings.infer
+export type RefSiblings = typeof RefSiblingsSchema.infer

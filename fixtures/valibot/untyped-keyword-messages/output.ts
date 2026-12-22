@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Keys = v.object({
+export const KeysSchema = v.object({
   bounded: v.exactOptional(
     v.pipe(
       v.any(),
@@ -209,4 +209,4 @@ export const Keys = v.object({
   ),
 })
 
-export type KeysOutput = v.InferOutput<typeof Keys>
+export type Keys = v.InferOutput<typeof KeysSchema>

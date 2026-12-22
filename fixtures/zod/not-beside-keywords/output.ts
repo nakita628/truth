@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Contacts = z.object({
+export const ContactsSchema = z.object({
   contact: z
     .object({ name: z.string() })
     .refine((val) => val !== null)
@@ -37,4 +37,4 @@ export const Contacts = z.object({
     .exactOptional(),
 })
 
-export type Contacts = z.infer<typeof Contacts>
+export type Contacts = z.infer<typeof ContactsSchema>

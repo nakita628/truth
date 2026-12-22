@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Open = Schema.Struct({
+export const OpenSchema = Schema.Struct({
   open: Schema.optionalKey(
     Schema.StructWithRest(Schema.Struct({ a: Schema.optionalKey(Schema.String) }), [
       Schema.Record(Schema.String, Schema.Unknown),
@@ -52,4 +52,4 @@ export const Open = Schema.Struct({
   ),
 })
 
-export type Open = typeof Open.Type
+export type Open = typeof OpenSchema.Type

@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const IntList = type('unknown[]')
+export const IntListSchema = type('unknown[]')
   .narrow(
     (data: unknown[]) => data.filter((item) => type('number.integer').allows(item)).length >= 2,
   )
@@ -8,4 +8,4 @@ export const IntList = type('unknown[]')
     (data: unknown[]) => data.filter((item) => type('number.integer').allows(item)).length <= 3,
   )
 
-export type IntList = typeof IntList.infer
+export type IntList = typeof IntListSchema.infer

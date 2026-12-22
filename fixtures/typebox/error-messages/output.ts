@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const User = Type.Object({
+export const UserSchema = Type.Object({
   name: Type.String({
     pattern: '^[a-zA-Z]+$',
     minLength: 3,
@@ -30,4 +30,4 @@ export const User = Type.Object({
   }),
 })
 
-export type User = Static<typeof User>
+export type User = Static<typeof UserSchema>

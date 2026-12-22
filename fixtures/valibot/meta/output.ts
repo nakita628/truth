@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const User = v.pipe(
+export const UserSchema = v.pipe(
   v.object({
     id: v.pipe(
       v.pipe(v.number(), v.integer()),
@@ -23,4 +23,4 @@ export const User = v.pipe(
   }),
 )
 
-export type UserOutput = v.InferOutput<typeof User>
+export type User = v.InferOutput<typeof UserSchema>

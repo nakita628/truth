@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const BrandedTypes = type({
+export const BrandedTypesSchema = type({
   userId: type('string.uuid').brand('UserId'),
   email: type('string.email').brand('Email'),
   price: type('number >= 0').brand('Price'),
@@ -9,4 +9,4 @@ export const BrandedTypes = type({
   name: 'string',
 })
 
-export type BrandedTypes = typeof BrandedTypes.infer
+export type BrandedTypes = typeof BrandedTypesSchema.infer

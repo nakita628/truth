@@ -2,7 +2,7 @@
 
 import { Type, type Static } from 'typebox'
 
-export const Contacts = Type.Object({
+export const ContactsSchema = Type.Object({
   contact: Type.Optional(Type.Object({ name: Type.String() })),
   method: Type.Optional(
     Type.Object({
@@ -25,4 +25,4 @@ export const Contacts = Type.Object({
   ),
 })
 
-export type Contacts = Static<typeof Contacts>
+export type Contacts = Static<typeof ContactsSchema>

@@ -1,28 +1,21 @@
 import { Schema } from 'effect'
 
-type _Api = {
-  readonly name: string
-  readonly spec?: { readonly tags?: readonly _Tag[]; readonly root?: _Node }
-}
+type Node = { readonly children?: readonly Node[] }
 
-type _Node = { readonly children?: readonly _Node[] }
-
-type _Tag = { readonly label?: string }
-
-const Node: Schema.Schema<_Node> = Schema.Struct({
-  children: Schema.optionalKey(Schema.Array(Schema.suspend(() => Node))),
+const NodeSchema: Schema.Schema<Node> = Schema.Struct({
+  children: Schema.optionalKey(Schema.Array(Schema.suspend(() => NodeSchema))),
 })
 
-const Tag: Schema.Schema<_Tag> = Schema.Struct({ label: Schema.optionalKey(Schema.String) })
+const TagSchema = Schema.Struct({ label: Schema.optionalKey(Schema.String) })
 
-export const Api: Schema.Schema<_Api> = Schema.Struct({
+export const ApiSchema = Schema.Struct({
   name: Schema.String,
   spec: Schema.optionalKey(
     Schema.Struct({
-      tags: Schema.optionalKey(Schema.Array(Schema.suspend(() => Tag))),
-      root: Schema.optionalKey(Schema.suspend(() => Node)),
+      tags: Schema.optionalKey(Schema.Array(TagSchema)),
+      root: Schema.optionalKey(NodeSchema),
     }),
   ),
 })
 
-export type Api = typeof Api.Type
+export type Api = typeof ApiSchema.Type

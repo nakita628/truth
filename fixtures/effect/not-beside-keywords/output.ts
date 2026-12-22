@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Contacts = Schema.Struct({
+export const ContactsSchema = Schema.Struct({
   contact: Schema.optionalKey(
     Schema.Struct({ name: Schema.String }).check(Schema.makeFilter((input) => input !== null)),
   ),
@@ -45,4 +45,4 @@ export const Contacts = Schema.Struct({
   ),
 })
 
-export type Contacts = typeof Contacts.Type
+export type Contacts = typeof ContactsSchema.Type

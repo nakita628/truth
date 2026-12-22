@@ -1,32 +1,13 @@
 import * as v from 'valibot'
 
-type _Settings = {
-  precision?: _Precision
-  mode?: _Mode
-  fallbackMode?: _Mode
-  ratio?: number
-  count?: number | null
-  attachments?: 'cover' | boolean
-}
+const ModeSchema = v.picklist(['coerce', 'ignore_malformed', 'strict'])
 
-type _Mode = 'coerce' | 'ignore_malformed' | 'strict'
+const PrecisionSchema = v.number()
 
-type _Precision = number
-
-const Mode: v.GenericSchema<unknown, _Mode> = v.picklist(['coerce', 'ignore_malformed', 'strict'])
-
-const Precision: v.GenericSchema<unknown, _Precision> = v.number()
-
-export const Settings: v.GenericSchema<unknown, _Settings> = v.object({
-  precision: v.optional(
-    v.lazy(() => Precision),
-    7,
-  ),
-  mode: v.exactOptional(v.lazy(() => Mode)),
-  fallbackMode: v.optional(
-    v.lazy(() => Mode),
-    'coerce',
-  ),
+export const SettingsSchema = v.object({
+  precision: v.optional(PrecisionSchema, 7),
+  mode: v.exactOptional(ModeSchema),
+  fallbackMode: v.optional(ModeSchema, 'coerce'),
   ratio: v.optional(v.number(), 0.5),
   count: v.exactOptional(v.nullable(v.pipe(v.number(), v.integer()))),
   attachments: v.exactOptional(
@@ -34,4 +15,4 @@ export const Settings: v.GenericSchema<unknown, _Settings> = v.object({
   ),
 })
 
-export type SettingsOutput = v.InferOutput<typeof Settings>
+export type Settings = v.InferOutput<typeof SettingsSchema>

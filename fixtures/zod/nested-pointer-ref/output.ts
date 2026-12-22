@@ -1,23 +1,18 @@
 import * as z from 'zod'
 
-type _Api = { name: string; spec?: { tags?: _Tag[]; root?: _Node } }
+const NodeSchema = z.object({
+  get children() {
+    return z.array(NodeSchema).exactOptional()
+  },
+})
 
-type _Node = { children?: _Node[] }
+const TagSchema = z.object({ label: z.string().exactOptional() })
 
-type _Tag = { label?: string }
-
-const Node: z.ZodType<_Node> = z.object({ children: z.array(z.lazy(() => Node)).exactOptional() })
-
-const Tag: z.ZodType<_Tag> = z.object({ label: z.string().exactOptional() })
-
-export const Api: z.ZodType<_Api> = z.object({
+export const ApiSchema = z.object({
   name: z.string(),
   spec: z
-    .object({
-      tags: z.array(z.lazy(() => Tag)).exactOptional(),
-      root: z.lazy(() => Node).exactOptional(),
-    })
+    .object({ tags: z.array(TagSchema).exactOptional(), root: NodeSchema.exactOptional() })
     .exactOptional(),
 })
 
-export type Api = z.infer<typeof Api>
+export type Api = z.infer<typeof ApiSchema>

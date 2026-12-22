@@ -1,38 +1,28 @@
 import * as v from 'valibot'
 
-type _Connections = _Connection[]
-
-type _ConnectionBase = { name?: string; type?: 'Sample' | 'Kafka' }
-
-type _KafkaConnection = _ConnectionBase & { bootstrapServers?: string }
-
-type _SampleConnection = _ConnectionBase
-
-type _Connection = _SampleConnection | _KafkaConnection
-
-const ConnectionBase: v.GenericSchema<unknown, _ConnectionBase> = v.object({
+const ConnectionBaseSchema = v.object({
   name: v.exactOptional(v.string()),
   type: v.exactOptional(v.picklist(['Sample', 'Kafka'])),
 })
 
-const KafkaConnection: v.GenericSchema<unknown, _KafkaConnection> = v.intersect([
-  v.lazy(() => ConnectionBase),
+const KafkaConnectionSchema = v.intersect([
+  ConnectionBaseSchema,
   v.object({ bootstrapServers: v.exactOptional(v.string()) }),
 ])
 
-const SampleConnection: v.GenericSchema<unknown, _SampleConnection> = v.lazy(() => ConnectionBase)
+const SampleConnectionSchema = ConnectionBaseSchema
 
-const Connection: v.GenericSchema<unknown, _Connection> = v.intersect([
+const ConnectionSchema = v.intersect([
   v.looseObject({
     name: v.exactOptional(v.string()),
     type: v.exactOptional(v.picklist(['Sample', 'Kafka'])),
   }),
   v.union([
-    v.intersect([v.lazy(() => SampleConnection), v.object({ type: v.literal('Sample') })]),
-    v.intersect([v.lazy(() => KafkaConnection), v.object({ type: v.literal('Kafka') })]),
+    v.intersect([SampleConnectionSchema, v.object({ type: v.literal('Sample') })]),
+    v.intersect([KafkaConnectionSchema, v.object({ type: v.literal('Kafka') })]),
   ]),
 ])
 
-export const Connections: v.GenericSchema<unknown, _Connections> = v.array(v.lazy(() => Connection))
+export const ConnectionsSchema = v.array(ConnectionSchema)
 
-export type ConnectionsOutput = v.InferOutput<typeof Connections>
+export type Connections = v.InferOutput<typeof ConnectionsSchema>

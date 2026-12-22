@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Named = z.object({
+export const NamedSchema = z.object({
   named: z
     .object({
       constructor: z.preprocess(
@@ -70,4 +70,4 @@ export const Named = z.object({
     .exactOptional(),
 })
 
-export type Named = z.infer<typeof Named>
+export type Named = z.infer<typeof NamedSchema>

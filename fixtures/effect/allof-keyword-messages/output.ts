@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Messaged = Schema.Struct({
+export const MessagedSchema = Schema.Struct({
   n: Schema.optionalKey(
     Schema.Unknown.check(
       Schema.makeFilter(
@@ -25,4 +25,4 @@ export const Messaged = Schema.Struct({
   ),
 })
 
-export type Messaged = typeof Messaged.Type
+export type Messaged = typeof MessagedSchema.Type

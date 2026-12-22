@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Headers = z.object({
+export const HeadersSchema = z.object({
   'x-ids': z
     .preprocess(
       (val) => {
@@ -24,4 +24,4 @@ export const Headers = z.object({
     .exactOptional(),
 })
 
-export type Headers = z.infer<typeof Headers>
+export type Headers = z.infer<typeof HeadersSchema>

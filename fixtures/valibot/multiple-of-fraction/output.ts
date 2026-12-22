@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Steps = v.object({
+export const StepsSchema = v.object({
   price: v.pipe(
     v.number(),
     v.check(
@@ -30,4 +30,4 @@ export const Steps = v.object({
   count: v.pipe(v.number(), v.integer(), v.multipleOf(2)),
 })
 
-export type StepsOutput = v.InferOutput<typeof Steps>
+export type Steps = v.InferOutput<typeof StepsSchema>

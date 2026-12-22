@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const PatternBag = type({})
+export const PatternBagSchema = type({})
   .narrow((data) =>
     (($re0: globalThis.RegExp | undefined) =>
       globalThis.Object.entries(data).every(
@@ -23,4 +23,4 @@ export const PatternBag = type({})
     ),
   )
 
-export type PatternBag = typeof PatternBag.infer
+export type PatternBag = typeof PatternBagSchema.infer

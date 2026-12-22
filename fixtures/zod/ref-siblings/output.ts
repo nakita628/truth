@@ -1,36 +1,16 @@
 import * as z from 'zod'
 
-type _RefSiblings = {
-  tags?: _Tags & unknown[]
-  code?: _Code
-  owner?: _Person & { email: string }
-  leaves?: _Tags & _Code[]
-  plain?: _Code
-  optionalOwner?: _Person | null
-}
+const CodeSchema = z.string().min(1)
 
-type _Code = string
+const PersonSchema = z.object({ name: z.string() })
 
-type _Person = { name: string }
+const TagsSchema = z.array(z.string()).max(3)
 
-type _Tags = string[]
-
-const Code: z.ZodType<_Code> = z.string().min(1)
-
-const Person: z.ZodType<_Person> = z.object({ name: z.string() })
-
-const Tags: z.ZodType<_Tags> = z.array(z.string()).max(3)
-
-export const RefSiblings: z.ZodType<_RefSiblings> = z.object({
-  tags: z
-    .intersection(
-      z.lazy(() => Tags),
-      z.array(z.any()).min(1),
-    )
-    .exactOptional(),
+export const RefSiblingsSchema = z.object({
+  tags: z.intersection(TagsSchema, z.array(z.any()).min(1)).exactOptional(),
   code: z
     .intersection(
-      z.lazy(() => Code),
+      CodeSchema,
       z
         .any()
         .refine((val) => typeof val !== 'string' || globalThis.Array.from(val).length <= 3, {
@@ -38,27 +18,14 @@ export const RefSiblings: z.ZodType<_RefSiblings> = z.object({
         }),
     )
     .exactOptional(),
-  owner: z
-    .intersection(
-      z.lazy(() => Person),
-      z.object({ email: z.string() }),
-    )
-    .exactOptional(),
-  leaves: z
-    .intersection(
-      z.lazy(() => Tags),
-      z.array(z.lazy(() => Code)).max(2),
-    )
-    .exactOptional(),
-  plain: z
-    .lazy(() => Code)
-    .meta({ description: 'A type alone is not read as a keyword beside the reference' })
-    .exactOptional(),
-  optionalOwner: z
-    .lazy(() => Person)
-    .nullable()
+  owner: z.intersection(PersonSchema, z.object({ email: z.string() })).exactOptional(),
+  leaves: z.intersection(TagsSchema, z.array(CodeSchema).max(2)).exactOptional(),
+  plain: CodeSchema.meta({
+    description: 'A type alone is not read as a keyword beside the reference',
+  }).exactOptional(),
+  optionalOwner: PersonSchema.nullable()
     .meta({ description: 'Described and nullable only' })
     .exactOptional(),
 })
 
-export type RefSiblings = z.infer<typeof RefSiblings>
+export type RefSiblings = z.infer<typeof RefSiblingsSchema>

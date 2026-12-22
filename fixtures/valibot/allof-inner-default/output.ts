@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const InnerDefault = v.object({
+export const InnerDefaultSchema = v.object({
   p: v.exactOptional(
     v.intersect([
       v.object({ b: v.exactOptional(v.string()) }),
@@ -9,4 +9,4 @@ export const InnerDefault = v.object({
   ),
 })
 
-export type InnerDefaultOutput = v.InferOutput<typeof InnerDefault>
+export type InnerDefault = v.InferOutput<typeof InnerDefaultSchema>

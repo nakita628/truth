@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Vehicle = v.pipe(
+export const VehicleSchema = v.pipe(
   v.looseObject({ type: v.picklist(['car', 'truck']) }),
   v.check(
     (input) =>

@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Query = v.object({
+export const QuerySchema = v.object({
   rank: v.optional(
     v.pipe(
       v.string(),
@@ -30,4 +30,4 @@ export const Query = v.object({
   ),
 })
 
-export type QueryOutput = v.InferOutput<typeof Query>
+export type Query = v.InferOutput<typeof QuerySchema>

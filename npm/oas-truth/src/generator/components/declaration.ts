@@ -86,7 +86,10 @@ export function makeSchemaDeclaration(
   const expression = adapter.wrapSchema
     ? adapter.wrapSchema(parts.expression, declared.slot)
     : parts.expression
-  const typeExport = options?.exportTypes === true ? `\n\n${adapter.renderTypeInfer(varName)}` : ''
+  // The type is named as the `const` is, without `Schema` after it (`UserParams`).
+  const typeName = `${declared.ident}${declared.suffix.replace(/Schema$/u, '')}`
+  const typeExport =
+    options?.exportTypes === true ? `\n\n${adapter.renderTypeInfer(varName, typeName)}` : ''
   return {
     name: declared.name,
     varName,

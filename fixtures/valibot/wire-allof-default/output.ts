@@ -2,18 +2,14 @@
 
 import * as v from 'valibot'
 
-type _Query = { page?: number; level?: _Level }
-
-type _Level = '1' | 1 | 2
-
-const Level: v.GenericSchema<unknown, _Level> = v.pipe(
+const LevelSchema = v.pipe(
   v.unknown(),
   v.metadata({ type: 'string', enum: ['1', 1, 2] }),
   v.transform((input) => (input === '2' ? 2 : input)),
   v.union([v.literal('1'), v.literal(1), v.literal(2)]),
 )
 
-export const Query: v.GenericSchema<unknown, _Query> = v.object({
+export const QuerySchema = v.object({
   page: v.pipe(
     v.optional(
       v.pipe(
@@ -33,10 +29,7 @@ export const Query: v.GenericSchema<unknown, _Query> = v.object({
     ),
     v.metadata({ default: 1 }),
   ),
-  level: v.optional(
-    v.lazy(() => Level),
-    1,
-  ),
+  level: v.optional(LevelSchema, 1),
 })
 
-export type QueryOutput = v.InferOutput<typeof Query>
+export type Query = v.InferOutput<typeof QuerySchema>

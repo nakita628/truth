@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Query = v.object({
+export const QuerySchema = v.object({
   filter: v.pipe(
     v.optional(
       v.object({
@@ -88,4 +88,4 @@ export const Query = v.object({
   ),
 })
 
-export type QueryOutput = v.InferOutput<typeof Query>
+export type Query = v.InferOutput<typeof QuerySchema>

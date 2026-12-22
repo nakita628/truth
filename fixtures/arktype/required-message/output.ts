@@ -1,7 +1,7 @@
 import { scope, type } from 'arktype'
 
 const types = scope({
-  Title: type('string')
+  TitleSchema: type('string')
     .narrow(
       (data, ctx) =>
         globalThis.Array.from(data).length >= 1 ||
@@ -12,14 +12,14 @@ const types = scope({
         }),
     )
     .describe('Enter a title'),
-  Survey: {
-    title: 'Title',
-    summary: ['Title', '@', 'What the survey is about.'],
+  SurveySchema: {
+    title: 'TitleSchema',
+    summary: ['TitleSchema', '@', 'What the survey is about.'],
     body: type('string').describe('Enter a body'),
     note: 'string',
   },
 }).export()
 
-export const Survey = types.Survey
+export const SurveySchema = types.SurveySchema
 
-export type Survey = typeof Survey.infer
+export type Survey = typeof SurveySchema.infer

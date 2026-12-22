@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Order = z.object({
+export const OrderSchema = z.object({
   id: z.int(),
   customer: z.object({ name: z.string().min(1), email: z.email() }),
   items: z.array(
@@ -9,4 +9,4 @@ export const Order = z.object({
   status: z.enum(['pending', 'confirmed', 'shipped', 'delivered']),
 })
 
-export type Order = z.infer<typeof Order>
+export type Order = z.infer<typeof OrderSchema>

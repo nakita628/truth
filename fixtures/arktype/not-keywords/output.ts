@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Nots = type({
+export const NotsSchema = type({
   'short?': type('unknown').narrow(
     (data: unknown) =>
       !type('string')
@@ -24,4 +24,4 @@ export const Nots = type({
   ),
 )
 
-export type Nots = typeof Nots.infer
+export type Nots = typeof NotsSchema.infer

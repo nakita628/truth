@@ -24,8 +24,8 @@ describe('valibot', () => {
 
     describe('ref with isValibot=true', () => {
       it.concurrent.each<[JSONSchema, string]>([
-        [{ $ref: '#/components/schemas/Test' }, 'v.lazy(() => Test)'],
-        [{ $ref: '#/definitions/Test' }, 'v.lazy(() => Test)'],
+        [{ $ref: '#/components/schemas/Test' }, 'v.lazy(() => TestSchema)'],
+        [{ $ref: '#/definitions/Test' }, 'v.lazy(() => TestSchema)'],
       ])('valibot(%o, undefined, true) → %s', (input, expected) => {
         expect(valibot(input, undefined, true)).toBe(expected)
       })

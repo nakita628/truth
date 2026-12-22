@@ -3,7 +3,7 @@
 
 import * as z from 'zod'
 
-export const Query = z.object({
+export const QuerySchema = z.object({
   level: z
     .union([
       z.literal('1'),
@@ -62,4 +62,4 @@ export const Query = z.object({
     .exactOptional(),
 })
 
-export type Query = z.infer<typeof Query>
+export type Query = z.infer<typeof QuerySchema>

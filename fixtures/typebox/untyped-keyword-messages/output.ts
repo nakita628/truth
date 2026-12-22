@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Keys = Type.Object({
+export const KeysSchema = Type.Object({
   bounded: Type.Optional(
     Type.Unsafe<any>(
       Type.Union(
@@ -105,4 +105,4 @@ export const Keys = Type.Object({
   ),
 })
 
-export type Keys = Static<typeof Keys>
+export type Keys = Static<typeof KeysSchema>

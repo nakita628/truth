@@ -3,22 +3,12 @@
 
 import * as z from 'zod'
 
-type _Query = {
-  level?: '1' | 1 | 2
-  flag?: 'true' | true
-  ref?: _Level
-  wrapped?: _Level
-  union?: _Level | boolean
-}
-
-type _Level = '1' | 1 | 2
-
-const Level: z.ZodType<_Level> = z.preprocess(
+const LevelSchema = z.preprocess(
   (val) => (val === '2' ? 2 : val),
   z.union([z.literal('1'), z.literal(1), z.literal(2)]),
 )
 
-export const Query: z.ZodType<_Query> = z.object({
+export const QuerySchema = z.object({
   level: z
     .preprocess(
       (val) => (val === '2' ? 2 : val),
@@ -30,18 +20,9 @@ export const Query: z.ZodType<_Query> = z.object({
     .union([z.literal('true'), z.literal(true)])
     .default(true)
     .exactOptional(),
-  ref: z
-    .lazy(() => Level)
-    .default(1)
-    .exactOptional(),
-  wrapped: z
-    .lazy(() => Level)
-    .default(1)
-    .exactOptional(),
-  union: z
-    .union([z.lazy(() => Level), z.stringbool()])
-    .default(1)
-    .exactOptional(),
+  ref: LevelSchema.default(1).exactOptional(),
+  wrapped: LevelSchema.default(1).exactOptional(),
+  union: z.union([LevelSchema, z.stringbool()]).default(1).exactOptional(),
 })
 
-export type Query = z.infer<typeof Query>
+export type Query = z.infer<typeof QuerySchema>

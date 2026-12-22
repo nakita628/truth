@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const BrandedTypes = z.object({
+export const BrandedTypesSchema = z.object({
   userId: z.uuid().brand<'UserId'>(),
   email: z.email().brand<'Email'>(),
   price: z.number().min(0).brand<'Price'>(),
@@ -9,4 +9,4 @@ export const BrandedTypes = z.object({
   name: z.string(),
 })
 
-export type BrandedTypes = z.infer<typeof BrandedTypes>
+export type BrandedTypes = z.infer<typeof BrandedTypesSchema>

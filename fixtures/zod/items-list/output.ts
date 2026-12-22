@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Lists = z.object({
+export const ListsSchema = z.object({
   pair: z.tuple([z.string().optional(), z.int().optional()], z.boolean()).exactOptional(),
   open: z.tuple([z.string().optional(), z.int().optional()], z.unknown()).exactOptional(),
   closed: z.tuple([z.string().optional(), z.int().optional()]).exactOptional(),
@@ -11,4 +11,4 @@ export const Lists = z.object({
     .exactOptional(),
 })
 
-export type Lists = z.infer<typeof Lists>
+export type Lists = z.infer<typeof ListsSchema>

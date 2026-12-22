@@ -17,7 +17,7 @@ describe('schemaToTypebox', () => {
     )
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Criteria = Type.Array(Type.String())`
+export const CriteriaSchema = Type.Array(Type.String())`
     expect(result).toBe(expected)
   })
 
@@ -25,14 +25,14 @@ export const Criteria = Type.Array(Type.String())`
     expect(schemaToTypebox({ title: 'C', const: null }, { exportType: false })).toBe(
       `import { Type, type Static } from 'typebox'
 
-export const C = Type.Null()`,
+export const CSchema = Type.Null()`,
     )
     expect(
       schemaToTypebox({ title: 'D', const: { nested: { value: 42 } } }, { exportType: false }),
     ).toBe(
       `import { Type, type Static } from 'typebox'
 
-export const D = Type.Any()`,
+export const DSchema = Type.Any()`,
     )
   })
 
@@ -63,9 +63,9 @@ export type Schema = Static<typeof Schema>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const User = Type.Object({name:Type.Optional(Type.String())})
+export const UserSchema = Type.Object({name:Type.Optional(Type.String())})
 
-export type User = Static<typeof User>`
+export type User = Static<typeof UserSchema>`
     expect(result).toBe(expected)
   })
 
@@ -82,9 +82,9 @@ export type User = Static<typeof User>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Enum = Type.Object({status:Type.Optional(Type.Union([Type.Literal("active"),Type.Literal("inactive")]))})
+export const EnumSchema = Type.Object({status:Type.Optional(Type.Union([Type.Literal("active"),Type.Literal("inactive")]))})
 
-export type Enum = Static<typeof Enum>`
+export type Enum = Static<typeof EnumSchema>`
     expect(result).toBe(expected)
   })
 
@@ -100,9 +100,9 @@ export type Enum = Static<typeof Enum>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Const = Type.Object({type:Type.Optional(Type.Literal("user"))})
+export const ConstSchema = Type.Object({type:Type.Optional(Type.Literal("user"))})
 
-export type Const = Static<typeof Const>`
+export type Const = Static<typeof ConstSchema>`
     expect(result).toBe(expected)
   })
 
@@ -120,9 +120,9 @@ export type Const = Static<typeof Const>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const MinMax = Type.Object({age:Type.Optional(Type.Number({minimum:0,maximum:120}))})
+export const MinMaxSchema = Type.Object({age:Type.Optional(Type.Number({minimum:0,maximum:120}))})
 
-export type MinMax = Static<typeof MinMax>`
+export type MinMax = Static<typeof MinMaxSchema>`
     expect(result).toBe(expected)
   })
 
@@ -140,9 +140,9 @@ export type MinMax = Static<typeof MinMax>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Length = Type.Object({name:Type.Optional(Type.String({minLength:1,maxLength:100}))})
+export const LengthSchema = Type.Object({name:Type.Optional(Type.String({minLength:1,maxLength:100}))})
 
-export type Length = Static<typeof Length>`
+export type Length = Static<typeof LengthSchema>`
     expect(result).toBe(expected)
   })
 
@@ -158,9 +158,9 @@ export type Length = Static<typeof Length>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Required = Type.Object({name:Type.String(),age:Type.Number()})
+export const RequiredSchema = Type.Object({name:Type.String(),age:Type.Number()})
 
-export type Required = Static<typeof Required>`
+export type Required = Static<typeof RequiredSchema>`
     expect(result).toBe(expected)
   })
 
@@ -176,9 +176,9 @@ export type Required = Static<typeof Required>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Int = Type.Object({count:Type.Integer(),score:Type.Integer({minimum:0,maximum:100})})
+export const IntSchema = Type.Object({count:Type.Integer(),score:Type.Integer({minimum:0,maximum:100})})
 
-export type Int = Static<typeof Int>`
+export type Int = Static<typeof IntSchema>`
     expect(result).toBe(expected)
   })
 
@@ -195,9 +195,9 @@ export type Int = Static<typeof Int>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Array = Type.Object({items:Type.Optional(Type.Array(Type.String()))})
+export const ArraySchema = Type.Object({items:Type.Optional(Type.Array(Type.String()))})
 
-export type Array = Static<typeof Array>`
+export type Array = Static<typeof ArraySchema>`
     expect(result).toBe(expected)
   })
 
@@ -213,9 +213,9 @@ export type Array = Static<typeof Array>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Union = Type.Object({value:Type.Optional(Type.Union([Type.String(),Type.Number()]))})
+export const UnionSchema = Type.Object({value:Type.Optional(Type.Union([Type.String(),Type.Number()]))})
 
-export type Union = Static<typeof Union>`
+export type Union = Static<typeof UnionSchema>`
     expect(result).toBe(expected)
   })
 
@@ -234,9 +234,9 @@ export type Union = Static<typeof Union>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const AllOf = Type.Object({value:Type.Optional(Type.Intersect([Type.Object({name:Type.Optional(Type.String())}),Type.Object({age:Type.Optional(Type.Number())})]))})
+export const AllOfSchema = Type.Object({value:Type.Optional(Type.Intersect([Type.Object({name:Type.Optional(Type.String())}),Type.Object({age:Type.Optional(Type.Number())})]))})
 
-export type AllOf = Static<typeof AllOf>`
+export type AllOf = Static<typeof AllOfSchema>`
     expect(result).toBe(expected)
   })
 
@@ -248,9 +248,9 @@ export type AllOf = Static<typeof AllOf>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Additional = Type.Record(Type.String(),Type.String())
+export const AdditionalSchema = Type.Record(Type.String(),Type.String())
 
-export type Additional = Static<typeof Additional>`
+export type Additional = Static<typeof AdditionalSchema>`
     expect(result).toBe(expected)
   })
 
@@ -267,9 +267,9 @@ export type Additional = Static<typeof Additional>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Format = Type.Object({email:Type.Optional(Type.String({format:"email"}))})
+export const FormatSchema = Type.Object({email:Type.Optional(Type.String({format:"email"}))})
 
-export type Format = Static<typeof Format>`
+export type Format = Static<typeof FormatSchema>`
     expect(result).toBe(expected)
   })
 
@@ -286,9 +286,9 @@ export type Format = Static<typeof Format>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Pattern = Type.Object({phone:Type.Optional(Type.String({pattern:"^\\\\d+$"}))})
+export const PatternSchema = Type.Object({phone:Type.Optional(Type.String({pattern:"^\\\\d+$"}))})
 
-export type Pattern = Static<typeof Pattern>`
+export type Pattern = Static<typeof PatternSchema>`
     expect(result).toBe(expected)
   })
 
@@ -302,9 +302,9 @@ export type Pattern = Static<typeof Pattern>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Nullable = Type.Object({name:Type.Optional(Type.Union([Type.String(),Type.Null()]))})
+export const NullableSchema = Type.Object({name:Type.Optional(Type.Union([Type.String(),Type.Null()]))})
 
-export type Nullable = Static<typeof Nullable>`
+export type Nullable = Static<typeof NullableSchema>`
     expect(result).toBe(expected)
   })
 
@@ -326,11 +326,11 @@ export type Nullable = Static<typeof Nullable>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-const B = Type.Object({name:Type.Optional(Type.String())})
+const BSchema = Type.Object({name:Type.Optional(Type.String())})
 
-export const A = Type.Object({b:Type.Optional(B)})
+export const ASchema = Type.Object({b:Type.Optional(BSchema)})
 
-export type A = Static<typeof A>`
+export type A = Static<typeof ASchema>`
     expect(result).toBe(expected)
   })
 
@@ -362,9 +362,9 @@ export const Schema = Type.Object({name:Type.Optional(Type.String())})`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const WithDefault = Type.Object({status:Type.Optional(Type.Intersect([Type.String()],{default:"active"}))})
+export const WithDefaultSchema = Type.Object({status:Type.Optional(Type.Intersect([Type.String()],{default:"active"}))})
 
-export type WithDefault = Static<typeof WithDefault>`
+export type WithDefault = Static<typeof WithDefaultSchema>`
     expect(result).toBe(expected)
   })
 
@@ -380,9 +380,9 @@ export type WithDefault = Static<typeof WithDefault>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const NullDefault = Type.Object({value:Type.Optional(Type.Union([Type.Intersect([Type.String()],{default:"x"}),Type.Null()]))})
+export const NullDefaultSchema = Type.Object({value:Type.Optional(Type.Union([Type.Intersect([Type.String()],{default:"x"}),Type.Null()]))})
 
-export type NullDefault = Static<typeof NullDefault>`
+export type NullDefault = Static<typeof NullDefaultSchema>`
     expect(result).toBe(expected)
   })
 
@@ -398,9 +398,9 @@ export type NullDefault = Static<typeof NullDefault>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const AnyOf = Type.Object({value:Type.Optional(Type.Union([Type.String(),Type.Number()]))})
+export const AnyOfSchema = Type.Object({value:Type.Optional(Type.Union([Type.String(),Type.Number()]))})
 
-export type AnyOf = Static<typeof AnyOf>`
+export type AnyOf = Static<typeof AnyOfSchema>`
     expect(result).toBe(expected)
   })
 
@@ -415,9 +415,9 @@ export type AnyOf = Static<typeof AnyOf>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Arr = Type.Object({tags:Type.Array(Type.String(),{minItems:1,maxItems:10})})
+export const ArrSchema = Type.Object({tags:Type.Array(Type.String(),{minItems:1,maxItems:10})})
 
-export type Arr = Static<typeof Arr>`
+export type Arr = Static<typeof ArrSchema>`
     expect(result).toBe(expected)
   })
 
@@ -432,9 +432,9 @@ export type Arr = Static<typeof Arr>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Fixed = Type.Object({pair:Type.Array(Type.Number(),{minItems:3,maxItems:3})})
+export const FixedSchema = Type.Object({pair:Type.Array(Type.Number(),{minItems:3,maxItems:3})})
 
-export type Fixed = Static<typeof Fixed>`
+export type Fixed = Static<typeof FixedSchema>`
     expect(result).toBe(expected)
   })
 
@@ -448,9 +448,9 @@ export type Fixed = Static<typeof Fixed>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Def = Type.Object({enabled:Type.Optional(Type.Boolean({default:true}))})
+export const DefSchema = Type.Object({enabled:Type.Optional(Type.Boolean({default:true}))})
 
-export type Def = Static<typeof Def>`
+export type Def = Static<typeof DefSchema>`
     expect(result).toBe(expected)
   })
 
@@ -461,9 +461,9 @@ export type Def = Static<typeof Def>`
     })
     const expected = `import { Codec, Type, type Static } from 'typebox'
 
-export const D = Codec(Type.String()).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString())
+export const DSchema = Codec(Type.String()).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString())
 
-export type D = Static<typeof D>`
+export type D = Static<typeof DSchema>`
     expect(result).toBe(expected)
   })
 
@@ -474,9 +474,9 @@ export type D = Static<typeof D>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const N = Type.Null()
+export const NSchema = Type.Null()
 
-export type N = Static<typeof N>`
+export type N = Static<typeof NSchema>`
     expect(result).toBe(expected)
   })
 
@@ -498,11 +498,11 @@ export type N = Static<typeof N>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-const Address = Type.Object({street:Type.Optional(Type.String())})
+const AddressSchema = Type.Object({street:Type.Optional(Type.String())})
 
-export const User = Type.Object({address:Type.Optional(Address)})
+export const UserSchema = Type.Object({address:Type.Optional(AddressSchema)})
 
-export type User = Static<typeof User>`
+export type User = Static<typeof UserSchema>`
     expect(result).toBe(expected)
   })
 
@@ -528,9 +528,9 @@ export type Schema = Static<typeof Schema>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Empty = Type.Object({})
+export const EmptySchema = Type.Object({})
 
-export type Empty = Static<typeof Empty>`
+export type Empty = Static<typeof EmptySchema>`
     expect(result).toBe(expected)
   })
 
@@ -546,9 +546,9 @@ export type Empty = Static<typeof Empty>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Loose = Type.Object({name:Type.String()})
+export const LooseSchema = Type.Object({name:Type.String()})
 
-export type Loose = Static<typeof Loose>`
+export type Loose = Static<typeof LooseSchema>`
     expect(result).toBe(expected)
   })
 
@@ -560,9 +560,9 @@ export type Loose = Static<typeof Loose>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const AnyObj = Type.Any()
+export const AnyObjSchema = Type.Any()
 
-export type AnyObj = Static<typeof AnyObj>`
+export type AnyObj = Static<typeof AnyObjSchema>`
     expect(result).toBe(expected)
   })
 
@@ -577,9 +577,9 @@ export type AnyObj = Static<typeof AnyObj>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Special = Type.Object({"x-value":Type.String()})
+export const SpecialSchema = Type.Object({"x-value":Type.String()})
 
-export type Special = Static<typeof Special>`
+export type Special = Static<typeof SpecialSchema>`
     expect(result).toBe(expected)
   })
 
@@ -593,9 +593,9 @@ export type Special = Static<typeof Special>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Def = Type.Object({label:Type.Optional(Type.String({default:"untitled"}))})
+export const DefSchema = Type.Object({label:Type.Optional(Type.String({default:"untitled"}))})
 
-export type Def = Static<typeof Def>`
+export type Def = Static<typeof DefSchema>`
     expect(result).toBe(expected)
   })
 
@@ -610,9 +610,9 @@ export type Def = Static<typeof Def>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const Null = Type.Object({value:Type.Union([Type.String(),Type.Null()])})
+export const NullSchema = Type.Object({value:Type.Union([Type.String(),Type.Null()])})
 
-export type Null = Static<typeof Null>`
+export type Null = Static<typeof NullSchema>`
     expect(result).toBe(expected)
   })
 
@@ -628,7 +628,7 @@ export type Null = Static<typeof Null>`
         { readonly: true, exportType: false },
       )
       expect(result).toBe(
-        `import { Type, type Static } from 'typebox'\n\nexport const User = Type.Readonly(Type.Object({name:Type.String()}))`,
+        `import { Type, type Static } from 'typebox'\n\nexport const UserSchema = Type.Readonly(Type.Object({name:Type.String()}))`,
       )
     })
 
@@ -645,7 +645,7 @@ export type Null = Static<typeof Null>`
         { readonly: true, exportType: false },
       )
       expect(result).toBe(
-        `import { Type, type Static } from 'typebox'\n\nexport const List = Type.Readonly(Type.Object({items:Type.Readonly(Type.Array(Type.String()))}))`,
+        `import { Type, type Static } from 'typebox'\n\nexport const ListSchema = Type.Readonly(Type.Object({items:Type.Readonly(Type.Array(Type.String()))}))`,
       )
     })
 
@@ -655,7 +655,7 @@ export type Null = Static<typeof Null>`
         { readonly: true, exportType: false },
       )
       expect(result).toBe(
-        `import { Type, type Static } from 'typebox'\n\nexport const Name = Type.String()`,
+        `import { Type, type Static } from 'typebox'\n\nexport const NameSchema = Type.String()`,
       )
     })
   })
@@ -689,7 +689,7 @@ export type Null = Static<typeof Null>`
           { exportType: false, ref: 'Name' },
         ),
       ).toBe(
-        `import { Type, type Static } from 'typebox'\n\nexport const Name = Type.String({ref:"Name",minLength:1})`,
+        `import { Type, type Static } from 'typebox'\n\nexport const NameSchema = Type.String({ref:"Name",minLength:1})`,
       )
     })
 
@@ -727,7 +727,7 @@ export type Null = Static<typeof Null>`
           { exportType: false, readonly: true, ref: 'Pet' },
         ),
       ).toBe(
-        `import { Type, type Static } from 'typebox'\n\nexport const Pet = Type.Readonly(Type.Object({name:Type.String()},{ref:"Pet"}))`,
+        `import { Type, type Static } from 'typebox'\n\nexport const PetSchema = Type.Readonly(Type.Object({name:Type.String()},{ref:"Pet"}))`,
       )
     })
 
@@ -738,13 +738,13 @@ export type Null = Static<typeof Null>`
           { exportType: false, ref: 'Name' },
         ),
       ).toBe(
-        `import { Codec, Type, type Static } from 'typebox'\n\nexport const Name = Codec(Type.String({ref:"Name"})).Decode((value: string) => value.trim()).Encode((value: string) => value)`,
+        `import { Codec, Type, type Static } from 'typebox'\n\nexport const NameSchema = Codec(Type.String({ref:"Name"})).Decode((value: string) => value.trim()).Encode((value: string) => value)`,
       )
     })
 
     it('puts ref on the Type.String inside a date Codec', () => {
       expect(schemaToTypebox({ title: 'D', type: 'date' }, { exportType: false, ref: 'D' })).toBe(
-        `import { Codec, Type, type Static } from 'typebox'\n\nexport const D = Codec(Type.String({ref:"D"})).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString())`,
+        `import { Codec, Type, type Static } from 'typebox'\n\nexport const DSchema = Codec(Type.String({ref:"D"})).Decode((value)=>new globalThis.Date(value)).Encode((value)=>value.toISOString())`,
       )
     })
 
@@ -759,7 +759,7 @@ export type Null = Static<typeof Null>`
           { exportType: false, ref: 'Node' },
         ),
       ).toBe(
-        `import { Type, type Static } from 'typebox'\n\nexport const Node = Type.Cyclic({\nNode: Type.Object({next:Type.Optional(Type.Ref('Node'))})\n},'Node',{ref:"Node"})`,
+        `import { Type, type Static } from 'typebox'\n\nexport const NodeSchema = Type.Cyclic({\nNodeSchema: Type.Object({next:Type.Optional(Type.Ref('NodeSchema'))})\n},'NodeSchema',{ref:"Node"})`,
       )
     })
 
@@ -780,7 +780,7 @@ export type Null = Static<typeof Null>`
           { exportType: false, ref: 'User' },
         ),
       ).toBe(
-        `import { Type, type Static } from 'typebox'\n\nconst Address = Type.Object({street:Type.Optional(Type.String())})\n\nexport const User = Type.Object({address:Type.Optional(Address)},{ref:"User"})`,
+        `import { Type, type Static } from 'typebox'\n\nconst AddressSchema = Type.Object({street:Type.Optional(Type.String())})\n\nexport const UserSchema = Type.Object({address:Type.Optional(AddressSchema)},{ref:"User"})`,
       )
     })
 
@@ -817,7 +817,7 @@ export type Null = Static<typeof Null>`
         { exportType: false },
       )
       expect(result).toBe(
-        `import { Type, type Static } from 'typebox'\n\nexport const Node = Type.Object({value:Type.String()})`,
+        `import { Type, type Static } from 'typebox'\n\nexport const NodeSchema = Type.Object({value:Type.String()})`,
       )
     })
   })
@@ -840,11 +840,11 @@ describe('a default the definitions make invalid (#166 review)', () => {
     })
     expect(code).toBe(`import { Type, type Static } from 'typebox'
 
-const Count = Type.Integer()
+const CountSchema = Type.Integer()
 
-export const Root = Type.Object({p:Type.Object({count:Type.Optional(Count)})})
+export const RootSchema = Type.Object({p:Type.Object({count:Type.Optional(CountSchema)})})
 
-export type Root = Static<typeof Root>`)
+export type Root = Static<typeof RootSchema>`)
   })
 })
 
@@ -870,9 +870,9 @@ export type Schema = Static<typeof Schema>`,
       { exportType: false },
       `import { Type, type Static } from 'typebox'
 
-const Animal = Type.String()
+const AnimalSchema = Type.String()
 
-export const Zoo = Type.Object({animal:Animal})`,
+export const ZooSchema = Type.Object({animal:AnimalSchema})`,
     ],
     // A cycle is one `Type.Cyclic` map, the root's expression: nothing is declared ahead of it.
     [
@@ -880,9 +880,9 @@ export const Zoo = Type.Object({animal:Animal})`,
       { exportType: false, ref: 'Node' },
       `import { Type, type Static } from 'typebox'
 
-export const Node = Type.Cyclic({
-Node: Type.Object({next:Type.Optional(Type.Ref('Node'))})
-},'Node',{ref:"Node"})`,
+export const NodeSchema = Type.Cyclic({
+NodeSchema: Type.Object({next:Type.Optional(Type.Ref('NodeSchema'))})
+},'NodeSchema',{ref:"Node"})`,
     ],
     [
       { title: 'Odd', type: 'object', not: { type: 'string' } },
@@ -891,7 +891,7 @@ Node: Type.Object({next:Type.Optional(Type.Ref('Node'))})
 
 import { Type, type Static } from 'typebox'
 
-export const Odd = Type.Object({})`,
+export const OddSchema = Type.Object({})`,
     ],
     // `Codec` is imported when the code calls it: a wire value read from its text.
     [

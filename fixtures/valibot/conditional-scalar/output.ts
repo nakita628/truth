@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Conditionals = v.object({
+export const ConditionalsSchema = v.object({
   code: v.exactOptional(
     v.pipe(
       v.string(),
@@ -39,4 +39,4 @@ export const Conditionals = v.object({
   ),
 })
 
-export type ConditionalsOutput = v.InferOutput<typeof Conditionals>
+export type Conditionals = v.InferOutput<typeof ConditionalsSchema>

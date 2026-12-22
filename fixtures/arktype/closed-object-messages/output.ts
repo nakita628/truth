@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Closed = type({
+export const ClosedSchema = type({
   'own?': type({ a: 'string' }).and(
     type('object').narrow(
       (data, ctx) =>
@@ -119,4 +119,4 @@ export const Closed = type({
   ),
 )
 
-export type Closed = typeof Closed.infer
+export type Closed = typeof ClosedSchema.infer

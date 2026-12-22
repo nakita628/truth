@@ -1,13 +1,7 @@
 import * as z from 'zod'
 
-type _A = { b?: _B }
+const CSchema = z.string()
 
-type _C = string
+const BSchema = z.object({ c: CSchema.exactOptional() })
 
-type _B = { c?: _C }
-
-const C: z.ZodType<_C> = z.string()
-
-const B: z.ZodType<_B> = z.object({ c: z.lazy(() => C).exactOptional() })
-
-export const A: z.ZodType<_A> = z.object({ b: z.lazy(() => B).exactOptional() })
+export const ASchema = z.object({ b: BSchema.exactOptional() })

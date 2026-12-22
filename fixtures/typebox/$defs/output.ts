@@ -1,7 +1,10 @@
 import { Type, type Static } from 'typebox'
 
-const Address = Type.Object({ street: Type.String(), city: Type.String() })
+const AddressSchema = Type.Object({ street: Type.String(), city: Type.String() })
 
-export const User = Type.Object({ name: Type.String(), address: Type.Optional(Address) })
+export const UserSchema = Type.Object({
+  name: Type.String(),
+  address: Type.Optional(AddressSchema),
+})
 
-export type User = Static<typeof User>
+export type User = Static<typeof UserSchema>

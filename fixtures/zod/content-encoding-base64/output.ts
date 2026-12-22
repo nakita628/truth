@@ -1,5 +1,5 @@
 import * as z from 'zod'
 
-export const ImageBag = z.object({ image: z.string().exactOptional() })
+export const ImageBagSchema = z.object({ image: z.string().exactOptional() })
 
-export type ImageBag = z.infer<typeof ImageBag>
+export type ImageBag = z.infer<typeof ImageBagSchema>

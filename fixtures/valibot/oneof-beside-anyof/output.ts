@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Contact = v.intersect([
+export const ContactSchema = v.intersect([
   v.looseObject({
     email: v.exactOptional(v.string()),
     phone: v.exactOptional(v.string()),
@@ -79,4 +79,4 @@ export const Contact = v.intersect([
   ]),
 ])
 
-export type ContactOutput = v.InferOutput<typeof Contact>
+export type Contact = v.InferOutput<typeof ContactSchema>

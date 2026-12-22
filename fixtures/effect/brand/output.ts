@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const BrandedTypes = Schema.Struct({
+export const BrandedTypesSchema = Schema.Struct({
   userId: Schema.String.check(Schema.isUUID()).pipe(Schema.brand('UserId')),
   email: Schema.String.check(
     Schema.isPattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/),
@@ -15,4 +15,4 @@ export const BrandedTypes = Schema.Struct({
   name: Schema.String,
 })
 
-export type BrandedTypes = typeof BrandedTypes.Type
+export type BrandedTypes = typeof BrandedTypesSchema.Type

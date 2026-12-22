@@ -529,7 +529,7 @@ describe('a pattern variable beside a schema named like one (#305 review)', () =
       { definitions: { __re0: { type: 'string' } } },
     )
     expect(out).toBe(
-      'z.looseObject({}).refine((val)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(val).every(([key,value])=>!($re0??=new globalThis.RegExp("^x-")).test(key)||z.lazy(() => __re0).safeParse(value).success))(undefined))',
+      'z.looseObject({}).refine((val)=>(($re0:globalThis.RegExp|undefined)=>globalThis.Object.entries(val).every(([key,value])=>!($re0??=new globalThis.RegExp("^x-")).test(key)||z.lazy(() => __re0Schema).safeParse(value).success))(undefined))',
     )
   })
 })

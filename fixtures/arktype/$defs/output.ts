@@ -1,9 +1,9 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  Address: { street: 'string', city: 'string' },
-  User: [
-    { name: 'string', 'address?': 'Address' },
+  AddressSchema: { street: 'string', city: 'string' },
+  UserSchema: [
+    { name: 'string', 'address?': 'AddressSchema' },
     '&',
     [
       'object',
@@ -14,6 +14,6 @@ const types = scope({
   ],
 }).export()
 
-export const User = types.User
+export const UserSchema = types.UserSchema
 
-export type User = typeof User.infer
+export type User = typeof UserSchema.infer

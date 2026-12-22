@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const OwnKeys = type({
+export const OwnKeysSchema = type({
   'dep?': type({ 'a?': 'string' })
     .narrow(
       (data) =>
@@ -33,4 +33,4 @@ export const OwnKeys = type({
   ),
 )
 
-export type OwnKeys = typeof OwnKeys.infer
+export type OwnKeys = typeof OwnKeysSchema.infer

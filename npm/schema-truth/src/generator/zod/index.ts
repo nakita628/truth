@@ -3,24 +3,26 @@ import {
   definitionsOf,
   emitOptionsOf,
   findCodeExtensionKeysInSchema,
-  hasRootSelfReference,
   hoistNestedRefs,
+  missingDefinitionComment,
   planDocument,
-  renderDefinitions,
   rootNameOf,
   sanitizeSchema,
-  schemaNamer,
+  schemaConstNamer,
+  schemaTypeName,
   shadowedWireMemberComments,
+  typeDeclaration,
   withPolymorphicBases,
   withRootDefinition,
 } from '../../helper/index.js'
 import type { GenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
-import { type, zod } from './schema/index.js'
+import { zod } from './schema/index.js'
 
 /**
  * A whole JSON Schema document as a Zod module: imports, `$defs` in dependency order,
- * the root export, and the inferred type.
+ * the root export, and the inferred type. A definition refers to another by its `const`,
+ * and to one declared after it in a getter, as Zod writes a recursive object.
  */
 export function schemaToZod(input: JSONSchema, options?: GenerateOptions) {
   // Every schema a reference reaches is a top-level definition, and a polymorphic base
@@ -30,44 +32,75 @@ export function schemaToZod(input: JSONSchema, options?: GenerateOptions) {
   const baseOptions = emitOptionsOf(options)
   const codeExtensionsPresent =
     baseOptions.unsafeCodeExtensions && findCodeExtensionKeysInSchema(prepared).length > 0
-  const toName = schemaNamer(baseOptions.openapi)
+  const toName = schemaConstNamer(baseOptions.openapi)
   const rootNameOfDocument = rootNameOf(prepared, toName)
   // A definition that refers to the whole document names the root as a definition (#560).
-  const schema = baseOptions.openapi ? prepared : withRootDefinition(prepared, rootNameOfDocument)
-  const plan = planDocument(schema, rootNameOfDocument)
+  const schema = baseOptions.openapi
+    ? prepared
+    : withRootDefinition(prepared, rootNameOfDocument, toName)
+  const plan = planDocument(schema, rootNameOfDocument, toName)
   const definitions = definitionsOf(baseOptions, plan.definitions)
-  const emitOptions = definitions === undefined ? baseOptions : { ...baseOptions, definitions }
   const { rootName } = plan
-  const needsTypeDef = plan.hasDefinitions || hasRootSelfReference(schema)
-
-  const typeDefsCode = needsTypeDef
-    ? [
-        `type _${rootName} = ${type(plan.root, rootName)}`,
-        renderDefinitions(plan, toName, (def, name) => `type _${name} = ${type(def, name)}`),
-      ]
-        .filter(Boolean)
-        .join('\n\n')
-    : ''
-
-  const schemaDefsCode = renderDefinitions(
-    plan,
-    toName,
-    (def, name) => `const ${name}: z.ZodType<_${name}> = ${zod(def, name, true, emitOptions)}`,
+  const emitOptions = { ...baseOptions, ...(definitions !== undefined && { definitions }) }
+  // Each definition with the names declared from it on: a reference to one of those is
+  // read in a getter, the form Zod writes a recursive object in, and every other is the
+  // `const` declared before it.
+  const names = [...plan.nonRootNames.map(toName), rootName]
+  const declarations = [...plan.nonRootNames, rootName].map((key, index) => {
+    const name = names[index] ?? key
+    const def = index === plan.nonRootNames.length ? plan.root : plan.definitions[key]
+    return {
+      key,
+      name,
+      def,
+      code:
+        def === undefined
+          ? undefined
+          : zod(def, name, true, { ...emitOptions, cyclicRefs: new Set(names.slice(index)) }),
+    }
+  })
+  // A cycle no object property closes, as a tuple holding itself does, is read through
+  // `z.lazy`, and TypeScript needs the types of what it joins written out (TS7022): the
+  // `const` that reads another through it and the one it reads, each under the name of the
+  // type the module exports for it. An OpenAPI component's cycle is the host's to close and
+  // to type.
+  const annotated = new Set(
+    baseOptions.openapi
+      ? []
+      : declarations.flatMap(({ name, code }) => {
+          const read = [...(code ?? '').matchAll(/z\.lazy\(\(\) => ([\w$]+)\)/gu)].map(
+            ([, target]) => target ?? name,
+          )
+          return read.length === 0 ? [] : [name, ...read]
+        }),
   )
-
-  const rootSchema = zod(plan.root, rootName, true, emitOptions)
-  const rootExport = needsTypeDef
-    ? `export const ${rootName}: z.ZodType<_${rootName}> = ${rootSchema}`
-    : `export const ${rootName} = ${rootSchema}`
+  const typeOf = (name: string) =>
+    annotated.has(name) ? schemaTypeName(name) : `z.infer<typeof ${name}>`
+  const flavour = { inferRoot: typeOf, readonly: false, refType: typeOf }
+  const definitionsCode = declarations.slice(0, -1).map(({ key, name, def, code }) => {
+    if (def === undefined || code === undefined) return missingDefinitionComment(key)
+    return annotated.has(name)
+      ? `type ${schemaTypeName(name)} = ${typeDeclaration(def, flavour, rootName)}\n\nconst ${name}: z.ZodType<${schemaTypeName(name)}> = ${code}`
+      : `const ${name} = ${code}`
+  })
+  const rootCode = declarations.at(-1)?.code ?? 'z.any()'
+  const rootType = schemaTypeName(rootName)
 
   return [
     ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
     shadowedWireMemberComments(schema, emitOptions).join('\n'),
     `import * as z from 'zod'`,
-    typeDefsCode,
-    schemaDefsCode,
-    rootExport,
-    ...(exportType ? [`export type ${rootName} = z.infer<typeof ${rootName}>`] : []),
+    ...definitionsCode,
+    // The type of a root that is written out is the one exported.
+    ...(annotated.has(rootName)
+      ? [
+          `${exportType ? 'export ' : ''}type ${rootType} = ${typeDeclaration(plan.root, flavour, rootName)}`,
+          `export const ${rootName}: z.ZodType<${rootType}> = ${rootCode}`,
+        ]
+      : [
+          `export const ${rootName} = ${rootCode}`,
+          ...(exportType ? [`export type ${rootType} = z.infer<typeof ${rootName}>`] : []),
+        ]),
   ]
     .filter(Boolean)
     .join('\n\n')

@@ -1,8 +1,8 @@
 import { scope, type } from 'arktype'
 
 const $ = scope({
-  Tags: 'string[]',
-  Untyped: [
+  TagsSchema: 'string[]',
+  UntypedSchema: [
     {
       'sized?': type('unknown').narrow(
         (data): boolean =>
@@ -81,7 +81,7 @@ const $ = scope({
           ctx.mustBe('Too small'),
       ),
       'refSized?': [
-        'Tags',
+        'TagsSchema',
         '&',
         type('unknown').narrow(
           (data): boolean =>
@@ -111,6 +111,6 @@ const $ = scope({
 
 const types = $.export()
 
-export const Untyped = types.Untyped
+export const UntypedSchema = types.UntypedSchema
 
-export type Untyped = typeof Untyped.infer
+export type Untyped = typeof UntypedSchema.infer

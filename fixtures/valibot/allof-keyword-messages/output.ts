@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Messaged = v.object({
+export const MessagedSchema = v.object({
   n: v.exactOptional(
     v.pipe(
       v.any(),
@@ -27,4 +27,4 @@ export const Messaged = v.object({
   ),
 })
 
-export type MessagedOutput = v.InferOutput<typeof Messaged>
+export type Messaged = v.InferOutput<typeof MessagedSchema>

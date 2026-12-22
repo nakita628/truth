@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Held = Type.Object({
+export const HeldSchema = Type.Object({
   oneOf: Type.Optional(
     Type.Intersect(
       [Type.Union([Type.Object({ a: Type.String() }), Type.Object({ d: Type.Number() })])],
@@ -26,4 +26,4 @@ export const Held = Type.Object({
   ),
 })
 
-export type Held = Static<typeof Held>
+export type Held = Static<typeof HeldSchema>

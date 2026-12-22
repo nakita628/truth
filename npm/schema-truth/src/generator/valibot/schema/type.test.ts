@@ -9,7 +9,7 @@ describe('valibot type', () => {
 
   describe('$ref cases', () => {
     it('should handle self reference #', () => {
-      expect(type({ $ref: '#' }, 'Schema')).toBe('v.InferOutput<typeof Schema>')
+      expect(type({ $ref: '#' }, 'Schema')).toBe('Schema')
     })
 
     it('should handle empty reference as unknown (falsy)', () => {
@@ -17,23 +17,23 @@ describe('valibot type', () => {
     })
 
     it('should handle self reference with custom name', () => {
-      expect(type({ $ref: '#' }, 'Node')).toBe('v.InferOutput<typeof Node>')
+      expect(type({ $ref: '#' }, 'Node')).toBe('Node')
     })
 
     it('should handle #/definitions/ reference', () => {
-      expect(type({ $ref: '#/definitions/User' }, 'Schema')).toBe('_User')
+      expect(type({ $ref: '#/definitions/User' }, 'Schema')).toBe('User')
     })
 
     it('should handle #/components/schemas/ reference', () => {
-      expect(type({ $ref: '#/components/schemas/User' }, 'Schema')).toBe('_User')
+      expect(type({ $ref: '#/components/schemas/User' }, 'Schema')).toBe('User')
     })
 
     it('should handle #/$defs/ reference', () => {
-      expect(type({ $ref: '#/$defs/User' }, 'Schema')).toBe('_User')
+      expect(type({ $ref: '#/$defs/User' }, 'Schema')).toBe('User')
     })
 
     it('should handle #fragment reference without slash', () => {
-      expect(type({ $ref: '#animal' }, 'Schema')).toBe('_Animal')
+      expect(type({ $ref: '#animal' }, 'Schema')).toBe('Animal')
     })
 
     it('should return unknown for #/invalid/path reference', () => {
@@ -41,7 +41,7 @@ describe('valibot type', () => {
     })
 
     it('should handle kebab-case definition name', () => {
-      expect(type({ $ref: '#/definitions/user-profile' }, 'Schema')).toBe('_User-profile')
+      expect(type({ $ref: '#/definitions/user-profile' }, 'Schema')).toBe('User-profile')
     })
   })
 
@@ -295,7 +295,7 @@ describe('valibot type', () => {
           { oneOf: [{ $ref: '#/definitions/User' }, { $ref: '#/definitions/Admin' }] },
           'Schema',
         ),
-      ).toBe('(_User | _Admin)')
+      ).toBe('(User | Admin)')
     })
 
     it('should handle deeply nested refs in allOf', () => {
@@ -306,7 +306,7 @@ describe('valibot type', () => {
             { type: 'object', properties: { b: { $ref: '#/definitions/B' } } },
           ],
         }),
-      ).toBe('({a?: _A} & {b?: _B})')
+      ).toBe('({a?: A} & {b?: B})')
     })
   })
 })

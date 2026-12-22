@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const DependentRequired = type({ 'kind?': 'string', 'feature?': 'string' })
+export const DependentRequiredSchema = type({ 'kind?': 'string', 'feature?': 'string' })
   .narrow(
     (data) => !globalThis.Object.hasOwn(data, 'kind') || globalThis.Object.hasOwn(data, 'feature'),
   )
@@ -11,4 +11,4 @@ export const DependentRequired = type({ 'kind?': 'string', 'feature?': 'string' 
     ),
   )
 
-export type DependentRequired = typeof DependentRequired.infer
+export type DependentRequired = typeof DependentRequiredSchema.infer

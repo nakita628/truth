@@ -17,7 +17,7 @@ describe('schemaToArktype', () => {
     )
     const expected = `import { type } from "arktype"
 
-export const Criteria = type("string[]")`
+export const CriteriaSchema = type("string[]")`
     expect(result).toBe(expected)
   })
 
@@ -56,9 +56,9 @@ export type Schema = typeof Schema.infer`
     )
     const expected = `import { type } from "arktype"
 
-export const Owner = type({pet:PetSchema,"tags?":type(TagSchema).array()})
+export const OwnerSchema = type({pet:PetSchema,"tags?":type(TagSchema).array()})
 
-export type Owner = typeof Owner.infer`
+export type Owner = typeof OwnerSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -72,9 +72,9 @@ export type Owner = typeof Owner.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const User = type({"name?":"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+export const UserSchema = type({"name?":"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type User = typeof User.infer`
+export type User = typeof UserSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -91,9 +91,9 @@ export type User = typeof User.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Enum = type({"status?":"'active' | 'inactive'"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+export const EnumSchema = type({"status?":"'active' | 'inactive'"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type Enum = typeof Enum.infer`
+export type Enum = typeof EnumSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -109,9 +109,9 @@ export type Enum = typeof Enum.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Const = type({"type?":"'user'"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+export const ConstSchema = type({"type?":"'user'"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type Const = typeof Const.infer`
+export type Const = typeof ConstSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -127,9 +127,9 @@ export type Const = typeof Const.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Required = type({name:"string",age:"number"})
+export const RequiredSchema = type({name:"string",age:"number"})
 
-export type Required = typeof Required.infer`
+export type Required = typeof RequiredSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -145,9 +145,9 @@ export type Required = typeof Required.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Int = type({count:"number.integer",score:"number.integer >= 0 & number.integer <= 100"})
+export const IntSchema = type({count:"number.integer",score:"number.integer >= 0 & number.integer <= 100"})
 
-export type Int = typeof Int.infer`
+export type Int = typeof IntSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -164,9 +164,9 @@ export type Int = typeof Int.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Array = type({"items?":"string[]"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+export const ArraySchema = type({"items?":"string[]"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type Array = typeof Array.infer`
+export type Array = typeof ArraySchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -182,9 +182,9 @@ export type Array = typeof Array.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Union = type({"value?":"string | number"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+export const UnionSchema = type({"value?":"string | number"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type Union = typeof Union.infer`
+export type Union = typeof UnionSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -198,9 +198,9 @@ export type Union = typeof Union.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Nullable = type({"name?":"string | null"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+export const NullableSchema = type({"name?":"string | null"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type Nullable = typeof Nullable.infer`
+export type Nullable = typeof NullableSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -222,11 +222,11 @@ export type Nullable = typeof Nullable.infer`
     })
     const expected = `import { scope } from "arktype"
 
-const types = scope({B:[{"name?":"string"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],A:[{"b?":"B"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export()
+const types = scope({BSchema:[{"name?":"string"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],ASchema:[{"b?":"BSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export()
 
-export const A = types.A
+export const ASchema = types.ASchema
 
-export type A = typeof A.infer`
+export type A = typeof ASchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -238,9 +238,9 @@ export type A = typeof A.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Additional = type({"[string]":"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+export const AdditionalSchema = type({"[string]":"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type Additional = typeof Additional.infer`
+export type Additional = typeof AdditionalSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -258,9 +258,9 @@ export type Additional = typeof Additional.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const MinMax = type({"age?":"number >= 0 & number <= 120"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+export const MinMaxSchema = type({"age?":"number >= 0 & number <= 120"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type MinMax = typeof MinMax.infer`
+export type MinMax = typeof MinMaxSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -271,9 +271,9 @@ export type MinMax = typeof MinMax.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Bool = type("boolean")
+export const BoolSchema = type("boolean")
 
-export type Bool = typeof Bool.infer`
+export type Bool = typeof BoolSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -305,9 +305,9 @@ export const Schema = type({"name?":"string"}).and(type("object").narrow((data, 
     })
     const expected = `import { type } from "arktype"
 
-export const AnyOf = type({"value?":"string | number"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+export const AnyOfSchema = type({"value?":"string | number"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type AnyOf = typeof AnyOf.infer`
+export type AnyOf = typeof AnyOfSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -322,9 +322,9 @@ export type AnyOf = typeof AnyOf.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Arr = type({tags:type("string[]").and(type("1 <= unknown[] <= 10"))})
+export const ArrSchema = type({tags:type("string[]").and(type("1 <= unknown[] <= 10"))})
 
-export type Arr = typeof Arr.infer`
+export type Arr = typeof ArrSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -339,9 +339,9 @@ export type Arr = typeof Arr.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Fixed = type({pair:type("number[]").and(type("unknown[] == 3"))})
+export const FixedSchema = type({pair:type("number[]").and(type("unknown[] == 3"))})
 
-export type Fixed = typeof Fixed.infer`
+export type Fixed = typeof FixedSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -356,9 +356,9 @@ export type Fixed = typeof Fixed.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const MinOnly = type({items:type("string[]").and(type("unknown[] >= 1"))})
+export const MinOnlySchema = type({items:type("string[]").and(type("unknown[] >= 1"))})
 
-export type MinOnly = typeof MinOnly.infer`
+export type MinOnly = typeof MinOnlySchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -377,9 +377,9 @@ export type MinOnly = typeof MinOnly.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const AllOf = type({"value?":type(type({"name?":"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))).and(type({"age?":"number"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))))}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+export const AllOfSchema = type({"value?":type(type({"name?":"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))).and(type({"age?":"number"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))))}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type AllOf = typeof AllOf.infer`
+export type AllOf = typeof AllOfSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -390,9 +390,9 @@ export type AllOf = typeof AllOf.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const D = type("Date")
+export const DSchema = type("Date")
 
-export type D = typeof D.infer`
+export type D = typeof DSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -403,9 +403,9 @@ export type D = typeof D.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const N = type("null")
+export const NSchema = type("null")
 
-export type N = typeof N.infer`
+export type N = typeof NSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -416,9 +416,9 @@ export type N = typeof N.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Empty = type({}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+export const EmptySchema = type({}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type Empty = typeof Empty.infer`
+export type Empty = typeof EmptySchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -440,11 +440,11 @@ export type Empty = typeof Empty.infer`
     })
     const expected = `import { scope } from "arktype"
 
-const types = scope({Address:[{"street?":"string"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],User:[{"address?":"Address"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export()
+const types = scope({AddressSchema:[{"street?":"string"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],UserSchema:[{"address?":"AddressSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export()
 
-export const User = types.User
+export const UserSchema = types.UserSchema
 
-export type User = typeof User.infer`
+export type User = typeof UserSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -470,9 +470,9 @@ export type Schema = typeof Schema.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Name = type("string")
+export const NameSchema = type("string")
 
-export type Name = typeof Name.infer`
+export type Name = typeof NameSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -488,9 +488,9 @@ export type Name = typeof Name.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Loose = type({name:"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+export const LooseSchema = type({name:"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type Loose = typeof Loose.infer`
+export type Loose = typeof LooseSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -506,9 +506,9 @@ export type Loose = typeof Loose.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const Special = type({"x-value":"string","normal?":"number"})
+export const SpecialSchema = type({"x-value":"string","normal?":"number"})
 
-export type Special = typeof Special.infer`
+export type Special = typeof SpecialSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -523,9 +523,9 @@ export type Special = typeof Special.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const MaxOnly = type({items:type("string[]").and(type("unknown[] <= 5"))})
+export const MaxOnlySchema = type({items:type("string[]").and(type("unknown[] <= 5"))})
 
-export type MaxOnly = typeof MaxOnly.infer`
+export type MaxOnly = typeof MaxOnlySchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -537,9 +537,9 @@ export type MaxOnly = typeof MaxOnly.infer`
     })
     const expected = `import { type } from "arktype"
 
-export const AnyObj = type({}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+export const AnyObjSchema = type({}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type AnyObj = typeof AnyObj.infer`
+export type AnyObj = typeof AnyObjSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -563,11 +563,11 @@ export type AnyObj = typeof AnyObj.infer`
       )
       expect(code).toBe(`import { scope } from "arktype"
 
-const $ = scope({Label:() => $.type([{"text?":"string"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly(),Node:[{"children?":"Node[]"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],Tree:() => $.type([{"root?":"Node","label?":"Label"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly()})
+const $ = scope({LabelSchema:() => $.type([{"text?":"string"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly(),NodeSchema:[{"children?":"NodeSchema[]"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],TreeSchema:() => $.type([{"root?":"NodeSchema","label?":"LabelSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly()})
 
 const types = $.export()
 
-export const Tree = types.Tree`)
+export const TreeSchema = types.TreeSchema`)
     })
 
     it('should generate readonly object schema', () => {
@@ -583,7 +583,7 @@ export const Tree = types.Tree`)
       expect(result).toBe(
         `import { type } from "arktype"
 
-export const User = type({name:"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).readonly()`,
+export const UserSchema = type({name:"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).readonly()`,
       )
     })
 
@@ -592,7 +592,9 @@ export const User = type({name:"string"}).and(type("object").narrow((data, ctx) 
         { title: 'Name', type: 'string' },
         { readonly: true, exportType: false },
       )
-      expect(result).toBe(`import { type } from "arktype"\n\nexport const Name = type("string")`)
+      expect(result).toBe(
+        `import { type } from "arktype"\n\nexport const NameSchema = type("string")`,
+      )
     })
   })
 
@@ -618,9 +620,9 @@ export const User = type({name:"string"}).and(type("object").narrow((data, ctx) 
       )
       const expected = `import { scope } from "arktype"
 
-const types = scope({Tag:"string",Root:[{"tag?":"Tag"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export()
+const types = scope({TagSchema:"string",RootSchema:[{"tag?":"TagSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export()
 
-export const Root = types.Root`
+export const RootSchema = types.RootSchema`
       expect(result).toBe(expected)
     })
   })
@@ -638,9 +640,9 @@ export const Root = types.Root`
       })
       const expected = `import { type } from "arktype"
 
-export const User = type({id:type("string.uuid").brand("UserId"),name:"string"})
+export const UserSchema = type({id:type("string.uuid").brand("UserId"),name:"string"})
 
-export type User = typeof User.infer`
+export type User = typeof UserSchema.infer`
       expect(result).toBe(expected)
     })
 
@@ -656,9 +658,9 @@ export type User = typeof User.infer`
       })
       const expected = `import { type } from "arktype"
 
-export const Product = type({price:type("number >= 0").brand("Price"),quantity:type("number.integer >= 0").brand("Quantity")})
+export const ProductSchema = type({price:type("number >= 0").brand("Price"),quantity:type("number.integer >= 0").brand("Quantity")})
 
-export type Product = typeof Product.infer`
+export type Product = typeof ProductSchema.infer`
       expect(result).toBe(expected)
     })
 
@@ -673,9 +675,9 @@ export type Product = typeof Product.infer`
       })
       const expected = `import { type } from "arktype"
 
-export const TagList = type("string[]").and(type("1 <= unknown[] <= 10")).brand("Tags")
+export const TagListSchema = type("string[]").and(type("1 <= unknown[] <= 10")).brand("Tags")
 
-export type TagList = typeof TagList.infer`
+export type TagList = typeof TagListSchema.infer`
       expect(result).toBe(expected)
     })
 
@@ -688,9 +690,9 @@ export type TagList = typeof TagList.infer`
       })
       const expected = `import { type } from "arktype"
 
-export const Email = type("string.email").brand("Email")
+export const EmailSchema = type("string.email").brand("Email")
 
-export type Email = typeof Email.infer`
+export type Email = typeof EmailSchema.infer`
       expect(result).toBe(expected)
     })
 
@@ -705,9 +707,9 @@ export type Email = typeof Email.infer`
       })
       const expected = `import { type } from "arktype"
 
-export const NullableId = type({id:type("string | null").brand("NullableId")})
+export const NullableIdSchema = type({id:type("string | null").brand("NullableId")})
 
-export type NullableId = typeof NullableId.infer`
+export type NullableId = typeof NullableIdSchema.infer`
       expect(result).toBe(expected)
     })
 
@@ -721,9 +723,9 @@ export type NullableId = typeof NullableId.infer`
       })
       const expected = `import { type } from "arktype"
 
-export const Username = type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 3 || ctx.reject({ code: "minLength", rule: 3, actual: globalThis.String(globalThis.Array.from(data).length) })).narrow((data, ctx) => globalThis.Array.from(data).length <= 20 || ctx.reject({ code: "maxLength", rule: 20, actual: globalThis.String(globalThis.Array.from(data).length) })).brand("Username")
+export const UsernameSchema = type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 3 || ctx.reject({ code: "minLength", rule: 3, actual: globalThis.String(globalThis.Array.from(data).length) })).narrow((data, ctx) => globalThis.Array.from(data).length <= 20 || ctx.reject({ code: "maxLength", rule: 20, actual: globalThis.String(globalThis.Array.from(data).length) })).brand("Username")
 
-export type Username = typeof Username.infer`
+export type Username = typeof UsernameSchema.infer`
       expect(result).toBe(expected)
     })
 
@@ -739,9 +741,9 @@ export type Username = typeof Username.infer`
       })
       const expected = `import { type } from "arktype"
 
-export const Config = type({name:"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).brand("Config")
+export const ConfigSchema = type({name:"string"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))).brand("Config")
 
-export type Config = typeof Config.infer`
+export type Config = typeof ConfigSchema.infer`
       expect(result).toBe(expected)
     })
 
@@ -752,9 +754,9 @@ export type Config = typeof Config.infer`
       })
       const expected = `import { type } from "arktype"
 
-export const Plain = type("string")
+export const PlainSchema = type("string")
 
-export type Plain = typeof Plain.infer`
+export type Plain = typeof PlainSchema.infer`
       expect(result).toBe(expected)
     })
   })
@@ -848,11 +850,11 @@ describe('a cyclic union is written ahead of the other scope entries (#559)', ()
     })
     expect(result).toBe(`import { scope } from "arktype"
 
-const types = scope({Node:"Leaf | Branch",Leaf:{kind:"'leaf'"},Branch:{kind:"'branch'",children:"Node[]"},Names:"string | null",Tree:[{"root?":"Node"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export()
+const types = scope({NodeSchema:"LeafSchema | BranchSchema",LeafSchema:{kind:"'leaf'"},BranchSchema:{kind:"'branch'",children:"NodeSchema[]"},NamesSchema:"string | null",TreeSchema:[{"root?":"NodeSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export()
 
-export const Tree = types.Tree
+export const TreeSchema = types.TreeSchema
 
-export type Tree = typeof Tree.infer`)
+export type Tree = typeof TreeSchema.infer`)
   })
 })
 
@@ -860,8 +862,8 @@ describe('a cyclic union is written first whatever order the document reads it i
   // `Node` leads back to itself through `Group` only, and `Group` reads the members before
   // it or after it. Read after them, every member is closed by the time `Node` is reached.
   it.each<[string, readonly string[]]>([
-    ['the union read after its members', ['K0', 'K1', 'Node']],
-    ['the union read before its members', ['Node', 'K0', 'K1']],
+    ['the union read after its members', ['K0', 'K1', 'NodeSchema']],
+    ['the union read before its members', ['NodeSchema', 'K0', 'K1']],
   ])('%s', (_, order) => {
     const result = schemaToArktype(
       {
@@ -880,7 +882,7 @@ describe('a cyclic union is written first whatever order the document reads it i
       },
       { exportType: false },
     )
-    expect(/scope\(\{(\w+):/u.exec(result)?.[1]).toBe('Node')
+    expect(/scope\(\{(\w+):/u.exec(result)?.[1]).toBe('K0Schema')
   })
 })
 
@@ -907,9 +909,9 @@ export type Schema = typeof Schema.infer`,
       { exportType: false },
       `import { scope } from "arktype"
 
-const types = scope({Animal:["string","@","d"],Zoo:{animal:"Animal"}}).export()
+const types = scope({AnimalSchema:["string","@","d"],ZooSchema:{animal:"AnimalSchema"}}).export()
 
-export const Zoo = types.Zoo`,
+export const ZooSchema = types.ZooSchema`,
     ],
     // `x-allOf-message` at the root: the strict schema is declared ahead of the root, and the
     // exported type is read from it.
@@ -918,11 +920,11 @@ export const Zoo = types.Zoo`,
       undefined,
       `import { type } from "arktype"
 
-const BothInner = type("string")
+const BothSchemaInner = type("string")
 
-export const Both = type('unknown').narrow((data, ctx) => {const result = BothInner(data); if (result instanceof type.errors) {for (const issue of result) ctx.reject({ message: "bad", path: issue.path }); return false;} return true;})
+export const BothSchema = type('unknown').narrow((data, ctx) => {const result = BothSchemaInner(data); if (result instanceof type.errors) {for (const issue of result) ctx.reject({ message: "bad", path: issue.path }); return false;} return true;})
 
-export type Both = typeof BothInner.infer`,
+export type Both = typeof BothSchemaInner.infer`,
     ],
   ])('schemaToArktype(%o, %o)', (schema, options, expected) => {
     expect(schemaToArktype(schema, options)).toBe(expected)

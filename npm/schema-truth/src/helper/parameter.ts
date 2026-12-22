@@ -46,6 +46,8 @@ export function withoutParameterSerialization(options: EmitOptions | undefined) 
     ...(options?.paramIn !== undefined && !isJson && { paramIn: options.paramIn }),
     ...(options?.definitions !== undefined && { definitions: options.definitions }),
     ...(options?.properties !== undefined && { properties: options.properties }),
+    ...(options?.cyclicRefs !== undefined && { cyclicRefs: options.cyclicRefs }),
+    ...(options?.deferred !== undefined && { deferred: options.deferred }),
   }
 }
 
@@ -81,6 +83,8 @@ export function propertyEmitOptions(
       unsafeCodeExtensions: options.unsafeCodeExtensions,
     }),
     ...(options.definitions !== undefined && { definitions: options.definitions }),
+    ...(options.cyclicRefs !== undefined && { cyclicRefs: options.cyclicRefs }),
+    ...(options.deferred !== undefined && { deferred: options.deferred }),
     paramIn: options.paramIn,
     ...(style !== undefined && { style }),
     ...(explode !== undefined && { explode }),

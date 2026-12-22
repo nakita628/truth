@@ -57,4 +57,4 @@ export const Schema = v.object({
   ]),
 })
 
-export type SchemaOutput = v.InferOutput<typeof Schema>
+export type Schema = v.InferOutput<typeof Schema>

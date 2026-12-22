@@ -5,4 +5,4 @@ export const Schema = v.object({
   range: v.exactOptional(v.pipe(v.array(v.number()), v.minLength(1), v.maxLength(3))),
 })
 
-export type SchemaOutput = v.InferOutput<typeof Schema>
+export type Schema = v.InferOutput<typeof Schema>

@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const FizzBuzzString = v.object({
+export const FizzBuzzStringSchema = v.object({
   value: v.picklist([
     '1',
     '2',

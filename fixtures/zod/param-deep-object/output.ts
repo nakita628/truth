@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Filter = z.preprocess(
+export const FilterSchema = z.preprocess(
   (val) => {
     if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return val
     const out = globalThis.Object.entries(val).reduce<{ [k: string]: unknown }>(
@@ -22,4 +22,4 @@ export const Filter = z.preprocess(
   }),
 )
 
-export type Filter = z.infer<typeof Filter>
+export type Filter = z.infer<typeof FilterSchema>

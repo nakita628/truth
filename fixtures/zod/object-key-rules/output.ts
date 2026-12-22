@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const KeyRules = z
+export const KeyRulesSchema = z
   .looseObject({ a: z.string() })
   .refine((val) =>
     (($re0: globalThis.RegExp | undefined) =>
@@ -20,4 +20,4 @@ export const KeyRules = z
       ))(undefined),
   )
 
-export type KeyRules = z.infer<typeof KeyRules>
+export type KeyRules = z.infer<typeof KeyRulesSchema>

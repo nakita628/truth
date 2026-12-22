@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Product = Schema.Struct({
+export const ProductSchema = Schema.Struct({
   id: Schema.Number.check(Schema.isInt()).annotate({
     description: 'The unique identifier for a product',
   }),

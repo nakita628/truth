@@ -1,7 +1,7 @@
 import { scope, type } from 'arktype'
 
 const types = scope({
-  Tag: type('string').narrow(
+  TagSchema: type('string').narrow(
     (data, ctx) =>
       globalThis.Array.from(data).length >= 1 ||
       ctx.reject({
@@ -10,7 +10,7 @@ const types = scope({
         actual: globalThis.String(globalThis.Array.from(data).length),
       }),
   ),
-  Tags: [
+  TagsSchema: [
     [
       ['unknown', '=>', (data) => (data === 'null' ? null : data)],
       '|>',
@@ -36,12 +36,12 @@ const types = scope({
             data === undefined || data === null || globalThis.Array.isArray(data) ? data : [data],
         ],
         '|>',
-        'Tag[] | null',
+        'TagSchema[] | null',
       ],
     ],
   ],
 }).export()
 
-export const Tags = types.Tags
+export const TagsSchema = types.TagsSchema
 
-export type Tags = typeof Tags.infer
+export type Tags = typeof TagsSchema.infer

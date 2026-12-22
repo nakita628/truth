@@ -1,5 +1,5 @@
 import { type } from 'arktype'
 
-export const User = type({ name: 'string', email: 'string.email' })
+export const UserSchema = type({ name: 'string', email: 'string.email' })
 
-export type User = typeof User.infer
+export type User = typeof UserSchema.infer

@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Unevaluated = Type.Object({
+export const UnevaluatedSchema = Type.Object({
   either: Type.Optional(
     Type.Refine(
       Type.Union([Type.Object({ a: Type.String() }), Type.Object({ d: Type.Number() })]),
@@ -39,4 +39,4 @@ export const Unevaluated = Type.Object({
   ),
 })
 
-export type Unevaluated = Static<typeof Unevaluated>
+export type Unevaluated = Static<typeof UnevaluatedSchema>

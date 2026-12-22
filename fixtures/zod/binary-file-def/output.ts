@@ -1,14 +1,10 @@
 import * as z from 'zod'
 
-type _Upload = { blob?: globalThis.File; meta?: _File }
+const FileSchema = z.object({ name: z.string().exactOptional() })
 
-type _File = { name?: string }
-
-const File: z.ZodType<_File> = z.object({ name: z.string().exactOptional() })
-
-export const Upload: z.ZodType<_Upload> = z.object({
+export const UploadSchema = z.object({
   blob: z.file().exactOptional(),
-  meta: z.lazy(() => File).exactOptional(),
+  meta: FileSchema.exactOptional(),
 })
 
-export type Upload = z.infer<typeof Upload>
+export type Upload = z.infer<typeof UploadSchema>

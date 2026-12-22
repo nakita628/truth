@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Ranked = type({
+export const RankedSchema = type({
   rank: type('unknown')
     .pipe((data) =>
       data === -1
@@ -18,4 +18,4 @@ export const Ranked = type({
     .to("'none' | '7' | -1n | 2n | 7n"),
 })
 
-export type Ranked = typeof Ranked.infer
+export type Ranked = typeof RankedSchema.infer

@@ -1,13 +1,11 @@
 import { Schema } from 'effect'
 
-type _Schema_ = _Node
+type Node = { readonly name: string; readonly children?: readonly Node[] }
 
-type _Node = { readonly name: string; readonly children?: readonly _Node[] }
-
-const Node: Schema.Schema<_Node> = Schema.StructWithRest(
+const NodeSchema: Schema.Schema<Node> = Schema.StructWithRest(
   Schema.Struct({
     name: Schema.String,
-    children: Schema.optionalKey(Schema.Array(Schema.suspend(() => Node))),
+    children: Schema.optionalKey(Schema.Array(Schema.suspend(() => NodeSchema))),
   }),
   [Schema.Record(Schema.String, Schema.Unknown)],
 ).check(
@@ -16,4 +14,4 @@ const Node: Schema.Schema<_Node> = Schema.StructWithRest(
   ),
 )
 
-export const Schema_: Schema.Schema<_Schema_> = Schema.suspend(() => Node)
+export const Schema_ = NodeSchema

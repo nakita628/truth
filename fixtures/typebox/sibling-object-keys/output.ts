@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Siblings = Type.Object({
+export const SiblingsSchema = Type.Object({
   bare: Type.Optional(
     Type.Intersect([Type.Object({ a: Type.Optional(Type.String()) }), Type.Object({})]),
   ),
@@ -41,4 +41,4 @@ export const Siblings = Type.Object({
   ),
 })
 
-export type Siblings = Static<typeof Siblings>
+export type Siblings = Static<typeof SiblingsSchema>

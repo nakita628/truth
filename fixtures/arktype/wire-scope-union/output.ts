@@ -1,7 +1,7 @@
 import { scope, type } from 'arktype'
 
 const $ = scope({
-  Tag: type('string').narrow(
+  TagSchema: type('string').narrow(
     (data, ctx) =>
       globalThis.Array.from(data).length >= 1 ||
       ctx.reject({
@@ -10,7 +10,7 @@ const $ = scope({
         actual: globalThis.String(globalThis.Array.from(data).length),
       }),
   ),
-  Query: {
+  QuerySchema: {
     'tags?': [
       ['unknown', '=>', (data) => (data === 'null' ? null : data)],
       '|>',
@@ -22,7 +22,7 @@ const $ = scope({
             data === undefined || data === null || globalThis.Array.isArray(data) ? data : [data],
         ],
         '|>',
-        'Tag[] | null',
+        'TagSchema[] | null',
       ],
     ],
     'pick?': (() => {
@@ -36,7 +36,7 @@ const $ = scope({
               (data) => (data === undefined || globalThis.Array.isArray(data) ? data : [data]),
             ],
             '|>',
-            'Tag[]',
+            'TagSchema[]',
           ]),
           type('string').pipe((data, ctx) => {
             const value = /^-?(?:0|[1-9]\d*)$/.test(data)
@@ -57,6 +57,6 @@ const $ = scope({
 
 const types = $.export()
 
-export const Query = types.Query
+export const QuerySchema = types.QuerySchema
 
-export type Query = typeof Query.infer
+export type Query = typeof QuerySchema.infer

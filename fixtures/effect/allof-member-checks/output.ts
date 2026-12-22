@@ -1,6 +1,6 @@
 import { Schema, SchemaTransformation } from 'effect'
 
-export const Merged = Schema.Struct({
+export const MergedSchema = Schema.Struct({
   counted: Schema.optionalKey(
     Schema.StructWithRest(
       Schema.Struct({
@@ -118,4 +118,4 @@ export const Merged = Schema.Struct({
   ),
 })
 
-export type Merged = typeof Merged.Type
+export type Merged = typeof MergedSchema.Type

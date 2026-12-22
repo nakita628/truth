@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Tuples = type({
+export const TuplesSchema = type({
   'open?': type([['string', '?'], ['number.integer', '?'], '...', 'unknown[]']),
   'rest?': type([['string', '?'], '...', 'boolean[]']),
   'closed?': type([
@@ -21,4 +21,4 @@ export const Tuples = type({
   ),
 )
 
-export type Tuples = typeof Tuples.infer
+export type Tuples = typeof TuplesSchema.infer

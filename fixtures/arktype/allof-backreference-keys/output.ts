@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Backref = type({
+export const BackrefSchema = type({
   foo: type(
     type(
       type(
@@ -37,4 +37,4 @@ export const Backref = type({
   ),
 })
 
-export type Backref = typeof Backref.infer
+export type Backref = typeof BackrefSchema.infer

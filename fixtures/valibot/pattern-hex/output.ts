@@ -1,5 +1,5 @@
 import * as v from 'valibot'
 
-export const Metadata = v.pipe(v.string(), v.regex(/^[\x00-\uFFFF]*$/))
+export const MetadataSchema = v.pipe(v.string(), v.regex(/^[\x00-\uFFFF]*$/))
 
-export type MetadataOutput = v.InferOutput<typeof Metadata>
+export type Metadata = v.InferOutput<typeof MetadataSchema>

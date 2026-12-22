@@ -1,24 +1,17 @@
 import { Schema } from 'effect'
 
-type _Node = _Branch | _Leaf
-
-type _Leaf = { readonly kind: 'leaf'; readonly value?: number }
-
-type _Branch = { readonly kind: 'branch'; readonly children: readonly _Node[] }
-
-const Leaf: Schema.Schema<_Leaf> = Schema.Struct({
+const LeafSchema = Schema.Struct({
   kind: Schema.Literal('leaf'),
   value: Schema.optionalKey(Schema.Number),
 })
 
-const Branch: Schema.Schema<_Branch> = Schema.Struct({
+type Branch = { readonly kind: 'branch'; readonly children: readonly Node[] }
+
+const BranchSchema: Schema.Schema<Branch> = Schema.Struct({
   kind: Schema.Literal('branch'),
-  children: Schema.Array(Schema.suspend(() => Node)),
+  children: Schema.Array(Schema.suspend(() => NodeSchema)),
 })
 
-export const Node: Schema.Schema<_Node> = Schema.Union([
-  Schema.suspend(() => Branch),
-  Schema.suspend(() => Leaf),
-])
+export type Node = Branch | typeof LeafSchema.Type
 
-export type Node = typeof Node.Type
+export const NodeSchema: Schema.Schema<Node> = Schema.Union([BranchSchema, LeafSchema])

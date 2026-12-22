@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Card = Schema.StructWithRest(Schema.Struct({ name: Schema.String }), [
+export const CardSchema = Schema.StructWithRest(Schema.Struct({ name: Schema.String }), [
   Schema.Record(Schema.String, Schema.Unknown),
 ]).check(
   Schema.makeFilter(
@@ -10,4 +10,4 @@ export const Card = Schema.StructWithRest(Schema.Struct({ name: Schema.String })
   ),
 )
 
-export type Card = typeof Card.Type
+export type Card = typeof CardSchema.Type

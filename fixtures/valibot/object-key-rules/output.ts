@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const KeyRules = v.pipe(
+export const KeyRulesSchema = v.pipe(
   v.looseObject({ a: v.string() }),
   v.check((input) =>
     (($re0: globalThis.RegExp | undefined) =>
@@ -22,4 +22,4 @@ export const KeyRules = v.pipe(
   ),
 )
 
-export type KeyRulesOutput = v.InferOutput<typeof KeyRules>
+export type KeyRules = v.InferOutput<typeof KeyRulesSchema>

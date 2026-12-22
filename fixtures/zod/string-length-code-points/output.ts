@@ -1,20 +1,8 @@
 import * as z from 'zod'
 
-type _Lengths = {
-  max?: string
-  min?: string
-  nonEmpty?: string
-  empty?: string
-  exact?: string
-  messages?: string
-  member?: _Text
-}
+const TextSchema = z.string()
 
-type _Text = string
-
-const Text: z.ZodType<_Text> = z.string()
-
-export const Lengths: z.ZodType<_Lengths> = z.object({
+export const LengthsSchema = z.object({
   max: z.string().max(1).exactOptional(),
   min: z.string().min(2).exactOptional(),
   nonEmpty: z.string().min(1).exactOptional(),
@@ -23,10 +11,10 @@ export const Lengths: z.ZodType<_Lengths> = z.object({
   messages: z.string().min(2, { error: 'too short' }).max(3, { error: 'too long' }).exactOptional(),
   member: z
     .intersection(
-      z.lazy(() => Text),
+      TextSchema,
       z.any().refine((val) => typeof val !== 'string' || globalThis.Array.from(val).length <= 1),
     )
     .exactOptional(),
 })
 
-export type Lengths = z.infer<typeof Lengths>
+export type Lengths = z.infer<typeof LengthsSchema>

@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Filter = v.pipe(
+export const FilterSchema = v.pipe(
   v.unknown(),
   v.metadata({
     title: 'Filter',
@@ -32,4 +32,4 @@ export const Filter = v.pipe(
   }),
 )
 
-export type FilterOutput = v.InferOutput<typeof Filter>
+export type Filter = v.InferOutput<typeof FilterSchema>

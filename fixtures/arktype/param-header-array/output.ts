@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Headers = type({
+export const HeadersSchema = type({
   'x-ids?': type('unknown').pipe(
     (data) => {
       if (typeof data !== 'string') return data
@@ -21,4 +21,4 @@ export const Headers = type({
   ),
 })
 
-export type Headers = typeof Headers.infer
+export type Headers = typeof HeadersSchema.infer

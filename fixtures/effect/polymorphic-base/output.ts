@@ -1,22 +1,12 @@
 import { Effect, Schema, SchemaGetter, SchemaIssue } from 'effect'
 
-type _Connections = readonly _Connection[]
-
-type _ConnectionBase = { readonly name?: string; readonly type?: 'Sample' | 'Kafka' }
-
-type _KafkaConnection = _ConnectionBase & { readonly bootstrapServers?: string }
-
-type _SampleConnection = _ConnectionBase
-
-type _Connection = _SampleConnection | _KafkaConnection
-
-const ConnectionBase: Schema.Schema<_ConnectionBase> = Schema.Struct({
+const ConnectionBaseSchema = Schema.Struct({
   name: Schema.optionalKey(Schema.String),
   type: Schema.optionalKey(Schema.Literals(['Sample', 'Kafka'])),
 })
 
-const KafkaConnection: Schema.Schema<_KafkaConnection> = (() => {
-  const M0 = Schema.suspend(() => ConnectionBase)
+const KafkaConnectionSchema = (() => {
+  const M0 = ConnectionBaseSchema
   const M1 = Schema.Struct({ bootstrapServers: Schema.optionalKey(Schema.String) })
   const isAll = (input: unknown): input is typeof M0.Type & typeof M1.Type =>
     Schema.is(M0)(input) && Schema.is(M1)(input)
@@ -57,9 +47,9 @@ const KafkaConnection: Schema.Schema<_KafkaConnection> = (() => {
   )
 })()
 
-const SampleConnection: Schema.Schema<_SampleConnection> = Schema.suspend(() => ConnectionBase)
+const SampleConnectionSchema = ConnectionBaseSchema
 
-const Connection: Schema.Schema<_Connection> = Schema.StructWithRest(
+const ConnectionSchema = Schema.StructWithRest(
   Schema.Struct({
     name: Schema.optionalKey(Schema.String),
     type: Schema.optionalKey(Schema.Literals(['Sample', 'Kafka'])),
@@ -70,7 +60,7 @@ const Connection: Schema.Schema<_Connection> = Schema.StructWithRest(
     Schema.is(
       Schema.Union([
         (() => {
-          const M0 = Schema.suspend(() => SampleConnection)
+          const M0 = SampleConnectionSchema
           const M1 = Schema.Struct({ type: Schema.Literal('Sample') })
           const isAll = (input: unknown): input is typeof M0.Type & typeof M1.Type =>
             Schema.is(M0)(input) && Schema.is(M1)(input)
@@ -113,7 +103,7 @@ const Connection: Schema.Schema<_Connection> = Schema.StructWithRest(
           )
         })(),
         (() => {
-          const M0 = Schema.suspend(() => KafkaConnection)
+          const M0 = KafkaConnectionSchema
           const M1 = Schema.Struct({ type: Schema.Literal('Kafka') })
           const isAll = (input: unknown): input is typeof M0.Type & typeof M1.Type =>
             Schema.is(M0)(input) && Schema.is(M1)(input)
@@ -160,8 +150,6 @@ const Connection: Schema.Schema<_Connection> = Schema.StructWithRest(
   ),
 )
 
-export const Connections: Schema.Schema<_Connections> = Schema.Array(
-  Schema.suspend(() => Connection),
-)
+export const ConnectionsSchema = Schema.Array(ConnectionSchema)
 
-export type Connections = typeof Connections.Type
+export type Connections = typeof ConnectionsSchema.Type

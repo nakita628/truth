@@ -2,18 +2,7 @@
 
 import { Effect, Schema, SchemaTransformation } from 'effect'
 
-type _Query = {
-  readonly level?: _One | 1
-  readonly rank?: '1' | _Num | 2
-  readonly mode?: '1' | 1
-  readonly flag?: 'true' | true
-}
-
-type _Num = 1
-
-type _One = '1'
-
-const Num: Schema.Schema<_Num> = Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\d*)$/))
+const NumSchema = Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\d*)$/))
   .pipe(
     Schema.decodeTo(
       Schema.Finite,
@@ -25,11 +14,11 @@ const Num: Schema.Schema<_Num> = Schema.String.check(Schema.isPattern(/^-?(?:0|[
   )
   .pipe(Schema.decodeTo(Schema.Literal(1)))
 
-const One: Schema.Schema<_One> = Schema.Literal('1')
+const OneSchema = Schema.Literal('1')
 
-export const Query: Schema.Schema<_Query> = Schema.Struct({
+export const QuerySchema = Schema.Struct({
   level: Schema.Union([
-    Schema.suspend(() => One),
+    OneSchema,
     Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\d*)$/))
       .pipe(
         Schema.decodeTo(
@@ -44,7 +33,7 @@ export const Query: Schema.Schema<_Query> = Schema.Struct({
   ]).pipe(Schema.withDecodingDefaultType(Effect.succeed(1))),
   rank: Schema.Union([
     Schema.Literal('1'),
-    Schema.suspend(() => Num),
+    NumSchema,
     Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\d*)$/))
       .pipe(
         Schema.decodeTo(
@@ -89,4 +78,4 @@ export const Query: Schema.Schema<_Query> = Schema.Struct({
   ]).pipe(Schema.withDecodingDefaultType(Effect.succeed(true))),
 })
 
-export type Query = typeof Query.Type
+export type Query = typeof QuerySchema.Type

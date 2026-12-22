@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const FizzBuzzString = z.object({
+export const FizzBuzzStringSchema = z.object({
   value: z.enum([
     '1',
     '2',

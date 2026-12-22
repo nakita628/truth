@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Conditional = type({
+export const ConditionalSchema = type({
   'one?': type(
     type({}).and(
       type('object').narrow(
@@ -157,4 +157,4 @@ export const Conditional = type({
   ),
 )
 
-export type Conditional = typeof Conditional.infer
+export type Conditional = typeof ConditionalSchema.infer

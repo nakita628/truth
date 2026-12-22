@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Shadowed = z.object({
+export const ShadowedSchema = z.object({
   typed: z
     .looseObject({ a: z.string().exactOptional() })
     .refine((val) =>
@@ -12,4 +12,4 @@ export const Shadowed = z.object({
   open: z.looseObject({ a: z.string().exactOptional() }).exactOptional(),
 })
 
-export type Shadowed = z.infer<typeof Shadowed>
+export type Shadowed = z.infer<typeof ShadowedSchema>

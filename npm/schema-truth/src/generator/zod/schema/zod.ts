@@ -247,7 +247,14 @@ export function zod(
     const ref = (s: JSONSchema, rn: string, iz: boolean) => {
       if (s.$ref === undefined) return 'z.any()'
       const target = refTarget(s.$ref, rn, iz, options?.openapi)
-      if (target.kind === 'lazy') return `z.lazy(() => ${target.name})`
+      if (target.kind === 'lazy') {
+        // In a document only a name on a cycle is read later than it is declared, and in
+        // a getter it is read once every declaration is made.
+        const bare =
+          options?.cyclicRefs !== undefined &&
+          (options.deferred === true || !options.cyclicRefs.has(target.name))
+        return bare ? target.name : `z.lazy(() => ${target.name})`
+      }
       if (target.kind === 'value') return target.name
       return target.kind === 'unknown' ? 'z.unknown()' : 'z.any()'
     }

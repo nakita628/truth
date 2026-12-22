@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Beside = z.object({
+export const BesideSchema = z.object({
   batch: z
     .intersection(
       z.array(z.object({ sku: z.string() })).min(1),
@@ -53,4 +53,4 @@ export const Beside = z.object({
   kind: z.xor([z.literal('a'), z.literal('b')]).exactOptional(),
 })
 
-export type Beside = z.infer<typeof Beside>
+export type Beside = z.infer<typeof BesideSchema>

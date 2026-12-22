@@ -1,6 +1,6 @@
 import { Schema, SchemaTransformation } from 'effect'
 
-export const Headers = Schema.Struct({
+export const HeadersSchema = Schema.Struct({
   'x-ids': Schema.optionalKey(
     Schema.Unknown.pipe(
       Schema.decodeTo(
@@ -45,4 +45,4 @@ export const Headers = Schema.Struct({
   ),
 })
 
-export type Headers = typeof Headers.Type
+export type Headers = typeof HeadersSchema.Type

@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Address = Schema.StructWithRest(
+export const AddressSchema = Schema.StructWithRest(
   Schema.Struct({ country: Schema.String, postalCode: Schema.optionalKey(Schema.String) }),
   [Schema.Record(Schema.String, Schema.Unknown)],
 ).check(
@@ -11,4 +11,4 @@ export const Address = Schema.StructWithRest(
   ),
 )
 
-export type Address = typeof Address.Type
+export type Address = typeof AddressSchema.Type

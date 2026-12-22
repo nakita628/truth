@@ -1,18 +1,8 @@
 import { Effect, Schema, SchemaTransformation } from 'effect'
 
-type _Limits = {
-  readonly between?: bigint
-  readonly large?: bigint
-  readonly level?: 9007199254740992n | 2n
-  readonly big?: _Big
-  readonly maybe?: _Big | null
-}
+const BigSchema = Schema.BigInt
 
-type _Big = bigint
-
-const Big: Schema.Schema<_Big> = Schema.BigInt
-
-export const Limits: Schema.Schema<_Limits> = Schema.Struct({
+export const LimitsSchema = Schema.Struct({
   between: Schema.optionalKey(
     Schema.BigInt.check(
       Schema.isGreaterThanOrEqualToBigInt(globalThis.BigInt(1)),
@@ -56,12 +46,10 @@ export const Limits: Schema.Schema<_Limits> = Schema.Struct({
       )
       .pipe(Schema.decodeTo(Schema.Literals([9007199254740992n, 2n]))),
   ),
-  big: Schema.suspend(() => Big).pipe(
-    Schema.withDecodingDefault(Effect.succeed(globalThis.BigInt(5))),
-  ),
-  maybe: Schema.Union([Schema.suspend(() => Big), Schema.Null]).pipe(
+  big: BigSchema.pipe(Schema.withDecodingDefault(Effect.succeed(globalThis.BigInt(5)))),
+  maybe: Schema.Union([BigSchema, Schema.Null]).pipe(
     Schema.withDecodingDefault(Effect.succeed(globalThis.BigInt(6))),
   ),
 })
 
-export type Limits = typeof Limits.Type
+export type Limits = typeof LimitsSchema.Type

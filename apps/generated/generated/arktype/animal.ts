@@ -1,17 +1,17 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  Animal: [
+  AnimalSchema: [
     {
       name: ['string', '@', 'The name of the animal'],
       species: ['string', '@', 'The species of the animal'],
-      'offspring?': ['Animal[]', '@', 'List of child animals'],
+      'offspring?': ['AnimalSchema[]', '@', 'List of child animals'],
       '+': 'reject',
     },
     '@',
     'An animal that can have offspring',
   ],
-  Schema: 'Animal',
+  Schema: 'AnimalSchema',
 }).export()
 
 export const Schema = types.Schema

@@ -1,12 +1,15 @@
 import { Type, type Static } from 'typebox'
 
-export const Node = Type.Cyclic(
+export const NodeSchema = Type.Cyclic(
   {
-    Leaf: Type.Object({ kind: Type.Literal('leaf'), value: Type.Optional(Type.Number()) }),
-    Branch: Type.Object({ kind: Type.Literal('branch'), children: Type.Array(Type.Ref('Node')) }),
-    Node: Type.Union([Type.Ref('Branch'), Type.Ref('Leaf')]),
+    LeafSchema: Type.Object({ kind: Type.Literal('leaf'), value: Type.Optional(Type.Number()) }),
+    BranchSchema: Type.Object({
+      kind: Type.Literal('branch'),
+      children: Type.Array(Type.Ref('NodeSchema')),
+    }),
+    NodeSchema: Type.Union([Type.Ref('BranchSchema'), Type.Ref('LeafSchema')]),
   },
-  'Node',
+  'NodeSchema',
 )
 
-export type Node = Static<typeof Node>
+export type Node = Static<typeof NodeSchema>

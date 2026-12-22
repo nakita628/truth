@@ -179,7 +179,7 @@ describe('schema-truth-zod', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import * as z from 'zod'
 
-export const User = z.object({ name: z.string(), age: z.int().exactOptional() })
+export const UserSchema = z.object({ name: z.string(), age: z.int().exactOptional() })
 `)
   })
 })
@@ -192,9 +192,9 @@ describe('schema-truth-zod --export-type', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import * as z from 'zod'
 
-export const User = z.object({ name: z.string(), age: z.int().exactOptional() })
+export const UserSchema = z.object({ name: z.string(), age: z.int().exactOptional() })
 
-export type User = z.infer<typeof User>
+export type User = z.infer<typeof UserSchema>
 `)
   })
 })
@@ -207,7 +207,7 @@ describe('schema-truth-valibot', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import * as v from 'valibot'
 
-export const User = v.object({
+export const UserSchema = v.object({
   name: v.string(),
   age: v.exactOptional(v.pipe(v.number(), v.integer())),
 })
@@ -223,12 +223,12 @@ describe('schema-truth-valibot --export-type', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import * as v from 'valibot'
 
-export const User = v.object({
+export const UserSchema = v.object({
   name: v.string(),
   age: v.exactOptional(v.pipe(v.number(), v.integer())),
 })
 
-export type UserOutput = v.InferOutput<typeof User>
+export type User = v.InferOutput<typeof UserSchema>
 `)
   })
 })
@@ -241,7 +241,7 @@ describe('schema-truth-effect', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { Schema } from 'effect'
 
-export const User = Schema.Struct({
+export const UserSchema = Schema.Struct({
   name: Schema.String,
   age: Schema.optionalKey(Schema.Number.check(Schema.isInt())),
 })
@@ -257,12 +257,12 @@ describe('schema-truth-effect --export-type', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { Schema } from 'effect'
 
-export const User = Schema.Struct({
+export const UserSchema = Schema.Struct({
   name: Schema.String,
   age: Schema.optionalKey(Schema.Number.check(Schema.isInt())),
 })
 
-export type User = typeof User.Type
+export type User = typeof UserSchema.Type
 `)
   })
 })
@@ -275,7 +275,7 @@ describe('schema-truth-typebox', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { Type, type Static } from 'typebox'
 
-export const User = Type.Object({ name: Type.String(), age: Type.Optional(Type.Integer()) })
+export const UserSchema = Type.Object({ name: Type.String(), age: Type.Optional(Type.Integer()) })
 `)
   })
 })
@@ -288,9 +288,9 @@ describe('schema-truth-typebox --export-type', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { Type, type Static } from 'typebox'
 
-export const User = Type.Object({ name: Type.String(), age: Type.Optional(Type.Integer()) })
+export const UserSchema = Type.Object({ name: Type.String(), age: Type.Optional(Type.Integer()) })
 
-export type User = Static<typeof User>
+export type User = Static<typeof UserSchema>
 `)
   })
 })
@@ -303,7 +303,7 @@ describe('schema-truth-arktype', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { type } from 'arktype'
 
-export const User = type({ name: 'string', 'age?': 'number.integer' }).and(
+export const UserSchema = type({ name: 'string', 'age?': 'number.integer' }).and(
   type('object').narrow(
     (data, ctx) =>
       (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
@@ -321,14 +321,14 @@ describe('schema-truth-arktype --export-type', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { type } from 'arktype'
 
-export const User = type({ name: 'string', 'age?': 'number.integer' }).and(
+export const UserSchema = type({ name: 'string', 'age?': 'number.integer' }).and(
   type('object').narrow(
     (data, ctx) =>
       (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
   ),
 )
 
-export type User = typeof User.infer
+export type User = typeof UserSchema.infer
 `)
   })
 })
@@ -411,7 +411,7 @@ describe('x-error-message: schema-truth-zod', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import * as z from 'zod'
 
-export const UserForm = z.object({
+export const UserFormSchema = z.object({
   name: z.string({ error: 'Name is required' }).min(1),
   email: z.email({ error: 'Invalid email' }),
   age: z
@@ -433,7 +433,7 @@ describe('x-error-message: schema-truth-valibot', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import * as v from 'valibot'
 
-export const UserForm = v.object({
+export const UserFormSchema = v.object({
   name: v.pipe(v.string('Name is required'), v.minCodePoints(1, 'Name is required')),
   email: v.pipe(v.string('Invalid email'), v.email('Invalid email')),
   age: v.exactOptional(
@@ -458,7 +458,7 @@ describe('x-error-message: schema-truth-effect', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { Schema } from 'effect'
 
-export const UserForm = Schema.Struct({
+export const UserFormSchema = Schema.Struct({
   name: Schema.String.check(Schema.isMinCodePoints(1)).annotate({ message: 'Name is required' }),
   email: Schema.String.check(
     Schema.isPattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$/),
@@ -486,7 +486,7 @@ describe('x-error-message: schema-truth-typebox', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { Type, type Static } from 'typebox'
 
-export const UserForm = Type.Object({
+export const UserFormSchema = Type.Object({
   name: Type.String({ minLength: 1, errorMessage: 'Name is required' }),
   email: Type.String({ format: 'email', errorMessage: 'Invalid email' }),
   age: Type.Optional(Type.Integer({ minimum: 0, maximum: 150, errorMessage: 'Invalid age' })),
@@ -506,7 +506,7 @@ describe('x-error-message: schema-truth-arktype', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { type } from 'arktype'
 
-export const UserForm = type({
+export const UserFormSchema = type({
   name: type('string')
     .narrow(
       (data, ctx) => globalThis.Array.from(data).length >= 1 || ctx.mustBe('Name is required'),
@@ -528,7 +528,7 @@ describe('granular messages: schema-truth-zod', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import * as z from 'zod'
 
-export const Product = z.object({
+export const ProductSchema = z.object({
   name: z.string().min(1, { error: 'Name cannot be empty' }).max(100, { error: 'Name too long' }),
   sku: z.string().regex(/^[A-Z]{3}-[0-9]{4}$/, { error: 'SKU must be like ABC-1234' }),
   price: z.number().min(0, { error: 'Price cannot be negative' }),
@@ -550,7 +550,7 @@ describe('granular messages: schema-truth-valibot', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import * as v from 'valibot'
 
-export const Product = v.object({
+export const ProductSchema = v.object({
   name: v.pipe(
     v.string(),
     v.minCodePoints(1, 'Name cannot be empty'),
@@ -579,7 +579,7 @@ describe('granular messages: schema-truth-effect', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { Schema } from 'effect'
 
-export const Product = Schema.Struct({
+export const ProductSchema = Schema.Struct({
   name: Schema.String.check(
     Schema.isMinCodePoints(1, { message: 'Name cannot be empty' }),
     Schema.isMaxCodePoints(100, { message: 'Name too long' }),
@@ -610,7 +610,7 @@ describe('array/nullable/default: schema-truth-zod', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import * as z from 'zod'
 
-export const Config = z.object({
+export const ConfigSchema = z.object({
   tags: z.array(z.string()).min(1),
   enabled: z.boolean().default(true).exactOptional(),
   count: z.int().nullable().exactOptional(),
@@ -628,7 +628,7 @@ describe('array/nullable/default: schema-truth-valibot', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import * as v from 'valibot'
 
-export const Config = v.object({
+export const ConfigSchema = v.object({
   tags: v.pipe(v.array(v.string()), v.minLength(1)),
   enabled: v.optional(v.boolean(), true),
   count: v.exactOptional(v.nullable(v.pipe(v.number(), v.integer()))),
@@ -646,7 +646,7 @@ describe('array/nullable/default: schema-truth-effect', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { Effect, Schema } from 'effect'
 
-export const Config = Schema.Struct({
+export const ConfigSchema = Schema.Struct({
   tags: Schema.Array(Schema.String).check(Schema.isMinLength(1)),
   enabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   count: Schema.optionalKey(Schema.NullOr(Schema.Number.check(Schema.isInt()))),
@@ -664,7 +664,7 @@ describe('array/nullable/default: schema-truth-typebox', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { Type, type Static } from 'typebox'
 
-export const Config = Type.Object({
+export const ConfigSchema = Type.Object({
   tags: Type.Array(Type.String(), { minItems: 1 }),
   enabled: Type.Optional(Type.Boolean({ default: true })),
   count: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
@@ -682,7 +682,7 @@ describe('array/nullable/default: schema-truth-arktype', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { type } from 'arktype'
 
-export const Config = type({
+export const ConfigSchema = type({
   tags: type('string[]').and(type('unknown[] >= 1')),
   'enabled?': 'boolean',
   'count?': 'number.integer | null',
@@ -700,7 +700,7 @@ describe('oneOf: schema-truth-zod', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import * as z from 'zod'
 
-export const Shape = z.object({
+export const ShapeSchema = z.object({
   kind: z.string(),
   value: z.xor([z.string(), z.number(), z.boolean()]),
 })
@@ -716,7 +716,7 @@ describe('oneOf: schema-truth-valibot', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import * as v from 'valibot'
 
-export const Shape = v.object({
+export const ShapeSchema = v.object({
   kind: v.string(),
   value: v.union([v.string(), v.number(), v.boolean()]),
 })
@@ -732,7 +732,7 @@ describe('oneOf: schema-truth-effect', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { Schema } from 'effect'
 
-export const Shape = Schema.Struct({
+export const ShapeSchema = Schema.Struct({
   kind: Schema.String,
   value: Schema.Union([Schema.String, Schema.Number, Schema.Boolean]),
 })
@@ -748,7 +748,7 @@ describe('oneOf: schema-truth-typebox', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { Type, type Static } from 'typebox'
 
-export const Shape = Type.Object({
+export const ShapeSchema = Type.Object({
   kind: Type.String(),
   value: Type.Union([Type.String(), Type.Number(), Type.Boolean()]),
 })
@@ -764,7 +764,7 @@ describe('oneOf: schema-truth-arktype', () => {
     expect(result.stdout).toBe(`Generated: ${result.output}`)
     expect(result.code).toBe(`import { type } from 'arktype'
 
-export const Shape = type({ kind: 'string', value: 'string | number | boolean' })
+export const ShapeSchema = type({ kind: 'string', value: 'string | number | boolean' })
 `)
   })
 })

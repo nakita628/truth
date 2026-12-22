@@ -1,14 +1,14 @@
 import { scope, type } from 'arktype'
 
 const types = scope({
-  Id: type('bigint | number.integer')
+  IdSchema: type('bigint | number.integer')
     .or(/^-?\d+$/)
     .pipe((data) => globalThis.BigInt(data))
     .narrow((data) => data >= -9223372036854775808n && data <= 9223372036854775807n),
-  Name: 'string',
-  Order: {
+  NameSchema: 'string',
+  OrderSchema: {
     id: [
-      'Id',
+      'IdSchema',
       '=>',
       (data, ctx) =>
         !((typeof data !== 'number' && typeof data !== 'bigint') || data >= 5)
@@ -16,7 +16,7 @@ const types = scope({
           : data,
     ],
     'bounded?': [
-      'Id',
+      'IdSchema',
       '=>',
       (data, ctx) =>
         !((typeof data !== 'number' && typeof data !== 'bigint') || data >= 5)
@@ -26,7 +26,7 @@ const types = scope({
             : data,
     ],
     'name?': [
-      'Name',
+      'NameSchema',
       '&',
       type('unknown').narrow(
         (data) => typeof data !== 'string' || globalThis.Array.from(data).length <= 3,
@@ -35,6 +35,6 @@ const types = scope({
   },
 }).export()
 
-export const Order = types.Order
+export const OrderSchema = types.OrderSchema
 
-export type Order = typeof Order.infer
+export type Order = typeof OrderSchema.infer

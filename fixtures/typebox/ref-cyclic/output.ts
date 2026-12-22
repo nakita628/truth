@@ -1,11 +1,11 @@
 import { Type, type Static } from 'typebox'
 
-export const Node = Type.Cyclic(
+export const NodeSchema = Type.Cyclic(
   {
-    Node: Type.Object({ next: Type.Optional(Type.Ref('Node')) }),
+    NodeSchema: Type.Object({ next: Type.Optional(Type.Ref('NodeSchema')) }),
   },
-  'Node',
+  'NodeSchema',
   { ref: 'Node' },
 )
 
-export type Node = Static<typeof Node>
+export type Node = Static<typeof NodeSchema>

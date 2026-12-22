@@ -1,8 +1,8 @@
 import { scope, type } from 'arktype'
 
 const types = scope({
-  Big: 'bigint',
-  Limits: [
+  BigSchema: 'bigint',
+  LimitsSchema: [
     {
       'between?': type('bigint')
         .narrow((data, ctx) => data >= globalThis.BigInt(1) || ctx.reject({ code: 'min', rule: 1 }))
@@ -25,8 +25,8 @@ const types = scope({
         .or(/^-?\d+$/)
         .pipe((data) => globalThis.BigInt(data))
         .to('9007199254740992n | 2n'),
-      'big?': 'Big',
-      'maybe?': 'Big | null',
+      'big?': 'BigSchema',
+      'maybe?': 'BigSchema | null',
     },
     '&',
     [
@@ -38,6 +38,6 @@ const types = scope({
   ],
 }).export()
 
-export const Limits = types.Limits
+export const LimitsSchema = types.LimitsSchema
 
-export type Limits = typeof Limits.infer
+export type Limits = typeof LimitsSchema.infer

@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Unevaluated = z.object({
+export const UnevaluatedSchema = z.object({
   either: (() => {
     const Schema = z.xor([z.object({ a: z.string() }), z.object({ d: z.number() })])
     return z
@@ -76,4 +76,4 @@ export const Unevaluated = z.object({
     .exactOptional(),
 })
 
-export type Unevaluated = z.infer<typeof Unevaluated>
+export type Unevaluated = z.infer<typeof UnevaluatedSchema>

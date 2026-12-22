@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Query = z.object({
+export const QuerySchema = z.object({
   rank: z
     .union([z.literal('1'), z.coerce.bigint().pipe(z.literal(1n))])
     .default(1n)
@@ -22,4 +22,4 @@ export const Query = z.object({
     .exactOptional(),
 })
 
-export type Query = z.infer<typeof Query>
+export type Query = z.infer<typeof QuerySchema>

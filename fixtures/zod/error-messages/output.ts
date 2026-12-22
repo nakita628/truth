@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const User = z.object({
+export const UserSchema = z.object({
   name: z
     .string({ error: 'Invalid name' })
     .regex(/^[a-zA-Z]+$/, { error: 'Only alphabetic characters' })
@@ -17,4 +17,4 @@ export const User = z.object({
     .max(5, { error: 'Too many tags' }),
 })
 
-export type User = z.infer<typeof User>
+export type User = z.infer<typeof UserSchema>

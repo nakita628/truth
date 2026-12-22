@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Tagged = v.pipe(
+export const TaggedSchema = v.pipe(
   v.looseObject({ name: v.string() }),
   v.check((input) =>
     (($re0: globalThis.RegExp | undefined) =>
@@ -21,4 +21,4 @@ export const Tagged = v.pipe(
   ),
 )
 
-export type TaggedOutput = v.InferOutput<typeof Tagged>
+export type Tagged = v.InferOutput<typeof TaggedSchema>

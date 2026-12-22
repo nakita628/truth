@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Siblings = z.object({
+export const SiblingsSchema = z.object({
   bare: z
     .intersection(
       z.union([
@@ -54,4 +54,4 @@ export const Siblings = z.object({
     .exactOptional(),
 })
 
-export type Siblings = z.infer<typeof Siblings>
+export type Siblings = z.infer<typeof SiblingsSchema>

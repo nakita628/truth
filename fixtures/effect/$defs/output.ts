@@ -1,17 +1,10 @@
 import { Schema } from 'effect'
 
-type _User = { readonly name: string; readonly address?: _Address }
+const AddressSchema = Schema.Struct({ street: Schema.String, city: Schema.String })
 
-type _Address = { readonly street: string; readonly city: string }
-
-const Address: Schema.Schema<_Address> = Schema.Struct({
-  street: Schema.String,
-  city: Schema.String,
-})
-
-export const User: Schema.Schema<_User> = Schema.Struct({
+export const UserSchema = Schema.Struct({
   name: Schema.String,
-  address: Schema.optionalKey(Schema.suspend(() => Address)),
+  address: Schema.optionalKey(AddressSchema),
 })
 
-export type User = typeof User.Type
+export type User = typeof UserSchema.Type

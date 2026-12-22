@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const FizzBuzzString = Schema.Struct({
+export const FizzBuzzStringSchema = Schema.Struct({
   value: Schema.Literals([
     '1',
     '2',

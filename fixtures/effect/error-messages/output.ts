@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const User = Schema.Struct({
+export const UserSchema = Schema.Struct({
   name: Schema.String.check(
     Schema.isPattern(/^[a-zA-Z]+$/, { message: 'Only alphabetic characters' }),
     Schema.isMinCodePoints(3, { message: 'Name too short' }),
@@ -18,4 +18,4 @@ export const User = Schema.Struct({
   ),
 })
 
-export type User = typeof User.Type
+export type User = typeof UserSchema.Type

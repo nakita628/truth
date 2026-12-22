@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Beside = z.object({
+export const BesideSchema = z.object({
   union: z
     .intersection(
       z.union([z.int(), z.string()]),
@@ -21,4 +21,4 @@ export const Beside = z.object({
     .exactOptional(),
 })
 
-export type Beside = z.infer<typeof Beside>
+export type Beside = z.infer<typeof BesideSchema>

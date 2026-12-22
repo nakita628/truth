@@ -47,25 +47,25 @@ export const validate = ajv.compile(schema)`,
       'arktype',
       `import { type } from "arktype"
 
-export const P = type({["__proto__"]:"string"}).narrow((data) => globalThis.Object.hasOwn(data,"__proto__")).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+export const PSchema = type({["__proto__"]:"string"}).narrow((data) => globalThis.Object.hasOwn(data,"__proto__")).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type P = typeof P.infer`,
+export type P = typeof PSchema.infer`,
     ],
     [
       'effect',
       `import { Schema } from "effect"
 
-export const P = Schema.Struct({["__proto__"]:Schema.String})
+export const PSchema = Schema.Struct({["__proto__"]:Schema.String})
 
-export type P = typeof P.Type`,
+export type P = typeof PSchema.Type`,
     ],
     [
       'typebox',
       `import { Type, type Static } from 'typebox'
 
-export const P = Type.Object({["__proto__"]:Type.String()})
+export const PSchema = Type.Object({["__proto__"]:Type.String()})
 
-export type P = Static<typeof P>`,
+export type P = Static<typeof PSchema>`,
     ],
     [
       'yup',
@@ -79,9 +79,9 @@ export type P = yup.InferType<typeof P>`,
       'zod',
       `import * as z from 'zod'
 
-export const P = z.object({["__proto__"]:z.string()})
+export const PSchema = z.object({["__proto__"]:z.string()})
 
-export type P = z.infer<typeof P>`,
+export type P = z.infer<typeof PSchema>`,
     ],
   ] as const)('%s: a property named __proto__', (lib, expected) => {
     expect(GENERATORS[lib](property)).toBe(expected)
@@ -91,9 +91,9 @@ export type P = z.infer<typeof P>`,
     const code = schemaToValibot(property)
     expect(code).toBe(`import * as v from 'valibot'
 
-export const P = v.object({})
+export const PSchema = v.object({})
 
-export type POutput = v.InferOutput<typeof P>`)
+export type P = v.InferOutput<typeof PSchema>`)
   })
 
   it.each([
@@ -111,13 +111,9 @@ export type Schema = z.infer<typeof Schema>`,
       '{"oneOf":[{"$ref":"#/$defs/A"}],"discriminator":{"propertyName":"__proto__"},"$defs":{"A":{"type":"object"}}}',
       `import * as z from 'zod'
 
-type _Schema = (_A)
+const ASchema = z.object({})
 
-type _A = { [key: string]: unknown }
-
-const A: z.ZodType<_A> = z.object({})
-
-export const Schema: z.ZodType<_Schema> = z.xor([z.intersection(z.lazy(() => A),z.object({["__proto__"]:z.literal("A")}))])
+export const Schema = z.xor([z.intersection(ASchema,z.object({["__proto__"]:z.literal("A")}))])
 
 export type Schema = z.infer<typeof Schema>`,
     ],
@@ -134,33 +130,33 @@ export type Schema = z.infer<typeof Schema>`,
       'effect',
       `import { Effect, Schema } from "effect"
 
-export const P = Schema.Record(Schema.String,Schema.Unknown).pipe(Schema.withDecodingDefault(Effect.succeed({["__proto__"]:{"x":1}})))
+export const PSchema = Schema.Record(Schema.String,Schema.Unknown).pipe(Schema.withDecodingDefault(Effect.succeed({["__proto__"]:{"x":1}})))
 
-export type P = typeof P.Type`,
+export type P = typeof PSchema.Type`,
     ],
     [
       'typebox',
       `import { Type, type Static } from 'typebox'
 
-export const P = Type.Optional(Type.Any({default:{["__proto__"]:{"x":1}}}))
+export const PSchema = Type.Optional(Type.Any({default:{["__proto__"]:{"x":1}}}))
 
-export type P = Static<typeof P>`,
+export type P = Static<typeof PSchema>`,
     ],
     [
       'valibot',
       `import * as v from 'valibot'
 
-export const P = v.optional(v.looseObject({}),{["__proto__"]:{"x":1}})
+export const PSchema = v.optional(v.looseObject({}),{["__proto__"]:{"x":1}})
 
-export type POutput = v.InferOutput<typeof P>`,
+export type P = v.InferOutput<typeof PSchema>`,
     ],
     [
       'zod',
       `import * as z from 'zod'
 
-export const P = z.looseObject({}).default({["__proto__"]:{"x":1}})
+export const PSchema = z.looseObject({}).default({["__proto__"]:{"x":1}})
 
-export type P = z.infer<typeof P>`,
+export type P = z.infer<typeof PSchema>`,
     ],
   ] as const)('%s: an object default holding __proto__', (lib, expected) => {
     const code = GENERATORS[lib](defaulted)
@@ -175,9 +171,9 @@ export type P = z.infer<typeof P>`,
     )
     expect(code).toBe(`import { Type, type Static } from 'typebox'
 
-export const P = Type.Object({},{patternProperties:{["__proto__"]:Type.String()},dependentRequired:{["__proto__"]:["a"]}})
+export const PSchema = Type.Object({},{patternProperties:{["__proto__"]:Type.String()},dependentRequired:{["__proto__"]:["a"]}})
 
-export type P = Static<typeof P>`)
+export type P = Static<typeof PSchema>`)
   })
 })
 
@@ -202,36 +198,36 @@ export const validate = ajv.compile(schema)`,
       '{"title":"P","type":"string","format":"constructor"}',
       `import { type } from "arktype"
 
-export const P = type("string")
+export const PSchema = type("string")
 
-export type P = typeof P.infer`,
+export type P = typeof PSchema.infer`,
     ],
     [
       'effect',
       '{"title":"P","type":"string","format":"constructor"}',
       `import { Schema } from "effect"
 
-export const P = Schema.String
+export const PSchema = Schema.String
 
-export type P = typeof P.Type`,
+export type P = typeof PSchema.Type`,
     ],
     [
       'typebox',
       '{"title":"P","type":"string","format":"constructor"}',
       `import { Type, type Static } from 'typebox'
 
-export const P = Type.String()
+export const PSchema = Type.String()
 
-export type P = Static<typeof P>`,
+export type P = Static<typeof PSchema>`,
     ],
     [
       'valibot',
       '{"title":"P","type":"string","format":"constructor"}',
       `import * as v from 'valibot'
 
-export const P = v.string()
+export const PSchema = v.string()
 
-export type POutput = v.InferOutput<typeof P>`,
+export type P = v.InferOutput<typeof PSchema>`,
     ],
     [
       'yup',
@@ -247,126 +243,126 @@ export type P = yup.InferType<typeof P>`,
       '{"title":"P","type":"string","format":"constructor"}',
       `import * as z from 'zod'
 
-export const P = z.string()
+export const PSchema = z.string()
 
-export type P = z.infer<typeof P>`,
+export type P = z.infer<typeof PSchema>`,
     ],
     [
       'effect',
       '{"title":"P","type":"string","format":"__proto__"}',
       `import { Schema } from "effect"
 
-export const P = Schema.String
+export const PSchema = Schema.String
 
-export type P = typeof P.Type`,
+export type P = typeof PSchema.Type`,
     ],
     [
       'typebox',
       '{"title":"P","type":"string","format":"__proto__"}',
       `import { Type, type Static } from 'typebox'
 
-export const P = Type.String()
+export const PSchema = Type.String()
 
-export type P = Static<typeof P>`,
+export type P = Static<typeof PSchema>`,
     ],
     [
       'valibot',
       '{"title":"P","type":"string","format":"__proto__"}',
       `import * as v from 'valibot'
 
-export const P = v.string()
+export const PSchema = v.string()
 
-export type POutput = v.InferOutput<typeof P>`,
+export type P = v.InferOutput<typeof PSchema>`,
     ],
     [
       'zod',
       '{"title":"P","type":"string","format":"__proto__"}',
       `import * as z from 'zod'
 
-export const P = z.string()
+export const PSchema = z.string()
 
-export type P = z.infer<typeof P>`,
+export type P = z.infer<typeof PSchema>`,
     ],
     [
       'arktype',
       '{"title":"P","type":"integer","format":"constructor"}',
       `import { type } from "arktype"
 
-export const P = type("number.integer")
+export const PSchema = type("number.integer")
 
-export type P = typeof P.infer`,
+export type P = typeof PSchema.infer`,
     ],
     [
       'effect',
       '{"title":"P","type":"integer","format":"constructor"}',
       `import { Schema } from "effect"
 
-export const P = Schema.Number.check(Schema.isInt())
+export const PSchema = Schema.Number.check(Schema.isInt())
 
-export type P = typeof P.Type`,
+export type P = typeof PSchema.Type`,
     ],
     [
       'valibot',
       '{"title":"P","type":"integer","format":"constructor"}',
       `import * as v from 'valibot'
 
-export const P = v.pipe(v.number(),v.integer())
+export const PSchema = v.pipe(v.number(),v.integer())
 
-export type POutput = v.InferOutput<typeof P>`,
+export type P = v.InferOutput<typeof PSchema>`,
     ],
     [
       'arktype',
       '{"title":"P","type":"string","pattern":"^\\\\p{constructor}+$"}',
       `import { type } from "arktype"
 
-export const P = type("string").and(/^\\p{constructor}+$/u)
+export const PSchema = type("string").and(/^\\p{constructor}+$/u)
 
-export type P = typeof P.infer`,
+export type P = typeof PSchema.infer`,
     ],
     [
       'effect',
       '{"title":"P","type":"string","pattern":"^\\\\p{constructor}+$"}',
       `import { Schema } from "effect"
 
-export const P = Schema.String.check(Schema.isPattern(/^\\p{constructor}+$/u))
+export const PSchema = Schema.String.check(Schema.isPattern(/^\\p{constructor}+$/u))
 
-export type P = typeof P.Type`,
+export type P = typeof PSchema.Type`,
     ],
     [
       'typebox',
       '{"title":"P","type":"string","pattern":"^\\\\p{constructor}+$"}',
       `import { Type, type Static } from 'typebox'
 
-export const P = Type.String({pattern:"^\\\\p{constructor}+$"})
+export const PSchema = Type.String({pattern:"^\\\\p{constructor}+$"})
 
-export type P = Static<typeof P>`,
+export type P = Static<typeof PSchema>`,
     ],
     [
       'valibot',
       '{"title":"P","type":"string","pattern":"^\\\\p{constructor}+$"}',
       `import * as v from 'valibot'
 
-export const P = v.pipe(v.string(),v.regex(/^\\p{constructor}+$/u))
+export const PSchema = v.pipe(v.string(),v.regex(/^\\p{constructor}+$/u))
 
-export type POutput = v.InferOutput<typeof P>`,
+export type P = v.InferOutput<typeof PSchema>`,
     ],
     [
       'zod',
       '{"title":"P","type":"string","pattern":"^\\\\p{constructor}+$"}',
       `import * as z from 'zod'
 
-export const P = z.string().regex(/^\\p{constructor}+$/u)
+export const PSchema = z.string().regex(/^\\p{constructor}+$/u)
 
-export type P = z.infer<typeof P>`,
+export type P = z.infer<typeof PSchema>`,
     ],
     [
       'zod',
       '{"title":"P","type":"string","format":"email","x-emailPattern":"constructor"}',
       `import * as z from 'zod'
 
-export const P = z.email()
+export const PSchema = z.email()
 
-export type P = z.infer<typeof P>`,
+export type P = z.infer<typeof PSchema>`,
     ],
   ] as const)('%s: %s', (lib, text, expected) => {
     expect(GENERATORS[lib](parsed(text))).toBe(expected)
@@ -383,134 +379,110 @@ describe('a name every object inherits names no definition', () => {
       '{"title":"P","$ref":"#/$defs/A","$defs":{"A":{"type":"object","properties":{"x":{"$ref":"#/$defs/constructor"}}}}}',
       `import { scope } from "arktype"
 
-const types = scope({A:[{"x?":"Constructor"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],P:"A"}).export()
+const types = scope({ASchema:[{"x?":"ConstructorSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],PSchema:"ASchema"}).export()
 
-export const P = types.P
+export const PSchema = types.PSchema
 
-export type P = typeof P.infer`,
+export type P = typeof PSchema.infer`,
     ],
     [
       'arktype',
       '{"title":"__proto__","type":"object","properties":{"a":{"$ref":"#/$defs/A"}},"$defs":{"A":{"type":"number"}}}',
       `import { scope } from "arktype"
 
-const types = scope({A:"number",__proto__:[{"a?":"A"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export()
+const types = scope({ASchema:"number",__proto__Schema:[{"a?":"ASchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export()
 
-export const __proto__ = types.__proto__
+export const __proto__Schema = types.__proto__Schema
 
-export type __proto__ = typeof __proto__.infer`,
+export type __proto__ = typeof __proto__Schema.infer`,
     ],
     [
       'effect',
       '{"title":"P","$ref":"#/$defs/A","$defs":{"A":{"type":"object","properties":{"x":{"$ref":"#/$defs/constructor"}}}}}',
       `import { Schema } from "effect"
 
-type _P = _A
+const ASchema = Schema.Struct({x:Schema.optionalKey(ConstructorSchema)})
 
-type _A = {readonly x?: _Constructor}
+export const PSchema = ASchema
 
-const A: Schema.Schema<_A> = Schema.Struct({x:Schema.optionalKey(Schema.suspend(() => Constructor))})
-
-export const P: Schema.Schema<_P> = Schema.suspend(() => A)
-
-export type P = typeof P.Type`,
+export type P = typeof PSchema.Type`,
     ],
     [
       'effect',
       '{"title":"__proto__","type":"object","properties":{"a":{"$ref":"#/$defs/A"}},"$defs":{"A":{"type":"number"}}}',
       `import { Schema } from "effect"
 
-type ___proto__ = {readonly a?: _A}
+const ASchema = Schema.Number
 
-type _A = number
+export const __proto__Schema = Schema.Struct({a:Schema.optionalKey(ASchema)})
 
-const A: Schema.Schema<_A> = Schema.Number
-
-export const __proto__: Schema.Schema<___proto__> = Schema.Struct({a:Schema.optionalKey(Schema.suspend(() => A))})
-
-export type __proto__ = typeof __proto__.Type`,
+export type __proto__ = typeof __proto__Schema.Type`,
     ],
     [
       'typebox',
       '{"title":"P","$ref":"#/$defs/A","$defs":{"A":{"type":"object","properties":{"x":{"$ref":"#/$defs/constructor"}}}}}',
       `import { Type, type Static } from 'typebox'
 
-const A = Type.Object({x:Type.Optional(Constructor)})
+const ASchema = Type.Object({x:Type.Optional(ConstructorSchema)})
 
-export const P = A
+export const PSchema = ASchema
 
-export type P = Static<typeof P>`,
+export type P = Static<typeof PSchema>`,
     ],
     [
       'typebox',
       '{"title":"__proto__","type":"object","properties":{"a":{"$ref":"#/$defs/A"}},"$defs":{"A":{"type":"number"}}}',
       `import { Type, type Static } from 'typebox'
 
-const A = Type.Number()
+const ASchema = Type.Number()
 
-export const __proto__ = Type.Object({a:Type.Optional(A)})
+export const __proto__Schema = Type.Object({a:Type.Optional(ASchema)})
 
-export type __proto__ = Static<typeof __proto__>`,
+export type __proto__ = Static<typeof __proto__Schema>`,
     ],
     [
       'valibot',
       '{"title":"P","$ref":"#/$defs/A","$defs":{"A":{"type":"object","properties":{"x":{"$ref":"#/$defs/constructor"}}}}}',
       `import * as v from 'valibot'
 
-type _P = _A
+const ASchema = v.object({x:v.exactOptional(ConstructorSchema)})
 
-type _A = {x?: _Constructor}
+export const PSchema = ASchema
 
-const A: v.GenericSchema<unknown, _A> = v.object({x:v.exactOptional(v.lazy(() => Constructor))})
-
-export const P: v.GenericSchema<unknown, _P> = v.lazy(() => A)
-
-export type POutput = v.InferOutput<typeof P>`,
+export type P = v.InferOutput<typeof PSchema>`,
     ],
     [
       'valibot',
       '{"title":"__proto__","type":"object","properties":{"a":{"$ref":"#/$defs/A"}},"$defs":{"A":{"type":"number"}}}',
       `import * as v from 'valibot'
 
-type ___proto__ = {a?: _A}
+const ASchema = v.number()
 
-type _A = number
+export const __proto__Schema = v.object({a:v.exactOptional(ASchema)})
 
-const A: v.GenericSchema<unknown, _A> = v.number()
-
-export const __proto__: v.GenericSchema<unknown, ___proto__> = v.object({a:v.exactOptional(v.lazy(() => A))})
-
-export type __proto__Output = v.InferOutput<typeof __proto__>`,
+export type __proto__ = v.InferOutput<typeof __proto__Schema>`,
     ],
     [
       'zod',
       '{"title":"P","$ref":"#/$defs/A","$defs":{"A":{"type":"object","properties":{"x":{"$ref":"#/$defs/constructor"}}}}}',
       `import * as z from 'zod'
 
-type _P = _A
+const ASchema = z.object({x:ConstructorSchema.exactOptional()})
 
-type _A = {x?: _Constructor}
+export const PSchema = ASchema
 
-const A: z.ZodType<_A> = z.object({x:z.lazy(() => Constructor).exactOptional()})
-
-export const P: z.ZodType<_P> = z.lazy(() => A)
-
-export type P = z.infer<typeof P>`,
+export type P = z.infer<typeof PSchema>`,
     ],
     [
       'zod',
       '{"title":"__proto__","type":"object","properties":{"a":{"$ref":"#/$defs/A"}},"$defs":{"A":{"type":"number"}}}',
       `import * as z from 'zod'
 
-type ___proto__ = {a?: _A}
+const ASchema = z.number()
 
-type _A = number
+export const __proto__Schema = z.object({a:ASchema.exactOptional()})
 
-const A: z.ZodType<_A> = z.number()
-
-export const __proto__: z.ZodType<___proto__> = z.object({a:z.lazy(() => A).exactOptional()})
-
-export type __proto__ = z.infer<typeof __proto__>`,
+export type __proto__ = z.infer<typeof __proto__Schema>`,
     ],
   ] as const)('%s: %s', (lib, text, expected) => {
     expect(GENERATORS[lib](parsed(text))).toBe(expected)

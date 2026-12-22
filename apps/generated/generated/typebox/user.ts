@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const User = Type.Object(
+export const UserSchema = Type.Object(
   {
     id: Type.String({ format: 'uuid', description: 'Unique identifier for the user' }),
     name: Type.String({ minLength: 1, description: 'Name of the user' }),

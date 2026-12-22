@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Order = Schema.Struct({
+export const OrderSchema = Schema.Struct({
   lines: Schema.optionalKey(Schema.Array(Schema.Struct({ sku: Schema.String }))),
   none: Schema.optionalKey(Schema.Array(Schema.Never)),
   closed: Schema.optionalKey(Schema.Array(Schema.Never)),
@@ -26,4 +26,4 @@ export const Order = Schema.Struct({
   ),
 })
 
-export type Order = typeof Order.Type
+export type Order = typeof OrderSchema.Type

@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Query = v.pipe(
+export const QuerySchema = v.pipe(
   v.unknown(),
   v.metadata({
     title: 'Query',
@@ -189,4 +189,4 @@ export const Query = v.pipe(
   }),
 )
 
-export type QueryOutput = v.InferOutput<typeof Query>
+export type Query = v.InferOutput<typeof QuerySchema>

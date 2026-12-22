@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Open = z.object({
+export const OpenSchema = z.object({
   open: z.looseObject({ a: z.string().exactOptional() }).exactOptional(),
   counted: z
     .looseObject({})
@@ -31,4 +31,4 @@ export const Open = z.object({
     .exactOptional(),
 })
 
-export type Open = z.infer<typeof Open>
+export type Open = z.infer<typeof OpenSchema>

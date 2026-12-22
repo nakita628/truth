@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Batch = z.object({
+export const BatchSchema = z.object({
   lines: z
     .unknown()
     .refine(
@@ -148,4 +148,4 @@ export const Batch = z.object({
     .exactOptional(),
 })
 
-export type Batch = z.infer<typeof Batch>
+export type Batch = z.infer<typeof BatchSchema>

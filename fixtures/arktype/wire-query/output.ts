@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Query = type('object')
+export const QuerySchema = type('object')
   .pipe(
     (data) =>
       typeof data === 'object' && data !== null && !globalThis.Array.isArray(data)
@@ -108,4 +108,4 @@ export const Query = type('object')
   )
   .pipe((data) => ({ ...data }))
 
-export type Query = typeof Query.infer
+export type Query = typeof QuerySchema.infer

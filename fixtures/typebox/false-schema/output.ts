@@ -1,10 +1,14 @@
 import { Type, type Static } from 'typebox'
 
-const Retired = Type.Never()
+const RetiredSchema = Type.Never()
 
-export const Order = Type.Object(
-  { name: Type.String(), legacyId: Type.Optional(Type.Never()), coupon: Type.Optional(Retired) },
+export const OrderSchema = Type.Object(
+  {
+    name: Type.String(),
+    legacyId: Type.Optional(Type.Never()),
+    coupon: Type.Optional(RetiredSchema),
+  },
   { additionalProperties: false },
 )
 
-export type Order = Static<typeof Order>
+export type Order = Static<typeof OrderSchema>

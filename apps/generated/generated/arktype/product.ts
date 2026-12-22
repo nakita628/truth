@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Product = type({
+export const ProductSchema = type({
   id: type('number.integer').describe('The unique identifier for a product'),
   name: type('string').describe('Name of the product'),
   price: 'number > 0',

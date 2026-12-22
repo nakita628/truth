@@ -23,7 +23,7 @@ describe('makeHeadersCode', () => {
       headers: { RateLimit: { schema: { type: 'integer' } } },
     } as unknown as Components
     expect(makeHeadersCode(components, zod, true)).toBe(
-      "import * as z from 'zod'\n\nexport const RateLimitHeaderSchema=z.int()\n\nexport type RateLimitHeaderSchema=z.infer<typeof RateLimitHeaderSchema>\n",
+      "import * as z from 'zod'\n\nexport const RateLimitHeaderSchema=z.int()\n\nexport type RateLimitHeader=z.infer<typeof RateLimitHeaderSchema>\n",
     )
   })
 
@@ -32,7 +32,7 @@ describe('makeHeadersCode', () => {
       headers: { RateLimit: { schema: { type: 'integer' } } },
     } as unknown as Components
     expect(makeHeadersCode(components, valibot, true)).toBe(
-      "import * as v from 'valibot'\n\nexport const RateLimitHeaderSchema=v.pipe(v.number(),v.integer())\n\nexport type RateLimitHeaderSchema=v.InferOutput<typeof RateLimitHeaderSchema>\n",
+      "import * as v from 'valibot'\n\nexport const RateLimitHeaderSchema=v.pipe(v.number(),v.integer())\n\nexport type RateLimitHeader=v.InferOutput<typeof RateLimitHeaderSchema>\n",
     )
   })
 
@@ -41,7 +41,7 @@ describe('makeHeadersCode', () => {
       headers: { RateLimit: { schema: { type: 'integer' } } },
     } as unknown as Components
     expect(makeHeadersCode(components, arktype, true)).toBe(
-      'import { type } from \'arktype\'\n\nexport const RateLimitHeaderSchema=type("number.integer")\n\nexport type RateLimitHeaderSchema=typeof RateLimitHeaderSchema.infer\n',
+      'import { type } from \'arktype\'\n\nexport const RateLimitHeaderSchema=type("number.integer")\n\nexport type RateLimitHeader=typeof RateLimitHeaderSchema.infer\n',
     )
   })
 

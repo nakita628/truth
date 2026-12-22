@@ -1,14 +1,14 @@
 import { scope, type } from 'arktype'
 
 const types = scope({
-  Attachment: ['instanceof', globalThis.File],
-  Upload: {
+  AttachmentSchema: ['instanceof', globalThis.File],
+  UploadSchema: {
     file: ['instanceof', globalThis.File],
     'named?': type(['instanceof', globalThis.File]).describe('Upload a file'),
-    'attachment?': 'Attachment',
+    'attachment?': 'AttachmentSchema',
   },
 }).export()
 
-export const Upload = types.Upload
+export const UploadSchema = types.UploadSchema
 
-export type Upload = typeof Upload.infer
+export type Upload = typeof UploadSchema.infer

@@ -62,8 +62,19 @@ export type GenerateOptions = {
   readonly definitions?: SchemaDefinitions
 }
 
-/** The options threaded through every node emitter: `GenerateOptions` without `exportType`. */
-export type EmitOptions = Omit<GenerateOptions, 'exportType'>
+/**
+ * The options threaded through every node emitter: `GenerateOptions` without `exportType`.
+ *
+ * `cyclicRefs` holds the names on a `$ref` cycle of the document `schemaToZod` is writing.
+ * A reference to one of them cannot be a bare `const` read where the module is evaluated,
+ * so the property that holds it becomes a getter, and the code inside it is `deferred`:
+ * read after every declaration is made. Left out, every reference within a document is
+ * read through `z.lazy`.
+ */
+export type EmitOptions = Omit<GenerateOptions, 'exportType'> & {
+  readonly cyclicRefs?: ReadonlySet<string>
+  readonly deferred?: boolean
+}
 
 /**
  * Generation options threaded through every TypeBox emitter.

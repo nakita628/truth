@@ -1,18 +1,8 @@
 import * as v from 'valibot'
 
-type _Limits = {
-  between?: bigint
-  large?: bigint
-  level?: 9007199254740992n | 2n
-  big?: _Big
-  maybe?: _Big | null
-}
+const BigSchema = v.bigint()
 
-type _Big = bigint
-
-const Big: v.GenericSchema<unknown, _Big> = v.bigint()
-
-export const Limits: v.GenericSchema<unknown, _Limits> = v.object({
+export const LimitsSchema = v.object({
   between: v.exactOptional(
     v.pipe(
       v.bigint(),
@@ -46,11 +36,8 @@ export const Limits: v.GenericSchema<unknown, _Limits> = v.object({
       v.union([v.literal(9007199254740992n), v.literal(2n)]),
     ),
   ),
-  big: v.optional(
-    v.lazy(() => Big),
-    globalThis.BigInt(5),
-  ),
-  maybe: v.optional(v.union([v.lazy(() => Big), v.null()]), globalThis.BigInt(6)),
+  big: v.optional(BigSchema, globalThis.BigInt(5)),
+  maybe: v.optional(v.union([BigSchema, v.null()]), globalThis.BigInt(6)),
 })
 
-export type LimitsOutput = v.InferOutput<typeof Limits>
+export type Limits = v.InferOutput<typeof LimitsSchema>

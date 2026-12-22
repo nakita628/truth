@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Headers = v.object({
+export const HeadersSchema = v.object({
   'x-ids': v.exactOptional(
     v.pipe(
       v.unknown(),
@@ -28,4 +28,4 @@ export const Headers = v.object({
   ),
 })
 
-export type HeadersOutput = v.InferOutput<typeof Headers>
+export type Headers = v.InferOutput<typeof HeadersSchema>

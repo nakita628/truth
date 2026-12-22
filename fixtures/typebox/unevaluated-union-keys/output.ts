@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const UnionKeys = Type.Object({
+export const UnionKeysSchema = Type.Object({
   mixed: Type.Optional(
     Type.Intersect([
       Type.Union([
@@ -41,4 +41,4 @@ export const UnionKeys = Type.Object({
   ),
 })
 
-export type UnionKeys = Static<typeof UnionKeys>
+export type UnionKeys = Static<typeof UnionKeysSchema>

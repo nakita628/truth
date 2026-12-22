@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Address = type({ 'country?': 'string' })
+export const AddressSchema = type({ 'country?': 'string' })
   .narrow(
     (data) =>
       !type({ 'country?': "'JP'" }).allows(data) ||
@@ -13,4 +13,4 @@ export const Address = type({ 'country?': 'string' })
     ),
   )
 
-export type Address = typeof Address.infer
+export type Address = typeof AddressSchema.infer

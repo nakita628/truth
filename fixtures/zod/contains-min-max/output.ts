@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const IntList = z
+export const IntListSchema = z
   .array(z.any())
   .refine((val) => {
     const Schema = z.int()
@@ -11,4 +11,4 @@ export const IntList = z
     return val.filter((item) => Schema.safeParse(item).success).length <= 3
   })
 
-export type IntList = z.infer<typeof IntList>
+export type IntList = z.infer<typeof IntListSchema>

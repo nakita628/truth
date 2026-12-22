@@ -1,6 +1,6 @@
 import { Schema, SchemaTransformation } from 'effect'
 
-export const Formats = Schema.Struct({
+export const FormatsSchema = Schema.Struct({
   id: Schema.optionalKey(
     Schema.Union([
       Schema.BigInt,
@@ -90,4 +90,4 @@ export const Formats = Schema.Struct({
   ),
 })
 
-export type Formats = typeof Formats.Type
+export type Formats = typeof FormatsSchema.Type

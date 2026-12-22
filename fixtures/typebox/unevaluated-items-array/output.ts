@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Order = Type.Object({
+export const OrderSchema = Type.Object({
   lines: Type.Optional(Type.Array(Type.Object({ sku: Type.String() }))),
   none: Type.Optional(Type.Array(Type.Never())),
   closed: Type.Optional(Type.Array(Type.Never())),
@@ -23,4 +23,4 @@ export const Order = Type.Object({
   ),
 })
 
-export type Order = Static<typeof Order>
+export type Order = Static<typeof OrderSchema>

@@ -1,15 +1,15 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  Comparison: { type: "'eq' | 'ne'", key: 'string' },
-  Compound: { type: "'and' | 'or'" },
-  Filter: [
-    ['Comparison', '&', { type: "'eq' | 'ne'" }],
+  ComparisonSchema: { type: "'eq' | 'ne'", key: 'string' },
+  CompoundSchema: { type: "'and' | 'or'" },
+  FilterSchema: [
+    ['ComparisonSchema', '&', { type: "'eq' | 'ne'" }],
     '|',
-    ['Compound', '&', { type: "'and' | 'or'" }],
+    ['CompoundSchema', '&', { type: "'and' | 'or'" }],
   ],
 }).export()
 
-export const Filter = types.Filter
+export const FilterSchema = types.FilterSchema
 
-export type Filter = typeof Filter.infer
+export type Filter = typeof FilterSchema.infer

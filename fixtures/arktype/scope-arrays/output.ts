@@ -1,24 +1,24 @@
 import { scope } from 'arktype'
 
 const $ = scope({
-  Leaf: { id: 'string' },
-  Leaves: 'Leaf[]',
-  Node: [
+  LeafSchema: { id: 'string' },
+  LeavesSchema: 'LeafSchema[]',
+  NodeSchema: [
     {
-      'ids?': 'Leaf[]',
-      'children?': 'Node[]',
-      'pair?': [['Leaf', '?'], '...', 'unknown[]'],
-      'path?': [['Leaf', '?'], '...', 'Node[]'],
-      'closed?': [['Leaf', '?']],
-      'rest?': [[['Leaf', '?'], '...', 'Node[]'], '&', 'unknown[] >= 2'],
+      'ids?': 'LeafSchema[]',
+      'children?': 'NodeSchema[]',
+      'pair?': [['LeafSchema', '?'], '...', 'unknown[]'],
+      'path?': [['LeafSchema', '?'], '...', 'NodeSchema[]'],
+      'closed?': [['LeafSchema', '?']],
+      'rest?': [[['LeafSchema', '?'], '...', 'NodeSchema[]'], '&', 'unknown[] >= 2'],
       'marked?': [
-        [['Leaf', '?'], '...', '1[]'],
+        [['LeafSchema', '?'], '...', '1[]'],
         ':',
         (data: unknown[]): boolean => data.some((item) => $.type('1').allows(item)),
       ],
-      'refList?': 'Leaves & Leaf[]',
+      'refList?': 'LeavesSchema & LeafSchema[]',
       'empty?': [],
-      'leaves?': 'Leaf[]',
+      'leaves?': 'LeafSchema[]',
     },
     '&',
     [
@@ -32,6 +32,6 @@ const $ = scope({
 
 const types = $.export()
 
-export const Node = types.Node
+export const NodeSchema = types.NodeSchema
 
-export type Node = typeof Node.infer
+export type Node = typeof NodeSchema.infer

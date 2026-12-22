@@ -1,6 +1,6 @@
 import { Effect, Schema, SchemaTransformation } from 'effect'
 
-export const Query = Schema.Unknown.pipe(
+export const QuerySchema = Schema.Unknown.pipe(
   Schema.decodeTo(
     Schema.Unknown,
     SchemaTransformation.transform<unknown, unknown>({
@@ -195,4 +195,4 @@ export const Query = Schema.Unknown.pipe(
   ),
 )
 
-export type Query = typeof Query.Type
+export type Query = typeof QuerySchema.Type

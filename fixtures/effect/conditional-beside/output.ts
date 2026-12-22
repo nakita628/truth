@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Conditional = Schema.Struct({
+export const ConditionalSchema = Schema.Struct({
   one: Schema.optionalKey(
     Schema.Union([Schema.Struct({})]).check(
       Schema.makeFilter((input) =>
@@ -231,4 +231,4 @@ export const Conditional = Schema.Struct({
   ),
 })
 
-export type Conditional = typeof Conditional.Type
+export type Conditional = typeof ConditionalSchema.Type

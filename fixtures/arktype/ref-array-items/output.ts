@@ -1,10 +1,10 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  Count: 'number.integer >= 1',
-  List: ['number.integer[]', '&', 'unknown[] <= 3'],
-  Batch: [
-    { 'ids?': ['List & Count[]', '@', 'The ids to read'] },
+  CountSchema: 'number.integer >= 1',
+  ListSchema: ['number.integer[]', '&', 'unknown[] <= 3'],
+  BatchSchema: [
+    { 'ids?': ['ListSchema & CountSchema[]', '@', 'The ids to read'] },
     '&',
     [
       'object',
@@ -15,6 +15,6 @@ const types = scope({
   ],
 }).export()
 
-export const Batch = types.Batch
+export const BatchSchema = types.BatchSchema
 
-export type Batch = typeof Batch.infer
+export type Batch = typeof BatchSchema.infer

@@ -1,14 +1,7 @@
 import * as z from 'zod'
 
-type _User = { name: string; address?: _Address }
+const AddressSchema = z.object({ street: z.string(), city: z.string() })
 
-type _Address = { street: string; city: string }
+export const UserSchema = z.object({ name: z.string(), address: AddressSchema.exactOptional() })
 
-const Address: z.ZodType<_Address> = z.object({ street: z.string(), city: z.string() })
-
-export const User: z.ZodType<_User> = z.object({
-  name: z.string(),
-  address: z.lazy(() => Address).exactOptional(),
-})
-
-export type User = z.infer<typeof User>
+export type User = z.infer<typeof UserSchema>

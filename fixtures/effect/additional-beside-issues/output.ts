@@ -1,6 +1,6 @@
 import { Schema, SchemaIssue } from 'effect'
 
-export const Extras = Schema.Struct({
+export const ExtrasSchema = Schema.Struct({
   held: Schema.optionalKey(
     Schema.Unknown.check(
       Schema.makeFilter((input) => {
@@ -164,4 +164,4 @@ export const Extras = Schema.Struct({
   ),
 })
 
-export type Extras = typeof Extras.Type
+export type Extras = typeof ExtrasSchema.Type

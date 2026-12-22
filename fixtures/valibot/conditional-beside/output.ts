@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Conditional = v.object({
+export const ConditionalSchema = v.object({
   one: v.exactOptional(
     v.intersect([
       v.union([v.object({})]),
@@ -244,4 +244,4 @@ export const Conditional = v.object({
   ),
 })
 
-export type ConditionalOutput = v.InferOutput<typeof Conditional>
+export type Conditional = v.InferOutput<typeof ConditionalSchema>

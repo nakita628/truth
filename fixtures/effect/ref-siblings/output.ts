@@ -1,30 +1,15 @@
 import { Effect, Schema, SchemaGetter, SchemaIssue } from 'effect'
 
-type _RefSiblings = {
-  readonly tags?: _Tags & readonly unknown[]
-  readonly code?: _Code
-  readonly owner?: _Person & { readonly email: string }
-  readonly leaves?: _Tags & readonly _Code[]
-  readonly plain?: _Code
-  readonly optionalOwner?: _Person | null
-}
+const CodeSchema = Schema.String.check(Schema.isMinCodePoints(1))
 
-type _Code = string
+const PersonSchema = Schema.Struct({ name: Schema.String })
 
-type _Person = { readonly name: string }
+const TagsSchema = Schema.Array(Schema.String).check(Schema.isMaxLength(3))
 
-type _Tags = readonly string[]
-
-const Code: Schema.Schema<_Code> = Schema.String.check(Schema.isMinCodePoints(1))
-
-const Person: Schema.Schema<_Person> = Schema.Struct({ name: Schema.String })
-
-const Tags: Schema.Schema<_Tags> = Schema.Array(Schema.String).check(Schema.isMaxLength(3))
-
-export const RefSiblings: Schema.Schema<_RefSiblings> = Schema.Struct({
+export const RefSiblingsSchema = Schema.Struct({
   tags: Schema.optionalKey(
     (() => {
-      const M0 = Schema.suspend(() => Tags)
+      const M0 = TagsSchema
       const M1 = Schema.Array(Schema.Unknown).check(Schema.isMinLength(1))
       const isAll = (input: unknown): input is typeof M0.Type & typeof M1.Type =>
         Schema.is(M0)(input) && Schema.is(M1)(input)
@@ -67,7 +52,7 @@ export const RefSiblings: Schema.Schema<_RefSiblings> = Schema.Struct({
   ),
   code: Schema.optionalKey(
     (() => {
-      const M0 = Schema.suspend(() => Code)
+      const M0 = CodeSchema
       const M1 = Schema.Unknown.check(
         Schema.makeFilter(
           (input) => typeof input !== 'string' || globalThis.Array.from(input).length <= 3,
@@ -115,7 +100,7 @@ export const RefSiblings: Schema.Schema<_RefSiblings> = Schema.Struct({
   ),
   owner: Schema.optionalKey(
     (() => {
-      const M0 = Schema.suspend(() => Person)
+      const M0 = PersonSchema
       const M1 = Schema.Struct({ email: Schema.String })
       const isAll = (input: unknown): input is typeof M0.Type & typeof M1.Type =>
         Schema.is(M0)(input) && Schema.is(M1)(input)
@@ -158,8 +143,8 @@ export const RefSiblings: Schema.Schema<_RefSiblings> = Schema.Struct({
   ),
   leaves: Schema.optionalKey(
     (() => {
-      const M0 = Schema.suspend(() => Tags)
-      const M1 = Schema.Array(Schema.suspend(() => Code)).check(Schema.isMaxLength(2))
+      const M0 = TagsSchema
+      const M1 = Schema.Array(CodeSchema).check(Schema.isMaxLength(2))
       const isAll = (input: unknown): input is typeof M0.Type & typeof M1.Type =>
         Schema.is(M0)(input) && Schema.is(M1)(input)
       return Schema.Unknown.pipe(
@@ -200,15 +185,13 @@ export const RefSiblings: Schema.Schema<_RefSiblings> = Schema.Struct({
     })(),
   ),
   plain: Schema.optionalKey(
-    Schema.suspend(() => Code).annotate({
+    CodeSchema.annotate({
       description: 'A type alone is not read as a keyword beside the reference',
     }),
   ),
   optionalOwner: Schema.optionalKey(
-    Schema.NullOr(Schema.suspend(() => Person)).annotate({
-      description: 'Described and nullable only',
-    }),
+    Schema.NullOr(PersonSchema).annotate({ description: 'Described and nullable only' }),
   ),
 })
 
-export type RefSiblings = typeof RefSiblings.Type
+export type RefSiblings = typeof RefSiblingsSchema.Type

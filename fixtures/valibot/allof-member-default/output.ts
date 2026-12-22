@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Settings = v.object({
+export const SettingsSchema = v.object({
   retries: v.pipe(
     v.optional(v.pipe(v.number(), v.integer(), v.minValue(0)), 3),
     v.description('How many times a request is retried'),
@@ -9,4 +9,4 @@ export const Settings = v.object({
   label: v.pipe(v.optional(v.string(), 'none'), v.brand('Label')),
 })
 
-export type SettingsOutput = v.InferOutput<typeof Settings>
+export type Settings = v.InferOutput<typeof SettingsSchema>

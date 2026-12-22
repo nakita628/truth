@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Ranked = v.object({
+export const RankedSchema = v.object({
   rank: v.pipe(
     v.unknown(),
     v.transform((input) =>
@@ -20,4 +20,4 @@ export const Ranked = v.object({
   ),
 })
 
-export type RankedOutput = v.InferOutput<typeof Ranked>
+export type Ranked = v.InferOutput<typeof RankedSchema>

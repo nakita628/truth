@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const User = Schema.Struct({
+export const UserSchema = Schema.Struct({
   name: Schema.String,
   address: Schema.optionalKey(
     Schema.Struct({
@@ -11,4 +11,4 @@ export const User = Schema.Struct({
   ),
 })
 
-export type User = typeof User.Type
+export type User = typeof UserSchema.Type

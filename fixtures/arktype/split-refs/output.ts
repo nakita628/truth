@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const User = type({
+export const UserSchema = type({
   name: 'string',
   'address?': type({ street: 'string', city: 'string', 'zip?': 'string' }),
 }).and(
@@ -10,4 +10,4 @@ export const User = type({
   ),
 )
 
-export type User = typeof User.infer
+export type User = typeof UserSchema.infer

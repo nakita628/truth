@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Vehicle = z
+export const VehicleSchema = z
   .looseObject({ type: z.enum(['car', 'truck']) })
   .refine(
     (val) =>

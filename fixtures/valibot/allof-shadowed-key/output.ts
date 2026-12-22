@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Shadowed = v.object({
+export const ShadowedSchema = v.object({
   merged: v.exactOptional(
     v.intersect([
       v.object({ b: v.exactOptional(v.string()) }),
@@ -15,4 +15,4 @@ export const Shadowed = v.object({
   ),
 })
 
-export type ShadowedOutput = v.InferOutput<typeof Shadowed>
+export type Shadowed = v.InferOutput<typeof ShadowedSchema>

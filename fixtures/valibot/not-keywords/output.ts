@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Nots = v.object({
+export const NotsSchema = v.object({
   short: v.exactOptional(
     v.custom<unknown>(
       (input) => !v.safeParse(v.pipe(v.string(), v.maxCodePoints(1)), input).success,
@@ -17,4 +17,4 @@ export const Nots = v.object({
   ),
 })
 
-export type NotsOutput = v.InferOutput<typeof Nots>
+export type Nots = v.InferOutput<typeof NotsSchema>

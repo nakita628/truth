@@ -26,12 +26,17 @@ function refersToRoot(node: unknown): boolean {
  * shares the root's name as the root.
  *
  * Returns the document as given when no definition refers to the root, or when a
- * definition of the root's name is there already.
+ * definition `toName` declares under the root's name is there already.
  */
-export function withRootDefinition(schema: JSONSchema, rootName: string): JSONSchema {
+export function withRootDefinition(
+  schema: JSONSchema,
+  rootName: string,
+  toName: (name: string) => string,
+): JSONSchema {
   const { $defs, definitions, ...root } = schema
   const held = { ...definitions, ...$defs }
-  if (Object.hasOwn(held, rootName) || !refersToRoot(Object.values(held))) return schema
+  const declared = Object.keys(held).some((name) => toName(name) === rootName)
+  if (declared || !refersToRoot(Object.values(held))) return schema
   const container = $defs === undefined && definitions !== undefined ? 'definitions' : '$defs'
   const ref: Ref = `#/${container}/${encodeURIComponent(rootName)}`
   const refs = new Map(ROOT_REFS.map((rootRef) => [rootRef, ref]))

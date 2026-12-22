@@ -1,5 +1,5 @@
 import { Type, type Static } from 'typebox'
 
-export const Pet = Type.Object({ name: Type.String() }, { ref: 'Pet', description: 'd' })
+export const PetSchema = Type.Object({ name: Type.String() }, { ref: 'Pet', description: 'd' })
 
-export type Pet = Static<typeof Pet>
+export type Pet = Static<typeof PetSchema>

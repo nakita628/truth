@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Address = v.pipe(
+export const AddressSchema = v.pipe(
   v.looseObject({ country: v.string(), postalCode: v.exactOptional(v.string()) }),
   v.check(
     (input) =>
@@ -10,4 +10,4 @@ export const Address = v.pipe(
   ),
 )
 
-export type AddressOutput = v.InferOutput<typeof Address>
+export type Address = v.InferOutput<typeof AddressSchema>

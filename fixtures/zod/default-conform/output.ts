@@ -1,35 +1,16 @@
 import * as z from 'zod'
 
-type _Settings = {
-  precision?: _Precision
-  mode?: _Mode
-  fallbackMode?: _Mode
-  ratio?: number
-  count?: number | null
-  attachments?: 'cover' | boolean
-}
+const ModeSchema = z.enum(['coerce', 'ignore_malformed', 'strict'])
 
-type _Mode = 'coerce' | 'ignore_malformed' | 'strict'
+const PrecisionSchema = z.number()
 
-type _Precision = number
-
-const Mode: z.ZodType<_Mode> = z.enum(['coerce', 'ignore_malformed', 'strict'])
-
-const Precision: z.ZodType<_Precision> = z.number()
-
-export const Settings: z.ZodType<_Settings> = z.object({
-  precision: z
-    .lazy(() => Precision)
-    .default(7)
-    .exactOptional(),
-  mode: z.lazy(() => Mode).exactOptional(),
-  fallbackMode: z
-    .lazy(() => Mode)
-    .default('coerce')
-    .exactOptional(),
+export const SettingsSchema = z.object({
+  precision: PrecisionSchema.default(7).exactOptional(),
+  mode: ModeSchema.exactOptional(),
+  fallbackMode: ModeSchema.default('coerce').exactOptional(),
   ratio: z.number().default(0.5).exactOptional(),
   count: z.int().nullable().exactOptional(),
   attachments: z.intersection(z.xor([z.literal('cover'), z.boolean()]), z.string()).exactOptional(),
 })
 
-export type Settings = z.infer<typeof Settings>
+export type Settings = z.infer<typeof SettingsSchema>

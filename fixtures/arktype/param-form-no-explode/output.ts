@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Ids = type('unknown').pipe(
+export const IdsSchema = type('unknown').pipe(
   (data) => {
     if (typeof data !== 'string') return data
     const text = data
@@ -21,4 +21,4 @@ export const Ids = type('unknown').pipe(
   ),
 )
 
-export type Ids = typeof Ids.infer
+export type Ids = typeof IdsSchema.infer

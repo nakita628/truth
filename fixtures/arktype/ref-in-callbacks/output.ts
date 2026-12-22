@@ -1,9 +1,9 @@
 import { scope } from 'arktype'
 
 const $ = scope({
-  Base: { meta: 'string' },
-  NeedsKind: { kind: 'string' },
-  Doc: [
+  BaseSchema: { meta: 'string' },
+  NeedsKindSchema: { kind: 'string' },
+  DocSchema: [
     [
       [
         [
@@ -27,7 +27,7 @@ const $ = scope({
                 ],
                 ':',
                 (data: unknown[]): boolean =>
-                  data.filter((item) => $.type('Base').allows(item)).length >= 1,
+                  data.filter((item) => $.type('BaseSchema').allows(item)).length >= 1,
               ],
               'kind?': 'string',
             },
@@ -37,12 +37,12 @@ const $ = scope({
                 globalThis.Object.entries(data).every(
                   ([key, value]) =>
                     !($re0 ??= new globalThis.RegExp('^p-')).test(key) ||
-                    $.type('Base').allows(value),
+                    $.type('BaseSchema').allows(value),
                 ))(undefined),
           ],
           ':',
           (data): boolean =>
-            !globalThis.Object.hasOwn(data, 'a') || $.type('NeedsKind').allows(data),
+            !globalThis.Object.hasOwn(data, 'a') || $.type('NeedsKindSchema').allows(data),
         ],
         ':',
         (data): boolean =>
@@ -51,7 +51,7 @@ const $ = scope({
               ([key, value]) =>
                 ['a', 'list', 'kind'].includes(key) ||
                 ($re0 ??= new globalThis.RegExp('^p-')).test(key) ||
-                $.type('Base').allows(value),
+                $.type('BaseSchema').allows(value),
             ))(undefined),
       ],
       '&',
@@ -70,6 +70,6 @@ const $ = scope({
 
 const types = $.export()
 
-export const Doc = types.Doc
+export const DocSchema = types.DocSchema
 
-export type Doc = typeof Doc.infer
+export type Doc = typeof DocSchema.infer

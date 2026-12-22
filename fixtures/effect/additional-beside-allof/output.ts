@@ -1,6 +1,6 @@
 import { Effect, Schema, SchemaIssue } from 'effect'
 
-export const Closed = Schema.Struct({
+export const ClosedSchema = Schema.Struct({
   box: Schema.optionalKey(
     Schema.Unknown.check(
       Schema.makeFilter((input) => {
@@ -186,4 +186,4 @@ export const Closed = Schema.Struct({
   ),
 })
 
-export type Closed = typeof Closed.Type
+export type Closed = typeof ClosedSchema.Type

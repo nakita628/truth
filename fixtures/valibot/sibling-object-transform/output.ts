@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Transformed = v.pipe(
+export const TransformedSchema = v.pipe(
   v.any(),
   v.check((input) => v.safeParse(v.looseObject({ a: v.string() }), input).success),
   v.union([
@@ -21,4 +21,4 @@ export const Transformed = v.pipe(
   ]),
 )
 
-export type TransformedOutput = v.InferOutput<typeof Transformed>
+export type Transformed = v.InferOutput<typeof TransformedSchema>

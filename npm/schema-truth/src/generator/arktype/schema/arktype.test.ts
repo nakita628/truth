@@ -9,14 +9,14 @@ describe('arktype', () => {
   // consts; self-refs and unresolvable pointers stay quoted. See the scope-mode pair below.
   describe('ref (standalone)', () => {
     it.concurrent.each<[JSONSchema, string]>([
-      [{ $ref: '#/components/schemas/User' }, 'User'],
-      [{ $ref: '#/components/schemas/UserProfile' }, 'UserProfile'],
-      [{ $ref: '#/definitions/Item' }, 'Item'],
-      [{ $ref: '#/$defs/Address' }, 'Address'],
+      [{ $ref: '#/components/schemas/User' }, 'UserSchema'],
+      [{ $ref: '#/components/schemas/UserProfile' }, 'UserProfileSchema'],
+      [{ $ref: '#/definitions/Item' }, 'ItemSchema'],
+      [{ $ref: '#/$defs/Address' }, 'AddressSchema'],
       [{ $ref: '#' }, '"Schema"'],
       [{ $ref: '' }, '"unknown"'],
-      [{ $ref: '#/components/schemas/User', nullable: true }, 'type(User).or("null")'],
-      [{ type: 'array', items: { $ref: '#/components/schemas/User' } }, 'type(User).array()'],
+      [{ $ref: '#/components/schemas/User', nullable: true }, 'type(UserSchema).or("null")'],
+      [{ type: 'array', items: { $ref: '#/components/schemas/User' } }, 'type(UserSchema).array()'],
     ])('arktype(%o) → %s', (input, expected) => {
       expect(arktype(input)).toBe(expected)
     })
@@ -25,20 +25,20 @@ describe('arktype', () => {
   // Scope mode (isArktype=true): refs resolve through scope({...}) as DSL keyword strings.
   describe('ref (scope)', () => {
     it.concurrent.each<[JSONSchema, string]>([
-      [{ $ref: '#/components/schemas/User' }, '"User"'],
-      [{ $ref: '#/components/schemas/User', nullable: true }, '"User | null"'],
-      [{ type: 'array', items: { $ref: '#/components/schemas/User' } }, '"User[]"'],
+      [{ $ref: '#/components/schemas/User' }, '"UserSchema"'],
+      [{ $ref: '#/components/schemas/User', nullable: true }, '"UserSchema | null"'],
+      [{ type: 'array', items: { $ref: '#/components/schemas/User' } }, '"UserSchema[]"'],
       [
         {
           oneOf: [{ $ref: '#/components/schemas/A' }, { $ref: '#/components/schemas/B' }],
         },
-        '"A | B"',
+        '"ASchema | BSchema"',
       ],
       [
         {
           allOf: [{ $ref: '#/components/schemas/A' }, { $ref: '#/components/schemas/B' }],
         },
-        '"A & B"',
+        '"ASchema & BSchema"',
       ],
       // An array of a discriminated union stays a definition the scope resolves; the
       // global `type(...)` cannot see the scope's aliases.
@@ -50,7 +50,7 @@ describe('arktype', () => {
             discriminator: { propertyName: 'kind' },
           },
         },
-        '[[["A","&",{"kind":"\'A\'"}],"|",["B","&",{"kind":"\'B\'"}]],"[]"]',
+        '[[["ASchema","&",{"kind":"\'A\'"}],"|",["BSchema","&",{"kind":"\'B\'"}]],"[]"]',
       ],
     ])('arktype(%o, "Schema", true) → %s', (input, expected) => {
       expect(arktype(input, 'Schema', true)).toBe(expected)
@@ -69,7 +69,7 @@ describe('arktype', () => {
         {
           oneOf: [{ $ref: '#/components/schemas/A' }, { $ref: '#/components/schemas/B' }],
         },
-        'type(A).or(B)',
+        'type(ASchema).or(BSchema)',
       ],
       [
         {
@@ -96,7 +96,7 @@ describe('arktype', () => {
         {
           anyOf: [{ $ref: '#/components/schemas/Cat' }, { $ref: '#/components/schemas/Dog' }],
         },
-        'type(Cat).or(Dog)',
+        'type(CatSchema).or(DogSchema)',
       ],
       [
         {
@@ -123,7 +123,7 @@ describe('arktype', () => {
         {
           allOf: [{ $ref: '#/components/schemas/A' }],
         },
-        'A',
+        'ASchema',
       ],
       [
         {
@@ -429,8 +429,8 @@ describe('arktype', () => {
         [{ $ref: '#/components/responses/NotFound' }, 'NotFoundResponse'],
         [{ $ref: '#/components/securitySchemes/Bearer' }, 'BearerSecurityScheme'],
         [{ $ref: '#/components/requestBodies/CreateUser' }, 'CreateUserRequestBody'],
-        [{ $ref: '#/definitions/Address' }, 'Address'],
-        [{ $ref: '#/$defs/Address' }, 'Address'],
+        [{ $ref: '#/definitions/Address' }, 'AddressSchema'],
+        [{ $ref: '#/$defs/Address' }, 'AddressSchema'],
       ])('arktype(%o, "Schema", false, { openapi: true }) → %s', (input, expected) => {
         expect(arktype(input, 'Schema', false, { openapi: true })).toBe(expected)
       })
@@ -489,7 +489,7 @@ describe('arktype', () => {
   describe('ref edge cases (non-openapi)', () => {
     it.concurrent.each<[JSONSchema, string]>([
       // Relative reference (#SomeRef) — cross-ref, value reference in standalone
-      [{ $ref: '#SomeRef' }, 'SomeRef'],
+      [{ $ref: '#SomeRef' }, 'SomeRefSchema'],
       // External file or URL without fragment → unknown
       [{ $ref: 'other.json#/definitions/Foo' }, '"unknown"'],
       [{ $ref: 'https://example.com/schemas/User.json' }, '"unknown"'],
@@ -759,7 +759,7 @@ describe('arktype', () => {
           true,
         ),
       ).toBe(
-        '[[["A","?"]],"@",{problem:(ctx) => "must be " + (ctx.code === "maxLength" || ctx.code === "exactLength" ? "no extras" : ctx.expected) + (ctx.actual ? " (was " + ctx.actual + ")" : "")}]',
+        '[[["ASchema","?"]],"@",{problem:(ctx) => "must be " + (ctx.code === "maxLength" || ctx.code === "exactLength" ? "no extras" : ctx.expected) + (ctx.actual ? " (was " + ctx.actual + ")" : "")}]',
       )
     })
 
@@ -1164,13 +1164,19 @@ describe('a quoted union that gets `[]` or `&` is combined at runtime (#66)', ()
 
 describe('an array inside a scope stays a definition the scope resolves (#72)', () => {
   it.each<[JSONSchema, string]>([
-    [{ type: 'array', prefixItems: [{ $ref: '#/$defs/A' }] }, '[["A","?"],"...","unknown[]"]'],
+    [
+      { type: 'array', prefixItems: [{ $ref: '#/$defs/A' }] },
+      '[["ASchema","?"],"...","unknown[]"]',
+    ],
     [
       { type: 'array', prefixItems: [{ $ref: '#/$defs/A' }], unevaluatedItems: { $ref: '#' } },
-      '[["A","?"],"...","Schema[]"]',
+      '[["ASchema","?"],"...","Schema[]"]',
     ],
     // #432: the `$ref` the node names is read too, beside its own array.
-    [{ $ref: '#/$defs/List', type: 'array', items: { $ref: '#/$defs/A' } }, '"List & A[]"'],
+    [
+      { $ref: '#/$defs/List', type: 'array', items: { $ref: '#/$defs/A' } },
+      '"ListSchema & ASchema[]"',
+    ],
   ])('%o → %s', (schema, expected) => {
     expect(arktype(schema, 'Schema', true)).toBe(expected)
   })
@@ -1187,9 +1193,13 @@ describe('a prefixItems tuple follows JSON Schema 2020-12 (#106)', () => {
     [
       { type: 'array', prefixItems: [{ $ref: '#/$defs/A' }], items: { type: 'number' } },
       true,
-      '[["A","?"],"...","number[]"]',
+      '[["ASchema","?"],"...","number[]"]',
     ],
-    [{ type: 'array', prefixItems: [{ $ref: '#/$defs/A' }], items: false }, true, '[["A","?"]]'],
+    [
+      { type: 'array', prefixItems: [{ $ref: '#/$defs/A' }], items: false },
+      true,
+      '[["ASchema","?"]]',
+    ],
     [
       {
         type: 'array',
@@ -1208,7 +1218,7 @@ describe('a prefixItems tuple follows JSON Schema 2020-12 (#106)', () => {
         minItems: 3,
       },
       true,
-      '[[["A","?"],"...","boolean[]"],"&","unknown[] >= 3"]',
+      '[[["ASchema","?"],"...","boolean[]"],"&","unknown[] >= 3"]',
     ],
     [
       { type: 'array', prefixItems: [{ type: 'string' }], uniqueItems: true },
@@ -1231,7 +1241,7 @@ describe('a prefixItems tuple follows JSON Schema 2020-12 (#106)', () => {
   it('reads a wire tuple through the scope', () => {
     const schema: JSONSchema = { type: 'array', prefixItems: [{ $ref: '#/$defs/A' }] }
     expect(arktype(schema, 'Schema', true, { paramIn: 'query' })).toBe(
-      '[["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>",[["A","?"],"...","unknown[]"]]',
+      '[["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>",[["ASchema","?"],"...","unknown[]"]]',
     )
   })
 })
@@ -1266,7 +1276,7 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
         unevaluatedItems: { type: 'boolean' },
       },
       true,
-      '[[["A","?"],"...",["1 | boolean","[]"]],":",(data: unknown[]): boolean => data.some((item) => $.type("1").allows(item))]',
+      '[[["ASchema","?"],"...",["1 | boolean","[]"]],":",(data: unknown[]): boolean => data.some((item) => $.type("1").allows(item))]',
     ],
     [
       {
@@ -1320,7 +1330,7 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
     }
     const out = arktype(schema, 'Schema', true, { paramIn: 'query' })
     expect(out).toBe(
-      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),$.type([["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","A[]"])]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
+      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),$.type([["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","ASchema[]"])]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
     )
   })
 
@@ -1335,7 +1345,7 @@ describe('the elements after a prefixItems tuple (#106 review)', () => {
       ),
     ).toBe(true)
     expect(out).toBe(
-      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),$.type([["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","A[]"])]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
+      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),$.type([["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","ASchema[]"])]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
     )
   })
 })
@@ -1350,7 +1360,7 @@ describe('arktype wire arrays and item keywords (#155)', () => {
       'type([]).narrow((data: unknown[], ctx) => data.length >= 1 || ctx.reject({ code: "minLength", rule: 1 }))',
     ],
     [{ type: 'array', unevaluatedItems: { type: 'string' } }, false, '"string[]"'],
-    [{ type: 'array', unevaluatedItems: { $ref: '#/$defs/A' } }, true, '"A[]"'],
+    [{ type: 'array', unevaluatedItems: { $ref: '#/$defs/A' } }, true, '"ASchema[]"'],
     [{ type: 'array', unevaluatedItems: false }, false, 'type([])'],
   ])('%o (in a scope: %s) → %s', (schema, isArktype, expected) => {
     expect(arktype(schema, 'Schema', isArktype)).toBe(expected)
@@ -1410,7 +1420,7 @@ describe('arktype wire arrays and item keywords (#155)', () => {
         explode: false,
       }),
     ).toBe(
-      '[[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",["unknown","=>",(data)=>{if(typeof data!==\'string\')return data;const text=data;return (text===\'\'?[]:text.split(","))}]],"|>",[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",[["unknown","=>",(data)=>(data===undefined||data===null||globalThis.Array.isArray(data)?data:[data])],"|>","A[] | null"]]]',
+      '[[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",["unknown","=>",(data)=>{if(typeof data!==\'string\')return data;const text=data;return (text===\'\'?[]:text.split(","))}]],"|>",[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",[["unknown","=>",(data)=>(data===undefined||data===null||globalThis.Array.isArray(data)?data:[data])],"|>","ASchema[] | null"]]]',
     )
   })
 })
@@ -1499,7 +1509,7 @@ describe('wire unions and objects in a scope (#242)', () => {
     const out = arktype({ $ref: '#/$defs/X', anyOf: [{ type: 'null' }] }, 'Schema', true, {
       paramIn: 'query',
     })
-    expect(out).toBe('[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>","X | null"]')
+    expect(out).toBe('[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>","XSchema | null"]')
   })
 
   it('holds a wire oneOf to its own members, not a sibling anyOf', () => {
@@ -1522,7 +1532,7 @@ describe('wire unions and objects in a scope (#242)', () => {
       paramIn: 'query',
     })
     expect(out).toBe(
-      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [$.type("A"),type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
+      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [$.type("ASchema"),type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
     )
   })
 
@@ -1548,20 +1558,20 @@ describe('wire unions and objects in a scope (#242)', () => {
       { paramIn: 'query' },
     )
     expect(out.startsWith('() => $.type([["object","=>",')).toBe(true)
-    expect(out.endsWith('"t?":"Tag"}]).pipe((data) => ({ ...data }))')).toBe(true)
+    expect(out.endsWith('"t?":"TagSchema"}]).pipe((data) => ({ ...data }))')).toBe(true)
     expect(out).toBe(
-      '() => $.type([["object","=>",(data)=>(typeof data==="object"&&data!==null&&!globalThis.Array.isArray(data)?globalThis.Object.assign(globalThis.Object.create(null),data):data)],"|>",{"constructor?":"string","t?":"Tag"}]).pipe((data) => ({ ...data }))',
+      '() => $.type([["object","=>",(data)=>(typeof data==="object"&&data!==null&&!globalThis.Array.isArray(data)?globalThis.Object.assign(globalThis.Object.create(null),data):data)],"|>",{"constructor?":"string","t?":"TagSchema"}]).pipe((data) => ({ ...data }))',
     )
   })
 
   it.each<[JSONSchema, string]>([
     [
       { type: ['array', 'null'], items: { $ref: '#/$defs/Tag' }, 'x-brand': 'B' },
-      '[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",() => $.type([["unknown","=>",(data)=>(data===undefined||data===null||globalThis.Array.isArray(data)?data:[data])],"|>","Tag[] | null"]).brand("B")]',
+      '[["unknown","=>",(data)=>(data===\'null\'?null:data)],"|>",() => $.type([["unknown","=>",(data)=>(data===undefined||data===null||globalThis.Array.isArray(data)?data:[data])],"|>","TagSchema[] | null"]).brand("B")]',
     ],
     [
       { type: 'array', items: { $ref: '#/$defs/Tag' }, 'x-readonly': true },
-      '() => $.type([["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","Tag[]"]).readonly()',
+      '() => $.type([["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","TagSchema[]"]).readonly()',
     ],
   ])(
     'reaches a branded or readonly scoped wire array through the scope: %o',
@@ -1610,7 +1620,7 @@ describe('readonly before null, and empty unevaluatedProperties beside a combina
       { readonly: true },
     )
     expect(out).toBe(
-      '() => $.type([{"a?":"A"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly().brand("B")',
+      '() => $.type([{"a?":"ASchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly().brand("B")',
     )
   })
 
@@ -1636,7 +1646,7 @@ describe('readonly option beside x-readonly (#322 review)', () => {
       { readonly: true },
     )
     expect(out).toBe(
-      '() => $.type([{"a?":"A"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly()',
+      '() => $.type([{"a?":"ASchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly()',
     )
   })
 })
@@ -2197,20 +2207,20 @@ describe('a wire union whose morph members sit behind $refs', () => {
   it.each<[JSONSchema, string]>([
     [
       { anyOf: [{ const: '1' }, { $ref: '#/$defs/Num' }] },
-      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [type("\'1\'"),$.type("Num")]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
+      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [type("\'1\'"),$.type("NumSchema")]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
     ],
     [
       { anyOf: [{ $ref: '#/$defs/One' }, { $ref: '#/$defs/Num' }] },
-      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [$.type("One"),$.type("Num")]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
+      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [$.type("OneSchema"),$.type("NumSchema")]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
     ],
     [
       { oneOf: [{ $ref: '#/$defs/One' }, { $ref: '#/$defs/Num' }] },
-      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [$.type("One"),$.type("Num")]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
+      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [$.type("OneSchema"),$.type("NumSchema")]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
     ],
     // A definition not at hand may hold a morph.
     [
       { anyOf: [{ const: '1' }, { $ref: '#/$defs/Missing' }] },
-      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [type("\'1\'"),$.type("Missing")]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
+      '(() => { let branches: readonly ((data: unknown) => unknown)[] | undefined; return type("unknown").pipe((data, ctx): unknown => { branches ??= [type("\'1\'"),$.type("MissingSchema")]; for (const branch of branches) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }) })()',
     ],
   ])('%o is read in member order', (schema, expected) => {
     expect(emit(schema)).toBe(expected)
@@ -2218,7 +2228,7 @@ describe('a wire union whose morph members sit behind $refs', () => {
 
   it('stays a plain union when every definition takes the text as it is', () => {
     expect(emit({ anyOf: [{ $ref: '#/$defs/One' }, { $ref: '#/$defs/Word' }] })).toBe(
-      '"One | Word"',
+      '"OneSchema | WordSchema"',
     )
   })
 
@@ -2227,7 +2237,7 @@ describe('a wire union whose morph members sit behind $refs', () => {
       arktype({ anyOf: [{ const: '1' }, { $ref: '#/$defs/Num' }] }, 'Schema', true, {
         definitions,
       }),
-    ).toBe('"\'1\' | Num"')
+    ).toBe('"\'1\' | NumSchema"')
   })
 })
 
@@ -2316,7 +2326,7 @@ describe('keyword-only allOf members beside a 64-bit member read the decoded val
         { definitions },
       ),
     ).toBe(
-      `["Id","=>",(data, ctx) => !(typeof data !== 'number' && typeof data !== 'bigint' || data >= 5) ? ctx.error("at least 5") : !(typeof data !== 'number' && typeof data !== 'bigint' || data <= 9) ? ctx.error("valid according to an anonymous predicate") : data]`,
+      `["IdSchema","=>",(data, ctx) => !(typeof data !== 'number' && typeof data !== 'bigint' || data >= 5) ? ctx.error("at least 5") : !(typeof data !== 'number' && typeof data !== 'bigint' || data <= 9) ? ctx.error("valid according to an anonymous predicate") : data]`,
     )
   })
 
@@ -2326,7 +2336,7 @@ describe('keyword-only allOf members beside a 64-bit member read the decoded val
         definitions,
       }),
     ).toBe(
-      `["Name","&",type("unknown").narrow((data) => (typeof data !== 'string' || globalThis.Array.from(data).length <= 3))]`,
+      `["NameSchema","&",type("unknown").narrow((data) => (typeof data !== 'string' || globalThis.Array.from(data).length <= 3))]`,
     )
   })
 })
@@ -2344,7 +2354,7 @@ describe('a nullable node reports x-error-message for a value of the wrong kind 
     [
       { type: ['array', 'null'], items: { $ref: '#/$defs/A' }, 'x-error-message': 'bad' },
       true,
-      `[[["A[]","@","bad"],"|","null"],"@",${problem}]`,
+      `[[["ASchema[]","@","bad"],"|","null"],"@",${problem}]`,
     ],
     [
       { type: ['string', 'null'], 'x-error-message': 'bad' },
@@ -2364,7 +2374,7 @@ describe('a union inside a scope halves its members (#207)', () => {
     anyOf: Array.from({ length: count }, (_, i) => ({ $ref: `#/$defs/M${i}` })),
   })
   const group = (from: number, to: number) =>
-    JSON.stringify(Array.from({ length: to - from }, (_, i) => `M${from + i}`).join(' | '))
+    JSON.stringify(Array.from({ length: to - from }, (_, i) => `M${from + i}Schema`).join(' | '))
   const [a, b, c, d, e] = [group(0, 12), group(12, 24), group(24, 36), group(36, 48), group(48, 49)]
 
   it.each<[number, string]>([

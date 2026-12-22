@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Contacts = type({
+export const ContactsSchema = type({
   'contact?': type({ name: 'string' }).narrow((data: unknown) => data !== null),
   'method?': type({ name: 'string', 'email?': 'string', 'phone?': 'string' }).narrow(
     (data: unknown) =>
@@ -38,4 +38,4 @@ export const Contacts = type({
   ),
 )
 
-export type Contacts = typeof Contacts.infer
+export type Contacts = typeof ContactsSchema.infer

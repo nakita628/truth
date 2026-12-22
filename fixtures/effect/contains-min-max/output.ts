@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Bag = Schema.Array(Schema.Number.check(Schema.isInt())).check(
+export const BagSchema = Schema.Array(Schema.Number.check(Schema.isInt())).check(
   Schema.makeFilter(
     (input) =>
       input.filter((item) =>
@@ -15,4 +15,4 @@ export const Bag = Schema.Array(Schema.Number.check(Schema.isInt())).check(
   ),
 )
 
-export type Bag = typeof Bag.Type
+export type Bag = typeof BagSchema.Type

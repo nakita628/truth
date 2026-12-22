@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Beside = v.object({
+export const BesideSchema = v.object({
   union: v.exactOptional(
     v.intersect([
       v.union([v.pipe(v.number(), v.integer()), v.string()]),
@@ -27,4 +27,4 @@ export const Beside = v.object({
   ),
 })
 
-export type BesideOutput = v.InferOutput<typeof Beside>
+export type Beside = v.InferOutput<typeof BesideSchema>

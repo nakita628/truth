@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const KeyRules = type({ a: 'string', kind: 'unknown' })
+export const KeyRulesSchema = type({ a: 'string', kind: 'unknown' })
   .narrow((data) =>
     (($re0: globalThis.RegExp | undefined) =>
       globalThis.Object.entries(data).every(
@@ -18,4 +18,4 @@ export const KeyRules = type({ a: 'string', kind: 'unknown' })
       ))(undefined),
   )
 
-export type KeyRules = typeof KeyRules.infer
+export type KeyRules = typeof KeyRulesSchema.infer

@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect'
 
-export const Settings = Schema.Struct({
+export const SettingsSchema = Schema.Struct({
   retries: Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0))
     .pipe(Schema.withDecodingDefault(Effect.succeed(3)))
     .annotate({ description: 'How many times a request is retried' }),
@@ -10,4 +10,4 @@ export const Settings = Schema.Struct({
   ),
 })
 
-export type Settings = typeof Settings.Type
+export type Settings = typeof SettingsSchema.Type

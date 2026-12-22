@@ -1,6 +1,6 @@
 import { Effect, Schema, SchemaTransformation } from 'effect'
 
-export const Query = Schema.Struct({
+export const QuerySchema = Schema.Struct({
   rank: Schema.Union([
     Schema.Literal('1'),
     Schema.BigIntFromString.pipe(Schema.decodeTo(Schema.Literal(1n))),
@@ -27,4 +27,4 @@ export const Query = Schema.Struct({
   ]).pipe(Schema.withDecodingDefaultType(Effect.succeed(5n))),
 })
 
-export type Query = typeof Query.Type
+export type Query = typeof QuerySchema.Type

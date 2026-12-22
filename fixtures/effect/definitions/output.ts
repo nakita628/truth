@@ -1,17 +1,9 @@
 import { Schema } from 'effect'
 
-type _A = { readonly b?: _B }
+const CSchema = Schema.String
 
-type _C = string
+const BSchema = Schema.Struct({ c: Schema.optionalKey(CSchema) })
 
-type _B = { readonly c?: _C }
+export const ASchema = Schema.Struct({ b: Schema.optionalKey(BSchema) })
 
-const C: Schema.Schema<_C> = Schema.String
-
-const B: Schema.Schema<_B> = Schema.Struct({ c: Schema.optionalKey(Schema.suspend(() => C)) })
-
-export const A: Schema.Schema<_A> = Schema.Struct({
-  b: Schema.optionalKey(Schema.suspend(() => B)),
-})
-
-export type A = typeof A.Type
+export type A = typeof ASchema.Type

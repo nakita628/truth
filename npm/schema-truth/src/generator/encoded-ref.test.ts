@@ -31,53 +31,41 @@ describe('a percent-encoded $ref names the definition it spells', () => {
       'arktype',
       `import { scope } from "arktype"
 
-const types = scope({MyPet:"string",Owner:{pet:"MyPet"}}).export()
+const types = scope({MyPetSchema:"string",OwnerSchema:{pet:"MyPetSchema"}}).export()
 
-export const Owner = types.Owner`,
+export const OwnerSchema = types.OwnerSchema`,
     ],
     [
       'effect',
       `import { Schema } from "effect"
 
-type _Owner = {readonly pet: _MyPet}
+const MyPetSchema = Schema.String
 
-type _MyPet = string
-
-const MyPet: Schema.Schema<_MyPet> = Schema.String
-
-export const Owner: Schema.Schema<_Owner> = Schema.Struct({pet:Schema.suspend(() => MyPet)})`,
+export const OwnerSchema = Schema.Struct({pet:MyPetSchema})`,
     ],
     [
       'typebox',
       `import { Type, type Static } from 'typebox'
 
-const MyPet = Type.String()
+const MyPetSchema = Type.String()
 
-export const Owner = Type.Object({pet:MyPet})`,
+export const OwnerSchema = Type.Object({pet:MyPetSchema})`,
     ],
     [
       'valibot',
       `import * as v from 'valibot'
 
-type _Owner = {pet: _MyPet}
+const MyPetSchema = v.string()
 
-type _MyPet = string
-
-const MyPet: v.GenericSchema<unknown, _MyPet> = v.string()
-
-export const Owner: v.GenericSchema<unknown, _Owner> = v.object({pet:v.lazy(() => MyPet)})`,
+export const OwnerSchema = v.object({pet:MyPetSchema})`,
     ],
     [
       'zod',
       `import * as z from 'zod'
 
-type _Owner = {pet: _MyPet}
+const MyPetSchema = z.string()
 
-type _MyPet = string
-
-const MyPet: z.ZodType<_MyPet> = z.string()
-
-export const Owner: z.ZodType<_Owner> = z.object({pet:z.lazy(() => MyPet)})`,
+export const OwnerSchema = z.object({pet:MyPetSchema})`,
     ],
   ] as const)('%s', (library, expected) => {
     expect(GENERATORS[library](document, { exportType: false })).toBe(expected)
@@ -99,10 +87,10 @@ export const Owner: z.ZodType<_Owner> = z.object({pet:z.lazy(() => MyPet)})`,
       ),
     ).toBe(`import { Type, type Static } from 'typebox'
 
-export const Owner = Type.Cyclic({
-MyPet: Type.Object({friend:Type.Optional(Type.Ref('MyPet'))}),
-Owner: Type.Object({pet:Type.Optional(Type.Ref('MyPet'))})
-},'Owner')`)
+export const OwnerSchema = Type.Cyclic({
+MyPetSchema: Type.Object({friend:Type.Optional(Type.Ref('MyPetSchema'))}),
+OwnerSchema: Type.Object({pet:Type.Optional(Type.Ref('MyPetSchema'))})
+},'OwnerSchema')`)
   })
 })
 
@@ -114,53 +102,41 @@ describe('a $ref whose encoding is malformed names what it spells', () => {
       'arktype',
       `import { scope } from "arktype"
 
-const types = scope({_100:"string",Owner:{pet:"_100"}}).export()
+const types = scope({_100Schema:"string",OwnerSchema:{pet:"_100Schema"}}).export()
 
-export const Owner = types.Owner`,
+export const OwnerSchema = types.OwnerSchema`,
     ],
     [
       'effect',
       `import { Schema } from "effect"
 
-type _Owner = {readonly pet: __100}
+const _100Schema = Schema.String
 
-type __100 = string
-
-const _100: Schema.Schema<__100> = Schema.String
-
-export const Owner: Schema.Schema<_Owner> = Schema.Struct({pet:Schema.suspend(() => _100)})`,
+export const OwnerSchema = Schema.Struct({pet:_100Schema})`,
     ],
     [
       'typebox',
       `import { Type, type Static } from 'typebox'
 
-const _100 = Type.String()
+const _100Schema = Type.String()
 
-export const Owner = Type.Object({pet:_100})`,
+export const OwnerSchema = Type.Object({pet:_100Schema})`,
     ],
     [
       'valibot',
       `import * as v from 'valibot'
 
-type _Owner = {pet: __100}
+const _100Schema = v.string()
 
-type __100 = string
-
-const _100: v.GenericSchema<unknown, __100> = v.string()
-
-export const Owner: v.GenericSchema<unknown, _Owner> = v.object({pet:v.lazy(() => _100)})`,
+export const OwnerSchema = v.object({pet:_100Schema})`,
     ],
     [
       'zod',
       `import * as z from 'zod'
 
-type _Owner = {pet: __100}
+const _100Schema = z.string()
 
-type __100 = string
-
-const _100: z.ZodType<__100> = z.string()
-
-export const Owner: z.ZodType<_Owner> = z.object({pet:z.lazy(() => _100)})`,
+export const OwnerSchema = z.object({pet:_100Schema})`,
     ],
   ] as const)('%s', (library, expected) => {
     expect(
@@ -179,20 +155,20 @@ export const Owner: z.ZodType<_Owner> = z.object({pet:z.lazy(() => _100)})`,
 
   // The component an OpenAPI `$ref` names is read decoded: this one threw.
   it.each([
-    ['arktype', 'import { type } from "arktype"\n\nexport const Owner = type(_100Schema).array()'],
+    [
+      'arktype',
+      'import { type } from "arktype"\n\nexport const OwnerSchema = type(_100Schema).array()',
+    ],
     [
       'effect',
-      'import { Schema } from "effect"\n\nexport const Owner = Schema.Array(Schema.suspend(() => _100Schema))',
+      'import { Schema } from "effect"\n\nexport const OwnerSchema = Schema.Array(_100Schema)',
     ],
     [
       'typebox',
-      "import { Type, type Static } from 'typebox'\n\nexport const Owner = Type.Array(_100Schema)",
+      "import { Type, type Static } from 'typebox'\n\nexport const OwnerSchema = Type.Array(_100Schema)",
     ],
-    [
-      'valibot',
-      "import * as v from 'valibot'\n\nexport const Owner = v.array(v.lazy(() => _100Schema))",
-    ],
-    ['zod', "import * as z from 'zod'\n\nexport const Owner = z.array(z.lazy(() => _100Schema))"],
+    ['valibot', "import * as v from 'valibot'\n\nexport const OwnerSchema = v.array(_100Schema)"],
+    ['zod', "import * as z from 'zod'\n\nexport const OwnerSchema = z.array(_100Schema)"],
   ] as const)('%s generates a component it names', (library, expected) => {
     expect(
       GENERATORS[library](

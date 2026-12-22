@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const PatternBag = z
+export const PatternBagSchema = z
   .looseObject({})
   .refine((val) =>
     (($re0: globalThis.RegExp | undefined) =>
@@ -17,4 +17,4 @@ export const PatternBag = z
       ))(undefined),
   )
 
-export type PatternBag = z.infer<typeof PatternBag>
+export type PatternBag = z.infer<typeof PatternBagSchema>

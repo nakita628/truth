@@ -3,7 +3,7 @@
 import { scope, type } from 'arktype'
 
 const $ = scope({
-  Num: type('string')
+  NumSchema: type('string')
     .pipe((data, ctx) => {
       const value = /^-?(?:0|[1-9]\d*)$/.test(data)
         ? globalThis.Number(data)
@@ -11,13 +11,13 @@ const $ = scope({
       return globalThis.Number.isSafeInteger(value) ? value : ctx.error('an integer')
     })
     .to('1'),
-  One: "'1'",
-  Query: {
+  OneSchema: "'1'",
+  QuerySchema: {
     'level?': (() => {
       let branches: readonly ((data: unknown) => unknown)[] | undefined
       return type('unknown').pipe((data, ctx): unknown => {
         branches ??= [
-          $.type('One'),
+          $.type('OneSchema'),
           type('string')
             .pipe((data, ctx) => {
               const value = /^-?(?:0|[1-9]\d*)$/.test(data)
@@ -39,7 +39,7 @@ const $ = scope({
       return type('unknown').pipe((data, ctx): unknown => {
         branches ??= [
           type("'1'"),
-          $.type('Num'),
+          $.type('NumSchema'),
           type('string')
             .pipe((data, ctx) => {
               const value = /^-?(?:0|[1-9]\d*)$/.test(data)
@@ -90,6 +90,6 @@ const $ = scope({
 
 const types = $.export()
 
-export const Query = types.Query
+export const QuerySchema = types.QuerySchema
 
-export type Query = typeof Query.infer
+export type Query = typeof QuerySchema.infer

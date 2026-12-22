@@ -1,7 +1,7 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  Base: [
+  BaseSchema: [
     { 'meta?': 'string' },
     '&',
     [
@@ -11,13 +11,13 @@ const types = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  Bucket: [
-    ['Base', '&', { doc_count: 'number.integer' }],
+  BucketSchema: [
+    ['BaseSchema', '&', { doc_count: 'number.integer' }],
     '&',
-    { '[/^(?!(?:meta|doc_count)$)/]': 'Base' },
+    { '[/^(?!(?:meta|doc_count)$)/]': 'BaseSchema' },
   ],
 }).export()
 
-export const Bucket = types.Bucket
+export const BucketSchema = types.BucketSchema
 
-export type Bucket = typeof Bucket.infer
+export type Bucket = typeof BucketSchema.infer

@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Filters = Type.Optional(
+export const FiltersSchema = Type.Optional(
   Type.Object(
     {
       active: Type.Optional(Type.Boolean()),
@@ -10,4 +10,4 @@ export const Filters = Type.Optional(
   ),
 )
 
-export type Filters = Static<typeof Filters>
+export type Filters = Static<typeof FiltersSchema>

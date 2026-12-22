@@ -1,8 +1,8 @@
 import { Type, type Static } from 'typebox'
 
-export const Organization = Type.Cyclic(
+export const OrganizationSchema = Type.Cyclic(
   {
-    Member: Type.Object(
+    MemberSchema: Type.Object(
       {
         userId: Type.String({ format: 'uuid', description: 'The unique identifier of the user.' }),
         role: Type.Union([Type.Literal('admin'), Type.Literal('member'), Type.Literal('guest')], {
@@ -13,24 +13,24 @@ export const Organization = Type.Cyclic(
           description: 'The timestamp when the user joined the organization.',
         }),
         invitedBy: Type.Optional(
-          Type.Ref('Member', {
+          Type.Ref('MemberSchema', {
             description: 'The member who invited this user (recursive reference).',
           }),
         ),
       },
       { additionalProperties: false, description: 'A person who is a member of the organization.' },
     ),
-    Organization: Type.Object(
+    OrganizationSchema: Type.Object(
       {
         id: Type.String({ format: 'uuid', description: 'The UUID of the organization.' }),
         name: Type.String({ minLength: 1, description: 'The name of the organization.' }),
         members: Type.Optional(
-          Type.Array(Type.Ref('Member'), {
+          Type.Array(Type.Ref('MemberSchema'), {
             description: 'A list of members belonging to the organization.',
           }),
         ),
         parent: Type.Optional(
-          Type.Ref('Organization', {
+          Type.Ref('OrganizationSchema', {
             description: 'An optional reference to a parent organization (recursive).',
           }),
         ),
@@ -41,5 +41,5 @@ export const Organization = Type.Cyclic(
       },
     ),
   },
-  'Organization',
+  'OrganizationSchema',
 )

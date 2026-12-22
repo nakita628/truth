@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Tagged = Schema.StructWithRest(Schema.Struct({ name: Schema.String }), [
+export const TaggedSchema = Schema.StructWithRest(Schema.Struct({ name: Schema.String }), [
   Schema.Record(Schema.String, Schema.Unknown),
 ]).check(
   Schema.makeFilter((input) =>
@@ -22,4 +22,4 @@ export const Tagged = Schema.StructWithRest(Schema.Struct({ name: Schema.String 
   ),
 )
 
-export type Tagged = typeof Tagged.Type
+export type Tagged = typeof TaggedSchema.Type

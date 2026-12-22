@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Nots = z.object({
+export const NotsSchema = z.object({
   short: z
     .any()
     .refine((val) => !z.string().max(1).safeParse(val).success)
@@ -15,4 +15,4 @@ export const Nots = z.object({
     .exactOptional(),
 })
 
-export type Nots = z.infer<typeof Nots>
+export type Nots = z.infer<typeof NotsSchema>

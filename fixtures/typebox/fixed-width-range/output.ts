@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Sizes = Type.Object({
+export const SizesSchema = Type.Object({
   count: Type.Optional(Type.Integer({ minimum: -2147483648, maximum: 2147483647 })),
   total: Type.Optional(Type.Integer({ minimum: 1, maximum: 4294967295 })),
   ratio: Type.Optional(
@@ -10,4 +10,4 @@ export const Sizes = Type.Object({
   step: Type.Optional(Type.Integer({ minimum: -2147483640, maximum: 2147483640, multipleOf: 10 })),
 })
 
-export type Sizes = Static<typeof Sizes>
+export type Sizes = Static<typeof SizesSchema>

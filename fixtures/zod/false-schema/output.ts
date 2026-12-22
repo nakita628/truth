@@ -1,15 +1,11 @@
 import * as z from 'zod'
 
-type _Order = { name: string; legacyId?: never; coupon?: _Retired }
+const RetiredSchema = z.never()
 
-type _Retired = never
-
-const Retired: z.ZodType<_Retired> = z.never()
-
-export const Order: z.ZodType<_Order> = z.strictObject({
+export const OrderSchema = z.strictObject({
   name: z.string(),
   legacyId: z.never().exactOptional(),
-  coupon: z.lazy(() => Retired).exactOptional(),
+  coupon: RetiredSchema.exactOptional(),
 })
 
-export type Order = z.infer<typeof Order>
+export type Order = z.infer<typeof OrderSchema>

@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Ids = v.pipe(
+export const IdsSchema = v.pipe(
   v.unknown(),
   v.metadata({ title: 'Ids', type: 'array', items: { type: 'integer' }, minItems: 1 }),
   v.transform((input) => {
@@ -25,4 +25,4 @@ export const Ids = v.pipe(
   v.minLength(1),
 )
 
-export type IdsOutput = v.InferOutput<typeof Ids>
+export type Ids = v.InferOutput<typeof IdsSchema>

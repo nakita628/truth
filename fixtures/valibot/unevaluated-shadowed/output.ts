@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Shadowed = v.object({
+export const ShadowedSchema = v.object({
   typed: v.exactOptional(
     v.pipe(
       v.looseObject({ a: v.exactOptional(v.string()) }),
@@ -14,4 +14,4 @@ export const Shadowed = v.object({
   open: v.exactOptional(v.looseObject({ a: v.exactOptional(v.string()) })),
 })
 
-export type ShadowedOutput = v.InferOutput<typeof Shadowed>
+export type Shadowed = v.InferOutput<typeof ShadowedSchema>

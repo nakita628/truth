@@ -6,7 +6,10 @@ import {
   planDocument,
   renderDefinitions,
   rootNameOf,
+  schemaConstName,
+  schemaConstNamer,
   schemaNamer,
+  schemaTypeName,
 } from './document.js'
 
 describe('emitOptionsOf', () => {
@@ -48,7 +51,7 @@ describe('planDocument', () => {
         animal: { type: 'object' },
       },
     } as const
-    const plan = planDocument(schema, 'Zoo')
+    const plan = planDocument(schema, 'Zoo', schemaConstNamer(false))
     expect(plan.rootName).toBe('Zoo')
     expect(plan.hasDefinitions).toBe(true)
     expect(plan.orderedNames).toStrictEqual(['animal', 'zoo'])
@@ -62,17 +65,34 @@ describe('planDocument', () => {
       title: 'Animal',
       $defs: { Animal: { type: 'object' }, Zoo: { $ref: '#/$defs/Animal' } },
     } as const
-    const plan = planDocument(schema, 'Animal')
+    const plan = planDocument(schema, 'AnimalSchema', schemaConstNamer(false))
+    expect(plan.rootName).toBe('AnimalSchema')
     expect(plan.orderedNames).toStrictEqual(['Animal', 'Zoo'])
     expect(plan.nonRootNames).toStrictEqual(['Zoo'])
     expect(plan.root).toBe(schema.$defs.Animal)
   })
 
   it('plans a document without definitions as its root alone', () => {
-    const plan = planDocument({ type: 'string' }, 'Schema')
+    const plan = planDocument({ type: 'string' }, 'Schema', schemaConstNamer(false))
     expect(plan.hasDefinitions).toBe(false)
     expect(plan.orderedNames).toStrictEqual([])
     expect(plan.nonRootNames).toStrictEqual([])
+  })
+})
+
+describe('schemaConstName and schemaTypeName', () => {
+  it.each([
+    ['User', 'UserSchema', 'User'],
+    ['UserSchema', 'UserSchema', 'User'],
+    ['Schema', 'Schema', 'Schema'],
+    ['Schema_', 'Schema_Schema', 'Schema_'],
+  ])('declares %s as the const %s of the type %s', (name, constName, typeName) => {
+    expect(schemaConstName(name)).toBe(constName)
+    expect(schemaTypeName(constName)).toBe(typeName)
+  })
+
+  it('names a definition the const it is declared as', () => {
+    expect(schemaConstNamer(true)('street-address')).toBe('StreetAddressSchema')
   })
 })
 
@@ -81,6 +101,7 @@ describe('renderDefinitions', () => {
     const plan = planDocument(
       { $defs: { A: { type: 'string' }, B: { $ref: '#/$defs/Missing' } } },
       'Schema',
+      schemaConstNamer(false),
     )
     expect(
       renderDefinitions(

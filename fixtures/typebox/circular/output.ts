@@ -1,11 +1,11 @@
 import { Type, type Static } from 'typebox'
 
-export const A = Type.Cyclic(
+export const ASchema = Type.Cyclic(
   {
-    B: Type.Object({ a: Type.Optional(Type.Ref('A')) }),
-    A: Type.Object({ b: Type.Optional(Type.Ref('B')) }),
+    BSchema: Type.Object({ a: Type.Optional(Type.Ref('ASchema')) }),
+    ASchema: Type.Object({ b: Type.Optional(Type.Ref('BSchema')) }),
   },
-  'A',
+  'ASchema',
 )
 
-export type A = Static<typeof A>
+export type A = Static<typeof ASchema>
