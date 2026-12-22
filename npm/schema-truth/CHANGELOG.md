@@ -1,5 +1,25 @@
 # schema-truth
 
+## 0.26.0
+
+### Minor Changes
+
+- [#704](https://github.com/nakita628/truth/pull/704) [`7d57eb4`](https://github.com/nakita628/truth/commit/7d57eb4145d15c92c559a43f65f8fd3c1a37d6ca) Thanks [@nakita628](https://github.com/nakita628)! - **Breaking:** the Zod, Valibot, Effect, TypeBox and ArkType modules name a schema's `const` `<Name>Schema` and its type `<Name>`, and declare no `_Name` types beside them:
+
+  ```ts
+  import * as z from 'zod'
+
+  const AddressSchema = z.object({ city: z.string().exactOptional() })
+
+  export const UserSchema = z.object({ name: z.string(), address: AddressSchema.exactOptional() })
+
+  export type User = z.infer<typeof UserSchema>
+  ```
+
+  A title or a definition that already ends in `Schema` is not given it twice (`UserSchema` declares `UserSchema` and `User`). A document without a title keeps `Schema` for both, and Effect keeps `Schema_`. Valibot's type is `User`, no longer `UserOutput`.
+
+  A definition refers to another by its `const`, declared ahead of it. A reference to one declared after it, as in a cycle, is read in each library's own form: a getter in Zod, `v.lazy` in Valibot and `Schema.suspend` in Effect. Only a `const` such a reference joins carries a type, written out under the name the module exports for it (`type Node = …` beside `const NodeSchema: v.GenericSchema<unknown, Node>`). A Zod cycle that an object property closes needs none.
+
 ## 0.25.0
 
 ### Minor Changes

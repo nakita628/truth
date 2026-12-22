@@ -1,5 +1,18 @@
 # oas-truth
 
+## 0.25.0
+
+### Minor Changes
+
+- [#704](https://github.com/nakita628/truth/pull/704) [`7d57eb4`](https://github.com/nakita628/truth/commit/7d57eb4145d15c92c559a43f65f8fd3c1a37d6ca) Thanks [@nakita628](https://github.com/nakita628)! - **Breaking:** the type exported beside a component is named after its key: `export type User=z.infer<typeof UserSchema>`, and `UserParams`, `UserHeader`, `UserMediaType` beside `UserParamsSchema`, `UserHeaderSchema`, `UserMediaTypeSchema`. The `typeAlias` option is removed, as this is what `typeAlias: 'key'` wrote. A name the library's import takes still gets `Type` after it (`CompileType` in TypeBox).
+
+  The type a cycle's annotation names is that type, `Node`, no longer `NodeType`: with `exportTypes` it is the one exported (`export type Node={…}`), in place of a second type inferred from the schema. `ComponentAdapter.renderTypeInfer` takes the type name as its second argument.
+
+### Patch Changes
+
+- Updated dependencies [[`7d57eb4`](https://github.com/nakita628/truth/commit/7d57eb4145d15c92c559a43f65f8fd3c1a37d6ca)]:
+  - schema-truth@0.26.0
+
 ## 0.24.5
 
 ### Patch Changes
