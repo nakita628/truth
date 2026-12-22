@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Merged = Schema.Unknown.check(
+export const MergedSchema = Schema.Unknown.check(
   Schema.makeFilter(
     (input) =>
       Schema.is(
@@ -24,4 +24,4 @@ export const Merged = Schema.Unknown.check(
   ),
 )
 
-export type Merged = typeof Merged.Type
+export type Merged = typeof MergedSchema.Type

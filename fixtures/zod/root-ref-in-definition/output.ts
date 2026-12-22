@@ -1,21 +1,14 @@
 import * as z from 'zod'
 
-type _Node = _Branch | _Leaf
+const LeafSchema = z.object({ kind: z.literal('leaf'), value: z.number().exactOptional() })
 
-type _Leaf = { kind: 'leaf'; value?: number }
-
-type _Branch = { kind: 'branch'; children: _Node[] }
-
-const Leaf: z.ZodType<_Leaf> = z.object({
-  kind: z.literal('leaf'),
-  value: z.number().exactOptional(),
-})
-
-const Branch: z.ZodType<_Branch> = z.object({
+const BranchSchema = z.object({
   kind: z.literal('branch'),
-  children: z.array(z.lazy(() => Node)),
+  get children() {
+    return z.array(NodeSchema)
+  },
 })
 
-export const Node: z.ZodType<_Node> = z.xor([z.lazy(() => Branch), z.lazy(() => Leaf)])
+export const NodeSchema = z.xor([BranchSchema, LeafSchema])
 
-export type Node = z.infer<typeof Node>
+export type Node = z.infer<typeof NodeSchema>

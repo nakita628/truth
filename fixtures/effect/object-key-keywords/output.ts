@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const KeyChecks = Schema.Struct({
+export const KeyChecksSchema = Schema.Struct({
   counted: Schema.optionalKey(
     Schema.StructWithRest(Schema.Struct({}), [Schema.Record(Schema.String, Schema.Unknown)]).check(
       Schema.makeFilter((input) => globalThis.Object.keys(input).length >= 2),
@@ -49,4 +49,4 @@ export const KeyChecks = Schema.Struct({
   ),
 })
 
-export type KeyChecks = typeof KeyChecks.Type
+export type KeyChecks = typeof KeyChecksSchema.Type

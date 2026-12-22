@@ -1,8 +1,8 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  Node: [
-    { 'children?': 'Node[]' },
+  NodeSchema: [
+    { 'children?': 'NodeSchema[]' },
     '&',
     [
       'object',
@@ -11,7 +11,7 @@ const types = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  Tag: [
+  TagSchema: [
     { 'label?': 'string' },
     '&',
     [
@@ -21,11 +21,11 @@ const types = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  Api: [
+  ApiSchema: [
     {
       name: 'string',
       'spec?': [
-        { 'tags?': 'Tag[]', 'root?': 'Node' },
+        { 'tags?': 'TagSchema[]', 'root?': 'NodeSchema' },
         '&',
         [
           'object',
@@ -46,6 +46,6 @@ const types = scope({
   ],
 }).export()
 
-export const Api = types.Api
+export const ApiSchema = types.ApiSchema
 
-export type Api = typeof Api.infer
+export type Api = typeof ApiSchema.infer

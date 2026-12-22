@@ -1,5 +1,5 @@
 import * as v from 'valibot'
 
-export const Style = v.object({ style: v.string() })
+export const StyleSchema = v.object({ style: v.string() })
 
-export type StyleOutput = v.InferOutput<typeof Style>
+export type Style = v.InferOutput<typeof StyleSchema>

@@ -1,13 +1,13 @@
 import { scope, type } from 'arktype'
 
 const types = scope({
-  Item: 'string',
-  Messages: [
+  ItemSchema: 'string',
+  MessagesSchema: [
     {
       'list?': [
         [
           [
-            ['Item[]', ':', (data: unknown[], ctx) => data.length <= 1 || ctx.mustBe('few')],
+            ['ItemSchema[]', ':', (data: unknown[], ctx) => data.length <= 1 || ctx.mustBe('few')],
             '@',
             'a list',
           ],
@@ -72,6 +72,6 @@ const types = scope({
   ],
 }).export()
 
-export const Messages = types.Messages
+export const MessagesSchema = types.MessagesSchema
 
-export type Messages = typeof Messages.infer
+export type Messages = typeof MessagesSchema.infer

@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Lists = Type.Object({
+export const ListsSchema = Type.Object({
   pair: Type.Optional(Type.Array(Type.Boolean(), { prefixItems: [Type.String(), Type.Integer()] })),
   open: Type.Optional(Type.Array(Type.Unknown(), { prefixItems: [Type.String(), Type.Integer()] })),
   closed: Type.Optional(Type.Array(Type.Never(), { prefixItems: [Type.String(), Type.Integer()] })),
@@ -10,4 +10,4 @@ export const Lists = Type.Object({
   ),
 })
 
-export type Lists = Static<typeof Lists>
+export type Lists = Static<typeof ListsSchema>

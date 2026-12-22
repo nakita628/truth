@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const KeyChecks = type({
+export const KeyChecksSchema = type({
   'counted?': type({})
     .narrow((data) => globalThis.Object.keys(data).length >= 2)
     .and(
@@ -73,4 +73,4 @@ export const KeyChecks = type({
   ),
 )
 
-export type KeyChecks = typeof KeyChecks.infer
+export type KeyChecks = typeof KeyChecksSchema.infer

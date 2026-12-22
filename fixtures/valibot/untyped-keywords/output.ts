@@ -1,20 +1,8 @@
 import * as v from 'valibot'
 
-type _Untyped = {
-  sized?: unknown
-  listed?: unknown
-  short?: unknown
-  positive?: unknown
-  mixed?: unknown
-  refSized?: _Tags
-  bounded?: string[]
-}
+const TagsSchema = v.array(v.string())
 
-type _Tags = string[]
-
-const Tags: v.GenericSchema<unknown, _Tags> = v.array(v.string())
-
-export const Untyped: v.GenericSchema<unknown, _Untyped> = v.object({
+export const UntypedSchema = v.object({
   sized: v.exactOptional(
     v.pipe(
       v.any(),
@@ -105,7 +93,7 @@ export const Untyped: v.GenericSchema<unknown, _Untyped> = v.object({
   ),
   refSized: v.exactOptional(
     v.intersect([
-      v.lazy(() => Tags),
+      TagsSchema,
       v.pipe(
         v.any(),
         v.check(
@@ -131,4 +119,4 @@ export const Untyped: v.GenericSchema<unknown, _Untyped> = v.object({
   ),
 })
 
-export type UntypedOutput = v.InferOutput<typeof Untyped>
+export type Untyped = v.InferOutput<typeof UntypedSchema>

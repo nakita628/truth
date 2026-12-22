@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Conditionals = Schema.Struct({
+export const ConditionalsSchema = Schema.Struct({
   code: Schema.optionalKey(
     Schema.String.check(
       Schema.makeFilter(
@@ -37,4 +37,4 @@ export const Conditionals = Schema.Struct({
   ),
 })
 
-export type Conditionals = typeof Conditionals.Type
+export type Conditionals = typeof ConditionalsSchema.Type

@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Fallbacks = z.object({
+export const FallbacksSchema = z.object({
   count: z
     .union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)])
     .transform((val) => globalThis.BigInt(val))
@@ -10,4 +10,4 @@ export const Fallbacks = z.object({
   mode: z.enum(['a', 'b']).exactOptional(),
 })
 
-export type Fallbacks = z.infer<typeof Fallbacks>
+export type Fallbacks = z.infer<typeof FallbacksSchema>

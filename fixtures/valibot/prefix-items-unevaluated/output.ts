@@ -1,9 +1,9 @@
 import * as v from 'valibot'
 
-export const Row = v.union([
+export const RowSchema = v.union([
   v.tupleWithRest([v.string(), v.boolean()], v.pipe(v.number(), v.integer())),
   v.strictTuple([v.string()]),
   v.strictTuple([]),
 ])
 
-export type RowOutput = v.InferOutput<typeof Row>
+export type Row = v.InferOutput<typeof RowSchema>

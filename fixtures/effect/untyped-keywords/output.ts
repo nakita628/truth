@@ -1,20 +1,8 @@
 import { Effect, Schema, SchemaGetter, SchemaIssue } from 'effect'
 
-type _Untyped = {
-  readonly sized?: unknown
-  readonly listed?: unknown
-  readonly short?: unknown
-  readonly positive?: unknown
-  readonly mixed?: unknown
-  readonly refSized?: _Tags
-  readonly bounded?: readonly string[]
-}
+const TagsSchema = Schema.Array(Schema.String)
 
-type _Tags = readonly string[]
-
-const Tags: Schema.Schema<_Tags> = Schema.Array(Schema.String)
-
-export const Untyped: Schema.Schema<_Untyped> = Schema.Struct({
+export const UntypedSchema = Schema.Struct({
   sized: Schema.optionalKey(
     Schema.Unknown.check(
       Schema.makeFilter(
@@ -70,7 +58,7 @@ export const Untyped: Schema.Schema<_Untyped> = Schema.Struct({
   ),
   refSized: Schema.optionalKey(
     (() => {
-      const M0 = Schema.suspend(() => Tags)
+      const M0 = TagsSchema
       const M1 = Schema.Unknown.check(
         Schema.makeFilter(
           (input) =>
@@ -134,4 +122,4 @@ export const Untyped: Schema.Schema<_Untyped> = Schema.Struct({
   ),
 })
 
-export type Untyped = typeof Untyped.Type
+export type Untyped = typeof UntypedSchema.Type

@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Config = z
+export const ConfigSchema = z
   .object({
     name: z.string(),
     tags: z.array(z.string()).readonly(),
@@ -8,4 +8,4 @@ export const Config = z
   })
   .readonly()
 
-export type Config = z.infer<typeof Config>
+export type Config = z.infer<typeof ConfigSchema>

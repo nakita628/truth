@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Flags = z.object({
+export const FlagsSchema = z.object({
   read: z.boolean().exactOptional(),
   text: z.stringbool().exactOptional(),
   either: z
@@ -15,4 +15,4 @@ export const Flags = z.object({
     .exactOptional(),
 })
 
-export type Flags = z.infer<typeof Flags>
+export type Flags = z.infer<typeof FlagsSchema>

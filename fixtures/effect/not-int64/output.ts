@@ -1,6 +1,6 @@
 import { Schema, SchemaTransformation } from 'effect'
 
-export const Amount = Schema.Union([
+export const AmountSchema = Schema.Union([
   Schema.BigInt,
   Schema.Number.check(Schema.isInt()),
   Schema.String.check(Schema.isPattern(/^-?\d+$/)),
@@ -17,4 +17,4 @@ export const Amount = Schema.Union([
   .check(Schema.isBetweenBigInt({ minimum: -9223372036854775808n, maximum: 9223372036854775807n }))
   .check(Schema.makeFilter((input) => ![0n].some((item) => item === input)))
 
-export type Amount = typeof Amount.Type
+export type Amount = typeof AmountSchema.Type

@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const OwnKeys = v.object({
+export const OwnKeysSchema = v.object({
   dep: v.exactOptional(
     v.pipe(
       v.looseObject({ a: v.exactOptional(v.string()) }),
@@ -24,4 +24,4 @@ export const OwnKeys = v.object({
   ),
 })
 
-export type OwnKeysOutput = v.InferOutput<typeof OwnKeys>
+export type OwnKeys = v.InferOutput<typeof OwnKeysSchema>

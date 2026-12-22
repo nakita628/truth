@@ -1,10 +1,6 @@
 import { Effect, Schema, SchemaGetter, SchemaIssue, SchemaTransformation } from 'effect'
 
-type _Amounts = { readonly inline?: bigint; readonly ref?: _Int64; readonly plain?: _Int64 }
-
-type _Int64 = bigint
-
-const Int64: Schema.Schema<_Int64> = Schema.Union([
+const Int64Schema = Schema.Union([
   Schema.BigInt,
   Schema.Number.check(Schema.isInt()),
   Schema.String.check(Schema.isPattern(/^-?\d+$/)),
@@ -20,7 +16,7 @@ const Int64: Schema.Schema<_Int64> = Schema.Union([
   )
   .check(Schema.isBetweenBigInt({ minimum: -9223372036854775808n, maximum: 9223372036854775807n }))
 
-export const Amounts: Schema.Schema<_Amounts> = Schema.Struct({
+export const AmountsSchema = Schema.Struct({
   inline: Schema.Union([
     Schema.BigInt,
     Schema.Number.check(Schema.isInt()),
@@ -42,7 +38,7 @@ export const Amounts: Schema.Schema<_Amounts> = Schema.Struct({
     .pipe(Schema.withDecodingDefault(Effect.succeed(3n))),
   ref: Schema.optionalKey(
     (() => {
-      const M0 = Schema.suspend(() => Int64)
+      const M0 = Int64Schema
       const M1 = Schema.Unknown.check(
         Schema.makeFilter(
           (input) => (typeof input !== 'number' && typeof input !== 'bigint') || input >= 0,
@@ -87,7 +83,7 @@ export const Amounts: Schema.Schema<_Amounts> = Schema.Struct({
       )
     })(),
   ),
-  plain: Schema.optionalKey(Schema.suspend(() => Int64)),
+  plain: Schema.optionalKey(Int64Schema),
 })
 
-export type Amounts = typeof Amounts.Type
+export type Amounts = typeof AmountsSchema.Type

@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const InnerDefault = z.object({
+export const InnerDefaultSchema = z.object({
   p: z
     .intersection(
       z.object({ b: z.string().exactOptional() }),
@@ -9,4 +9,4 @@ export const InnerDefault = z.object({
     .exactOptional(),
 })
 
-export type InnerDefault = z.infer<typeof InnerDefault>
+export type InnerDefault = z.infer<typeof InnerDefaultSchema>

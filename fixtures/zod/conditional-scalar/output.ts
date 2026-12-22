@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Conditionals = z.object({
+export const ConditionalsSchema = z.object({
   code: z
     .string()
     .refine(
@@ -28,4 +28,4 @@ export const Conditionals = z.object({
     .exactOptional(),
 })
 
-export type Conditionals = z.infer<typeof Conditionals>
+export type Conditionals = z.infer<typeof ConditionalsSchema>

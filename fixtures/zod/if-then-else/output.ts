@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Address = z
+export const AddressSchema = z
   .looseObject({ country: z.string().exactOptional() })
   .refine(
     (val) =>
@@ -8,4 +8,4 @@ export const Address = z
       z.object({ postalCode: z.string().regex(/^[0-9]{3}-[0-9]{4}$/) }).safeParse(val).success,
   )
 
-export type Address = z.infer<typeof Address>
+export type Address = z.infer<typeof AddressSchema>

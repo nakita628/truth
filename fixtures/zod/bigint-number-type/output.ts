@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Counter = z.object({
+export const CounterSchema = z.object({
   mixed: z.number().default(5).exactOptional(),
   text: z.number().default(7).exactOptional(),
   big: z
@@ -11,4 +11,4 @@ export const Counter = z.object({
     .exactOptional(),
 })
 
-export type Counter = z.infer<typeof Counter>
+export type Counter = z.infer<typeof CounterSchema>

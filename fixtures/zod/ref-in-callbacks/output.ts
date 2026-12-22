@@ -1,22 +1,16 @@
 import * as z from 'zod'
 
-type _Doc = { a?: string; list?: { [key: string]: unknown }[]; kind?: string }
+const BaseSchema = z.object({ meta: z.string() })
 
-type _Base = { meta: string }
+const NeedsKindSchema = z.object({ kind: z.string() })
 
-type _NeedsKind = { kind: string }
-
-const Base: z.ZodType<_Base> = z.object({ meta: z.string() })
-
-const NeedsKind: z.ZodType<_NeedsKind> = z.object({ kind: z.string() })
-
-export const Doc: z.ZodType<_Doc> = (() => {
+export const DocSchema = (() => {
   const Schema = z.looseObject({
     a: z.string().exactOptional(),
     list: z
       .array(z.object({}))
       .refine((val) => {
-        const Schema = z.lazy(() => Base)
+        const Schema = BaseSchema
         return val.filter((item) => Schema.safeParse(item).success).length >= 1
       })
       .exactOptional(),
@@ -104,8 +98,7 @@ export const Doc: z.ZodType<_Doc> = (() => {
     (($re0: globalThis.RegExp | undefined) =>
       globalThis.Object.entries(val).every(
         ([key, value]) =>
-          !($re0 ??= new globalThis.RegExp('^p-')).test(key) ||
-          z.lazy(() => Base).safeParse(value).success,
+          !($re0 ??= new globalThis.RegExp('^p-')).test(key) || BaseSchema.safeParse(value).success,
       ))(undefined),
   )
   .refine((val) =>
@@ -114,11 +107,9 @@ export const Doc: z.ZodType<_Doc> = (() => {
         ([key, value]) =>
           ['a', 'list', 'kind'].includes(key) ||
           ($re0 ??= new globalThis.RegExp('^p-')).test(key) ||
-          z.lazy(() => Base).safeParse(value).success,
+          BaseSchema.safeParse(value).success,
       ))(undefined),
   )
-  .refine(
-    (val) => !globalThis.Object.hasOwn(val, 'a') || z.lazy(() => NeedsKind).safeParse(val).success,
-  )
+  .refine((val) => !globalThis.Object.hasOwn(val, 'a') || NeedsKindSchema.safeParse(val).success)
 
-export type Doc = z.infer<typeof Doc>
+export type Doc = z.infer<typeof DocSchema>

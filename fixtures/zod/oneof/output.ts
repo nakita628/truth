@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Shape = z.discriminatedUnion(
+export const ShapeSchema = z.discriminatedUnion(
   'kind',
   [
     z.object({ kind: z.literal('circle'), radius: z.number() }),
@@ -9,4 +9,4 @@ export const Shape = z.discriminatedUnion(
   { error: 'Must be a valid shape' },
 )
 
-export type Shape = z.infer<typeof Shape>
+export type Shape = z.infer<typeof ShapeSchema>

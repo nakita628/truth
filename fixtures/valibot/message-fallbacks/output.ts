@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Fallbacks = v.object({
+export const FallbacksSchema = v.object({
   tags: v.exactOptional(
     v.pipe(
       v.array(v.string(), 'bad tags'),
@@ -13,4 +13,4 @@ export const Fallbacks = v.object({
   code: v.exactOptional(v.pipe(v.string(), v.minCodePoints(2))),
 })
 
-export type FallbacksOutput = v.InferOutput<typeof Fallbacks>
+export type Fallbacks = v.InferOutput<typeof FallbacksSchema>

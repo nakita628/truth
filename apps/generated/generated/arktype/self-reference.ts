@@ -1,8 +1,8 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  Node: [
-    { name: 'string', 'children?': 'Node[]', '+': 'reject' },
+  NodeSchema: [
+    { name: 'string', 'children?': 'NodeSchema[]', '+': 'reject' },
     '&',
     [
       'object',
@@ -11,7 +11,7 @@ const types = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  Schema: 'Node',
+  Schema: 'NodeSchema',
 }).export()
 
 export const Schema = types.Schema

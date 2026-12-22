@@ -1885,7 +1885,7 @@ describe('zod not: $ref / type arrays / combinators / message', () => {
   it.concurrent.each<[JSONSchema, string]>([
     [
       { not: { $ref: '#/components/schemas/Foo' } },
-      'z.any().refine((val) => !z.lazy(() => Foo).safeParse(val).success)',
+      'z.any().refine((val) => !z.lazy(() => FooSchema).safeParse(val).success)',
     ],
     [
       { not: { type: ['string', 'number'] } },

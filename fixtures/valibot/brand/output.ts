@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const BrandedTypes = v.object({
+export const BrandedTypesSchema = v.object({
   userId: v.pipe(
     v.pipe(
       v.string(),
@@ -17,4 +17,4 @@ export const BrandedTypes = v.object({
   name: v.string(),
 })
 
-export type BrandedTypesOutput = v.InferOutput<typeof BrandedTypes>
+export type BrandedTypes = v.InferOutput<typeof BrandedTypesSchema>

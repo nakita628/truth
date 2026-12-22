@@ -149,7 +149,8 @@ export type ComponentAdapter = {
     paramIn?: ParamIn,
     options?: ToExpressionOptions,
   ) => ExpressionParts
-  readonly renderTypeInfer: (constName: string) => string
+  /** `export type <typeName>=…`: the type the `const` named `constName` infers. */
+  readonly renderTypeInfer: (constName: string, typeName: string) => string
   readonly wrapSchema?: (expr: string, slot?: SchemaSlot) => string
   readonly withRef?: (expr: string, ref: string) => string
   readonly wrapLazy?: (varName: string) => string
@@ -319,8 +320,8 @@ function makeZodAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
     renderImport() {
       return "import * as z from 'zod'"
     },
-    renderTypeInfer(constName) {
-      return `export type ${constName}=z.infer<typeof ${constName}>`
+    renderTypeInfer(constName, typeName) {
+      return `export type ${typeName}=z.infer<typeof ${constName}>`
     },
     wrapLazy(varName) {
       return `z.lazy(() => ${varName})`
@@ -341,8 +342,8 @@ function makeValibotAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
     renderImport() {
       return "import * as v from 'valibot'"
     },
-    renderTypeInfer(constName) {
-      return `export type ${constName}=v.InferOutput<typeof ${constName}>`
+    renderTypeInfer(constName, typeName) {
+      return `export type ${typeName}=v.InferOutput<typeof ${constName}>`
     },
     wrapLazy(varName) {
       return `v.lazy(() => ${varName})`
@@ -375,8 +376,8 @@ function makeArktypeAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
       if (options?.cyclic !== true) return callsType ? "import { type } from 'arktype'" : ''
       return callsType ? "import { type, scope } from 'arktype'" : "import { scope } from 'arktype'"
     },
-    renderTypeInfer(constName) {
-      return `export type ${constName}=typeof ${constName}.infer`
+    renderTypeInfer(constName, typeName) {
+      return `export type ${typeName}=typeof ${constName}.infer`
     },
     // The schemas builder aliases the references that leave the cycle into the scope.
     renderCyclic(varName, containerExpr, externals) {
@@ -413,8 +414,8 @@ function makeTypeboxAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
       ]
       return `import { ${names.join(', ')} } from 'typebox'`
     },
-    renderTypeInfer(constName) {
-      return `export type ${constName}=Static<typeof ${constName}>`
+    renderTypeInfer(constName, typeName) {
+      return `export type ${typeName}=Static<typeof ${constName}>`
     },
     reservedTypeNames: ['Type', 'Static', 'Codec', 'Compile'],
   }
@@ -441,8 +442,8 @@ function makeEffectAdapter(adapterOptions?: AdapterOptions): ComponentAdapter {
       ]
       return `import { ${modules.join(', ')} } from 'effect'`
     },
-    renderTypeInfer(constName) {
-      return `export type ${constName}=Schema.Schema.Type<typeof ${constName}>`
+    renderTypeInfer(constName, typeName) {
+      return `export type ${typeName}=Schema.Schema.Type<typeof ${constName}>`
     },
     wrapLazy(varName) {
       return `Schema.suspend(() => ${varName})`

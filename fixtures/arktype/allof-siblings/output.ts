@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Beside = type({
+export const BesideSchema = type({
   'union?': type('number.integer | string').and(
     type('unknown').narrow(
       (data) => (typeof data !== 'number' && typeof data !== 'bigint') || data >= 5,
@@ -30,4 +30,4 @@ export const Beside = type({
   ),
 )
 
-export type Beside = typeof Beside.infer
+export type Beside = typeof BesideSchema.infer

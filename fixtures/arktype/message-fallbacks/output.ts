@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Fallbacks = type({
+export const FallbacksSchema = type({
   'tags?': type('string[]')
     .narrow((data: unknown[], ctx) => data.length >= 1 || ctx.mustBe('bad tags'))
     .narrow((data: unknown[], ctx) => data.length <= 2 || ctx.mustBe('too many tags'))
@@ -28,4 +28,4 @@ export const Fallbacks = type({
   ),
 )
 
-export type Fallbacks = typeof Fallbacks.infer
+export type Fallbacks = typeof FallbacksSchema.infer

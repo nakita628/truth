@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const PatternMap = v.pipe(
+export const PatternMapSchema = v.pipe(
   v.record(v.string(), v.unknown()),
   v.check((input) =>
     (($re0: globalThis.RegExp | undefined) =>
@@ -20,4 +20,4 @@ export const PatternMap = v.pipe(
   ),
 )
 
-export type PatternMapOutput = v.InferOutput<typeof PatternMap>
+export type PatternMap = v.InferOutput<typeof PatternMapSchema>

@@ -3,7 +3,7 @@
 import { scope, type } from 'arktype'
 
 const $ = scope({
-  Num: type('string')
+  NumSchema: type('string')
     .pipe((data, ctx) => {
       const value = /^-?(?:0|[1-9]\d*)$/.test(data)
         ? globalThis.Number(data)
@@ -11,8 +11,8 @@ const $ = scope({
       return globalThis.Number.isSafeInteger(value) ? value : ctx.error('an integer')
     })
     .to('1'),
-  One: "'1'",
-  Two: type('string')
+  OneSchema: "'1'",
+  TwoSchema: type('string')
     .pipe((data, ctx) => {
       const value = /^-?(?:0|[1-9]\d*)$/.test(data)
         ? globalThis.Number(data)
@@ -20,7 +20,7 @@ const $ = scope({
       return globalThis.Number.isSafeInteger(value) ? value : ctx.error('an integer')
     })
     .to('2'),
-  Word: type('string').narrow(
+  WordSchema: type('string').narrow(
     (data, ctx) =>
       globalThis.Array.from(data).length >= 3 ||
       ctx.reject({
@@ -29,11 +29,11 @@ const $ = scope({
         actual: globalThis.String(globalThis.Array.from(data).length),
       }),
   ),
-  Query: {
+  QuerySchema: {
     'level?': (() => {
       let branches: readonly ((data: unknown) => unknown)[] | undefined
       return type('unknown').pipe((data, ctx): unknown => {
-        branches ??= [type("'1'"), $.type('Num')]
+        branches ??= [type("'1'"), $.type('NumSchema')]
         for (const branch of branches) {
           const out = branch(data)
           if (!(out instanceof type.errors)) return out
@@ -44,7 +44,7 @@ const $ = scope({
     'rank?': (() => {
       let branches: readonly ((data: unknown) => unknown)[] | undefined
       return type('unknown').pipe((data, ctx): unknown => {
-        branches ??= [$.type('One'), $.type('Num'), $.type('Two')]
+        branches ??= [$.type('OneSchema'), $.type('NumSchema'), $.type('TwoSchema')]
         for (const branch of branches) {
           const out = branch(data)
           if (!(out instanceof type.errors)) return out
@@ -52,12 +52,12 @@ const $ = scope({
         return ctx.error('one of the members')
       })
     })(),
-    'name?': 'One | Word',
+    'name?': 'OneSchema | WordSchema',
   },
 })
 
 const types = $.export()
 
-export const Query = types.Query
+export const QuerySchema = types.QuerySchema
 
-export type Query = typeof Query.infer
+export type Query = typeof QuerySchema.infer

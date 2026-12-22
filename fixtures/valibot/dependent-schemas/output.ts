@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Toggle = v.pipe(
+export const ToggleSchema = v.pipe(
   v.looseObject({ kind: v.string(), feature: v.exactOptional(v.string()) }),
   v.check(
     (input) =>
@@ -9,4 +9,4 @@ export const Toggle = v.pipe(
   ),
 )
 
-export type ToggleOutput = v.InferOutput<typeof Toggle>
+export type Toggle = v.InferOutput<typeof ToggleSchema>

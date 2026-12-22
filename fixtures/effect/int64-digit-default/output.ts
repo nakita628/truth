@@ -1,6 +1,6 @@
 import { Effect, Schema, SchemaTransformation } from 'effect'
 
-export const Digits = Schema.Struct({
+export const DigitsSchema = Schema.Struct({
   max: Schema.Union([
     Schema.BigInt,
     Schema.Number.check(Schema.isInt()),
@@ -147,4 +147,4 @@ export const Digits = Schema.Struct({
   ),
 })
 
-export type Digits = typeof Digits.Type
+export type Digits = typeof DigitsSchema.Type

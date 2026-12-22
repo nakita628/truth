@@ -2,6 +2,6 @@
 
 import { Type, type Static } from 'typebox'
 
-export const NotString = Type.Any({ errorMessage: 'Must not be a string' })
+export const NotStringSchema = Type.Any({ errorMessage: 'Must not be a string' })
 
-export type NotString = Static<typeof NotString>
+export type NotString = Static<typeof NotStringSchema>

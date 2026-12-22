@@ -1,8 +1,8 @@
 import { Type, type Static } from 'typebox'
 
-export const Proto = Type.Object({
+export const ProtoSchema = Type.Object({
   ['__proto__']: Type.Object({ a: Type.String() }),
   opts: Type.Optional(Type.Any({ default: { ['__proto__']: { x: 1 } } })),
 })
 
-export type Proto = Static<typeof Proto>
+export type Proto = Static<typeof ProtoSchema>

@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Payload = type('unknown').pipe(
+export const PayloadSchema = type('unknown').pipe(
   (data) => {
     if (typeof data !== 'string') return data
     try {
@@ -12,4 +12,4 @@ export const Payload = type('unknown').pipe(
   type({ id: 'number.integer', 'tags?': 'string[]' }),
 )
 
-export type Payload = typeof Payload.infer
+export type Payload = typeof PayloadSchema.infer

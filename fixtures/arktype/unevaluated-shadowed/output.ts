@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Shadowed = type({
+export const ShadowedSchema = type({
   'typed?': type({ 'a?': 'string' })
     .narrow((data) =>
       globalThis.Object.entries(data).every(
@@ -27,4 +27,4 @@ export const Shadowed = type({
   ),
 )
 
-export type Shadowed = typeof Shadowed.infer
+export type Shadowed = typeof ShadowedSchema.infer

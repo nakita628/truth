@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Keys = type({
+export const KeysSchema = type({
   'bounded?': type('unknown')
     .narrow(
       (data, ctx) =>
@@ -188,4 +188,4 @@ export const Keys = type({
   ),
 )
 
-export type Keys = typeof Keys.infer
+export type Keys = typeof KeysSchema.infer

@@ -1,18 +1,9 @@
 import { Effect, Schema, SchemaTransformation } from 'effect'
 
-type _Query = {
-  readonly count?: _Count
-  readonly limit?: number
-  readonly page?: number
-  readonly ids?: readonly number[]
-}
+const CountSchema = Schema.Number.check(Schema.isInt())
 
-type _Count = number
-
-const Count: Schema.Schema<_Count> = Schema.Number.check(Schema.isInt())
-
-export const Query: Schema.Schema<_Query> = Schema.Struct({
-  count: Schema.suspend(() => Count).pipe(Schema.withDecodingDefault(Effect.succeed(1))),
+export const QuerySchema = Schema.Struct({
+  count: CountSchema.pipe(Schema.withDecodingDefault(Effect.succeed(1))),
   limit: Schema.Number.check(Schema.isInt()).pipe(Schema.withDecodingDefault(Effect.succeed(10))),
   page: Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\d*)$/))
     .pipe(
@@ -53,4 +44,4 @@ export const Query: Schema.Schema<_Query> = Schema.Struct({
   ).pipe(Schema.withDecodingDefaultType(Effect.succeed([1, 2]))),
 })
 
-export type Query = typeof Query.Type
+export type Query = typeof QuerySchema.Type

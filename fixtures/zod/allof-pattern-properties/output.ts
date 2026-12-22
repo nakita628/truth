@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Extended = (() => {
+export const ExtendedSchema = (() => {
   const Schema = z.object({ a: z.string().exactOptional() })
   return z
     .unknown()
@@ -35,4 +35,4 @@ export const Extended = (() => {
     .pipe(Schema)
 })()
 
-export type Extended = z.infer<typeof Extended>
+export type Extended = z.infer<typeof ExtendedSchema>

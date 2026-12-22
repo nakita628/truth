@@ -47,7 +47,7 @@ import {
   soleKeyword,
   valueListLiteral,
   parameterReaders,
-  schemaNamer,
+  schemaConstNamer,
   regexSource,
   unionPrimitiveTypes,
   wireArrayOnce,
@@ -673,7 +673,7 @@ export function arktype(
           const resolved = resolveOpenAPIRef(s.$ref)
           if (resolved) return emitRef(resolved)
         }
-        const toName = schemaNamer(options?.openapi)
+        const toName = schemaConstNamer(options?.openapi)
         for (const prefix of DEFINITION_REF_PREFIXES) {
           if (s.$ref?.startsWith(prefix)) {
             return emitRef(toName(safeDecode(s.$ref.slice(prefix.length))))

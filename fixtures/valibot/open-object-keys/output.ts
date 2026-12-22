@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Open = v.object({
+export const OpenSchema = v.object({
   open: v.exactOptional(v.looseObject({ a: v.exactOptional(v.string()) })),
   counted: v.exactOptional(
     v.pipe(
@@ -43,4 +43,4 @@ export const Open = v.object({
   ),
 })
 
-export type OpenOutput = v.InferOutput<typeof Open>
+export type Open = v.InferOutput<typeof OpenSchema>

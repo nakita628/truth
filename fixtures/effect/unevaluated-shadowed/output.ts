@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Shadowed = Schema.Struct({
+export const ShadowedSchema = Schema.Struct({
   typed: Schema.optionalKey(
     Schema.StructWithRest(Schema.Struct({ a: Schema.optionalKey(Schema.String) }), [
       Schema.Record(Schema.String, Schema.Unknown),
@@ -20,4 +20,4 @@ export const Shadowed = Schema.Struct({
   ),
 })
 
-export type Shadowed = typeof Shadowed.Type
+export type Shadowed = typeof ShadowedSchema.Type

@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Fallbacks = z.object({
+export const FallbacksSchema = z.object({
   tags: z
     .array(z.string(), { error: 'bad tags' })
     .min(1)
@@ -11,4 +11,4 @@ export const Fallbacks = z.object({
   code: z.string().min(2).exactOptional(),
 })
 
-export type Fallbacks = z.infer<typeof Fallbacks>
+export type Fallbacks = z.infer<typeof FallbacksSchema>

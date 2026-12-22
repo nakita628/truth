@@ -3,10 +3,10 @@
 import { scope, type } from 'arktype'
 
 const types = scope({
-  Level: type('string')
+  LevelSchema: type('string')
     .pipe((data) => (data === '2' ? 2 : data))
     .to("'1' | 1 | 2"),
-  Query: {
+  QuerySchema: {
     'page?': type('string')
       .pipe((data, ctx) => {
         const value = /^-?(?:0|[1-9]\d*)$/.test(data)
@@ -15,10 +15,10 @@ const types = scope({
         return globalThis.Number.isSafeInteger(value) ? value : ctx.error('an integer')
       })
       .to('number.integer >= 1'),
-    'level?': 'Level',
+    'level?': 'LevelSchema',
   },
 }).export()
 
-export const Query = types.Query
+export const QuerySchema = types.QuerySchema
 
-export type Query = typeof Query.infer
+export type Query = typeof QuerySchema.infer

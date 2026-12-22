@@ -2,11 +2,11 @@ import { Type, type Static } from 'typebox'
 
 export const Schema = Type.Cyclic(
   {
-    Node: Type.Object(
-      { name: Type.String(), children: Type.Optional(Type.Array(Type.Ref('Node'))) },
+    NodeSchema: Type.Object(
+      { name: Type.String(), children: Type.Optional(Type.Array(Type.Ref('NodeSchema'))) },
       { additionalProperties: false },
     ),
-    Schema: Type.Ref('Node'),
+    Schema: Type.Ref('NodeSchema'),
   },
   'Schema',
 )

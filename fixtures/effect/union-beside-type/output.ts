@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Beside = Schema.Struct({
+export const BesideSchema = Schema.Struct({
   batch: Schema.optionalKey(
     Schema.Array(Schema.Struct({ sku: Schema.String }))
       .check(Schema.isMinLength(1))
@@ -85,4 +85,4 @@ export const Beside = Schema.Struct({
   kind: Schema.optionalKey(Schema.Union([Schema.Literal('a'), Schema.Literal('b')])),
 })
 
-export type Beside = typeof Beside.Type
+export type Beside = typeof BesideSchema.Type

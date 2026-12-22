@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Merged = v.pipe(
+export const MergedSchema = v.pipe(
   v.unknown(),
   v.rawCheck(({ dataset, addIssue }) => {
     if (!dataset.typed) return
@@ -23,4 +23,4 @@ export const Merged = v.pipe(
   ]),
 )
 
-export type MergedOutput = v.InferOutput<typeof Merged>
+export type Merged = v.InferOutput<typeof MergedSchema>

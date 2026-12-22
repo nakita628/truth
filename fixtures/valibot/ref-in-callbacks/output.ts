@@ -1,16 +1,10 @@
 import * as v from 'valibot'
 
-type _Doc = { a?: string; list?: { [key: string]: unknown }[]; kind?: string }
+const BaseSchema = v.object({ meta: v.string() })
 
-type _Base = { meta: string }
+const NeedsKindSchema = v.object({ kind: v.string() })
 
-type _NeedsKind = { kind: string }
-
-const Base: v.GenericSchema<unknown, _Base> = v.object({ meta: v.string() })
-
-const NeedsKind: v.GenericSchema<unknown, _NeedsKind> = v.object({ kind: v.string() })
-
-export const Doc: v.GenericSchema<unknown, _Doc> = v.pipe(
+export const DocSchema = v.pipe(
   v.pipe(
     v.unknown(),
     v.rawCheck(({ dataset, addIssue }) => {
@@ -23,13 +17,7 @@ export const Doc: v.GenericSchema<unknown, _Doc> = v.pipe(
               v.array(v.object({})),
               v.check(
                 (input) =>
-                  input.filter(
-                    (item) =>
-                      v.safeParse(
-                        v.lazy(() => Base),
-                        item,
-                      ).success,
-                  ).length >= 1,
+                  input.filter((item) => v.safeParse(BaseSchema, item).success).length >= 1,
               ),
             ),
           ),
@@ -53,14 +41,7 @@ export const Doc: v.GenericSchema<unknown, _Doc> = v.pipe(
         v.pipe(
           v.array(v.object({})),
           v.check(
-            (input) =>
-              input.filter(
-                (item) =>
-                  v.safeParse(
-                    v.lazy(() => Base),
-                    item,
-                  ).success,
-              ).length >= 1,
+            (input) => input.filter((item) => v.safeParse(BaseSchema, item).success).length >= 1,
           ),
         ),
       ),
@@ -72,10 +53,7 @@ export const Doc: v.GenericSchema<unknown, _Doc> = v.pipe(
       globalThis.Object.entries(input).every(
         ([key, value]) =>
           !($re0 ??= new globalThis.RegExp('^p-')).test(key) ||
-          v.safeParse(
-            v.lazy(() => Base),
-            value,
-          ).success,
+          v.safeParse(BaseSchema, value).success,
       ))(undefined),
   ),
   v.check((input) =>
@@ -84,20 +62,12 @@ export const Doc: v.GenericSchema<unknown, _Doc> = v.pipe(
         ([key, value]) =>
           ['a', 'list', 'kind'].includes(key) ||
           ($re0 ??= new globalThis.RegExp('^p-')).test(key) ||
-          v.safeParse(
-            v.lazy(() => Base),
-            value,
-          ).success,
+          v.safeParse(BaseSchema, value).success,
       ))(undefined),
   ),
   v.check(
-    (input) =>
-      !globalThis.Object.hasOwn(input, 'a') ||
-      v.safeParse(
-        v.lazy(() => NeedsKind),
-        input,
-      ).success,
+    (input) => !globalThis.Object.hasOwn(input, 'a') || v.safeParse(NeedsKindSchema, input).success,
   ),
 )
 
-export type DocOutput = v.InferOutput<typeof Doc>
+export type Doc = v.InferOutput<typeof DocSchema>

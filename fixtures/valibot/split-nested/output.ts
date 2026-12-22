@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Order = v.object({
+export const OrderSchema = v.object({
   id: v.pipe(v.number(), v.integer()),
   customer: v.object({
     name: v.string(),
@@ -10,4 +10,4 @@ export const Order = v.object({
   status: v.picklist(['pending', 'shipped', 'delivered']),
 })
 
-export type OrderOutput = v.InferOutput<typeof Order>
+export type Order = v.InferOutput<typeof OrderSchema>

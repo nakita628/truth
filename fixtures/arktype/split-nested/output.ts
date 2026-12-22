@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Order = type({
+export const OrderSchema = type({
   id: 'number.integer',
   customer: type({
     name: 'string',
@@ -10,4 +10,4 @@ export const Order = type({
   status: "'pending' | 'shipped' | 'delivered'",
 })
 
-export type Order = typeof Order.infer
+export type Order = typeof OrderSchema.infer

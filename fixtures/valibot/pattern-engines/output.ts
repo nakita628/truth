@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Patterns = v.object({
+export const PatternsSchema = v.object({
   action: v.exactOptional(v.pipe(v.string(), v.regex(/^(pay|details)$/i))),
   text: v.exactOptional(v.pipe(v.string(), v.regex(/^a.b$/s))),
   lines: v.exactOptional(v.pipe(v.string(), v.regex(/^end$/im))),
@@ -12,4 +12,4 @@ export const Patterns = v.object({
   symbols: v.exactOptional(v.pipe(v.string(), v.regex(/^[^a-zA-Z0-9]+$/))),
 })
 
-export type PatternsOutput = v.InferOutput<typeof Patterns>
+export type Patterns = v.InferOutput<typeof PatternsSchema>

@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Formats = type({
+export const FormatsSchema = type({
   'id?': type('bigint | number.integer')
     .or(/^-?\d+$/)
     .pipe((data) => globalThis.BigInt(data))
@@ -34,4 +34,4 @@ export const Formats = type({
   ),
 )
 
-export type Formats = typeof Formats.infer
+export type Formats = typeof FormatsSchema.infer

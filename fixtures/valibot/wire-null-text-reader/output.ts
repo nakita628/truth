@@ -1,10 +1,6 @@
 import * as v from 'valibot'
 
-type _Query = { count?: _Text | null; ids?: number[] | null }
-
-type _Text = number
-
-const Text: v.GenericSchema<unknown, _Text> = v.pipe(
+const TextSchema = v.pipe(
   v.string(),
   v.regex(/^-?(?:0|[1-9]\d*)$/),
   v.metadata({ type: 'integer' }),
@@ -13,12 +9,12 @@ const Text: v.GenericSchema<unknown, _Text> = v.pipe(
   v.safeInteger(),
 )
 
-export const Query: v.GenericSchema<unknown, _Query> = v.object({
+export const QuerySchema = v.object({
   count: v.exactOptional(
     v.pipe(
       v.unknown(),
       v.transform((input) => (input === 'null' ? null : input)),
-      v.nullable(v.lazy(() => Text)),
+      v.nullable(TextSchema),
     ),
   ),
   ids: v.exactOptional(
@@ -48,4 +44,4 @@ export const Query: v.GenericSchema<unknown, _Query> = v.object({
   ),
 })
 
-export type QueryOutput = v.InferOutput<typeof Query>
+export type Query = v.InferOutput<typeof QuerySchema>

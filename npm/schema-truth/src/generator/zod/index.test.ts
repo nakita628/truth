@@ -32,9 +32,9 @@ export type Schema = z.infer<typeof Schema>`
     })
     const expected = `import * as z from 'zod'
 
-export const User = z.object({name:z.string().exactOptional()})
+export const UserSchema = z.object({name:z.string().exactOptional()})
 
-export type User = z.infer<typeof User>`
+export type User = z.infer<typeof UserSchema>`
     expect(result).toBe(expected)
   })
 
@@ -56,11 +56,9 @@ export type User = z.infer<typeof User>`
     })
     const expected = `import * as z from 'zod'
 
-type _Node = {children?: _Node[]}
+export const NodeSchema = z.object({get children(){return z.array(NodeSchema).exactOptional()}})
 
-export const Node: z.ZodType<_Node> = z.object({children:z.array(z.lazy(() => Node)).exactOptional()})
-
-export type Node = z.infer<typeof Node>`
+export type Node = z.infer<typeof NodeSchema>`
     expect(result).toBe(expected)
   })
 
@@ -83,19 +81,13 @@ export type Node = z.infer<typeof Node>`
     })
     const expected = `import * as z from 'zod'
 
-type _A = {b?: _B}
+const CSchema = z.string()
 
-type _C = string
+const BSchema = z.object({c:CSchema.exactOptional()})
 
-type _B = {c?: _C}
+export const ASchema = z.object({b:BSchema.exactOptional()})
 
-const C: z.ZodType<_C> = z.string()
-
-const B: z.ZodType<_B> = z.object({c:z.lazy(() => C).exactOptional()})
-
-export const A: z.ZodType<_A> = z.object({b:z.lazy(() => B).exactOptional()})
-
-export type A = z.infer<typeof A>`
+export type A = z.infer<typeof ASchema>`
     expect(result).toBe(expected)
   })
 
@@ -117,15 +109,11 @@ export type A = z.infer<typeof A>`
     })
     const expected = `import * as z from 'zod'
 
-type _User = {address?: _Address}
+const AddressSchema = z.object({street:z.string().exactOptional()})
 
-type _Address = {street?: string}
+export const UserSchema = z.object({address:AddressSchema.exactOptional()})
 
-const Address: z.ZodType<_Address> = z.object({street:z.string().exactOptional()})
-
-export const User: z.ZodType<_User> = z.object({address:z.lazy(() => Address).exactOptional()})
-
-export type User = z.infer<typeof User>`
+export type User = z.infer<typeof UserSchema>`
     expect(result).toBe(expected)
   })
 
@@ -150,15 +138,11 @@ export type User = z.infer<typeof User>`
     })
     const expected = `import * as z from 'zod'
 
-type _A = {b?: _B}
+const BSchema = z.object({get a(){return ASchema.exactOptional()}})
 
-type _B = {a?: _A}
+export const ASchema = z.object({b:BSchema.exactOptional()})
 
-const B: z.ZodType<_B> = z.object({a:z.lazy(() => A).exactOptional()})
-
-export const A: z.ZodType<_A> = z.object({b:z.lazy(() => B).exactOptional()})
-
-export type A = z.infer<typeof A>`
+export type A = z.infer<typeof ASchema>`
     expect(result).toBe(expected)
   })
 
@@ -175,9 +159,7 @@ export type A = z.infer<typeof A>`
     })
     const expected = `import * as z from 'zod'
 
-type _Schema = {children?: z.infer<typeof Schema>[]}
-
-export const Schema: z.ZodType<_Schema> = z.object({children:z.array(z.lazy(() => Schema)).exactOptional()})
+export const Schema = z.object({get children(){return z.array(Schema).exactOptional()}})
 
 export type Schema = z.infer<typeof Schema>`
     expect(result).toBe(expected)
@@ -210,9 +192,9 @@ export type Schema = z.infer<typeof Schema>`
     })
     const expected = `import * as z from 'zod'
 
-export const Union = z.object({value:z.xor([z.string(),z.number()]).exactOptional()})
+export const UnionSchema = z.object({value:z.xor([z.string(),z.number()]).exactOptional()})
 
-export type Union = z.infer<typeof Union>`
+export type Union = z.infer<typeof UnionSchema>`
     expect(result).toBe(expected)
   })
 
@@ -228,9 +210,9 @@ export type Union = z.infer<typeof Union>`
     })
     const expected = `import * as z from 'zod'
 
-export const AnyOf = z.object({value:z.union([z.string(),z.number()]).exactOptional()})
+export const AnyOfSchema = z.object({value:z.union([z.string(),z.number()]).exactOptional()})
 
-export type AnyOf = z.infer<typeof AnyOf>`
+export type AnyOf = z.infer<typeof AnyOfSchema>`
     expect(result).toBe(expected)
   })
 
@@ -249,9 +231,9 @@ export type AnyOf = z.infer<typeof AnyOf>`
     })
     const expected = `import * as z from 'zod'
 
-export const AllOf = z.object({value:z.intersection(z.object({name:z.string().exactOptional()}),z.object({age:z.number().exactOptional()})).exactOptional()})
+export const AllOfSchema = z.object({value:z.intersection(z.object({name:z.string().exactOptional()}),z.object({age:z.number().exactOptional()})).exactOptional()})
 
-export type AllOf = z.infer<typeof AllOf>`
+export type AllOf = z.infer<typeof AllOfSchema>`
     expect(result).toBe(expected)
   })
 
@@ -268,9 +250,9 @@ export type AllOf = z.infer<typeof AllOf>`
     })
     const expected = `import * as z from 'zod'
 
-export const Enum = z.object({status:z.enum(["active","inactive"]).exactOptional()})
+export const EnumSchema = z.object({status:z.enum(["active","inactive"]).exactOptional()})
 
-export type Enum = z.infer<typeof Enum>`
+export type Enum = z.infer<typeof EnumSchema>`
     expect(result).toBe(expected)
   })
 
@@ -286,9 +268,9 @@ export type Enum = z.infer<typeof Enum>`
     })
     const expected = `import * as z from 'zod'
 
-export const Const = z.object({type:z.literal("user").exactOptional()})
+export const ConstSchema = z.object({type:z.literal("user").exactOptional()})
 
-export type Const = z.infer<typeof Const>`
+export type Const = z.infer<typeof ConstSchema>`
     expect(result).toBe(expected)
   })
 
@@ -305,9 +287,9 @@ export type Const = z.infer<typeof Const>`
     })
     const expected = `import * as z from 'zod'
 
-export const Array = z.object({items:z.array(z.string()).exactOptional()})
+export const ArraySchema = z.object({items:z.array(z.string()).exactOptional()})
 
-export type Array = z.infer<typeof Array>`
+export type Array = z.infer<typeof ArraySchema>`
     expect(result).toBe(expected)
   })
 
@@ -327,9 +309,9 @@ export type Array = z.infer<typeof Array>`
     })
     const expected = `import * as z from 'zod'
 
-export const Nested = z.object({user:z.object({name:z.string().exactOptional(),age:z.number().exactOptional()}).exactOptional()})
+export const NestedSchema = z.object({user:z.object({name:z.string().exactOptional(),age:z.number().exactOptional()}).exactOptional()})
 
-export type Nested = z.infer<typeof Nested>`
+export type Nested = z.infer<typeof NestedSchema>`
     expect(result).toBe(expected)
   })
 
@@ -345,9 +327,9 @@ export type Nested = z.infer<typeof Nested>`
     })
     const expected = `import * as z from 'zod'
 
-export const Required = z.object({name:z.string(),age:z.number()})
+export const RequiredSchema = z.object({name:z.string(),age:z.number()})
 
-export type Required = z.infer<typeof Required>`
+export type Required = z.infer<typeof RequiredSchema>`
     expect(result).toBe(expected)
   })
 
@@ -359,9 +341,9 @@ export type Required = z.infer<typeof Required>`
     })
     const expected = `import * as z from 'zod'
 
-export const Additional = z.record(z.string(),z.string())
+export const AdditionalSchema = z.record(z.string(),z.string())
 
-export type Additional = z.infer<typeof Additional>`
+export type Additional = z.infer<typeof AdditionalSchema>`
     expect(result).toBe(expected)
   })
 
@@ -382,9 +364,9 @@ export type Additional = z.infer<typeof Additional>`
     })
     const expected = `import * as z from 'zod'
 
-export const Format = z.object({email:z.email().exactOptional(),uuid:z.uuid().exactOptional()})
+export const FormatSchema = z.object({email:z.email().exactOptional(),uuid:z.uuid().exactOptional()})
 
-export type Format = z.infer<typeof Format>`
+export type Format = z.infer<typeof FormatSchema>`
     expect(result).toBe(expected)
   })
 
@@ -402,9 +384,9 @@ export type Format = z.infer<typeof Format>`
 
     const expected = `import * as z from 'zod'
 
-export const Pattern = z.object({phone:z.string().regex(/^d+$/).exactOptional()})
+export const PatternSchema = z.object({phone:z.string().regex(/^d+$/).exactOptional()})
 
-export type Pattern = z.infer<typeof Pattern>`
+export type Pattern = z.infer<typeof PatternSchema>`
     expect(result).toBe(expected)
   })
 
@@ -422,9 +404,9 @@ export type Pattern = z.infer<typeof Pattern>`
     })
     const expected = `import * as z from 'zod'
 
-export const MinMax = z.object({age:z.number().min(0).max(120).exactOptional()})
+export const MinMaxSchema = z.object({age:z.number().min(0).max(120).exactOptional()})
 
-export type MinMax = z.infer<typeof MinMax>`
+export type MinMax = z.infer<typeof MinMaxSchema>`
     expect(result).toBe(expected)
   })
 
@@ -442,9 +424,9 @@ export type MinMax = z.infer<typeof MinMax>`
     })
     const expected = `import * as z from 'zod'
 
-export const Length = z.object({name:z.string().min(1).max(100).exactOptional()})
+export const LengthSchema = z.object({name:z.string().min(1).max(100).exactOptional()})
 
-export type Length = z.infer<typeof Length>`
+export type Length = z.infer<typeof LengthSchema>`
     expect(result).toBe(expected)
   })
 
@@ -476,7 +458,7 @@ export const Schema = z.object({name:z.string().exactOptional()})`
     )
     const expected = `import * as z from 'zod'
 
-export const Criteria = z.array(z.string())`
+export const CriteriaSchema = z.array(z.string())`
     expect(result).toBe(expected)
   })
 
@@ -492,9 +474,9 @@ export const Criteria = z.array(z.string())`
     })
     const expected = `import * as z from 'zod'
 
-export const WithDefault = z.object({status:z.string().default("active").exactOptional()})
+export const WithDefaultSchema = z.object({status:z.string().default("active").exactOptional()})
 
-export type WithDefault = z.infer<typeof WithDefault>`
+export type WithDefault = z.infer<typeof WithDefaultSchema>`
     expect(result).toBe(expected)
   })
 
@@ -510,9 +492,9 @@ export type WithDefault = z.infer<typeof WithDefault>`
     })
     const expected = `import * as z from 'zod'
 
-export const NullDefault = z.object({value:z.string().nullable().default("x").exactOptional()})
+export const NullDefaultSchema = z.object({value:z.string().nullable().default("x").exactOptional()})
 
-export type NullDefault = z.infer<typeof NullDefault>`
+export type NullDefault = z.infer<typeof NullDefaultSchema>`
     expect(result).toBe(expected)
   })
 
@@ -523,9 +505,9 @@ export type NullDefault = z.infer<typeof NullDefault>`
     })
     const expected = `import * as z from 'zod'
 
-export const D = z.date()
+export const DSchema = z.date()
 
-export type D = z.infer<typeof D>`
+export type D = z.infer<typeof DSchema>`
     expect(result).toBe(expected)
   })
 
@@ -536,9 +518,9 @@ export type D = z.infer<typeof D>`
     })
     const expected = `import * as z from 'zod'
 
-export const N = z.null()
+export const NSchema = z.null()
 
-export type N = z.infer<typeof N>`
+export type N = z.infer<typeof NSchema>`
     expect(result).toBe(expected)
   })
 
@@ -554,9 +536,9 @@ export type N = z.infer<typeof N>`
     })
     const expected = `import * as z from 'zod'
 
-export const AnyOf = z.object({value:z.union([z.string(),z.number()]).exactOptional()})
+export const AnyOfSchema = z.object({value:z.union([z.string(),z.number()]).exactOptional()})
 
-export type AnyOf = z.infer<typeof AnyOf>`
+export type AnyOf = z.infer<typeof AnyOfSchema>`
     expect(result).toBe(expected)
   })
 
@@ -571,9 +553,9 @@ export type AnyOf = z.infer<typeof AnyOf>`
     })
     const expected = `import * as z from 'zod'
 
-export const Arr = z.object({tags:z.array(z.string()).min(1).max(10)})
+export const ArrSchema = z.object({tags:z.array(z.string()).min(1).max(10)})
 
-export type Arr = z.infer<typeof Arr>`
+export type Arr = z.infer<typeof ArrSchema>`
     expect(result).toBe(expected)
   })
 
@@ -588,9 +570,9 @@ export type Arr = z.infer<typeof Arr>`
     })
     const expected = `import * as z from 'zod'
 
-export const Fixed = z.object({pair:z.array(z.number()).length(3)})
+export const FixedSchema = z.object({pair:z.array(z.number()).length(3)})
 
-export type Fixed = z.infer<typeof Fixed>`
+export type Fixed = z.infer<typeof FixedSchema>`
     expect(result).toBe(expected)
   })
 
@@ -604,9 +586,9 @@ export type Fixed = z.infer<typeof Fixed>`
     })
     const expected = `import * as z from 'zod'
 
-export const Def = z.object({enabled:z.boolean().default(true).exactOptional()})
+export const DefSchema = z.object({enabled:z.boolean().default(true).exactOptional()})
 
-export type Def = z.infer<typeof Def>`
+export type Def = z.infer<typeof DefSchema>`
     expect(result).toBe(expected)
   })
 
@@ -621,9 +603,9 @@ export type Def = z.infer<typeof Def>`
     })
     const expected = `import * as z from 'zod'
 
-export const Null = z.object({value:z.string().nullable()})
+export const NullSchema = z.object({value:z.string().nullable()})
 
-export type Null = z.infer<typeof Null>`
+export type Null = z.infer<typeof NullSchema>`
     expect(result).toBe(expected)
   })
 
@@ -634,9 +616,9 @@ export type Null = z.infer<typeof Null>`
     })
     const expected = `import * as z from 'zod'
 
-export const Empty = z.object({})
+export const EmptySchema = z.object({})
 
-export type Empty = z.infer<typeof Empty>`
+export type Empty = z.infer<typeof EmptySchema>`
     expect(result).toBe(expected)
   })
 
@@ -655,9 +637,9 @@ export type Empty = z.infer<typeof Empty>`
       )
       const expected = `import * as z from 'zod'
 
-export const UserProfile = z.object({name:z.string()})
+export const UserProfileSchema = z.object({name:z.string()})
 
-export type UserProfile = z.infer<typeof UserProfile>`
+export type UserProfile = z.infer<typeof UserProfileSchema>`
       expect(result).toBe(expected)
     })
 
@@ -676,9 +658,9 @@ export type UserProfile = z.infer<typeof UserProfile>`
       )
       const expected = `import * as z from 'zod'
 
-export const Order = z.object({user:z.lazy(() => UserSchema),status:z.string()})
+export const OrderSchema = z.object({user:UserSchema,status:z.string()})
 
-export type Order = z.infer<typeof Order>`
+export type Order = z.infer<typeof OrderSchema>`
       expect(result).toBe(expected)
     })
 
@@ -705,15 +687,11 @@ export type Order = z.infer<typeof Order>`
       )
       const expected = `import * as z from 'zod'
 
-type _RootSchema = {address: _Street-address}
+const StreetAddressSchema = z.object({city:z.string()})
 
-type _StreetAddress = {city: string}
+export const RootSchema = z.object({address:StreetAddressSchema})
 
-const StreetAddress: z.ZodType<_StreetAddress> = z.object({city:z.string()})
-
-export const RootSchema: z.ZodType<_RootSchema> = z.object({address:z.lazy(() => StreetAddress)})
-
-export type RootSchema = z.infer<typeof RootSchema>`
+export type Root = z.infer<typeof RootSchema>`
       expect(result).toBe(expected)
     })
 
@@ -744,7 +722,7 @@ export type RootSchema = z.infer<typeof RootSchema>`
         { readonly: true, exportType: false },
       )
       expect(result).toBe(
-        `import * as z from 'zod'\n\nexport const User = z.object({name:z.string()}).readonly()`,
+        `import * as z from 'zod'\n\nexport const UserSchema = z.object({name:z.string()}).readonly()`,
       )
     })
 
@@ -761,7 +739,7 @@ export type RootSchema = z.infer<typeof RootSchema>`
         { readonly: true, exportType: false },
       )
       expect(result).toBe(
-        `import * as z from 'zod'\n\nexport const List = z.object({items:z.array(z.string()).readonly()}).readonly()`,
+        `import * as z from 'zod'\n\nexport const ListSchema = z.object({items:z.array(z.string()).readonly()}).readonly()`,
       )
     })
 
@@ -785,7 +763,7 @@ export type RootSchema = z.infer<typeof RootSchema>`
         { readonly: true, exportType: false },
       )
       expect(result).toBe(
-        `import * as z from 'zod'\n\ntype _Root = {items: _Item[]}\n\ntype _Item = {id: number}\n\nconst Item: z.ZodType<_Item> = z.object({id:z.int()}).readonly()\n\nexport const Root: z.ZodType<_Root> = z.object({items:z.array(z.lazy(() => Item)).readonly()}).readonly()`,
+        `import * as z from 'zod'\n\nconst ItemSchema = z.object({id:z.int()}).readonly()\n\nexport const RootSchema = z.object({items:z.array(ItemSchema).readonly()}).readonly()`,
       )
     })
 
@@ -794,7 +772,7 @@ export type RootSchema = z.infer<typeof RootSchema>`
         { title: 'Name', type: 'string' },
         { readonly: true, exportType: false },
       )
-      expect(result).toBe(`import * as z from 'zod'\n\nexport const Name = z.string()`)
+      expect(result).toBe(`import * as z from 'zod'\n\nexport const NameSchema = z.string()`)
     })
   })
 
@@ -809,11 +787,9 @@ export type RootSchema = z.infer<typeof RootSchema>`
       })
       const expected = `import * as z from 'zod'
 
-type _Tree = {children?: z.infer<typeof Tree>[]}
+export const TreeSchema = z.object({get children(){return z.array(TreeSchema).exactOptional()}})
 
-export const Tree: z.ZodType<_Tree> = z.object({children:z.array(z.lazy(() => Tree)).exactOptional()})
-
-export type Tree = z.infer<typeof Tree>`
+export type Tree = z.infer<typeof TreeSchema>`
       expect(result).toBe(expected)
     })
 
@@ -837,13 +813,9 @@ export type Tree = z.infer<typeof Tree>`
       )
       const expected = `import * as z from 'zod'
 
-type _A = {b?: _B}
+const BSchema = z.object({get a(){return ASchema.exactOptional()}})
 
-type _B = {a?: _A}
-
-const B: z.ZodType<_B> = z.object({a:z.lazy(() => A).exactOptional()})
-
-export const A: z.ZodType<_A> = z.object({b:z.lazy(() => B).exactOptional()})`
+export const ASchema = z.object({b:BSchema.exactOptional()})`
       expect(result).toBe(expected)
     })
 
@@ -867,17 +839,11 @@ export const A: z.ZodType<_A> = z.object({b:z.lazy(() => B).exactOptional()})`
       )
       const expected = `import * as z from 'zod'
 
-type _Root = {mid?: _Middle}
+const InnerSchema = z.string()
 
-type _Inner = string
+const MiddleSchema = z.object({inner:InnerSchema.exactOptional()})
 
-type _Middle = {inner?: _Inner}
-
-const Inner: z.ZodType<_Inner> = z.string()
-
-const Middle: z.ZodType<_Middle> = z.object({inner:z.lazy(() => Inner).exactOptional()})
-
-export const Root: z.ZodType<_Root> = z.object({mid:z.lazy(() => Middle).exactOptional()})`
+export const RootSchema = z.object({mid:MiddleSchema.exactOptional()})`
       expect(result).toBe(expected)
     })
 
@@ -901,9 +867,7 @@ export const Root: z.ZodType<_Root> = z.object({mid:z.lazy(() => Middle).exactOp
       )
       const expected = `import * as z from 'zod'
 
-type _Node = {value: string; next?: _Node}
-
-export const Node: z.ZodType<_Node> = z.object({value:z.string(),next:z.lazy(() => Node).exactOptional()})`
+export const NodeSchema = z.object({value:z.string(),get next(){return NodeSchema.exactOptional()}})`
       expect(result).toBe(expected)
     })
 
@@ -924,13 +888,9 @@ export const Node: z.ZodType<_Node> = z.object({value:z.string(),next:z.lazy(() 
       )
       const expected = `import * as z from 'zod'
 
-type _Doc = {tags: _Tag[]}
+const TagSchema = z.string()
 
-type _Tag = string
-
-const Tag: z.ZodType<_Tag> = z.string()
-
-export const Doc: z.ZodType<_Doc> = z.object({tags:z.array(z.lazy(() => Tag))})`
+export const DocSchema = z.object({tags:z.array(TagSchema)})`
       expect(result).toBe(expected)
     })
   })
@@ -951,7 +911,7 @@ export const Doc: z.ZodType<_Doc> = z.object({tags:z.array(z.lazy(() => Tag))})`
       )
       const expected = `import * as z from 'zod'
 
-export const Status = z.object({role:z.enum(["admin","user"]).default("user"),active:z.boolean().nullable().default(true).exactOptional()})`
+export const StatusSchema = z.object({role:z.enum(["admin","user"]).default("user"),active:z.boolean().nullable().default(true).exactOptional()})`
       expect(result).toBe(expected)
     })
 
@@ -971,7 +931,7 @@ export const Status = z.object({role:z.enum(["admin","user"]).default("user"),ac
       )
       const expected = `import * as z from 'zod'
 
-export const Config = z.object({value:z.string().nullable().default("hello")})`
+export const ConfigSchema = z.object({value:z.string().nullable().default("hello")})`
       expect(result).toBe(expected)
     })
 
@@ -991,7 +951,7 @@ export const Config = z.object({value:z.string().nullable().default("hello")})`
         { openapi: true, exportType: false },
       )
       expect(result).toBe(
-        `import * as z from 'zod'\n\nexport const UserProfile = z.object({name:z.string()})`,
+        `import * as z from 'zod'\n\nexport const UserProfileSchema = z.object({name:z.string()})`,
       )
     })
   })
@@ -1009,9 +969,9 @@ export const Config = z.object({value:z.string().nullable().default("hello")})`
       })
       const expected = `import * as z from 'zod'
 
-export const User = z.object({id:z.uuid().brand<"UserId">(),name:z.string()})
+export const UserSchema = z.object({id:z.uuid().brand<"UserId">(),name:z.string()})
 
-export type User = z.infer<typeof User>`
+export type User = z.infer<typeof UserSchema>`
       expect(result).toBe(expected)
     })
 
@@ -1027,9 +987,9 @@ export type User = z.infer<typeof User>`
       })
       const expected = `import * as z from 'zod'
 
-export const Product = z.object({price:z.number().min(0).brand<"Price">(),quantity:z.int().min(0).brand<"Quantity">()})
+export const ProductSchema = z.object({price:z.number().min(0).brand<"Price">(),quantity:z.int().min(0).brand<"Quantity">()})
 
-export type Product = z.infer<typeof Product>`
+export type Product = z.infer<typeof ProductSchema>`
       expect(result).toBe(expected)
     })
 
@@ -1044,9 +1004,9 @@ export type Product = z.infer<typeof Product>`
       })
       const expected = `import * as z from 'zod'
 
-export const TagList = z.array(z.string()).min(1).max(10).brand<"Tags">()
+export const TagListSchema = z.array(z.string()).min(1).max(10).brand<"Tags">()
 
-export type TagList = z.infer<typeof TagList>`
+export type TagList = z.infer<typeof TagListSchema>`
       expect(result).toBe(expected)
     })
 
@@ -1059,9 +1019,9 @@ export type TagList = z.infer<typeof TagList>`
       })
       const expected = `import * as z from 'zod'
 
-export const Email = z.email().brand<"Email">()
+export const EmailSchema = z.email().brand<"Email">()
 
-export type Email = z.infer<typeof Email>`
+export type Email = z.infer<typeof EmailSchema>`
       expect(result).toBe(expected)
     })
 
@@ -1076,9 +1036,9 @@ export type Email = z.infer<typeof Email>`
       })
       const expected = `import * as z from 'zod'
 
-export const NullableId = z.object({id:z.string().nullable().brand<"NullableId">()})
+export const NullableIdSchema = z.object({id:z.string().nullable().brand<"NullableId">()})
 
-export type NullableId = z.infer<typeof NullableId>`
+export type NullableId = z.infer<typeof NullableIdSchema>`
       expect(result).toBe(expected)
     })
 
@@ -1093,9 +1053,9 @@ export type NullableId = z.infer<typeof NullableId>`
       })
       const expected = `import * as z from 'zod'
 
-export const Config = z.object({role:z.string().default("user").brand<"Role">()})
+export const ConfigSchema = z.object({role:z.string().default("user").brand<"Role">()})
 
-export type Config = z.infer<typeof Config>`
+export type Config = z.infer<typeof ConfigSchema>`
       expect(result).toBe(expected)
     })
 
@@ -1109,9 +1069,9 @@ export type Config = z.infer<typeof Config>`
       })
       const expected = `import * as z from 'zod'
 
-export const Username = z.string().min(3).max(20).brand<"Username">()
+export const UsernameSchema = z.string().min(3).max(20).brand<"Username">()
 
-export type Username = z.infer<typeof Username>`
+export type Username = z.infer<typeof UsernameSchema>`
       expect(result).toBe(expected)
     })
 
@@ -1123,9 +1083,9 @@ export type Username = z.infer<typeof Username>`
       })
       const expected = `import * as z from 'zod'
 
-export const Flag = z.boolean().brand<"Flag">()
+export const FlagSchema = z.boolean().brand<"Flag">()
 
-export type Flag = z.infer<typeof Flag>`
+export type Flag = z.infer<typeof FlagSchema>`
       expect(result).toBe(expected)
     })
 
@@ -1136,9 +1096,9 @@ export type Flag = z.infer<typeof Flag>`
       })
       const expected = `import * as z from 'zod'
 
-export const Plain = z.string()
+export const PlainSchema = z.string()
 
-export type Plain = z.infer<typeof Plain>`
+export type Plain = z.infer<typeof PlainSchema>`
       expect(result).toBe(expected)
     })
   })
@@ -1222,7 +1182,7 @@ describe('schemaToZod with definitions from the caller', () => {
 
   it('reads a default beside a $ref against the definition it names', () => {
     expect(schemaToZod(schema, { exportType: false, openapi: true, definitions })).toBe(
-      'import * as z from \'zod\'\n\nexport const Schema = z.object({side:z.lazy(() => DirectionSchema).default("Left").exactOptional(),direction:z.lazy(() => DirectionSchema).exactOptional()})',
+      'import * as z from \'zod\'\n\nexport const Schema = z.object({side:DirectionSchema.default("Left").exactOptional(),direction:DirectionSchema.exactOptional()})',
     )
   })
 
@@ -1245,7 +1205,7 @@ export const Schema = z.string()
 
 export type Schema = z.infer<typeof Schema>`,
     ],
-    // What the root reads is declared ahead of it, and the root is annotated.
+    // What the root reads is declared ahead of it, and the root reads it by its `const`.
     [
       {
         title: 'Zoo',
@@ -1257,13 +1217,9 @@ export type Schema = z.infer<typeof Schema>`,
       { exportType: false },
       `import * as z from 'zod'
 
-type _Zoo = {animal: _Animal}
+const AnimalSchema = z.string()
 
-type _Animal = string
-
-const Animal: z.ZodType<_Animal> = z.string()
-
-export const Zoo: z.ZodType<_Zoo> = z.object({animal:z.lazy(() => Animal)})`,
+export const ZooSchema = z.object({animal:AnimalSchema})`,
     ],
     [
       { type: 'string', 'x-transform': '.transform((value) => value.trim())' },
@@ -1281,9 +1237,59 @@ export const Schema = z.string().transform((value) => value.trim())`,
 
 import * as z from 'zod'
 
-export const Flag = z.union([z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()),z.literal('1')])`,
+export const FlagSchema = z.union([z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()),z.literal('1')])`,
     ],
   ])('schemaToZod(%o, %o)', (schema, options, expected) => {
     expect(schemaToZod(schema, options)).toBe(expected)
+  })
+})
+
+describe('a reference is the const it names, and one declared after it is read in a getter', () => {
+  it('reads a name a cycle closes in a getter, and the one declared before it bare', () => {
+    expect(
+      schemaToZod({
+        title: 'A',
+        type: 'object',
+        properties: { b: { $ref: '#/$defs/B' } },
+        $defs: {
+          B: {
+            type: 'object',
+            properties: {
+              a: { $ref: '#/$defs/A' },
+              list: { type: 'array', items: { $ref: '#/$defs/B' } },
+            },
+          },
+        },
+      }),
+    ).toBe(`import * as z from 'zod'
+
+const BSchema = z.object({get a(){return ASchema.exactOptional()},get list(){return z.array(BSchema).exactOptional()}})
+
+export const ASchema = z.object({b:BSchema.exactOptional()})
+
+export type A = z.infer<typeof ASchema>`)
+  })
+
+  // No object property closes the cycle of a tuple holding itself: it is read through
+  // `z.lazy`, and the type TypeScript cannot infer is written out (TS7022).
+  it.each<[GenerateOptions | undefined, string]>([
+    [undefined, 'export type Pair'],
+    [{ exportType: false }, 'type Pair'],
+  ])('writes out the type of a cycle no object property closes (%o)', (options, declaration) => {
+    expect(
+      schemaToZod(
+        {
+          title: 'Pair',
+          type: 'array',
+          prefixItems: [{ type: 'string' }, { $ref: '#' }],
+          items: false,
+        },
+        options,
+      ),
+    ).toBe(`import * as z from 'zod'
+
+${declaration} = [(string | undefined)?, (Pair | undefined)?]
+
+export const PairSchema: z.ZodType<Pair> = z.tuple([z.string().optional(),z.lazy(() => PairSchema).optional()])`)
   })
 })

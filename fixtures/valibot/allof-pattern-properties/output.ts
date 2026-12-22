@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Extended = v.pipe(
+export const ExtendedSchema = v.pipe(
   v.unknown(),
   v.rawCheck(({ dataset, addIssue }) => {
     if (!dataset.typed) return
@@ -50,4 +50,4 @@ export const Extended = v.pipe(
   v.object({ a: v.exactOptional(v.string()) }),
 )
 
-export type ExtendedOutput = v.InferOutput<typeof Extended>
+export type Extended = v.InferOutput<typeof ExtendedSchema>

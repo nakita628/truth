@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Order = Schema.Struct({
+export const OrderSchema = Schema.Struct({
   id: Schema.Number.check(Schema.isInt()),
   customer: Schema.Struct({
     name: Schema.String,
@@ -12,4 +12,4 @@ export const Order = Schema.Struct({
   status: Schema.Literals(['pending', 'shipped', 'delivered']),
 })
 
-export type Order = typeof Order.Type
+export type Order = typeof OrderSchema.Type

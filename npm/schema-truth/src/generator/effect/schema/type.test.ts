@@ -9,7 +9,7 @@ describe('effect type', () => {
 
   describe('$ref cases', () => {
     it('should handle self reference #', () => {
-      expect(type({ $ref: '#' }, 'Schema_')).toBe('typeof Schema_.Type')
+      expect(type({ $ref: '#' }, 'Schema_')).toBe('Schema_')
     })
 
     it('should handle empty reference as unknown (falsy)', () => {
@@ -17,23 +17,23 @@ describe('effect type', () => {
     })
 
     it('should handle self reference with custom name', () => {
-      expect(type({ $ref: '#' }, 'Node')).toBe('typeof Node.Type')
+      expect(type({ $ref: '#' }, 'Node')).toBe('Node')
     })
 
     it('should handle #/definitions/ reference', () => {
-      expect(type({ $ref: '#/definitions/User' }, 'Schema_')).toBe('_User')
+      expect(type({ $ref: '#/definitions/User' }, 'Schema_')).toBe('User')
     })
 
     it('should handle #/components/schemas/ reference', () => {
-      expect(type({ $ref: '#/components/schemas/User' }, 'Schema_')).toBe('_User')
+      expect(type({ $ref: '#/components/schemas/User' }, 'Schema_')).toBe('User')
     })
 
     it('should handle #/$defs/ reference', () => {
-      expect(type({ $ref: '#/$defs/User' }, 'Schema_')).toBe('_User')
+      expect(type({ $ref: '#/$defs/User' }, 'Schema_')).toBe('User')
     })
 
     it('should handle #fragment reference without slash', () => {
-      expect(type({ $ref: '#animal' }, 'Schema_')).toBe('_Animal')
+      expect(type({ $ref: '#animal' }, 'Schema_')).toBe('Animal')
     })
 
     it('should return unknown for #/invalid/path reference', () => {
@@ -41,7 +41,7 @@ describe('effect type', () => {
     })
 
     it('should handle kebab-case definition name', () => {
-      expect(type({ $ref: '#/definitions/user-profile' }, 'Schema_')).toBe('_User-profile')
+      expect(type({ $ref: '#/definitions/user-profile' }, 'Schema_')).toBe('User-profile')
     })
   })
 
@@ -289,7 +289,7 @@ describe('effect type', () => {
           { oneOf: [{ $ref: '#/definitions/User' }, { $ref: '#/definitions/Admin' }] },
           'Schema_',
         ),
-      ).toBe('(_User | _Admin)')
+      ).toBe('(User | Admin)')
     })
   })
 })

@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Bounds = type({
+export const BoundsSchema = type({
   'big?': type('bigint | number.integer')
     .or(/^-?\d+$/)
     .pipe((data) => globalThis.BigInt(data))
@@ -32,4 +32,4 @@ export const Bounds = type({
   ),
 )
 
-export type Bounds = typeof Bounds.infer
+export type Bounds = typeof BoundsSchema.infer

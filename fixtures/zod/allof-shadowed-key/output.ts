@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Shadowed = z.object({
+export const ShadowedSchema = z.object({
   merged: z
     .intersection(
       z.object({ b: z.string().exactOptional() }),
@@ -15,4 +15,4 @@ export const Shadowed = z.object({
     .exactOptional(),
 })
 
-export type Shadowed = z.infer<typeof Shadowed>
+export type Shadowed = z.infer<typeof ShadowedSchema>

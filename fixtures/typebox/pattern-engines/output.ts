@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Patterns = Type.Object({
+export const PatternsSchema = Type.Object({
   action: Type.Optional(Type.String({ pattern: '(?i)^(pay|details)$' })),
   text: Type.Optional(Type.String({ pattern: '(?s)^a.b$' })),
   lines: Type.Optional(Type.String({ pattern: '(?im)^end$' })),
@@ -12,4 +12,4 @@ export const Patterns = Type.Object({
   symbols: Type.Optional(Type.String({ pattern: '^[^a-zA-Z0-9]+$' })),
 })
 
-export type Patterns = Static<typeof Patterns>
+export type Patterns = Static<typeof PatternsSchema>

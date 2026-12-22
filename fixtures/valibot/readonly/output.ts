@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Config = v.pipe(
+export const ConfigSchema = v.pipe(
   v.object({
     name: v.string(),
     tags: v.pipe(v.array(v.string()), v.readonly()),
@@ -9,4 +9,4 @@ export const Config = v.pipe(
   v.readonly(),
 )
 
-export type ConfigOutput = v.InferOutput<typeof Config>
+export type Config = v.InferOutput<typeof ConfigSchema>

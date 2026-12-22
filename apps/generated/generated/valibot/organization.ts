@@ -1,20 +1,13 @@
 import * as v from 'valibot'
 
-type _Organization = {
-  id: string
-  name: string
-  members?: _Member[]
-  parent?: v.InferOutput<typeof Organization>
-}
-
-type _Member = {
+type Member = {
   userId: string
   role: 'admin' | 'member' | 'guest'
   joinedAt: string
-  invitedBy?: _Member
+  invitedBy?: Member
 }
 
-const Member: v.GenericSchema<unknown, _Member> = v.pipe(
+const MemberSchema: v.GenericSchema<unknown, Member> = v.pipe(
   v.strictObject({
     userId: v.pipe(
       v.pipe(
@@ -40,7 +33,7 @@ const Member: v.GenericSchema<unknown, _Member> = v.pipe(
     ),
     invitedBy: v.exactOptional(
       v.pipe(
-        v.lazy(() => Member),
+        v.lazy(() => MemberSchema),
         v.description('The member who invited this user (recursive reference).'),
       ),
     ),
@@ -48,7 +41,9 @@ const Member: v.GenericSchema<unknown, _Member> = v.pipe(
   v.description('A person who is a member of the organization.'),
 )
 
-export const Organization: v.GenericSchema<unknown, _Organization> = v.pipe(
+type Organization = { id: string; name: string; members?: Member[]; parent?: Organization }
+
+export const OrganizationSchema: v.GenericSchema<unknown, Organization> = v.pipe(
   v.strictObject({
     id: v.pipe(
       v.pipe(
@@ -65,13 +60,13 @@ export const Organization: v.GenericSchema<unknown, _Organization> = v.pipe(
     ),
     members: v.exactOptional(
       v.pipe(
-        v.array(v.lazy(() => Member)),
+        v.array(MemberSchema),
         v.description('A list of members belonging to the organization.'),
       ),
     ),
     parent: v.exactOptional(
       v.pipe(
-        v.lazy(() => Organization),
+        v.lazy(() => OrganizationSchema),
         v.description('An optional reference to a parent organization (recursive).'),
       ),
     ),

@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Closed = type({
+export const ClosedSchema = type({
   'box?': type(
     type(
       type(
@@ -125,4 +125,4 @@ export const Closed = type({
   ),
 })
 
-export type Closed = typeof Closed.infer
+export type Closed = typeof ClosedSchema.infer

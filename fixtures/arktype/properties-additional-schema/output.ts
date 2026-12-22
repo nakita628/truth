@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Tagged = type({ name: 'string' })
+export const TaggedSchema = type({ name: 'string' })
   .narrow((data) =>
     (($re0: globalThis.RegExp | undefined) =>
       globalThis.Object.entries(data).every(
@@ -24,4 +24,4 @@ export const Tagged = type({ name: 'string' })
     ),
   )
 
-export type Tagged = typeof Tagged.infer
+export type Tagged = typeof TaggedSchema.infer

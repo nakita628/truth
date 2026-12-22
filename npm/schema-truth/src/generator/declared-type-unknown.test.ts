@@ -14,9 +14,9 @@ describe('a declared type holds no `unknown` in an intersection (#593)', () => {
     $defs: { Tags: { type: 'array', items: { type: 'string' } } },
   }
 
-  it('zod: a keyword-only allOf member is left out of the declared type', () => {
+  it('zod: a keyword-only allOf member is read beside the definition it names', () => {
     expect(schemaToZod(schema)).toBe(
-      "import * as z from 'zod'\n\ntype _T = {a?: _Tags}\n\ntype _Tags = string[]\n\nconst Tags: z.ZodType<_Tags> = z.array(z.string())\n\nexport const T: z.ZodType<_T> = z.object({a:z.intersection(z.lazy(() => Tags),z.any().refine((val)=>(!globalThis.Array.isArray(val)||z.array(z.any()).max(2).safeParse(val).success))).exactOptional()})\n\nexport type T = z.infer<typeof T>",
+      "import * as z from 'zod'\n\nconst TagsSchema = z.array(z.string())\n\nexport const TSchema = z.object({a:z.intersection(TagsSchema,z.any().refine((val)=>(!globalThis.Array.isArray(val)||z.array(z.any()).max(2).safeParse(val).success))).exactOptional()})\n\nexport type T = z.infer<typeof TSchema>",
     )
   })
 
@@ -25,8 +25,6 @@ describe('a declared type holds no `unknown` in an intersection (#593)', () => {
     expect(code.slice(code.indexOf('const isAll'), code.indexOf('=>Schema.is(M0)'))).toBe(
       'const isAll=(input:unknown):input is typeof M0.Type',
     )
-    expect(code.slice(code.indexOf('type _T'), code.indexOf('\n\ntype _Tags'))).toBe(
-      'type _T = {readonly a?: _Tags}',
-    )
+    expect(code.slice(code.indexOf('type _T'), code.indexOf('\n\ntype _Tags'))).toBe('')
   })
 })

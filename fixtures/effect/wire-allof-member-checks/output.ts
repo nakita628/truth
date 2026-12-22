@@ -1,6 +1,6 @@
 import { Schema, SchemaTransformation } from 'effect'
 
-export const Query = Schema.StructWithRest(
+export const QuerySchema = Schema.StructWithRest(
   Schema.Struct({
     ...Schema.Struct({
       b: Schema.optionalKey(
@@ -68,4 +68,4 @@ export const Query = Schema.StructWithRest(
   [Schema.Record(Schema.String, Schema.Unknown)],
 ).check(Schema.makeFilter((input) => globalThis.Object.keys(input).length >= 1))
 
-export type Query = typeof Query.Type
+export type Query = typeof QuerySchema.Type

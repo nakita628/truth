@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const User = v.strictObject({
+export const UserSchema = v.strictObject({
   id: v.pipe(
     v.pipe(
       v.string(),

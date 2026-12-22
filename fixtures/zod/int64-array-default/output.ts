@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Ids = z.object({
+export const IdsSchema = z.object({
   ids: z
     .array(
       z
@@ -36,4 +36,4 @@ export const Ids = z.object({
     .exactOptional(),
 })
 
-export type Ids = z.infer<typeof Ids>
+export type Ids = z.infer<typeof IdsSchema>

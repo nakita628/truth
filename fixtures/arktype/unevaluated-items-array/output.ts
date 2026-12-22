@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Order = type({
+export const OrderSchema = type({
   'lines?': type(type({ sku: 'string' })).array(),
   'none?': type([]),
   'closed?': type([]),
@@ -20,4 +20,4 @@ export const Order = type({
   ),
 )
 
-export type Order = typeof Order.infer
+export type Order = typeof OrderSchema.infer

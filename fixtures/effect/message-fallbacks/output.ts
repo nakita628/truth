@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Fallbacks = Schema.Struct({
+export const FallbacksSchema = Schema.Struct({
   tags: Schema.optionalKey(
     Schema.Array(Schema.String).check(
       Schema.isMinLength(1, { message: 'bad tags' }),
@@ -14,4 +14,4 @@ export const Fallbacks = Schema.Struct({
   code: Schema.optionalKey(Schema.String.check(Schema.isMinCodePoints(2))),
 })
 
-export type Fallbacks = typeof Fallbacks.Type
+export type Fallbacks = typeof FallbacksSchema.Type

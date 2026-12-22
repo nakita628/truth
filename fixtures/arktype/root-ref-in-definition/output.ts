@@ -1,11 +1,11 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  Node: 'Branch | Leaf',
-  Leaf: { kind: "'leaf'", 'value?': 'number' },
-  Branch: { kind: "'branch'", children: 'Node[]' },
+  NodeSchema: 'BranchSchema | LeafSchema',
+  LeafSchema: { kind: "'leaf'", 'value?': 'number' },
+  BranchSchema: { kind: "'branch'", children: 'NodeSchema[]' },
 }).export()
 
-export const Node = types.Node
+export const NodeSchema = types.NodeSchema
 
-export type Node = typeof Node.infer
+export type Node = typeof NodeSchema.infer

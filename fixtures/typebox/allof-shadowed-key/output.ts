@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Shadowed = Type.Object({
+export const ShadowedSchema = Type.Object({
   merged: Type.Optional(
     Type.Intersect([
       Type.Object({ b: Type.Optional(Type.String()) }),
@@ -15,4 +15,4 @@ export const Shadowed = Type.Object({
   ),
 })
 
-export type Shadowed = Static<typeof Shadowed>
+export type Shadowed = Static<typeof ShadowedSchema>

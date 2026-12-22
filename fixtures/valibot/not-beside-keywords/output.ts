@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Contacts = v.object({
+export const ContactsSchema = v.object({
   contact: v.exactOptional(
     v.pipe(
       v.object({ name: v.string() }),
@@ -53,4 +53,4 @@ export const Contacts = v.object({
   ),
 })
 
-export type ContactsOutput = v.InferOutput<typeof Contacts>
+export type Contacts = v.InferOutput<typeof ContactsSchema>

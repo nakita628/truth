@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Both = type(
+export const BothSchema = type(
   type({
     'a?': type('bigint | number.integer')
       .or(/^-?\d+$/)
@@ -26,4 +26,4 @@ export const Both = type(
   ),
 )
 
-export type Both = typeof Both.infer
+export type Both = typeof BothSchema.infer

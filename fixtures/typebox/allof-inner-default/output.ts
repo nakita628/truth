@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const InnerDefault = Type.Object({
+export const InnerDefaultSchema = Type.Object({
   p: Type.Optional(
     Type.Intersect([
       Type.Object({ b: Type.Optional(Type.String()) }),
@@ -9,4 +9,4 @@ export const InnerDefault = Type.Object({
   ),
 })
 
-export type InnerDefault = Static<typeof InnerDefault>
+export type InnerDefault = Static<typeof InnerDefaultSchema>

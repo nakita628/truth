@@ -187,6 +187,7 @@ export function effect(
     shadowChecks: readonly string[] = [],
     shadowFields?: string,
     messages: readonly (string | undefined)[] = [],
+    readsDeclaration = false,
   ) {
     const [first, ...rest] = schemas
     if (first === undefined) return 'Schema.Unknown'
@@ -208,11 +209,11 @@ export function effect(
       ]
       return checks.length === 0 ? open : `${open}.check(${checks.join(',')})`
     }
-    // A `Schema.suspend` takes no check, and a check on a decoded struct no longer sees the
-    // keys the struct strips: the input is decoded through every member and the decoded
-    // objects are merged, so each member's defaults and conversions apply. The declared
-    // schema says the value has every member's type.
-    if (schemas.some((s) => s.startsWith('Schema.suspend('))) {
+    // A `Schema.suspend` takes no check, and a check on a declaration of the document, a
+    // decoded struct, say, no longer sees the keys it strips: the input is decoded through
+    // every member and the decoded objects are merged, so each member's defaults and
+    // conversions apply. The declared schema says the value has every member's type.
+    if (readsDeclaration || schemas.some((s) => s.startsWith('Schema.suspend('))) {
       const members = schemas.map((s, i) => `const M${i}=${s}`).join(';')
       // A member that is `Schema.Unknown` with checks has the type `unknown`, which adds
       // nothing to the intersection and is reported there by a linter
@@ -610,7 +611,11 @@ export function effect(
       const ref = (s: JSONSchema) => {
         if (s.$ref === undefined) return 'Schema.Unknown'
         const target = refTarget(s.$ref, rootName, isEffect, options?.openapi)
-        if (target.kind === 'lazy') return `Schema.suspend(() => ${target.name})`
+        if (target.kind === 'lazy') {
+          // In a document only a name declared after this one is read through a suspension.
+          const bare = options?.cyclicRefs !== undefined && !options.cyclicRefs.has(target.name)
+          return bare ? target.name : `Schema.suspend(() => ${target.name})`
+        }
         return target.kind === 'value' ? target.name : 'Schema.Unknown'
       }
       const items = itemsSchemaOf(current.items)
@@ -636,6 +641,12 @@ export function effect(
     const typed = isStringWireParam ? undefined : typeBesideUnion(current, options?.definitions)
     if (typed !== undefined) return node(typed)
 
+    // A member that refers to a declaration of the document, read by its `const` or through
+    // `Schema.suspend` alike.
+    const readsDeclaration = (s: JSONSchema) =>
+      s.$ref !== undefined &&
+      refTarget(s.$ref, rootName, isEffect, options?.openapi).kind === 'lazy'
+
     if (current.oneOf) {
       if (current.oneOf.length === 0) return effectWrap('Schema.Unknown', current)
       // A referenced member is held to the discriminator values that select it, so members
@@ -649,10 +660,13 @@ export function effect(
           values.length === 1
             ? `Schema.Literal(${JSON.stringify(values[0])})`
             : `Schema.Literals(${JSON.stringify(values)})`
-        return intersect([
-          member,
-          `Schema.Struct({${makeOwnKey(discriminated.propertyName)}:${literal}})`,
-        ])
+        return intersect(
+          [member, `Schema.Struct({${makeOwnKey(discriminated.propertyName)}:${literal}})`],
+          [],
+          undefined,
+          [],
+          readsDeclaration(s),
+        )
       })
       const oneOfMessage = current['x-oneOf-message'] ?? current['x-error-message']
       const expr = `Schema.Union([${schemas.join(',')}])`
@@ -715,6 +729,7 @@ export function effect(
                   ),
               shadowFieldsOf(members),
               members.map(memberMessage),
+              members.some(readsDeclaration),
             )
       const allOfMessage = current['x-allOf-message']
       const messaged = allOfMessage ? wholeValueMessage(intersected, allOfMessage) : intersected

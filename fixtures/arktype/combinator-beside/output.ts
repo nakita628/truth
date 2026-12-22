@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Beside = type({
+export const BesideSchema = type({
   'closed?': type(
     type(
       type(
@@ -27,4 +27,4 @@ export const Beside = type({
   ),
 )
 
-export type Beside = typeof Beside.infer
+export type Beside = typeof BesideSchema.infer

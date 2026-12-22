@@ -1,7 +1,7 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  Circle: [
+  CircleSchema: [
     { 'radius?': 'number' },
     '&',
     [
@@ -11,7 +11,7 @@ const types = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  Square: [
+  SquareSchema: [
     { 'side?': 'number' },
     '&',
     [
@@ -21,8 +21,8 @@ const types = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  Request: [
-    { 'page?': 'number.integer >= 1', 'shape?': 'Circle | Square' },
+  RequestSchema: [
+    { 'page?': 'number.integer >= 1', 'shape?': 'CircleSchema | SquareSchema' },
     '&',
     [
       'object',
@@ -33,6 +33,6 @@ const types = scope({
   ],
 }).export()
 
-export const Request = types.Request
+export const RequestSchema = types.RequestSchema
 
-export type Request = typeof Request.infer
+export type Request = typeof RequestSchema.infer

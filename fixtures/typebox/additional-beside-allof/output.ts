@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Closed = Type.Object({
+export const ClosedSchema = Type.Object({
   box: Type.Optional(
     Type.Intersect([
       Type.Intersect([
@@ -65,4 +65,4 @@ export const Closed = Type.Object({
   ),
 })
 
-export type Closed = Static<typeof Closed>
+export type Closed = Static<typeof ClosedSchema>

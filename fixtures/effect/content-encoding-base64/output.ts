@@ -1,5 +1,5 @@
 import { Schema } from 'effect'
 
-export const Image = Schema.String
+export const ImageSchema = Schema.String
 
-export type Image = typeof Image.Type
+export type Image = typeof ImageSchema.Type

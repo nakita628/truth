@@ -1,34 +1,34 @@
 import { Type, type Static } from 'typebox'
 
-export const A = Type.Cyclic(
+export const ASchema = Type.Cyclic(
   {
-    E: Type.Object({
+    ESchema: Type.Object({
       label: Type.Optional(Type.String()),
-      reference: Type.Optional(Type.Ref('E')),
+      reference: Type.Optional(Type.Ref('ESchema')),
       flags: Type.Optional(Type.Array(Type.String(), { uniqueItems: true })),
       meta: Type.Optional(Type.Record(Type.String(), Type.String())),
     }),
-    D: Type.Object({
+    DSchema: Type.Object({
       score: Type.Optional(Type.Integer({ minimum: 0, maximum: 100, default: 50 })),
-      extra: Type.Optional(Type.Union([Type.Null(), Type.Ref('E')])),
+      extra: Type.Optional(Type.Union([Type.Null(), Type.Ref('ESchema')])),
     }),
-    B: Type.Object({
+    BSchema: Type.Object({
       type: Type.Literal('B'),
       name: Type.String(),
       detail: Type.Intersect([
-        Type.Ref('D'),
+        Type.Ref('DSchema'),
         Type.Object({ comment: Type.Optional(Type.String({ default: 'N/A' })) }),
       ]),
     }),
-    C: Type.Object({
+    CSchema: Type.Object({
       type: Type.Literal('C'),
-      entries: Type.Array(Type.Ref('E'), { minItems: 1 }),
+      entries: Type.Array(Type.Ref('ESchema'), { minItems: 1 }),
     }),
-    A: Type.Object({
+    ASchema: Type.Object({
       id: Type.String({ format: 'uuid' }),
       type: Type.Union([Type.Literal('B'), Type.Literal('C')]),
-      payload: Type.Union([Type.Ref('B'), Type.Ref('C')]),
+      payload: Type.Union([Type.Ref('BSchema'), Type.Ref('CSchema')]),
     }),
   },
-  'A',
+  'ASchema',
 )

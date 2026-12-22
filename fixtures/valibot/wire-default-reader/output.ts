@@ -1,16 +1,9 @@
 import * as v from 'valibot'
 
-type _Query = { count?: _Count; limit?: number; page?: number; ids?: number[] }
+const CountSchema = v.pipe(v.number(), v.integer())
 
-type _Count = number
-
-const Count: v.GenericSchema<unknown, _Count> = v.pipe(v.number(), v.integer())
-
-export const Query: v.GenericSchema<unknown, _Query> = v.object({
-  count: v.optional(
-    v.lazy(() => Count),
-    1,
-  ),
+export const QuerySchema = v.object({
+  count: v.optional(CountSchema, 1),
   limit: v.optional(v.pipe(v.number(), v.integer()), 10),
   page: v.pipe(
     v.optional(
@@ -50,4 +43,4 @@ export const Query: v.GenericSchema<unknown, _Query> = v.object({
   ),
 })
 
-export type QueryOutput = v.InferOutput<typeof Query>
+export type Query = v.InferOutput<typeof QuerySchema>

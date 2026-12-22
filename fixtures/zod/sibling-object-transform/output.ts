@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Transformed = z
+export const TransformedSchema = z
   .any()
   .refine((input) => z.looseObject({ a: z.string() }).safeParse(input).success)
   .pipe(
@@ -15,4 +15,4 @@ export const Transformed = z
     ]),
   )
 
-export type Transformed = z.infer<typeof Transformed>
+export type Transformed = z.infer<typeof TransformedSchema>

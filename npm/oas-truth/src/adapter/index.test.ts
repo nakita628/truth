@@ -85,28 +85,28 @@ describe('toExpressionParts', () => {
 
 describe('renderTypeInfer', () => {
   it('zod', () => {
-    expect(makeAdapter('zod').renderTypeInfer('FooSchema')).toBe(
-      'export type FooSchema=z.infer<typeof FooSchema>',
+    expect(makeAdapter('zod').renderTypeInfer('FooSchema', 'Foo')).toBe(
+      'export type Foo=z.infer<typeof FooSchema>',
     )
   })
   it('valibot', () => {
-    expect(makeAdapter('valibot').renderTypeInfer('FooSchema')).toBe(
-      'export type FooSchema=v.InferOutput<typeof FooSchema>',
+    expect(makeAdapter('valibot').renderTypeInfer('FooSchema', 'Foo')).toBe(
+      'export type Foo=v.InferOutput<typeof FooSchema>',
     )
   })
   it('arktype', () => {
-    expect(makeAdapter('arktype').renderTypeInfer('FooSchema')).toBe(
-      'export type FooSchema=typeof FooSchema.infer',
+    expect(makeAdapter('arktype').renderTypeInfer('FooSchema', 'Foo')).toBe(
+      'export type Foo=typeof FooSchema.infer',
     )
   })
   it('effect', () => {
-    expect(makeAdapter('effect').renderTypeInfer('FooSchema')).toBe(
-      'export type FooSchema=Schema.Schema.Type<typeof FooSchema>',
+    expect(makeAdapter('effect').renderTypeInfer('FooSchema', 'Foo')).toBe(
+      'export type Foo=Schema.Schema.Type<typeof FooSchema>',
     )
   })
   it('typebox', () => {
-    expect(makeAdapter('typebox').renderTypeInfer('FooSchema')).toBe(
-      'export type FooSchema=Static<typeof FooSchema>',
+    expect(makeAdapter('typebox').renderTypeInfer('FooSchema', 'Foo')).toBe(
+      'export type Foo=Static<typeof FooSchema>',
     )
   })
 })

@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const UnionKeys = z.object({
+export const UnionKeysSchema = z.object({
   mixed: z
     .intersection(
       z.union([
@@ -70,4 +70,4 @@ export const UnionKeys = z.object({
   })().exactOptional(),
 })
 
-export type UnionKeys = z.infer<typeof UnionKeys>
+export type UnionKeys = z.infer<typeof UnionKeysSchema>

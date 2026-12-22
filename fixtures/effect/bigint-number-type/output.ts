@@ -1,6 +1,6 @@
 import { Effect, Schema, SchemaTransformation } from 'effect'
 
-export const Counter = Schema.Struct({
+export const CounterSchema = Schema.Struct({
   mixed: Schema.Number.pipe(Schema.withDecodingDefault(Effect.succeed(5))),
   text: Schema.Number.pipe(Schema.withDecodingDefault(Effect.succeed(7))),
   big: Schema.Union([
@@ -23,4 +23,4 @@ export const Counter = Schema.Struct({
     .pipe(Schema.withDecodingDefault(Effect.succeed(5n))),
 })
 
-export type Counter = typeof Counter.Type
+export type Counter = typeof CounterSchema.Type

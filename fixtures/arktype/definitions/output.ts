@@ -1,9 +1,9 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  C: 'string',
-  B: [
-    { 'c?': 'C' },
+  CSchema: 'string',
+  BSchema: [
+    { 'c?': 'CSchema' },
     '&',
     [
       'object',
@@ -12,8 +12,8 @@ const types = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  A: [
-    { 'b?': 'B' },
+  ASchema: [
+    { 'b?': 'BSchema' },
     '&',
     [
       'object',
@@ -24,6 +24,6 @@ const types = scope({
   ],
 }).export()
 
-export const A = types.A
+export const ASchema = types.ASchema
 
-export type A = typeof A.infer
+export type A = typeof ASchema.infer

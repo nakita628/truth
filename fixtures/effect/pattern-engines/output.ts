@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Patterns = Schema.Struct({
+export const PatternsSchema = Schema.Struct({
   action: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^(pay|details)$/i))),
   text: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^a.b$/s))),
   lines: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^end$/im))),
@@ -12,4 +12,4 @@ export const Patterns = Schema.Struct({
   symbols: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[^a-zA-Z0-9]+$/))),
 })
 
-export type Patterns = typeof Patterns.Type
+export type Patterns = typeof PatternsSchema.Type

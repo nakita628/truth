@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Object = Schema.StructWithRest(
+export const ObjectSchema = Schema.StructWithRest(
   Schema.Struct({
     a: Schema.optionalKey(Schema.String),
     b: Schema.optionalKey(Schema.Number.check(Schema.isInt())),
@@ -13,4 +13,4 @@ export const Object = Schema.StructWithRest(
   ),
 )
 
-export type Object = typeof Object.Type
+export type Object = typeof ObjectSchema.Type

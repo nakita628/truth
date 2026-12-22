@@ -1,17 +1,13 @@
 import { Effect, Schema, SchemaGetter, SchemaIssue } from 'effect'
 
-type _Bucket = _Base & { readonly doc_count: number }
+const BaseSchema = Schema.Struct({ meta: Schema.optionalKey(Schema.String) })
 
-type _Base = { readonly meta?: string }
-
-const Base: Schema.Schema<_Base> = Schema.Struct({ meta: Schema.optionalKey(Schema.String) })
-
-export const Bucket: Schema.Schema<_Bucket> = Schema.Unknown.check(
+export const BucketSchema = Schema.Unknown.check(
   Schema.makeFilter((input) => {
     if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input)) return true
     for (const [k, v] of globalThis.Object.entries(input)) {
       if (!['meta', 'doc_count'].includes(k)) {
-        const result = Schema.decodeUnknownResult(Schema.toEncoded(Schema.suspend(() => Base)))(v)
+        const result = Schema.decodeUnknownResult(Schema.toEncoded(BaseSchema))(v)
         if (result._tag === 'Failure') return { path: [k], issue: result.failure.issue }
       }
     }
@@ -20,7 +16,7 @@ export const Bucket: Schema.Schema<_Bucket> = Schema.Unknown.check(
 ).pipe(
   Schema.decodeTo(
     (() => {
-      const M0 = Schema.suspend(() => Base)
+      const M0 = BaseSchema
       const M1 = Schema.Struct({ doc_count: Schema.Number.check(Schema.isInt()) })
       const isAll = (input: unknown): input is typeof M0.Type & typeof M1.Type =>
         Schema.is(M0)(input) && Schema.is(M1)(input)
@@ -63,4 +59,4 @@ export const Bucket: Schema.Schema<_Bucket> = Schema.Unknown.check(
   ),
 )
 
-export type Bucket = typeof Bucket.Type
+export type Bucket = typeof BucketSchema.Type

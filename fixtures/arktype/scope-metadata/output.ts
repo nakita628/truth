@@ -1,15 +1,15 @@
 import { scope, type } from 'arktype'
 
 const types = scope({
-  Member: [
+  MemberSchema: [
     {
       userId: ['string.uuid', '@', "The user's id."],
-      'invitedBy?': ['Member', '@', 'The member who invited this user.'],
+      'invitedBy?': ['MemberSchema', '@', 'The member who invited this user.'],
     },
     '@',
     'A person who is a member of the organization.',
   ],
-  Organization: [
+  OrganizationSchema: [
     [
       {
         name: type('string')
@@ -23,10 +23,14 @@ const types = scope({
               }),
           )
           .describe('The organization name.'),
-        'members?': [['Member[]', '&', 'unknown[] >= 1'], '@', 'The members of the organization.'],
-        'parent?': ['Organization', '@', 'An optional parent organization.'],
+        'members?': [
+          ['MemberSchema[]', '&', 'unknown[] >= 1'],
+          '@',
+          'The members of the organization.',
+        ],
+        'parent?': ['OrganizationSchema', '@', 'An optional parent organization.'],
         'audited?': [
-          'Member',
+          'MemberSchema',
           '&',
           [
             { 'note?': 'string' },
@@ -55,6 +59,6 @@ const types = scope({
   ],
 }).export()
 
-export const Organization = types.Organization
+export const OrganizationSchema = types.OrganizationSchema
 
-export type Organization = typeof Organization.infer
+export type Organization = typeof OrganizationSchema.infer

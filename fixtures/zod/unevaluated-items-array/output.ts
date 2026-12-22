@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Order = z.object({
+export const OrderSchema = z.object({
   lines: z.array(z.object({ sku: z.string() })).exactOptional(),
   none: z.array(z.never()).exactOptional(),
   closed: z.array(z.never()).exactOptional(),
@@ -24,4 +24,4 @@ export const Order = z.object({
     .exactOptional(),
 })
 
-export type Order = z.infer<typeof Order>
+export type Order = z.infer<typeof OrderSchema>

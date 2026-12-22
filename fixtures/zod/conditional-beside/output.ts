@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Conditional = z.object({
+export const ConditionalSchema = z.object({
   one: z
     .intersection(
       z.xor([z.object({})]),
@@ -163,4 +163,4 @@ export const Conditional = z.object({
     .exactOptional(),
 })
 
-export type Conditional = z.infer<typeof Conditional>
+export type Conditional = z.infer<typeof ConditionalSchema>

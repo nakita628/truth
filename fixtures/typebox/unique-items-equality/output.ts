@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Batch = Type.Object({
+export const BatchSchema = Type.Object({
   lines: Type.Optional(
     Type.Array(Type.Object({ sku: Type.String(), qty: Type.Integer() }), { uniqueItems: true }),
   ),
@@ -14,4 +14,4 @@ export const Batch = Type.Object({
   tags: Type.Optional(Type.Array(Type.String(), { uniqueItems: true })),
 })
 
-export type Batch = Static<typeof Batch>
+export type Batch = Static<typeof BatchSchema>

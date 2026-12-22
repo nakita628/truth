@@ -5,4 +5,4 @@ export const Schema = v.object({
   status: v.exactOptional(v.nullable(v.picklist(['active', 'inactive']))),
 })
 
-export type SchemaOutput = v.InferOutput<typeof Schema>
+export type Schema = v.InferOutput<typeof Schema>

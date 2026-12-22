@@ -1,16 +1,12 @@
 import { Schema } from 'effect'
 
-type _Order = { readonly name: string; readonly legacyId?: never; readonly coupon?: _Retired }
+const RetiredSchema = Schema.Never
 
-type _Retired = never
-
-const Retired: Schema.Schema<_Retired> = Schema.Never
-
-export const Order: Schema.Schema<_Order> = Schema.StructWithRest(
+export const OrderSchema = Schema.StructWithRest(
   Schema.Struct({
     name: Schema.String,
     legacyId: Schema.optionalKey(Schema.Never),
-    coupon: Schema.optionalKey(Schema.suspend(() => Retired)),
+    coupon: Schema.optionalKey(RetiredSchema),
   }),
   [Schema.Record(Schema.String, Schema.Unknown)],
 ).check(
@@ -19,4 +15,4 @@ export const Order: Schema.Schema<_Order> = Schema.StructWithRest(
   ),
 )
 
-export type Order = typeof Order.Type
+export type Order = typeof OrderSchema.Type

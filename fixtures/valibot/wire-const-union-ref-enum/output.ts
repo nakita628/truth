@@ -2,13 +2,7 @@
 
 import * as v from 'valibot'
 
-type _Query = { level?: _One | 1; rank?: '1' | _Num | 2; mode?: '1' | 1; flag?: 'true' | true }
-
-type _Num = 1
-
-type _One = '1'
-
-const Num: v.GenericSchema<unknown, _Num> = v.pipe(
+const NumSchema = v.pipe(
   v.string(),
   v.regex(/^-?(?:0|[1-9]\d*)$/),
   v.metadata({ type: 'integer', enum: [1] }),
@@ -16,12 +10,12 @@ const Num: v.GenericSchema<unknown, _Num> = v.pipe(
   v.literal(1),
 )
 
-const One: v.GenericSchema<unknown, _One> = v.literal('1')
+const OneSchema = v.literal('1')
 
-export const Query: v.GenericSchema<unknown, _Query> = v.object({
+export const QuerySchema = v.object({
   level: v.optional(
     v.union([
-      v.lazy(() => One),
+      OneSchema,
       v.union([
         v.pipe(
           v.string(),
@@ -38,7 +32,7 @@ export const Query: v.GenericSchema<unknown, _Query> = v.object({
   rank: v.optional(
     v.union([
       v.literal('1'),
-      v.union([v.lazy(() => Num), v.literal(1)]),
+      v.union([NumSchema, v.literal(1)]),
       v.pipe(
         v.string(),
         v.regex(/^-?(?:0|[1-9]\d*)$/),
@@ -94,4 +88,4 @@ export const Query: v.GenericSchema<unknown, _Query> = v.object({
   ),
 })
 
-export type QueryOutput = v.InferOutput<typeof Query>
+export type Query = v.InferOutput<typeof QuerySchema>

@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const UnionKeys = type({
+export const UnionKeysSchema = type({
   'mixed?': type(
     type(
       type(
@@ -34,4 +34,4 @@ export const UnionKeys = type({
   ),
 )
 
-export type UnionKeys = typeof UnionKeys.infer
+export type UnionKeys = typeof UnionKeysSchema.infer

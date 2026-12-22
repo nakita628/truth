@@ -1,37 +1,16 @@
 import { Schema } from 'effect'
 
-type _SelfReferencingEntities = {
-  readonly animal?: _Animal
-  readonly person?: _Person
-  readonly folder?: _Folder
-  readonly comment?: _Comment
-}
-
-type _Animal = {
+type Animal = {
   readonly name: string
   readonly species: string
-  readonly offspring?: readonly _Animal[]
+  readonly offspring?: readonly Animal[]
 }
 
-type _Comment = {
-  readonly author: string
-  readonly text: string
-  readonly replies?: readonly _Comment[]
-}
-
-type _Folder = { readonly name: string; readonly children?: readonly _Folder[] }
-
-type _Person = {
-  readonly name: string
-  readonly position: string
-  readonly subordinates?: readonly _Person[]
-}
-
-const Animal: Schema.Schema<_Animal> = Schema.StructWithRest(
+const AnimalSchema: Schema.Schema<Animal> = Schema.StructWithRest(
   Schema.Struct({
     name: Schema.String,
     species: Schema.String,
-    offspring: Schema.optionalKey(Schema.Array(Schema.suspend(() => Animal))),
+    offspring: Schema.optionalKey(Schema.Array(Schema.suspend(() => AnimalSchema))),
   }),
   [Schema.Record(Schema.String, Schema.Unknown)],
 ).check(
@@ -40,11 +19,17 @@ const Animal: Schema.Schema<_Animal> = Schema.StructWithRest(
   ),
 )
 
-const Comment: Schema.Schema<_Comment> = Schema.StructWithRest(
+type Comment = {
+  readonly author: string
+  readonly text: string
+  readonly replies?: readonly Comment[]
+}
+
+const CommentSchema: Schema.Schema<Comment> = Schema.StructWithRest(
   Schema.Struct({
     author: Schema.String,
     text: Schema.String,
-    replies: Schema.optionalKey(Schema.Array(Schema.suspend(() => Comment))),
+    replies: Schema.optionalKey(Schema.Array(Schema.suspend(() => CommentSchema))),
   }),
   [Schema.Record(Schema.String, Schema.Unknown)],
 ).check(
@@ -53,10 +38,12 @@ const Comment: Schema.Schema<_Comment> = Schema.StructWithRest(
   ),
 )
 
-const Folder: Schema.Schema<_Folder> = Schema.StructWithRest(
+type Folder = { readonly name: string; readonly children?: readonly Folder[] }
+
+const FolderSchema: Schema.Schema<Folder> = Schema.StructWithRest(
   Schema.Struct({
     name: Schema.String,
-    children: Schema.optionalKey(Schema.Array(Schema.suspend(() => Folder))),
+    children: Schema.optionalKey(Schema.Array(Schema.suspend(() => FolderSchema))),
   }),
   [Schema.Record(Schema.String, Schema.Unknown)],
 ).check(
@@ -65,11 +52,17 @@ const Folder: Schema.Schema<_Folder> = Schema.StructWithRest(
   ),
 )
 
-const Person: Schema.Schema<_Person> = Schema.StructWithRest(
+type Person = {
+  readonly name: string
+  readonly position: string
+  readonly subordinates?: readonly Person[]
+}
+
+const PersonSchema: Schema.Schema<Person> = Schema.StructWithRest(
   Schema.Struct({
     name: Schema.String,
     position: Schema.String,
-    subordinates: Schema.optionalKey(Schema.Array(Schema.suspend(() => Person))),
+    subordinates: Schema.optionalKey(Schema.Array(Schema.suspend(() => PersonSchema))),
   }),
   [Schema.Record(Schema.String, Schema.Unknown)],
 ).check(
@@ -80,24 +73,22 @@ const Person: Schema.Schema<_Person> = Schema.StructWithRest(
   ),
 )
 
-export const SelfReferencingEntities: Schema.Schema<_SelfReferencingEntities> =
-  Schema.StructWithRest(
-    Schema.Struct({
-      animal: Schema.optionalKey(Schema.suspend(() => Animal)),
-      person: Schema.optionalKey(Schema.suspend(() => Person)),
-      folder: Schema.optionalKey(Schema.suspend(() => Folder)),
-      comment: Schema.optionalKey(Schema.suspend(() => Comment)),
-    }),
-    [Schema.Record(Schema.String, Schema.Unknown)],
-  )
-    .check(
-      Schema.makeFilter((input) =>
-        globalThis.Object.keys(input).every((key) =>
-          ['animal', 'person', 'folder', 'comment'].includes(key),
-        ),
+export const SelfReferencingEntitiesSchema = Schema.StructWithRest(
+  Schema.Struct({
+    animal: Schema.optionalKey(AnimalSchema),
+    person: Schema.optionalKey(PersonSchema),
+    folder: Schema.optionalKey(FolderSchema),
+    comment: Schema.optionalKey(CommentSchema),
+  }),
+  [Schema.Record(Schema.String, Schema.Unknown)],
+)
+  .check(
+    Schema.makeFilter((input) =>
+      globalThis.Object.keys(input).every((key) =>
+        ['animal', 'person', 'folder', 'comment'].includes(key),
       ),
-    )
-    .annotate({
-      description:
-        'Examples of animal, person, folder, and comment structures with self-references.',
-    })
+    ),
+  )
+  .annotate({
+    description: 'Examples of animal, person, folder, and comment structures with self-references.',
+  })

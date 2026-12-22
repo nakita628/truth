@@ -1,7 +1,7 @@
 import { scope } from 'arktype'
 
 const $ = scope({
-  Label: () =>
+  LabelSchema: () =>
     $.type([
       { 'text?': 'string' },
       '&',
@@ -13,8 +13,8 @@ const $ = scope({
           ctx.mustBe('an object'),
       ],
     ]).readonly(),
-  Node: [
-    { name: 'string', 'children?': 'Node[]' },
+  NodeSchema: [
+    { name: 'string', 'children?': 'NodeSchema[]' },
     '&',
     [
       'object',
@@ -23,9 +23,9 @@ const $ = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  Tree: () =>
+  TreeSchema: () =>
     $.type([
-      { 'root?': 'Node', 'label?': 'Label' },
+      { 'root?': 'NodeSchema', 'label?': 'LabelSchema' },
       '&',
       [
         'object',
@@ -39,6 +39,6 @@ const $ = scope({
 
 const types = $.export()
 
-export const Tree = types.Tree
+export const TreeSchema = types.TreeSchema
 
-export type Tree = typeof Tree.infer
+export type Tree = typeof TreeSchema.infer

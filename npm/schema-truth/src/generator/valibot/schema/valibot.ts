@@ -410,7 +410,11 @@ export function valibot(
       const ref = (s: JSONSchema) => {
         if (s.$ref === undefined) return 'v.any()'
         const target = refTarget(s.$ref, rootName, isValibot, options?.openapi)
-        if (target.kind === 'lazy') return `v.lazy(() => ${target.name})`
+        if (target.kind === 'lazy') {
+          // In a document only a name declared after this one is read through `v.lazy`.
+          const bare = options?.cyclicRefs !== undefined && !options.cyclicRefs.has(target.name)
+          return bare ? target.name : `v.lazy(() => ${target.name})`
+        }
         if (target.kind === 'value') return target.name
         return target.kind === 'unknown' ? 'v.unknown()' : 'v.any()'
       }

@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Closed = v.object({
+export const ClosedSchema = v.object({
   box: v.exactOptional(
     v.intersect([
       v.intersect([
@@ -144,4 +144,4 @@ export const Closed = v.object({
   ),
 })
 
-export type ClosedOutput = v.InferOutput<typeof Closed>
+export type Closed = v.InferOutput<typeof ClosedSchema>

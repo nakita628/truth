@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Conditionals = Type.Object({
+export const ConditionalsSchema = Type.Object({
   code: Type.Optional(
     Type.Intersect([
       Type.String(),
@@ -31,4 +31,4 @@ export const Conditionals = Type.Object({
   ),
 })
 
-export type Conditionals = Static<typeof Conditionals>
+export type Conditionals = Static<typeof ConditionalsSchema>

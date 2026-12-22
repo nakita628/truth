@@ -1,11 +1,11 @@
 import { Type, type Static } from 'typebox'
 
-const D = Type.Object({ text: Type.Optional(Type.String()) })
+const DSchema = Type.Object({ text: Type.Optional(Type.String()) })
 
-export const Item = Type.Object({
+export const ItemSchema = Type.Object({
   detail: Type.Optional(
     Type.Intersect([
-      D,
+      DSchema,
       Type.Object({
         comment: Type.Optional(Type.String({ default: 'N/A' })),
         id: Type.Optional(Type.Integer()),
@@ -14,4 +14,4 @@ export const Item = Type.Object({
   ),
 })
 
-export type Item = Static<typeof Item>
+export type Item = Static<typeof ItemSchema>

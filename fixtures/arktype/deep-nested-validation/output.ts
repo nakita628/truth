@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const User = type({
+export const UserSchema = type({
   name: type('string').narrow(
     (data, ctx) =>
       globalThis.Array.from(data).length >= 1 ||
@@ -19,4 +19,4 @@ export const User = type({
   ),
 })
 
-export type User = typeof User.infer
+export type User = typeof UserSchema.infer

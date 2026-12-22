@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Object = type({ 'a?': 'string', 'b?': 'number.integer' })
+export const ObjectSchema = type({ 'a?': 'string', 'b?': 'number.integer' })
   .narrow((data) => globalThis.Object.keys(data).length >= 1)
   .narrow((data) => !globalThis.Object.hasOwn(data, 'a') || globalThis.Object.hasOwn(data, 'b'))
   .and(
@@ -10,4 +10,4 @@ export const Object = type({ 'a?': 'string', 'b?': 'number.integer' })
     ),
   )
 
-export type Object = typeof Object.infer
+export type Object = typeof ObjectSchema.infer

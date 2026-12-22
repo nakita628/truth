@@ -1,6 +1,6 @@
 import { Schema, SchemaIssue } from 'effect'
 
-export const Unevaluated = Schema.Struct({
+export const UnevaluatedSchema = Schema.Struct({
   either: Schema.optionalKey(
     Schema.Unknown.check(
       Schema.makeFilter((input) => {
@@ -76,4 +76,4 @@ export const Unevaluated = Schema.Struct({
   ),
 })
 
-export type Unevaluated = typeof Unevaluated.Type
+export type Unevaluated = typeof UnevaluatedSchema.Type

@@ -1,7 +1,7 @@
 import * as z from 'zod'
 
-export const Color = z.enum(['赤', '緑', '青'], {
+export const ColorSchema = z.enum(['赤', '緑', '青'], {
   error: '色は赤・緑・青のいずれかで指定してください',
 })
 
-export type Color = z.infer<typeof Color>
+export type Color = z.infer<typeof ColorSchema>

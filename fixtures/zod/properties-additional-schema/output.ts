@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Tagged = z
+export const TaggedSchema = z
   .looseObject({ name: z.string() })
   .refine((val) =>
     (($re0: globalThis.RegExp | undefined) =>
@@ -19,4 +19,4 @@ export const Tagged = z
       ))(undefined),
   )
 
-export type Tagged = z.infer<typeof Tagged>
+export type Tagged = z.infer<typeof TaggedSchema>

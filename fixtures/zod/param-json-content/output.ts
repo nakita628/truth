@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Payload = z.preprocess(
+export const PayloadSchema = z.preprocess(
   (val) => {
     if (typeof val !== 'string') return val
     try {
@@ -12,4 +12,4 @@ export const Payload = z.preprocess(
   z.object({ id: z.int(), tags: z.array(z.string()).exactOptional() }),
 )
 
-export type Payload = z.infer<typeof Payload>
+export type Payload = z.infer<typeof PayloadSchema>

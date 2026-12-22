@@ -4,21 +4,21 @@
 import { scope, type } from 'arktype'
 
 const $ = scope({
-  Level: type('string')
+  LevelSchema: type('string')
     .pipe((data) => (data === '2' ? 2 : data))
     .to("'1' | 1 | 2"),
-  Query: {
+  QuerySchema: {
     'level?': type('string')
       .pipe((data) => (data === '2' ? 2 : data))
       .to("'1' | 1 | 2"),
     'flag?': "'true' | true",
-    'ref?': 'Level',
-    'wrapped?': 'Level',
+    'ref?': 'LevelSchema',
+    'wrapped?': 'LevelSchema',
     'union?': (() => {
       let branches: readonly ((data: unknown) => unknown)[] | undefined
       return type('unknown').pipe((data, ctx): unknown => {
         branches ??= [
-          $.type('Level'),
+          $.type('LevelSchema'),
           type(/^(?:true|1|yes|on|y|enabled|false|0|no|off|n|disabled)$/i).pipe((data) =>
             /^(?:true|1|yes|on|y|enabled)$/i.test(data),
           ),
@@ -35,6 +35,6 @@ const $ = scope({
 
 const types = $.export()
 
-export const Query = types.Query
+export const QuerySchema = types.QuerySchema
 
-export type Query = typeof Query.infer
+export type Query = typeof QuerySchema.infer

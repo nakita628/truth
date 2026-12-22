@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Query = type({
+export const QuerySchema = type({
   'rank?': type('string')
     .pipe((data) => (data === '-1' ? -1n : data === '2' ? 2n : data))
     .to("'none' | -1n | 2n"),
@@ -9,4 +9,4 @@ export const Query = type({
     .to("'all' | 0n | true"),
 })
 
-export type Query = typeof Query.infer
+export type Query = typeof QuerySchema.infer

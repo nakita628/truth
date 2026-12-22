@@ -53,4 +53,4 @@ export const Schema = v.pipe(
   ),
 )
 
-export type SchemaOutput = v.InferOutput<typeof Schema>
+export type Schema = v.InferOutput<typeof Schema>

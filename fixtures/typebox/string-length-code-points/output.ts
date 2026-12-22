@@ -1,8 +1,8 @@
 import { Type, type Static } from 'typebox'
 
-const Text = Type.String()
+const TextSchema = Type.String()
 
-export const Lengths = Type.Object({
+export const LengthsSchema = Type.Object({
   max: Type.Optional(Type.String({ maxLength: 1 })),
   min: Type.Optional(Type.String({ minLength: 2 })),
   nonEmpty: Type.Optional(Type.String({ minLength: 1 })),
@@ -17,7 +17,7 @@ export const Lengths = Type.Object({
   ),
   member: Type.Optional(
     Type.Intersect([
-      Text,
+      TextSchema,
       Type.Unsafe<any>(
         Type.Union([
           Type.Array(Type.Unknown()),
@@ -32,4 +32,4 @@ export const Lengths = Type.Object({
   ),
 })
 
-export type Lengths = Static<typeof Lengths>
+export type Lengths = Static<typeof LengthsSchema>

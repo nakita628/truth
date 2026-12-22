@@ -1,17 +1,7 @@
 import * as v from 'valibot'
 
-type _User = { name: string; address?: _Address }
+const AddressSchema = v.object({ street: v.string(), city: v.string() })
 
-type _Address = { street: string; city: string }
+export const UserSchema = v.object({ name: v.string(), address: v.exactOptional(AddressSchema) })
 
-const Address: v.GenericSchema<unknown, _Address> = v.object({
-  street: v.string(),
-  city: v.string(),
-})
-
-export const User: v.GenericSchema<unknown, _User> = v.object({
-  name: v.string(),
-  address: v.exactOptional(v.lazy(() => Address)),
-})
-
-export type UserOutput = v.InferOutput<typeof User>
+export type User = v.InferOutput<typeof UserSchema>

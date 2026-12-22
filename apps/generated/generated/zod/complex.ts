@@ -1,18 +1,10 @@
 import * as z from 'zod'
 
-type _A = { id: string; type: 'B' | 'C'; payload: _B | _C }
-
-type _E = { label?: string; reference?: _E; flags?: string[]; meta?: { [key: string]: string } }
-
-type _D = { score: number; extra?: null | _E }
-
-type _B = { type: 'B'; name: string; detail: _D & { comment?: string } }
-
-type _C = { type: 'C'; entries: _E[] }
-
-const E: z.ZodType<_E> = z.object({
+const ESchema = z.object({
   label: z.string().exactOptional(),
-  reference: z.lazy(() => E).exactOptional(),
+  get reference() {
+    return ESchema.exactOptional()
+  },
   flags: z
     .array(z.string())
     .refine((val) => new globalThis.Set(val).size === val.length)
@@ -20,27 +12,21 @@ const E: z.ZodType<_E> = z.object({
   meta: z.record(z.string(), z.string()).exactOptional(),
 })
 
-const D: z.ZodType<_D> = z.object({
+const DSchema = z.object({
   score: z.int().min(0).max(100).default(50),
-  extra: z.union([z.null(), z.lazy(() => E)]).exactOptional(),
+  extra: z.union([z.null(), ESchema]).exactOptional(),
 })
 
-const B: z.ZodType<_B> = z.object({
+const BSchema = z.object({
   type: z.literal('B'),
   name: z.string(),
-  detail: z.intersection(
-    z.lazy(() => D),
-    z.object({ comment: z.string().default('N/A').exactOptional() }),
-  ),
+  detail: z.intersection(DSchema, z.object({ comment: z.string().default('N/A').exactOptional() })),
 })
 
-const C: z.ZodType<_C> = z.object({
-  type: z.literal('C'),
-  entries: z.array(z.lazy(() => E)).min(1),
-})
+const CSchema = z.object({ type: z.literal('C'), entries: z.array(ESchema).min(1) })
 
-export const A: z.ZodType<_A> = z.object({
+export const ASchema = z.object({
   id: z.uuid(),
   type: z.enum(['B', 'C']),
-  payload: z.xor([z.lazy(() => B), z.lazy(() => C)]),
+  payload: z.xor([BSchema, CSchema]),
 })

@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Proto = z.object({
+export const ProtoSchema = z.object({
   ['__proto__']: z.object({ a: z.string() }),
   opts: z
     .looseObject({})
@@ -8,4 +8,4 @@ export const Proto = z.object({
     .exactOptional(),
 })
 
-export type Proto = z.infer<typeof Proto>
+export type Proto = z.infer<typeof ProtoSchema>

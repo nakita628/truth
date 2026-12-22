@@ -12,7 +12,8 @@ import {
   renderDefinitions,
   rootNameOf,
   sanitizeSchema,
-  schemaNamer,
+  schemaConstNamer,
+  schemaTypeName,
   withPolymorphicBases,
   withRootDefinition,
   findCodeExtensionKeysInSchema,
@@ -41,11 +42,11 @@ export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOpti
   const exportType = options?.exportType ?? true
   const openapi = options?.openapi ?? false
   const hostRef = options?.ref
-  const toName = schemaNamer(openapi)
+  const toName = schemaConstNamer(openapi)
   const rootNameOfDocument = rootNameOf(prepared, toName)
   // A definition that refers to the whole document names the root as a definition (#560).
-  const schema = openapi ? prepared : withRootDefinition(prepared, rootNameOfDocument)
-  const plan = planDocument(schema, rootNameOfDocument)
+  const schema = openapi ? prepared : withRootDefinition(prepared, rootNameOfDocument, toName)
+  const plan = planDocument(schema, rootNameOfDocument, toName)
   const { rootName } = plan
   const definitions = definitionsOf(emitOptionsOf(options), plan.definitions)
   const genOptions: TypeboxOptions = {
@@ -62,7 +63,9 @@ export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOpti
     ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
     ...(hasNotKeyword(schema) ? [NOT_KEYWORD_UNSUPPORTED_MARKER] : []),
   ]
-  const typeExport = exportType ? [`export type ${rootName} = Static<typeof ${rootName}>`] : []
+  const typeExport = exportType
+    ? [`export type ${schemaTypeName(rootName)} = Static<typeof ${rootName}>`]
+    : []
 
   // A `$ref` cycle cannot be expressed with plain `const` declarations: the
   // first one would reference a peer declared later. TypeBox v1 answers this

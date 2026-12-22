@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const KeyChecks = v.object({
+export const KeyChecksSchema = v.object({
   counted: v.exactOptional(
     v.pipe(
       v.looseObject({}),
@@ -52,4 +52,4 @@ export const KeyChecks = v.object({
   ),
 })
 
-export type KeyChecksOutput = v.InferOutput<typeof KeyChecks>
+export type KeyChecks = v.InferOutput<typeof KeyChecksSchema>

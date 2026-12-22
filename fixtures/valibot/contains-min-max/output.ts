@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const IntList = v.pipe(
+export const IntListSchema = v.pipe(
   v.array(v.any()),
   v.check(
     (input) =>
@@ -16,4 +16,4 @@ export const IntList = v.pipe(
   ),
 )
 
-export type IntListOutput = v.InferOutput<typeof IntList>
+export type IntList = v.InferOutput<typeof IntListSchema>

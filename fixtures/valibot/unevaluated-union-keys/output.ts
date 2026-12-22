@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const UnionKeys = v.object({
+export const UnionKeysSchema = v.object({
   mixed: v.exactOptional(
     v.intersect([
       v.union([
@@ -95,4 +95,4 @@ export const UnionKeys = v.object({
   ),
 })
 
-export type UnionKeysOutput = v.InferOutput<typeof UnionKeys>
+export type UnionKeys = v.InferOutput<typeof UnionKeysSchema>

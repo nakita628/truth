@@ -9,6 +9,8 @@ import {
 import {
   makeOwnKey,
   nestedIssueMessageWrap,
+  refTarget,
+  walkSchema,
   zodError,
   zodErrorPart,
 } from '../../../helper/index.js'
@@ -163,22 +165,39 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
     absentKeys.length === 0
       ? ''
       : `.overwrite((val)=>{${absentKeys.map((key) => `if(val[${key}]===undefined)delete val[${key}];`).join('')}return val})`
+  // A property that reaches a name declared after it is a getter, the form Zod reads a
+  // recursive object in: the name is read once every declaration is made. The cycle of an
+  // OpenAPI component is the host's to close, as oas-truth does for the components it
+  // declares, so there the reference stays a `z.lazy` the host reads.
+  const cyclicRefs =
+    options?.deferred === true || options?.openapi === true ? undefined : options?.cyclicRefs
+  const isGetter = (propSchema: JSONSchema) =>
+    cyclicRefs !== undefined &&
+    [...walkSchema(propSchema)].some((node) => {
+      if (typeof node.$ref !== 'string') return false
+      const target = refTarget(node.$ref, rootName, isZod, options?.openapi)
+      return target.kind === 'lazy' && cyclicRefs.has(target.name)
+    })
   const props = Object.entries(properties)
     .map(([key, propSchema]) => {
+      const getter = isGetter(propSchema)
+      const propOptions = propertyEmitOptions(key, propSchema, options) ?? options
       const parsed = zod(
         propSchema,
         rootName,
         isZod,
-        propertyEmitOptions(key, propSchema, options) ?? options,
+        getter ? { ...propOptions, deferred: true } : propOptions,
       )
       if (!parsed) return null
       const safeKey = makeOwnKey(key)
+      const member = (value: string) =>
+        getter ? `get ${safeKey}(){return ${value}}` : `${safeKey}:${value}`
       if (readsOwnValue(key)) {
         // A default fills a key that is not there; otherwise an optional one stays out.
         const optional = required.has(key) || propSchema.default !== undefined ? '' : '.optional()'
-        return `${safeKey}:z.preprocess(${OWN_VALUE},${parsed}${optional})`
+        return member(`z.preprocess(${OWN_VALUE},${parsed}${optional})`)
       }
-      return `${safeKey}:${parsed}${required.has(key) ? '' : '.exactOptional()'}`
+      return member(`${parsed}${required.has(key) ? '' : '.exactOptional()'}`)
     })
     .filter((v) => v !== null)
   // x-additionalProperties-message / x-unevaluatedProperties-message both

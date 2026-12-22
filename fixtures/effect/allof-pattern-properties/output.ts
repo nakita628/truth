@@ -1,6 +1,6 @@
 import { Schema, SchemaIssue } from 'effect'
 
-export const Extended = Schema.Unknown.check(
+export const ExtendedSchema = Schema.Unknown.check(
   Schema.makeFilter((input) => {
     if (typeof input !== 'object' || input === null || globalThis.Array.isArray(input)) return true
     let $re0: globalThis.RegExp | undefined
@@ -24,4 +24,4 @@ export const Extended = Schema.Unknown.check(
   }),
 ).pipe(Schema.decodeTo(Schema.Struct({ a: Schema.optionalKey(Schema.String) })))
 
-export type Extended = typeof Extended.Type
+export type Extended = typeof ExtendedSchema.Type

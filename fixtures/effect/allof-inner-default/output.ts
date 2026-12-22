@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect'
 
-export const InnerDefault = Schema.Struct({
+export const InnerDefaultSchema = Schema.Struct({
   p: Schema.optionalKey(
     Schema.Struct({
       ...Schema.Struct({ b: Schema.optionalKey(Schema.String) }).fields,
@@ -10,4 +10,4 @@ export const InnerDefault = Schema.Struct({
   ),
 })
 
-export type InnerDefault = typeof InnerDefault.Type
+export type InnerDefault = typeof InnerDefaultSchema.Type

@@ -1,8 +1,8 @@
 import { scope, type } from 'arktype'
 
 const types = scope({
-  Text: 'string',
-  Lengths: [
+  TextSchema: 'string',
+  LengthsSchema: [
     {
       'max?': type('string').narrow(
         (data, ctx) =>
@@ -53,7 +53,7 @@ const types = scope({
         .narrow((data, ctx) => globalThis.Array.from(data).length >= 2 || ctx.mustBe('too short'))
         .narrow((data, ctx) => globalThis.Array.from(data).length <= 3 || ctx.mustBe('too long')),
       'member?': [
-        'Text',
+        'TextSchema',
         '&',
         type('unknown').narrow(
           (data) => typeof data !== 'string' || globalThis.Array.from(data).length <= 1,
@@ -70,6 +70,6 @@ const types = scope({
   ],
 }).export()
 
-export const Lengths = types.Lengths
+export const LengthsSchema = types.LengthsSchema
 
-export type Lengths = typeof Lengths.infer
+export type Lengths = typeof LengthsSchema.infer

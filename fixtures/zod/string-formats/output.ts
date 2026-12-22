@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Formats = z.object({
+export const FormatsSchema = z.object({
   id: z
     .union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)])
     .transform((val) => globalThis.BigInt(val))
@@ -61,4 +61,4 @@ export const Formats = z.object({
   email: z.string().trim().pipe(z.email()).exactOptional(),
 })
 
-export type Formats = z.infer<typeof Formats>
+export type Formats = z.infer<typeof FormatsSchema>

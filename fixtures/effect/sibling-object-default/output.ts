@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect'
 
-export const Defaulted = Schema.Unknown.check(
+export const DefaultedSchema = Schema.Unknown.check(
   Schema.makeFilter((input) =>
     Schema.is(
       Schema.toEncoded(
@@ -27,4 +27,4 @@ export const Defaulted = Schema.Unknown.check(
   ),
 )
 
-export type Defaulted = typeof Defaulted.Type
+export type Defaulted = typeof DefaultedSchema.Type

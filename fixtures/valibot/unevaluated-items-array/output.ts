@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Order = v.object({
+export const OrderSchema = v.object({
   lines: v.exactOptional(v.array(v.object({ sku: v.string() }))),
   none: v.exactOptional(v.array(v.never())),
   closed: v.exactOptional(v.array(v.never())),
@@ -25,4 +25,4 @@ export const Order = v.object({
   ),
 })
 
-export type OrderOutput = v.InferOutput<typeof Order>
+export type Order = v.InferOutput<typeof OrderSchema>

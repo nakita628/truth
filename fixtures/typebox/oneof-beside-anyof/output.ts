@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Contact = Type.Intersect([
+export const ContactSchema = Type.Intersect([
   Type.Object({
     email: Type.Optional(Type.String()),
     phone: Type.Optional(Type.String()),
@@ -55,4 +55,4 @@ export const Contact = Type.Intersect([
   ]),
 ])
 
-export type Contact = Static<typeof Contact>
+export type Contact = Static<typeof ContactSchema>

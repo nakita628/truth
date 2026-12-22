@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Config = Type.Readonly(
+export const ConfigSchema = Type.Readonly(
   Type.Object({
     name: Type.String(),
     tags: Type.Readonly(Type.Array(Type.String())),
@@ -8,4 +8,4 @@ export const Config = Type.Readonly(
   }),
 )
 
-export type Config = Static<typeof Config>
+export type Config = Static<typeof ConfigSchema>

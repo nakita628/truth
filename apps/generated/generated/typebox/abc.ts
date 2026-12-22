@@ -1,7 +1,7 @@
 import { Type, type Static } from 'typebox'
 
-const C = Type.String()
+const CSchema = Type.String()
 
-const B = Type.Object({ c: Type.Optional(C) })
+const BSchema = Type.Object({ c: Type.Optional(CSchema) })
 
-export const A = Type.Object({ b: Type.Optional(B) })
+export const ASchema = Type.Object({ b: Type.Optional(BSchema) })

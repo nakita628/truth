@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect'
 
-export const Batch = Schema.Struct({
+export const BatchSchema = Schema.Struct({
   lines: Schema.optionalKey(
     Schema.Array(Schema.Unknown)
       .check(Schema.isUnique())
@@ -36,4 +36,4 @@ export const Batch = Schema.Struct({
   tags: Schema.optionalKey(Schema.Array(Schema.String).check(Schema.isUnique())),
 })
 
-export type Batch = typeof Batch.Type
+export type Batch = typeof BatchSchema.Type

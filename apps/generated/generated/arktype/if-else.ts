@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Vehicle = type({ type: "'car' | 'truck'" })
+export const VehicleSchema = type({ type: "'car' | 'truck'" })
   .narrow(
     (data) =>
       !type({ 'type?': "'truck'" }).allows(data) ||

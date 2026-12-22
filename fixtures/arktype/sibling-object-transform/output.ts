@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Transformed = type('unknown')
+export const TransformedSchema = type('unknown')
   .narrow((data) => type({ a: 'string' }).allows(data))
   .pipe(
     type({
@@ -17,4 +17,4 @@ export const Transformed = type('unknown')
     ),
   )
 
-export type Transformed = typeof Transformed.infer
+export type Transformed = typeof TransformedSchema.infer

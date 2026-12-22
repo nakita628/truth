@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Conditional = Type.Object({
+export const ConditionalSchema = Type.Object({
   one: Type.Optional(
     Type.Intersect([
       Type.Union([Type.Object({})]),
@@ -131,4 +131,4 @@ export const Conditional = Type.Object({
   ),
 })
 
-export type Conditional = Static<typeof Conditional>
+export type Conditional = Static<typeof ConditionalSchema>

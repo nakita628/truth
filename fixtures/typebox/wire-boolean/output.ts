@@ -1,6 +1,6 @@
 import { Codec, Type, type Static } from 'typebox'
 
-export const Query = Type.Object({
+export const QuerySchema = Type.Object({
   active: Codec(
     Type.String({
       pattern:
@@ -11,4 +11,4 @@ export const Query = Type.Object({
     .Encode((value) => (value ? 'true' : 'false')),
 })
 
-export type Query = Static<typeof Query>
+export type Query = Static<typeof QuerySchema>

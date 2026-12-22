@@ -17,7 +17,7 @@ describe('schemaToValibot', () => {
     )
     const expected = `import * as v from 'valibot'
 
-export const Criteria = v.array(v.string())`
+export const CriteriaSchema = v.array(v.string())`
     expect(result).toBe(expected)
   })
 
@@ -34,7 +34,7 @@ export const Criteria = v.array(v.string())`
 
 export const Schema = v.object({name:v.string(),age:v.exactOptional(v.number())})
 
-export type SchemaOutput = v.InferOutput<typeof Schema>`
+export type Schema = v.InferOutput<typeof Schema>`
     expect(result).toBe(expected)
   })
 
@@ -48,9 +48,9 @@ export type SchemaOutput = v.InferOutput<typeof Schema>`
     })
     const expected = `import * as v from 'valibot'
 
-export const User = v.object({name:v.exactOptional(v.string())})
+export const UserSchema = v.object({name:v.exactOptional(v.string())})
 
-export type UserOutput = v.InferOutput<typeof User>`
+export type User = v.InferOutput<typeof UserSchema>`
     expect(result).toBe(expected)
   })
 
@@ -72,11 +72,9 @@ export type UserOutput = v.InferOutput<typeof User>`
     })
     const expected = `import * as v from 'valibot'
 
-type _Node = {children?: _Node[]}
+export type Node = {children?: Node[]}
 
-export const Node: v.GenericSchema<unknown, _Node> = v.object({children:v.exactOptional(v.array(v.lazy(() => Node)))})
-
-export type NodeOutput = v.InferOutput<typeof Node>`
+export const NodeSchema: v.GenericSchema<unknown, Node> = v.object({children:v.exactOptional(v.array(v.lazy(() => NodeSchema)))})`
     expect(result).toBe(expected)
   })
 
@@ -99,19 +97,13 @@ export type NodeOutput = v.InferOutput<typeof Node>`
     })
     const expected = `import * as v from 'valibot'
 
-type _A = {b?: _B}
+const CSchema = v.string()
 
-type _C = string
+const BSchema = v.object({c:v.exactOptional(CSchema)})
 
-type _B = {c?: _C}
+export const ASchema = v.object({b:v.exactOptional(BSchema)})
 
-const C: v.GenericSchema<unknown, _C> = v.string()
-
-const B: v.GenericSchema<unknown, _B> = v.object({c:v.exactOptional(v.lazy(() => C))})
-
-export const A: v.GenericSchema<unknown, _A> = v.object({b:v.exactOptional(v.lazy(() => B))})
-
-export type AOutput = v.InferOutput<typeof A>`
+export type A = v.InferOutput<typeof ASchema>`
     expect(result).toBe(expected)
   })
 
@@ -133,15 +125,11 @@ export type AOutput = v.InferOutput<typeof A>`
     })
     const expected = `import * as v from 'valibot'
 
-type _User = {address?: _Address}
+const AddressSchema = v.object({street:v.exactOptional(v.string())})
 
-type _Address = {street?: string}
+export const UserSchema = v.object({address:v.exactOptional(AddressSchema)})
 
-const Address: v.GenericSchema<unknown, _Address> = v.object({street:v.exactOptional(v.string())})
-
-export const User: v.GenericSchema<unknown, _User> = v.object({address:v.exactOptional(v.lazy(() => Address))})
-
-export type UserOutput = v.InferOutput<typeof User>`
+export type User = v.InferOutput<typeof UserSchema>`
     expect(result).toBe(expected)
   })
 
@@ -158,11 +146,9 @@ export type UserOutput = v.InferOutput<typeof User>`
     })
     const expected = `import * as v from 'valibot'
 
-type _Schema = {children?: v.InferOutput<typeof Schema>[]}
+export type Schema = {children?: Schema[]}
 
-export const Schema: v.GenericSchema<unknown, _Schema> = v.object({children:v.exactOptional(v.array(v.lazy(() => Schema)))})
-
-export type SchemaOutput = v.InferOutput<typeof Schema>`
+export const Schema: v.GenericSchema<unknown, Schema> = v.object({children:v.exactOptional(v.array(v.lazy(() => Schema)))})`
     expect(result).toBe(expected)
   })
 
@@ -178,9 +164,9 @@ export type SchemaOutput = v.InferOutput<typeof Schema>`
     })
     const expected = `import * as v from 'valibot'
 
-export const Union = v.object({value:v.exactOptional(v.union([v.string(),v.number()]))})
+export const UnionSchema = v.object({value:v.exactOptional(v.union([v.string(),v.number()]))})
 
-export type UnionOutput = v.InferOutput<typeof Union>`
+export type Union = v.InferOutput<typeof UnionSchema>`
     expect(result).toBe(expected)
   })
 
@@ -199,9 +185,9 @@ export type UnionOutput = v.InferOutput<typeof Union>`
     })
     const expected = `import * as v from 'valibot'
 
-export const AllOf = v.object({value:v.exactOptional(v.intersect([v.object({name:v.exactOptional(v.string())}),v.object({age:v.exactOptional(v.number())})]))})
+export const AllOfSchema = v.object({value:v.exactOptional(v.intersect([v.object({name:v.exactOptional(v.string())}),v.object({age:v.exactOptional(v.number())})]))})
 
-export type AllOfOutput = v.InferOutput<typeof AllOf>`
+export type AllOf = v.InferOutput<typeof AllOfSchema>`
     expect(result).toBe(expected)
   })
 
@@ -218,9 +204,9 @@ export type AllOfOutput = v.InferOutput<typeof AllOf>`
     })
     const expected = `import * as v from 'valibot'
 
-export const Enum = v.object({status:v.exactOptional(v.picklist(["active","inactive"]))})
+export const EnumSchema = v.object({status:v.exactOptional(v.picklist(["active","inactive"]))})
 
-export type EnumOutput = v.InferOutput<typeof Enum>`
+export type Enum = v.InferOutput<typeof EnumSchema>`
     expect(result).toBe(expected)
   })
 
@@ -236,9 +222,9 @@ export type EnumOutput = v.InferOutput<typeof Enum>`
     })
     const expected = `import * as v from 'valibot'
 
-export const Const = v.object({type:v.exactOptional(v.literal("user"))})
+export const ConstSchema = v.object({type:v.exactOptional(v.literal("user"))})
 
-export type ConstOutput = v.InferOutput<typeof Const>`
+export type Const = v.InferOutput<typeof ConstSchema>`
     expect(result).toBe(expected)
   })
 
@@ -259,9 +245,9 @@ export type ConstOutput = v.InferOutput<typeof Const>`
     })
     const expected = `import * as v from 'valibot'
 
-export const Format = v.object({email:v.exactOptional(v.pipe(v.string(),v.email())),uuid:v.exactOptional(v.pipe(v.string(),v.regex(/^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/)))})
+export const FormatSchema = v.object({email:v.exactOptional(v.pipe(v.string(),v.email())),uuid:v.exactOptional(v.pipe(v.string(),v.regex(/^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/)))})
 
-export type FormatOutput = v.InferOutput<typeof Format>`
+export type Format = v.InferOutput<typeof FormatSchema>`
     expect(result).toBe(expected)
   })
 
@@ -278,9 +264,9 @@ export type FormatOutput = v.InferOutput<typeof Format>`
     })
     const expected = `import * as v from 'valibot'
 
-export const Pattern = v.object({phone:v.exactOptional(v.pipe(v.string(),v.regex(/^d+$/)))})
+export const PatternSchema = v.object({phone:v.exactOptional(v.pipe(v.string(),v.regex(/^d+$/)))})
 
-export type PatternOutput = v.InferOutput<typeof Pattern>`
+export type Pattern = v.InferOutput<typeof PatternSchema>`
     expect(result).toBe(expected)
   })
 
@@ -298,9 +284,9 @@ export type PatternOutput = v.InferOutput<typeof Pattern>`
     })
     const expected = `import * as v from 'valibot'
 
-export const MinMax = v.object({age:v.exactOptional(v.pipe(v.number(),v.minValue(0),v.maxValue(120)))})
+export const MinMaxSchema = v.object({age:v.exactOptional(v.pipe(v.number(),v.minValue(0),v.maxValue(120)))})
 
-export type MinMaxOutput = v.InferOutput<typeof MinMax>`
+export type MinMax = v.InferOutput<typeof MinMaxSchema>`
     expect(result).toBe(expected)
   })
 
@@ -318,9 +304,9 @@ export type MinMaxOutput = v.InferOutput<typeof MinMax>`
     })
     const expected = `import * as v from 'valibot'
 
-export const Length = v.object({name:v.exactOptional(v.pipe(v.string(),v.minCodePoints(1),v.maxCodePoints(100)))})
+export const LengthSchema = v.object({name:v.exactOptional(v.pipe(v.string(),v.minCodePoints(1),v.maxCodePoints(100)))})
 
-export type LengthOutput = v.InferOutput<typeof Length>`
+export type Length = v.InferOutput<typeof LengthSchema>`
     expect(result).toBe(expected)
   })
 
@@ -336,9 +322,9 @@ export type LengthOutput = v.InferOutput<typeof Length>`
     })
     const expected = `import * as v from 'valibot'
 
-export const Required = v.object({name:v.string(),age:v.number()})
+export const RequiredSchema = v.object({name:v.string(),age:v.number()})
 
-export type RequiredOutput = v.InferOutput<typeof Required>`
+export type Required = v.InferOutput<typeof RequiredSchema>`
     expect(result).toBe(expected)
   })
 
@@ -350,9 +336,9 @@ export type RequiredOutput = v.InferOutput<typeof Required>`
     })
     const expected = `import * as v from 'valibot'
 
-export const Additional = v.record(v.string(),v.string())
+export const AdditionalSchema = v.record(v.string(),v.string())
 
-export type AdditionalOutput = v.InferOutput<typeof Additional>`
+export type Additional = v.InferOutput<typeof AdditionalSchema>`
     expect(result).toBe(expected)
   })
 
@@ -368,9 +354,9 @@ export type AdditionalOutput = v.InferOutput<typeof Additional>`
     })
     const expected = `import * as v from 'valibot'
 
-export const Int = v.object({count:v.pipe(v.number(),v.integer()),score:v.pipe(v.number(),v.integer(),v.minValue(0),v.maxValue(100))})
+export const IntSchema = v.object({count:v.pipe(v.number(),v.integer()),score:v.pipe(v.number(),v.integer(),v.minValue(0),v.maxValue(100))})
 
-export type IntOutput = v.InferOutput<typeof Int>`
+export type Int = v.InferOutput<typeof IntSchema>`
     expect(result).toBe(expected)
   })
 
@@ -387,9 +373,9 @@ export type IntOutput = v.InferOutput<typeof Int>`
     })
     const expected = `import * as v from 'valibot'
 
-export const Array = v.object({items:v.exactOptional(v.array(v.string()))})
+export const ArraySchema = v.object({items:v.exactOptional(v.array(v.string()))})
 
-export type ArrayOutput = v.InferOutput<typeof Array>`
+export type Array = v.InferOutput<typeof ArraySchema>`
     expect(result).toBe(expected)
   })
 
@@ -404,7 +390,7 @@ export type ArrayOutput = v.InferOutput<typeof Array>`
 
 export const Schema = v.strictObject({test:v.string()})
 
-export type SchemaOutput = v.InferOutput<typeof Schema>`
+export type Schema = v.InferOutput<typeof Schema>`
     expect(result).toBe(expected)
   })
 
@@ -419,7 +405,7 @@ export type SchemaOutput = v.InferOutput<typeof Schema>`
 
 export const Schema = v.looseObject({test:v.string()})
 
-export type SchemaOutput = v.InferOutput<typeof Schema>`
+export type Schema = v.InferOutput<typeof Schema>`
     expect(result).toBe(expected)
   })
 
@@ -451,9 +437,9 @@ export const Schema = v.object({name:v.exactOptional(v.string())})`
     })
     const expected = `import * as v from 'valibot'
 
-export const WithDefault = v.object({status:v.optional(v.string(),"active")})
+export const WithDefaultSchema = v.object({status:v.optional(v.string(),"active")})
 
-export type WithDefaultOutput = v.InferOutput<typeof WithDefault>`
+export type WithDefault = v.InferOutput<typeof WithDefaultSchema>`
     expect(result).toBe(expected)
   })
 
@@ -469,9 +455,9 @@ export type WithDefaultOutput = v.InferOutput<typeof WithDefault>`
     })
     const expected = `import * as v from 'valibot'
 
-export const NullDefault = v.object({value:v.optional(v.nullable(v.string()),"x")})
+export const NullDefaultSchema = v.object({value:v.optional(v.nullable(v.string()),"x")})
 
-export type NullDefaultOutput = v.InferOutput<typeof NullDefault>`
+export type NullDefault = v.InferOutput<typeof NullDefaultSchema>`
     expect(result).toBe(expected)
   })
 
@@ -487,9 +473,9 @@ export type NullDefaultOutput = v.InferOutput<typeof NullDefault>`
     })
     const expected = `import * as v from 'valibot'
 
-export const AnyOf = v.object({value:v.exactOptional(v.union([v.string(),v.number()]))})
+export const AnyOfSchema = v.object({value:v.exactOptional(v.union([v.string(),v.number()]))})
 
-export type AnyOfOutput = v.InferOutput<typeof AnyOf>`
+export type AnyOf = v.InferOutput<typeof AnyOfSchema>`
     expect(result).toBe(expected)
   })
 
@@ -504,9 +490,9 @@ export type AnyOfOutput = v.InferOutput<typeof AnyOf>`
     })
     const expected = `import * as v from 'valibot'
 
-export const Arr = v.object({tags:v.pipe(v.array(v.string()),v.minLength(1),v.maxLength(10))})
+export const ArrSchema = v.object({tags:v.pipe(v.array(v.string()),v.minLength(1),v.maxLength(10))})
 
-export type ArrOutput = v.InferOutput<typeof Arr>`
+export type Arr = v.InferOutput<typeof ArrSchema>`
     expect(result).toBe(expected)
   })
 
@@ -521,9 +507,9 @@ export type ArrOutput = v.InferOutput<typeof Arr>`
     })
     const expected = `import * as v from 'valibot'
 
-export const Fixed = v.object({pair:v.pipe(v.array(v.number()),v.length(3))})
+export const FixedSchema = v.object({pair:v.pipe(v.array(v.number()),v.length(3))})
 
-export type FixedOutput = v.InferOutput<typeof Fixed>`
+export type Fixed = v.InferOutput<typeof FixedSchema>`
     expect(result).toBe(expected)
   })
 
@@ -538,9 +524,9 @@ export type FixedOutput = v.InferOutput<typeof Fixed>`
     })
     const expected = `import * as v from 'valibot'
 
-export const Null = v.object({value:v.nullable(v.string())})
+export const NullSchema = v.object({value:v.nullable(v.string())})
 
-export type NullOutput = v.InferOutput<typeof Null>`
+export type Null = v.InferOutput<typeof NullSchema>`
     expect(result).toBe(expected)
   })
 
@@ -554,9 +540,9 @@ export type NullOutput = v.InferOutput<typeof Null>`
     })
     const expected = `import * as v from 'valibot'
 
-export const Def = v.object({enabled:v.optional(v.boolean(),true)})
+export const DefSchema = v.object({enabled:v.optional(v.boolean(),true)})
 
-export type DefOutput = v.InferOutput<typeof Def>`
+export type Def = v.InferOutput<typeof DefSchema>`
     expect(result).toBe(expected)
   })
 
@@ -567,9 +553,9 @@ export type DefOutput = v.InferOutput<typeof Def>`
     })
     const expected = `import * as v from 'valibot'
 
-export const D = v.date()
+export const DSchema = v.date()
 
-export type DOutput = v.InferOutput<typeof D>`
+export type D = v.InferOutput<typeof DSchema>`
     expect(result).toBe(expected)
   })
 
@@ -580,9 +566,9 @@ export type DOutput = v.InferOutput<typeof D>`
     })
     const expected = `import * as v from 'valibot'
 
-export const N = v.null()
+export const NSchema = v.null()
 
-export type NOutput = v.InferOutput<typeof N>`
+export type N = v.InferOutput<typeof NSchema>`
     expect(result).toBe(expected)
   })
 
@@ -593,9 +579,9 @@ export type NOutput = v.InferOutput<typeof N>`
     })
     const expected = `import * as v from 'valibot'
 
-export const Empty = v.object({})
+export const EmptySchema = v.object({})
 
-export type EmptyOutput = v.InferOutput<typeof Empty>`
+export type Empty = v.InferOutput<typeof EmptySchema>`
     expect(result).toBe(expected)
   })
 
@@ -612,7 +598,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         status: { $ref: '#/definitions/Status' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {status?: _Status}\n\ntype _Status = (string | number)\n\nconst Status: v.GenericSchema<unknown, _Status> = v.union([v.string(),v.number()])\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.object({status:v.exactOptional(v.lazy(() => Status))})\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\nconst StatusSchema = v.union([v.string(),v.number()])\n\nexport const RootSchema = v.object({status:v.exactOptional(StatusSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 
@@ -629,7 +615,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         value: { $ref: '#/definitions/Value' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {value?: _Value}\n\ntype _Value = (boolean | string)\n\nconst Value: v.GenericSchema<unknown, _Value> = v.union([v.boolean(),v.string()])\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.object({value:v.exactOptional(v.lazy(() => Value))})\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\nconst ValueSchema = v.union([v.boolean(),v.string()])\n\nexport const RootSchema = v.object({value:v.exactOptional(ValueSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 
@@ -649,7 +635,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         data: { $ref: '#/definitions/Combined' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {data?: _Combined}\n\ntype _Combined = ({a?: string} & {b?: number})\n\nconst Combined: v.GenericSchema<unknown, _Combined> = v.intersect([v.object({a:v.exactOptional(v.string())}),v.object({b:v.exactOptional(v.number())})])\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.object({data:v.exactOptional(v.lazy(() => Combined))})\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\nconst CombinedSchema = v.intersect([v.object({a:v.exactOptional(v.string())}),v.object({b:v.exactOptional(v.number())})])\n\nexport const RootSchema = v.object({data:v.exactOptional(CombinedSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 
@@ -664,7 +650,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         version: { $ref: '#/definitions/Version' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {version?: _Version}\n\ntype _Version = "v1"\n\nconst Version: v.GenericSchema<unknown, _Version> = v.literal("v1")\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.object({version:v.exactOptional(v.lazy(() => Version))})\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\nconst VersionSchema = v.literal("v1")\n\nexport const RootSchema = v.object({version:v.exactOptional(VersionSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 
@@ -679,7 +665,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         color: { $ref: '#/definitions/Color' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {color?: _Color}\n\ntype _Color = ("red" | "green" | "blue")\n\nconst Color: v.GenericSchema<unknown, _Color> = v.picklist(["red","green","blue"])\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.object({color:v.exactOptional(v.lazy(() => Color))})\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\nconst ColorSchema = v.picklist(["red","green","blue"])\n\nexport const RootSchema = v.object({color:v.exactOptional(ColorSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 
@@ -694,7 +680,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         val: { $ref: '#/definitions/SingleVal' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {val?: _SingleVal}\n\ntype _SingleVal = "only"\n\nconst SingleVal: v.GenericSchema<unknown, _SingleVal> = v.literal('only')\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.object({val:v.exactOptional(v.lazy(() => SingleVal))})\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\nconst SingleValSchema = v.literal('only')\n\nexport const RootSchema = v.object({val:v.exactOptional(SingleValSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 
@@ -709,7 +695,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         tags: { $ref: '#/definitions/Tags' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {tags?: _Tags}\n\ntype _Tags = string[]\n\nconst Tags: v.GenericSchema<unknown, _Tags> = v.array(v.string())\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.object({tags:v.exactOptional(v.lazy(() => Tags))})\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\nconst TagsSchema = v.array(v.string())\n\nexport const RootSchema = v.object({tags:v.exactOptional(TagsSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 
@@ -724,7 +710,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         ts: { $ref: '#/definitions/Timestamp' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {ts?: _Timestamp}\n\ntype _Timestamp = globalThis.Date\n\nconst Timestamp: v.GenericSchema<unknown, _Timestamp> = v.date()\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.object({ts:v.exactOptional(v.lazy(() => Timestamp))})\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\nconst TimestampSchema = v.date()\n\nexport const RootSchema = v.object({ts:v.exactOptional(TimestampSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 
@@ -739,7 +725,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         n: { $ref: '#/definitions/Nothing' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {n?: _Nothing}\n\ntype _Nothing = null\n\nconst Nothing: v.GenericSchema<unknown, _Nothing> = v.null()\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.object({n:v.exactOptional(v.lazy(() => Nothing))})\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\nconst NothingSchema = v.null()\n\nexport const RootSchema = v.object({n:v.exactOptional(NothingSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 
@@ -754,7 +740,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         flag: { $ref: '#/definitions/Flag' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {flag?: _Flag}\n\ntype _Flag = boolean\n\nconst Flag: v.GenericSchema<unknown, _Flag> = v.boolean()\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.object({flag:v.exactOptional(v.lazy(() => Flag))})\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\nconst FlagSchema = v.boolean()\n\nexport const RootSchema = v.object({flag:v.exactOptional(FlagSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 
@@ -769,7 +755,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         count: { $ref: '#/definitions/Count' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {count?: _Count}\n\ntype _Count = number\n\nconst Count: v.GenericSchema<unknown, _Count> = v.pipe(v.number(),v.integer())\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.object({count:v.exactOptional(v.lazy(() => Count))})\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\nconst CountSchema = v.pipe(v.number(),v.integer())\n\nexport const RootSchema = v.object({count:v.exactOptional(CountSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 
@@ -784,7 +770,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         l: { $ref: '#/definitions/Loose' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {l?: _Loose}\n\ntype _Loose = { [key: string]: unknown }\n\nconst Loose: v.GenericSchema<unknown, _Loose> = v.looseObject({})\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.object({l:v.exactOptional(v.lazy(() => Loose))})\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\nconst LooseSchema = v.looseObject({})\n\nexport const RootSchema = v.object({l:v.exactOptional(LooseSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 
@@ -799,7 +785,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         d: { $ref: '#/definitions/Dict' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {d?: _Dict}\n\ntype _Dict = { [key: string]: number }\n\nconst Dict: v.GenericSchema<unknown, _Dict> = v.record(v.string(),v.number())\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.object({d:v.exactOptional(v.lazy(() => Dict))})\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\nconst DictSchema = v.record(v.string(),v.number())\n\nexport const RootSchema = v.object({d:v.exactOptional(DictSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 
@@ -814,7 +800,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         neg: { $ref: '#/definitions/Neg' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {neg?: _Neg}\n\ntype _Neg = unknown\n\nconst Neg: v.GenericSchema<unknown, _Neg> = v.custom<unknown>((input) => typeof input !== 'string')\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.object({neg:v.exactOptional(v.lazy(() => Neg))})\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\nconst NegSchema = v.custom<unknown>((input) => typeof input !== 'string')\n\nexport const RootSchema = v.object({neg:v.exactOptional(NegSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 
@@ -836,7 +822,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         data: { $ref: '#/definitions/Special' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\ntype _Root = {data?: _Special}\n\ntype _Special = {"x-value": string; normal?: number}\n\nconst Special: v.GenericSchema<unknown, _Special> = v.object({"x-value":v.string(),normal:v.exactOptional(v.number())})\n\nexport const Root: v.GenericSchema<unknown, _Root> = v.object({data:v.exactOptional(v.lazy(() => Special))})\n\nexport type RootOutput = v.InferOutput<typeof Root>`
+    const expected = `import * as v from 'valibot'\n\nconst SpecialSchema = v.object({"x-value":v.string(),normal:v.exactOptional(v.number())})\n\nexport const RootSchema = v.object({data:v.exactOptional(SpecialSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 
@@ -852,7 +838,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         { readonly: true, exportType: false },
       )
       expect(result).toBe(
-        `import * as v from 'valibot'\n\nexport const User = v.pipe(v.object({name:v.string()}),v.readonly())`,
+        `import * as v from 'valibot'\n\nexport const UserSchema = v.pipe(v.object({name:v.string()}),v.readonly())`,
       )
     })
 
@@ -869,7 +855,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         { readonly: true, exportType: false },
       )
       expect(result).toBe(
-        `import * as v from 'valibot'\n\nexport const List = v.pipe(v.object({items:v.pipe(v.array(v.string()),v.readonly())}),v.readonly())`,
+        `import * as v from 'valibot'\n\nexport const ListSchema = v.pipe(v.object({items:v.pipe(v.array(v.string()),v.readonly())}),v.readonly())`,
       )
     })
 
@@ -878,7 +864,7 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
         { title: 'Name', type: 'string' },
         { readonly: true, exportType: false },
       )
-      expect(result).toBe(`import * as v from 'valibot'\n\nexport const Name = v.string()`)
+      expect(result).toBe(`import * as v from 'valibot'\n\nexport const NameSchema = v.string()`)
     })
   })
 
@@ -893,11 +879,9 @@ export type EmptyOutput = v.InferOutput<typeof Empty>`
       })
       const expected = `import * as v from 'valibot'
 
-type _Tree = {children?: v.InferOutput<typeof Tree>[]}
+export type Tree = {children?: Tree[]}
 
-export const Tree: v.GenericSchema<unknown, _Tree> = v.object({children:v.exactOptional(v.array(v.lazy(() => Tree)))})
-
-export type TreeOutput = v.InferOutput<typeof Tree>`
+export const TreeSchema: v.GenericSchema<unknown, Tree> = v.object({children:v.exactOptional(v.array(v.lazy(() => TreeSchema)))})`
       expect(result).toBe(expected)
     })
 
@@ -921,9 +905,9 @@ export type TreeOutput = v.InferOutput<typeof Tree>`
       )
       const expected = `import * as v from 'valibot'
 
-type _Node = {value: string; next?: _Node}
+type Node = {value: string; next?: Node}
 
-export const Node: v.GenericSchema<unknown, _Node> = v.object({value:v.string(),next:v.exactOptional(v.lazy(() => Node))})`
+export const NodeSchema: v.GenericSchema<unknown, Node> = v.object({value:v.string(),next:v.exactOptional(v.lazy(() => NodeSchema))})`
       expect(result).toBe(expected)
     })
 
@@ -943,7 +927,7 @@ export const Node: v.GenericSchema<unknown, _Node> = v.object({value:v.string(),
         { openapi: true, exportType: false },
       )
       expect(result).toBe(
-        `import * as v from 'valibot'\n\nexport const UserProfile = v.object({name:v.string()})`,
+        `import * as v from 'valibot'\n\nexport const UserProfileSchema = v.object({name:v.string()})`,
       )
     })
   })
@@ -961,9 +945,9 @@ export const Node: v.GenericSchema<unknown, _Node> = v.object({value:v.string(),
       })
       const expected = `import * as v from 'valibot'
 
-export const User = v.object({id:v.pipe(v.pipe(v.string(),v.regex(/^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/)),v.brand("UserId")),name:v.string()})
+export const UserSchema = v.object({id:v.pipe(v.pipe(v.string(),v.regex(/^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/)),v.brand("UserId")),name:v.string()})
 
-export type UserOutput = v.InferOutput<typeof User>`
+export type User = v.InferOutput<typeof UserSchema>`
       expect(result).toBe(expected)
     })
 
@@ -979,9 +963,9 @@ export type UserOutput = v.InferOutput<typeof User>`
       })
       const expected = `import * as v from 'valibot'
 
-export const Product = v.object({price:v.pipe(v.pipe(v.number(),v.minValue(0)),v.brand("Price")),quantity:v.pipe(v.pipe(v.number(),v.integer(),v.minValue(0)),v.brand("Quantity"))})
+export const ProductSchema = v.object({price:v.pipe(v.pipe(v.number(),v.minValue(0)),v.brand("Price")),quantity:v.pipe(v.pipe(v.number(),v.integer(),v.minValue(0)),v.brand("Quantity"))})
 
-export type ProductOutput = v.InferOutput<typeof Product>`
+export type Product = v.InferOutput<typeof ProductSchema>`
       expect(result).toBe(expected)
     })
 
@@ -996,9 +980,9 @@ export type ProductOutput = v.InferOutput<typeof Product>`
       })
       const expected = `import * as v from 'valibot'
 
-export const TagList = v.pipe(v.pipe(v.array(v.string()),v.minLength(1),v.maxLength(10)),v.brand("Tags"))
+export const TagListSchema = v.pipe(v.pipe(v.array(v.string()),v.minLength(1),v.maxLength(10)),v.brand("Tags"))
 
-export type TagListOutput = v.InferOutput<typeof TagList>`
+export type TagList = v.InferOutput<typeof TagListSchema>`
       expect(result).toBe(expected)
     })
 
@@ -1011,9 +995,9 @@ export type TagListOutput = v.InferOutput<typeof TagList>`
       })
       const expected = `import * as v from 'valibot'
 
-export const Email = v.pipe(v.pipe(v.string(),v.email()),v.brand("Email"))
+export const EmailSchema = v.pipe(v.pipe(v.string(),v.email()),v.brand("Email"))
 
-export type EmailOutput = v.InferOutput<typeof Email>`
+export type Email = v.InferOutput<typeof EmailSchema>`
       expect(result).toBe(expected)
     })
 
@@ -1028,9 +1012,9 @@ export type EmailOutput = v.InferOutput<typeof Email>`
       })
       const expected = `import * as v from 'valibot'
 
-export const NullableId = v.object({id:v.pipe(v.nullable(v.string()),v.brand("NullableId"))})
+export const NullableIdSchema = v.object({id:v.pipe(v.nullable(v.string()),v.brand("NullableId"))})
 
-export type NullableIdOutput = v.InferOutput<typeof NullableId>`
+export type NullableId = v.InferOutput<typeof NullableIdSchema>`
       expect(result).toBe(expected)
     })
 
@@ -1045,9 +1029,9 @@ export type NullableIdOutput = v.InferOutput<typeof NullableId>`
       })
       const expected = `import * as v from 'valibot'
 
-export const Config = v.object({role:v.pipe(v.optional(v.string(),"user"),v.brand("Role"))})
+export const ConfigSchema = v.object({role:v.pipe(v.optional(v.string(),"user"),v.brand("Role"))})
 
-export type ConfigOutput = v.InferOutput<typeof Config>`
+export type Config = v.InferOutput<typeof ConfigSchema>`
       expect(result).toBe(expected)
     })
 
@@ -1061,9 +1045,9 @@ export type ConfigOutput = v.InferOutput<typeof Config>`
       })
       const expected = `import * as v from 'valibot'
 
-export const Username = v.pipe(v.pipe(v.string(),v.minCodePoints(3),v.maxCodePoints(20)),v.brand("Username"))
+export const UsernameSchema = v.pipe(v.pipe(v.string(),v.minCodePoints(3),v.maxCodePoints(20)),v.brand("Username"))
 
-export type UsernameOutput = v.InferOutput<typeof Username>`
+export type Username = v.InferOutput<typeof UsernameSchema>`
       expect(result).toBe(expected)
     })
 
@@ -1075,9 +1059,9 @@ export type UsernameOutput = v.InferOutput<typeof Username>`
       })
       const expected = `import * as v from 'valibot'
 
-export const Flag = v.pipe(v.boolean(),v.brand("Flag"))
+export const FlagSchema = v.pipe(v.boolean(),v.brand("Flag"))
 
-export type FlagOutput = v.InferOutput<typeof Flag>`
+export type Flag = v.InferOutput<typeof FlagSchema>`
       expect(result).toBe(expected)
     })
 
@@ -1088,9 +1072,9 @@ export type FlagOutput = v.InferOutput<typeof Flag>`
       })
       const expected = `import * as v from 'valibot'
 
-export const Plain = v.string()
+export const PlainSchema = v.string()
 
-export type PlainOutput = v.InferOutput<typeof Plain>`
+export type Plain = v.InferOutput<typeof PlainSchema>`
       expect(result).toBe(expected)
     })
   })
@@ -1170,7 +1154,7 @@ describe('a module is its comments, its import, what the root reads, the root an
 
 export const Schema = v.string()
 
-export type SchemaOutput = v.InferOutput<typeof Schema>`,
+export type Schema = v.InferOutput<typeof Schema>`,
     ],
     // What the root reads is declared ahead of it, and the root is annotated.
     [
@@ -1184,13 +1168,9 @@ export type SchemaOutput = v.InferOutput<typeof Schema>`,
       { exportType: false },
       `import * as v from 'valibot'
 
-type _Zoo = {animal: _Animal}
+const AnimalSchema = v.string()
 
-type _Animal = string
-
-const Animal: v.GenericSchema<unknown, _Animal> = v.string()
-
-export const Zoo: v.GenericSchema<unknown, _Zoo> = v.object({animal:v.lazy(() => Animal)})`,
+export const ZooSchema = v.object({animal:AnimalSchema})`,
     ],
     [
       { type: 'string', 'x-transform': 'v.transform((value) => value.trim())' },

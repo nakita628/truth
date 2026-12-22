@@ -1,6 +1,6 @@
 import { Schema, SchemaTransformation } from 'effect'
 
-export const Payload = Schema.Unknown.pipe(
+export const PayloadSchema = Schema.Unknown.pipe(
   Schema.decodeTo(
     Schema.Unknown,
     SchemaTransformation.transform<unknown, unknown>({
@@ -23,4 +23,4 @@ export const Payload = Schema.Unknown.pipe(
   ),
 )
 
-export type Payload = typeof Payload.Type
+export type Payload = typeof PayloadSchema.Type

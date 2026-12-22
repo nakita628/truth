@@ -17,7 +17,7 @@ describe('schemaToEffect', () => {
     )
     const expected = `import { Schema } from "effect"
 
-export const Criteria = Schema.Array(Schema.String)`
+export const CriteriaSchema = Schema.Array(Schema.String)`
     expect(result).toBe(expected)
   })
 
@@ -48,9 +48,9 @@ export type Schema_ = typeof Schema_.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const User = Schema.Struct({name:Schema.optionalKey(Schema.String)})
+export const UserSchema = Schema.Struct({name:Schema.optionalKey(Schema.String)})
 
-export type User = typeof User.Type`
+export type User = typeof UserSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -72,11 +72,9 @@ export type User = typeof User.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Node = {readonly children?: readonly _Node[]}
+export type Node = {readonly children?: readonly Node[]}
 
-export const Node: Schema.Schema<_Node> = Schema.Struct({children:Schema.optionalKey(Schema.Array(Schema.suspend(() => Node)))})
-
-export type Node = typeof Node.Type`
+export const NodeSchema: Schema.Schema<Node> = Schema.Struct({children:Schema.optionalKey(Schema.Array(Schema.suspend(() => NodeSchema)))})`
     expect(result).toBe(expected)
   })
 
@@ -99,19 +97,13 @@ export type Node = typeof Node.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _A = {readonly b?: _B}
+const CSchema = Schema.String
 
-type _C = string
+const BSchema = Schema.Struct({c:Schema.optionalKey(CSchema)})
 
-type _B = {readonly c?: _C}
+export const ASchema = Schema.Struct({b:Schema.optionalKey(BSchema)})
 
-const C: Schema.Schema<_C> = Schema.String
-
-const B: Schema.Schema<_B> = Schema.Struct({c:Schema.optionalKey(Schema.suspend(() => C))})
-
-export const A: Schema.Schema<_A> = Schema.Struct({b:Schema.optionalKey(Schema.suspend(() => B))})
-
-export type A = typeof A.Type`
+export type A = typeof ASchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -133,15 +125,11 @@ export type A = typeof A.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _User = {readonly address?: _Address}
+const AddressSchema = Schema.Struct({street:Schema.optionalKey(Schema.String)})
 
-type _Address = {readonly street?: string}
+export const UserSchema = Schema.Struct({address:Schema.optionalKey(AddressSchema)})
 
-const Address: Schema.Schema<_Address> = Schema.Struct({street:Schema.optionalKey(Schema.String)})
-
-export const User: Schema.Schema<_User> = Schema.Struct({address:Schema.optionalKey(Schema.suspend(() => Address))})
-
-export type User = typeof User.Type`
+export type User = typeof UserSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -158,11 +146,9 @@ export type User = typeof User.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Schema_ = {readonly children?: readonly typeof Schema_.Type[]}
+export type Schema_ = {readonly children?: readonly Schema_[]}
 
-export const Schema_: Schema.Schema<_Schema_> = Schema.Struct({children:Schema.optionalKey(Schema.Array(Schema.suspend(() => Schema_)))})
-
-export type Schema_ = typeof Schema_.Type`
+export const Schema_: Schema.Schema<Schema_> = Schema.Struct({children:Schema.optionalKey(Schema.Array(Schema.suspend(() => Schema_)))})`
     expect(result).toBe(expected)
   })
 
@@ -178,9 +164,9 @@ export type Schema_ = typeof Schema_.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Union = Schema.Struct({value:Schema.optionalKey(Schema.Union([Schema.String,Schema.Number]))})
+export const UnionSchema = Schema.Struct({value:Schema.optionalKey(Schema.Union([Schema.String,Schema.Number]))})
 
-export type Union = typeof Union.Type`
+export type Union = typeof UnionSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -199,9 +185,9 @@ export type Union = typeof Union.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const AllOf = Schema.Struct({value:Schema.optionalKey(Schema.Struct({...Schema.Struct({name:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({age:Schema.optionalKey(Schema.Number)}).fields}))})
+export const AllOfSchema = Schema.Struct({value:Schema.optionalKey(Schema.Struct({...Schema.Struct({name:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({age:Schema.optionalKey(Schema.Number)}).fields}))})
 
-export type AllOf = typeof AllOf.Type`
+export type AllOf = typeof AllOfSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -218,9 +204,9 @@ export type AllOf = typeof AllOf.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Enum = Schema.Struct({status:Schema.optionalKey(Schema.Literals(["active","inactive"]))})
+export const EnumSchema = Schema.Struct({status:Schema.optionalKey(Schema.Literals(["active","inactive"]))})
 
-export type Enum = typeof Enum.Type`
+export type Enum = typeof EnumSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -236,9 +222,9 @@ export type Enum = typeof Enum.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Const = Schema.Struct({type:Schema.optionalKey(Schema.Literal("user"))})
+export const ConstSchema = Schema.Struct({type:Schema.optionalKey(Schema.Literal("user"))})
 
-export type Const = typeof Const.Type`
+export type Const = typeof ConstSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -259,9 +245,9 @@ export type Const = typeof Const.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Format = Schema.Struct({email:Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$/))),uuid:Schema.optionalKey(Schema.String.check(Schema.isUUID()))})
+export const FormatSchema = Schema.Struct({email:Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$/))),uuid:Schema.optionalKey(Schema.String.check(Schema.isUUID()))})
 
-export type Format = typeof Format.Type`
+export type Format = typeof FormatSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -278,9 +264,9 @@ export type Format = typeof Format.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Pattern = Schema.Struct({phone:Schema.optionalKey(Schema.String.check(Schema.isPattern(/^d+$/)))})
+export const PatternSchema = Schema.Struct({phone:Schema.optionalKey(Schema.String.check(Schema.isPattern(/^d+$/)))})
 
-export type Pattern = typeof Pattern.Type`
+export type Pattern = typeof PatternSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -298,9 +284,9 @@ export type Pattern = typeof Pattern.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const MinMax = Schema.Struct({age:Schema.optionalKey(Schema.Number.check(Schema.isGreaterThanOrEqualTo(0),Schema.isLessThanOrEqualTo(120)))})
+export const MinMaxSchema = Schema.Struct({age:Schema.optionalKey(Schema.Number.check(Schema.isGreaterThanOrEqualTo(0),Schema.isLessThanOrEqualTo(120)))})
 
-export type MinMax = typeof MinMax.Type`
+export type MinMax = typeof MinMaxSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -318,9 +304,9 @@ export type MinMax = typeof MinMax.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Length = Schema.Struct({name:Schema.optionalKey(Schema.String.check(Schema.isMinCodePoints(1),Schema.isMaxCodePoints(100)))})
+export const LengthSchema = Schema.Struct({name:Schema.optionalKey(Schema.String.check(Schema.isMinCodePoints(1),Schema.isMaxCodePoints(100)))})
 
-export type Length = typeof Length.Type`
+export type Length = typeof LengthSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -336,9 +322,9 @@ export type Length = typeof Length.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Required = Schema.Struct({name:Schema.String,age:Schema.Number})
+export const RequiredSchema = Schema.Struct({name:Schema.String,age:Schema.Number})
 
-export type Required = typeof Required.Type`
+export type Required = typeof RequiredSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -350,9 +336,9 @@ export type Required = typeof Required.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Additional = Schema.Record(Schema.String,Schema.String)
+export const AdditionalSchema = Schema.Record(Schema.String,Schema.String)
 
-export type Additional = typeof Additional.Type`
+export type Additional = typeof AdditionalSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -368,9 +354,9 @@ export type Additional = typeof Additional.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Int = Schema.Struct({count:Schema.Number.check(Schema.isInt()),score:Schema.Number.check(Schema.isInt(),Schema.isGreaterThanOrEqualTo(0),Schema.isLessThanOrEqualTo(100))})
+export const IntSchema = Schema.Struct({count:Schema.Number.check(Schema.isInt()),score:Schema.Number.check(Schema.isInt(),Schema.isGreaterThanOrEqualTo(0),Schema.isLessThanOrEqualTo(100))})
 
-export type Int = typeof Int.Type`
+export type Int = typeof IntSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -387,9 +373,9 @@ export type Int = typeof Int.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Arr = Schema.Struct({items:Schema.optionalKey(Schema.Array(Schema.String))})
+export const ArrSchema = Schema.Struct({items:Schema.optionalKey(Schema.Array(Schema.String))})
 
-export type Arr = typeof Arr.Type`
+export type Arr = typeof ArrSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -421,9 +407,9 @@ export const Schema_ = Schema.Struct({name:Schema.optionalKey(Schema.String)})`
     })
     const expected = `import { Effect, Schema } from "effect"
 
-export const WithDefault = Schema.Struct({status:Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("active")))})
+export const WithDefaultSchema = Schema.Struct({status:Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("active")))})
 
-export type WithDefault = typeof WithDefault.Type`
+export type WithDefault = typeof WithDefaultSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -439,9 +425,9 @@ export type WithDefault = typeof WithDefault.Type`
     })
     const expected = `import { Effect, Schema } from "effect"
 
-export const NullDefault = Schema.Struct({value:Schema.NullOr(Schema.String).pipe(Schema.withDecodingDefault(Effect.succeed("x")))})
+export const NullDefaultSchema = Schema.Struct({value:Schema.NullOr(Schema.String).pipe(Schema.withDecodingDefault(Effect.succeed("x")))})
 
-export type NullDefault = typeof NullDefault.Type`
+export type NullDefault = typeof NullDefaultSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -457,9 +443,9 @@ export type NullDefault = typeof NullDefault.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const AnyOf = Schema.Struct({value:Schema.optionalKey(Schema.Union([Schema.String,Schema.Number]))})
+export const AnyOfSchema = Schema.Struct({value:Schema.optionalKey(Schema.Union([Schema.String,Schema.Number]))})
 
-export type AnyOf = typeof AnyOf.Type`
+export type AnyOf = typeof AnyOfSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -474,9 +460,9 @@ export type AnyOf = typeof AnyOf.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Arr = Schema.Struct({tags:Schema.Array(Schema.String).check(Schema.isMinLength(1),Schema.isMaxLength(10))})
+export const ArrSchema = Schema.Struct({tags:Schema.Array(Schema.String).check(Schema.isMinLength(1),Schema.isMaxLength(10))})
 
-export type Arr = typeof Arr.Type`
+export type Arr = typeof ArrSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -491,9 +477,9 @@ export type Arr = typeof Arr.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Fixed = Schema.Struct({pair:Schema.Array(Schema.Number).check(Schema.isBetweenLength(3,3))})
+export const FixedSchema = Schema.Struct({pair:Schema.Array(Schema.Number).check(Schema.isBetweenLength(3,3))})
 
-export type Fixed = typeof Fixed.Type`
+export type Fixed = typeof FixedSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -508,9 +494,9 @@ export type Fixed = typeof Fixed.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Null = Schema.Struct({value:Schema.NullOr(Schema.String)})
+export const NullSchema = Schema.Struct({value:Schema.NullOr(Schema.String)})
 
-export type Null = typeof Null.Type`
+export type Null = typeof NullSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -524,9 +510,9 @@ export type Null = typeof Null.Type`
     })
     const expected = `import { Effect, Schema } from "effect"
 
-export const Def = Schema.Struct({enabled:Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true)))})
+export const DefSchema = Schema.Struct({enabled:Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true)))})
 
-export type Def = typeof Def.Type`
+export type Def = typeof DefSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -537,9 +523,9 @@ export type Def = typeof Def.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const D = Schema.Date
+export const DSchema = Schema.Date
 
-export type D = typeof D.Type`
+export type D = typeof DSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -550,9 +536,9 @@ export type D = typeof D.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const N = Schema.Null
+export const NSchema = Schema.Null
 
-export type N = typeof N.Type`
+export type N = typeof NSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -563,9 +549,9 @@ export type N = typeof N.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Empty = Schema.Struct({})
+export const EmptySchema = Schema.Struct({})
 
-export type Empty = typeof Empty.Type`
+export type Empty = typeof EmptySchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -584,15 +570,11 @@ export type Empty = typeof Empty.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly status?: _Status}
+const StatusSchema = Schema.Union([Schema.String,Schema.Number])
 
-type _Status = (string | number)
+export const RootSchema = Schema.Struct({status:Schema.optionalKey(StatusSchema)})
 
-const Status: Schema.Schema<_Status> = Schema.Union([Schema.String,Schema.Number])
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({status:Schema.optionalKey(Schema.suspend(() => Status))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -611,15 +593,11 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly value?: _Value}
+const ValueSchema = Schema.Union([Schema.Boolean,Schema.String])
 
-type _Value = (boolean | string)
+export const RootSchema = Schema.Struct({value:Schema.optionalKey(ValueSchema)})
 
-const Value: Schema.Schema<_Value> = Schema.Union([Schema.Boolean,Schema.String])
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({value:Schema.optionalKey(Schema.suspend(() => Value))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -641,15 +619,11 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly data?: _Combined}
+const CombinedSchema = Schema.Struct({...Schema.Struct({a:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({b:Schema.optionalKey(Schema.Number)}).fields})
 
-type _Combined = ({readonly a?: string} & {readonly b?: number})
+export const RootSchema = Schema.Struct({data:Schema.optionalKey(CombinedSchema)})
 
-const Combined: Schema.Schema<_Combined> = Schema.Struct({...Schema.Struct({a:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({b:Schema.optionalKey(Schema.Number)}).fields})
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({data:Schema.optionalKey(Schema.suspend(() => Combined))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -666,15 +640,11 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly version?: _Version}
+const VersionSchema = Schema.Literal("v1")
 
-type _Version = "v1"
+export const RootSchema = Schema.Struct({version:Schema.optionalKey(VersionSchema)})
 
-const Version: Schema.Schema<_Version> = Schema.Literal("v1")
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({version:Schema.optionalKey(Schema.suspend(() => Version))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -691,15 +661,11 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly color?: _Color}
+const ColorSchema = Schema.Literals(["red","green","blue"])
 
-type _Color = ("red" | "green" | "blue")
+export const RootSchema = Schema.Struct({color:Schema.optionalKey(ColorSchema)})
 
-const Color: Schema.Schema<_Color> = Schema.Literals(["red","green","blue"])
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({color:Schema.optionalKey(Schema.suspend(() => Color))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -716,15 +682,11 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly val?: _SingleVal}
+const SingleValSchema = Schema.Literal("only")
 
-type _SingleVal = "only"
+export const RootSchema = Schema.Struct({val:Schema.optionalKey(SingleValSchema)})
 
-const SingleVal: Schema.Schema<_SingleVal> = Schema.Literal("only")
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({val:Schema.optionalKey(Schema.suspend(() => SingleVal))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -741,15 +703,11 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly tags?: _Tags}
+const TagsSchema = Schema.Array(Schema.String)
 
-type _Tags = readonly string[]
+export const RootSchema = Schema.Struct({tags:Schema.optionalKey(TagsSchema)})
 
-const Tags: Schema.Schema<_Tags> = Schema.Array(Schema.String)
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({tags:Schema.optionalKey(Schema.suspend(() => Tags))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -766,15 +724,11 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly ts?: _Timestamp}
+const TimestampSchema = Schema.Date
 
-type _Timestamp = globalThis.Date
+export const RootSchema = Schema.Struct({ts:Schema.optionalKey(TimestampSchema)})
 
-const Timestamp: Schema.Schema<_Timestamp> = Schema.Date
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({ts:Schema.optionalKey(Schema.suspend(() => Timestamp))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -791,15 +745,11 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly n?: _Nothing}
+const NothingSchema = Schema.Null
 
-type _Nothing = null
+export const RootSchema = Schema.Struct({n:Schema.optionalKey(NothingSchema)})
 
-const Nothing: Schema.Schema<_Nothing> = Schema.Null
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({n:Schema.optionalKey(Schema.suspend(() => Nothing))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -816,15 +766,11 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly flag?: _Flag}
+const FlagSchema = Schema.Boolean
 
-type _Flag = boolean
+export const RootSchema = Schema.Struct({flag:Schema.optionalKey(FlagSchema)})
 
-const Flag: Schema.Schema<_Flag> = Schema.Boolean
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({flag:Schema.optionalKey(Schema.suspend(() => Flag))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -841,15 +787,11 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly count?: _Count}
+const CountSchema = Schema.Number.check(Schema.isInt())
 
-type _Count = number
+export const RootSchema = Schema.Struct({count:Schema.optionalKey(CountSchema)})
 
-const Count: Schema.Schema<_Count> = Schema.Number.check(Schema.isInt())
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({count:Schema.optionalKey(Schema.suspend(() => Count))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -866,15 +808,11 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly l?: _Loose}
+const LooseSchema = Schema.Record(Schema.String,Schema.Unknown)
 
-type _Loose = { [key: string]: unknown }
+export const RootSchema = Schema.Struct({l:Schema.optionalKey(LooseSchema)})
 
-const Loose: Schema.Schema<_Loose> = Schema.Record(Schema.String,Schema.Unknown)
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({l:Schema.optionalKey(Schema.suspend(() => Loose))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -891,15 +829,11 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly d?: _Dict}
+const DictSchema = Schema.Record(Schema.String,Schema.Number)
 
-type _Dict = { [key: string]: number }
+export const RootSchema = Schema.Struct({d:Schema.optionalKey(DictSchema)})
 
-const Dict: Schema.Schema<_Dict> = Schema.Record(Schema.String,Schema.Number)
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({d:Schema.optionalKey(Schema.suspend(() => Dict))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -916,15 +850,11 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly neg?: _Neg}
+const NegSchema = Schema.Unknown.check(Schema.makeFilter((input) => typeof input !== 'string'))
 
-type _Neg = unknown
+export const RootSchema = Schema.Struct({neg:Schema.optionalKey(NegSchema)})
 
-const Neg: Schema.Schema<_Neg> = Schema.Unknown.check(Schema.makeFilter((input) => typeof input !== 'string'))
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({neg:Schema.optionalKey(Schema.suspend(() => Neg))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -948,15 +878,11 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly data?: _Special}
+const SpecialSchema = Schema.Struct({"x-value":Schema.String,normal:Schema.optionalKey(Schema.Number)})
 
-type _Special = {readonly "x-value": string; readonly normal?: number}
+export const RootSchema = Schema.Struct({data:Schema.optionalKey(SpecialSchema)})
 
-const Special: Schema.Schema<_Special> = Schema.Struct({"x-value":Schema.String,normal:Schema.optionalKey(Schema.Number)})
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({data:Schema.optionalKey(Schema.suspend(() => Special))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -972,9 +898,9 @@ export type Root = typeof Root.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Loose = Schema.StructWithRest(Schema.Struct({name:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)])
+export const LooseSchema = Schema.StructWithRest(Schema.Struct({name:Schema.String}),[Schema.Record(Schema.String,Schema.Unknown)])
 
-export type Loose = typeof Loose.Type`
+export type Loose = typeof LooseSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -986,9 +912,9 @@ export type Loose = typeof Loose.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const AnyObj = Schema.Record(Schema.String,Schema.Unknown)
+export const AnyObjSchema = Schema.Record(Schema.String,Schema.Unknown)
 
-export type AnyObj = typeof AnyObj.Type`
+export type AnyObj = typeof AnyObjSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -1003,9 +929,9 @@ export type AnyObj = typeof AnyObj.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const Special = Schema.Struct({"x-value":Schema.String})
+export const SpecialSchema = Schema.Struct({"x-value":Schema.String})
 
-export type Special = typeof Special.Type`
+export type Special = typeof SpecialSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -1028,19 +954,13 @@ export type Special = typeof Special.Type`
     })
     const expected = `import { Schema } from "effect"
 
-type _Root = {readonly wrap?: _Wrapper}
+const InnerSchema = Schema.String
 
-type _Inner = string
+const WrapperSchema = Schema.Struct({inner:Schema.optionalKey(InnerSchema)})
 
-type _Wrapper = {readonly inner?: _Inner}
+export const RootSchema = Schema.Struct({wrap:Schema.optionalKey(WrapperSchema)})
 
-const Inner: Schema.Schema<_Inner> = Schema.String
-
-const Wrapper: Schema.Schema<_Wrapper> = Schema.Struct({inner:Schema.optionalKey(Schema.suspend(() => Inner))})
-
-export const Root: Schema.Schema<_Root> = Schema.Struct({wrap:Schema.optionalKey(Schema.suspend(() => Wrapper))})
-
-export type Root = typeof Root.Type`
+export type Root = typeof RootSchema.Type`
     expect(result).toBe(expected)
   })
 
@@ -1055,11 +975,9 @@ export type Root = typeof Root.Type`
       })
       const expected = `import { Schema } from "effect"
 
-type _Tree = {readonly children?: readonly typeof Tree.Type[]}
+export type Tree = {readonly children?: readonly Tree[]}
 
-export const Tree: Schema.Schema<_Tree> = Schema.Struct({children:Schema.optionalKey(Schema.Array(Schema.suspend(() => Tree)))})
-
-export type Tree = typeof Tree.Type`
+export const TreeSchema: Schema.Schema<Tree> = Schema.Struct({children:Schema.optionalKey(Schema.Array(Schema.suspend(() => TreeSchema)))})`
       expect(result).toBe(expected)
     })
 
@@ -1083,9 +1001,9 @@ export type Tree = typeof Tree.Type`
       )
       const expected = `import { Schema } from "effect"
 
-type _Node = {readonly value: string; readonly next?: _Node}
+type Node = {readonly value: string; readonly next?: Node}
 
-export const Node: Schema.Schema<_Node> = Schema.Struct({value:Schema.String,next:Schema.optionalKey(Schema.suspend(() => Node))})`
+export const NodeSchema: Schema.Schema<Node> = Schema.Struct({value:Schema.String,next:Schema.optionalKey(Schema.suspend(() => NodeSchema))})`
       expect(result).toBe(expected)
     })
 
@@ -1115,9 +1033,9 @@ export const Node: Schema.Schema<_Node> = Schema.Struct({value:Schema.String,nex
       })
       const expected = `import { Schema } from "effect"
 
-export const User = Schema.Struct({id:Schema.String.check(Schema.isUUID()).pipe(Schema.brand("UserId")),name:Schema.String})
+export const UserSchema = Schema.Struct({id:Schema.String.check(Schema.isUUID()).pipe(Schema.brand("UserId")),name:Schema.String})
 
-export type User = typeof User.Type`
+export type User = typeof UserSchema.Type`
       expect(result).toBe(expected)
     })
 
@@ -1133,9 +1051,9 @@ export type User = typeof User.Type`
       })
       const expected = `import { Schema } from "effect"
 
-export const Product = Schema.Struct({price:Schema.Number.check(Schema.isGreaterThanOrEqualTo(0)).pipe(Schema.brand("Price")),quantity:Schema.Number.check(Schema.isInt(),Schema.isGreaterThanOrEqualTo(0)).pipe(Schema.brand("Quantity"))})
+export const ProductSchema = Schema.Struct({price:Schema.Number.check(Schema.isGreaterThanOrEqualTo(0)).pipe(Schema.brand("Price")),quantity:Schema.Number.check(Schema.isInt(),Schema.isGreaterThanOrEqualTo(0)).pipe(Schema.brand("Quantity"))})
 
-export type Product = typeof Product.Type`
+export type Product = typeof ProductSchema.Type`
       expect(result).toBe(expected)
     })
 
@@ -1150,9 +1068,9 @@ export type Product = typeof Product.Type`
       })
       const expected = `import { Schema } from "effect"
 
-export const TagList = Schema.Array(Schema.String).check(Schema.isMinLength(1),Schema.isMaxLength(10)).pipe(Schema.brand("Tags"))
+export const TagListSchema = Schema.Array(Schema.String).check(Schema.isMinLength(1),Schema.isMaxLength(10)).pipe(Schema.brand("Tags"))
 
-export type TagList = typeof TagList.Type`
+export type TagList = typeof TagListSchema.Type`
       expect(result).toBe(expected)
     })
 
@@ -1165,9 +1083,9 @@ export type TagList = typeof TagList.Type`
       })
       const expected = `import { Schema } from "effect"
 
-export const Email = Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$/)).pipe(Schema.brand("Email"))
+export const EmailSchema = Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$/)).pipe(Schema.brand("Email"))
 
-export type Email = typeof Email.Type`
+export type Email = typeof EmailSchema.Type`
       expect(result).toBe(expected)
     })
 
@@ -1182,9 +1100,9 @@ export type Email = typeof Email.Type`
       })
       const expected = `import { Schema } from "effect"
 
-export const NullableId = Schema.Struct({id:Schema.NullOr(Schema.String).pipe(Schema.brand("NullableId"))})
+export const NullableIdSchema = Schema.Struct({id:Schema.NullOr(Schema.String).pipe(Schema.brand("NullableId"))})
 
-export type NullableId = typeof NullableId.Type`
+export type NullableId = typeof NullableIdSchema.Type`
       expect(result).toBe(expected)
     })
 
@@ -1199,9 +1117,9 @@ export type NullableId = typeof NullableId.Type`
       })
       const expected = `import { Effect, Schema } from "effect"
 
-export const Config = Schema.Struct({role:Schema.String.pipe(Schema.brand("Role")).pipe(Schema.withDecodingDefault(Effect.succeed("user")))})
+export const ConfigSchema = Schema.Struct({role:Schema.String.pipe(Schema.brand("Role")).pipe(Schema.withDecodingDefault(Effect.succeed("user")))})
 
-export type Config = typeof Config.Type`
+export type Config = typeof ConfigSchema.Type`
       expect(result).toBe(expected)
     })
 
@@ -1215,9 +1133,9 @@ export type Config = typeof Config.Type`
       })
       const expected = `import { Schema } from "effect"
 
-export const Username = Schema.String.check(Schema.isMinCodePoints(3),Schema.isMaxCodePoints(20)).pipe(Schema.brand("Username"))
+export const UsernameSchema = Schema.String.check(Schema.isMinCodePoints(3),Schema.isMaxCodePoints(20)).pipe(Schema.brand("Username"))
 
-export type Username = typeof Username.Type`
+export type Username = typeof UsernameSchema.Type`
       expect(result).toBe(expected)
     })
 
@@ -1229,9 +1147,9 @@ export type Username = typeof Username.Type`
       })
       const expected = `import { Schema } from "effect"
 
-export const Flag = Schema.Boolean.pipe(Schema.brand("Flag"))
+export const FlagSchema = Schema.Boolean.pipe(Schema.brand("Flag"))
 
-export type Flag = typeof Flag.Type`
+export type Flag = typeof FlagSchema.Type`
       expect(result).toBe(expected)
     })
 
@@ -1242,9 +1160,9 @@ export type Flag = typeof Flag.Type`
       })
       const expected = `import { Schema } from "effect"
 
-export const Plain = Schema.String
+export const PlainSchema = Schema.String
 
-export type Plain = typeof Plain.Type`
+export type Plain = typeof PlainSchema.Type`
       expect(result).toBe(expected)
     })
 
@@ -1256,9 +1174,9 @@ export type Plain = typeof Plain.Type`
       })
       const expected = `import { Schema } from "effect"
 
-export const Id = Schema.String.pipe(Schema.brand("Id"))
+export const IdSchema = Schema.String.pipe(Schema.brand("Id"))
 
-export type Id = typeof Id.Type`
+export type Id = typeof IdSchema.Type`
       expect(result).toBe(expected)
     })
   })
@@ -1360,13 +1278,9 @@ export const Schema_ = Schema.String.pipe(Schema.withDecodingDefault(Effect.succ
       { exportType: false },
       `import { Schema } from "effect"
 
-type _Zoo = {readonly animal: _Animal}
+const AnimalSchema = Schema.String
 
-type _Animal = string
-
-const Animal: Schema.Schema<_Animal> = Schema.String
-
-export const Zoo: Schema.Schema<_Zoo> = Schema.Struct({animal:Schema.suspend(() => Animal)})`,
+export const ZooSchema = Schema.Struct({animal:AnimalSchema})`,
     ],
   ])('schemaToEffect(%o, %o)', (schema, options, expected) => {
     expect(schemaToEffect(schema, options)).toBe(expected)

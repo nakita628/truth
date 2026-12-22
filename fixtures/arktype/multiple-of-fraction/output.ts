@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Steps = type({
+export const StepsSchema = type({
   price: type('number').narrow(
     (data, ctx) =>
       ((q) =>
@@ -28,4 +28,4 @@ export const Steps = type({
   count: 'number.integer % 2',
 })
 
-export type Steps = typeof Steps.infer
+export type Steps = typeof StepsSchema.infer

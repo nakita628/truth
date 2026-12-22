@@ -1,10 +1,15 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  Animal: { name: 'string', species: 'string', 'offspring?': 'Animal[]', '+': 'reject' },
-  Comment: { author: 'string', text: 'string', 'replies?': 'Comment[]', '+': 'reject' },
-  Folder: [
-    { name: 'string', 'children?': 'Folder[]', '+': 'reject' },
+  AnimalSchema: {
+    name: 'string',
+    species: 'string',
+    'offspring?': 'AnimalSchema[]',
+    '+': 'reject',
+  },
+  CommentSchema: { author: 'string', text: 'string', 'replies?': 'CommentSchema[]', '+': 'reject' },
+  FolderSchema: [
+    { name: 'string', 'children?': 'FolderSchema[]', '+': 'reject' },
     '&',
     [
       'object',
@@ -13,14 +18,19 @@ const types = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  Person: { name: 'string', position: 'string', 'subordinates?': 'Person[]', '+': 'reject' },
-  SelfReferencingEntities: [
+  PersonSchema: {
+    name: 'string',
+    position: 'string',
+    'subordinates?': 'PersonSchema[]',
+    '+': 'reject',
+  },
+  SelfReferencingEntitiesSchema: [
     [
       {
-        'animal?': 'Animal',
-        'person?': 'Person',
-        'folder?': 'Folder',
-        'comment?': 'Comment',
+        'animal?': 'AnimalSchema',
+        'person?': 'PersonSchema',
+        'folder?': 'FolderSchema',
+        'comment?': 'CommentSchema',
         '+': 'reject',
       },
       '&',
@@ -37,4 +47,4 @@ const types = scope({
   ],
 }).export()
 
-export const SelfReferencingEntities = types.SelfReferencingEntities
+export const SelfReferencingEntitiesSchema = types.SelfReferencingEntitiesSchema

@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Event = Schema.Union([
+export const EventSchema = Schema.Union([
   Schema.Struct({
     type: Schema.Literal('click'),
     x: Schema.Number.check(Schema.isInt()),
@@ -9,4 +9,4 @@ export const Event = Schema.Union([
   Schema.Struct({ type: Schema.Literal('keypress'), key: Schema.String }),
 ])
 
-export type Event = typeof Event.Type
+export type Event = typeof EventSchema.Type

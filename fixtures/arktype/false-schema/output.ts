@@ -1,9 +1,9 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  Retired: 'never',
-  Order: [
-    { name: 'string', 'legacyId?': 'never', 'coupon?': 'Retired', '+': 'reject' },
+  RetiredSchema: 'never',
+  OrderSchema: [
+    { name: 'string', 'legacyId?': 'never', 'coupon?': 'RetiredSchema', '+': 'reject' },
     '&',
     [
       'object',
@@ -14,6 +14,6 @@ const types = scope({
   ],
 }).export()
 
-export const Order = types.Order
+export const OrderSchema = types.OrderSchema
 
-export type Order = typeof Order.infer
+export type Order = typeof OrderSchema.infer

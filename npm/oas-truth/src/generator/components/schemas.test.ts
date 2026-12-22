@@ -70,16 +70,9 @@ describe('makeSchemasCode', () => {
     expect(makeSchemasCode({ schemas: {} }, zod)).toBe('')
   })
 
-  it('emits a zod schema with a z.infer alias when requested', () => {
+  it('emits a zod schema with a z.infer alias named after the key when requested', () => {
     const components = { schemas: { Tag: { type: 'string' } } } as unknown as Components
     expect(makeSchemasCode(components, zod, { exportTypes: true })).toBe(
-      "import * as z from 'zod'\n\nexport const TagSchema=z.string()\n\nexport type TagSchema=z.infer<typeof TagSchema>\n",
-    )
-  })
-
-  it('names the exported type after the OpenAPI key when typeAlias is key', () => {
-    const components = { schemas: { Tag: { type: 'string' } } } as unknown as Components
-    expect(makeSchemasCode(components, zod, { exportTypes: true, typeAlias: 'key' })).toBe(
       "import * as z from 'zod'\n\nexport const TagSchema=z.string()\n\nexport type Tag=z.infer<typeof TagSchema>\n",
     )
   })
@@ -112,21 +105,21 @@ describe('makeSchemaDeclarations', () => {
         varName: 'TagSchema',
         fileName: 'tag',
         importLine: "import * as z from 'zod'",
-        code: 'export const TagSchema=z.string()\n\nexport type TagSchema=z.infer<typeof TagSchema>',
+        code: 'export const TagSchema=z.string()\n\nexport type Tag=z.infer<typeof TagSchema>',
       },
       {
         name: 'Pet',
         varName: 'PetSchema',
         fileName: 'pet',
         importLine: "import * as z from 'zod'",
-        code: 'export const PetSchema=z.object({name:z.string(),tag:TagSchema.exactOptional()}).meta({description:"A pet"})\n\nexport type PetSchema=z.infer<typeof PetSchema>',
+        code: 'export const PetSchema=z.object({name:z.string(),tag:TagSchema.exactOptional()}).meta({description:"A pet"})\n\nexport type Pet=z.infer<typeof PetSchema>',
       },
       {
         name: 'Node',
         varName: 'NodeSchema',
         fileName: 'node',
         importLine: "import * as z from 'zod'",
-        code: 'type NodeType={"children"?:(NodeType)[]}\n\nexport const NodeSchema:z.ZodType<NodeType>=z.object({children:z.array(z.lazy(() => NodeSchema)).exactOptional()})\n\nexport type NodeSchema=z.infer<typeof NodeSchema>',
+        code: 'export type Node={"children"?:(Node)[]}\n\nexport const NodeSchema:z.ZodType<Node>=z.object({children:z.array(z.lazy(() => NodeSchema)).exactOptional()})',
       },
     ])
   })
@@ -135,7 +128,7 @@ describe('makeSchemaDeclarations', () => {
     [
       'valibot',
       'export const PetSchema=v.pipe(v.object({name:v.string(),tag:v.exactOptional(TagSchema)}),v.description("A pet"))',
-      'type NodeType={"children"?:(NodeType)[]|undefined}\n\nexport const NodeSchema:v.GenericSchema<NodeType>=v.object({children:v.exactOptional(v.array(v.lazy(() => NodeSchema)))})',
+      'type Node={"children"?:(Node)[]|undefined}\n\nexport const NodeSchema:v.GenericSchema<Node>=v.object({children:v.exactOptional(v.array(v.lazy(() => NodeSchema)))})',
     ],
     [
       'typebox',
@@ -150,7 +143,7 @@ describe('makeSchemaDeclarations', () => {
     [
       'effect',
       'export const PetSchema=Schema.Struct({name:Schema.String,tag:Schema.optionalKey(TagSchema)}).annotate({description:"A pet"})',
-      'type NodeType={"children"?:readonly (NodeType)[]}\n\nexport const NodeSchema:Schema.Codec<NodeType, unknown>=Schema.Struct({children:Schema.optionalKey(Schema.Array(Schema.suspend(() => NodeSchema)))})',
+      'type Node={"children"?:readonly (Node)[]}\n\nexport const NodeSchema:Schema.Codec<Node, unknown>=Schema.Struct({children:Schema.optionalKey(Schema.Array(Schema.suspend(() => NodeSchema)))})',
     ],
   ] as const)('%s: declares a dependency and a self-cycle', (lib, pet, node) => {
     const schemas = {
@@ -186,7 +179,7 @@ describe('makeSchemaDeclarations', () => {
     ).toStrictEqual([
       'export const TagSchema=z.string()',
       'export const PetSchema=z.object({name:z.string(),tag:TagSchema.exactOptional()}).readonly().meta({description:"A pet"})',
-      'type NodeType={readonly "children"?:readonly (NodeType)[]}\n\nexport const NodeSchema:z.ZodType<NodeType>=z.object({children:z.array(z.lazy(() => NodeSchema)).readonly().exactOptional()}).readonly()',
+      'type Node={readonly "children"?:readonly (Node)[]}\n\nexport const NodeSchema:z.ZodType<Node>=z.object({children:z.array(z.lazy(() => NodeSchema)).readonly().exactOptional()}).readonly()',
     ])
   })
 
@@ -195,16 +188,16 @@ describe('makeSchemaDeclarations', () => {
       'zod',
       [
         'export const TagSchema=z.string()',
-        'type AType={"b"?:z.infer<typeof BSchema>}\n\nexport const ASchema:z.ZodType<AType>=z.object({b:z.lazy(() => BSchema).exactOptional()})',
-        'type BType={"a"?:z.infer<typeof ASchema>;"tag"?:z.infer<typeof TagSchema>}\n\nexport const BSchema:z.ZodType<BType>=z.object({a:z.lazy(() => ASchema).exactOptional(),tag:TagSchema.exactOptional()})',
+        'type A={"b"?:z.infer<typeof BSchema>}\n\nexport const ASchema:z.ZodType<A>=z.object({b:z.lazy(() => BSchema).exactOptional()})',
+        'type B={"a"?:z.infer<typeof ASchema>;"tag"?:z.infer<typeof TagSchema>}\n\nexport const BSchema:z.ZodType<B>=z.object({a:z.lazy(() => ASchema).exactOptional(),tag:TagSchema.exactOptional()})',
       ],
     ],
     [
       'valibot',
       [
         'export const TagSchema=v.string()',
-        'type AType={"b"?:v.InferOutput<typeof BSchema>|undefined}\n\ntype AInput={"b"?:v.InferInput<typeof BSchema>|undefined}\n\nexport const ASchema:v.GenericSchema<AInput,AType>=v.object({b:v.exactOptional(v.lazy(() => BSchema))})',
-        'type BType={"a"?:v.InferOutput<typeof ASchema>|undefined;"tag"?:v.InferOutput<typeof TagSchema>|undefined}\n\ntype BInput={"a"?:v.InferInput<typeof ASchema>|undefined;"tag"?:v.InferInput<typeof TagSchema>|undefined}\n\nexport const BSchema:v.GenericSchema<BInput,BType>=v.object({a:v.exactOptional(v.lazy(() => ASchema)),tag:v.exactOptional(TagSchema)})',
+        'type A={"b"?:v.InferOutput<typeof BSchema>|undefined}\n\ntype AInput={"b"?:v.InferInput<typeof BSchema>|undefined}\n\nexport const ASchema:v.GenericSchema<AInput,A>=v.object({b:v.exactOptional(v.lazy(() => BSchema))})',
+        'type B={"a"?:v.InferOutput<typeof ASchema>|undefined;"tag"?:v.InferOutput<typeof TagSchema>|undefined}\n\ntype BInput={"a"?:v.InferInput<typeof ASchema>|undefined;"tag"?:v.InferInput<typeof TagSchema>|undefined}\n\nexport const BSchema:v.GenericSchema<BInput,B>=v.object({a:v.exactOptional(v.lazy(() => ASchema)),tag:v.exactOptional(TagSchema)})',
       ],
     ],
     [
@@ -227,8 +220,8 @@ describe('makeSchemaDeclarations', () => {
       'effect',
       [
         'export const TagSchema=Schema.String',
-        'type AType={"b"?:Schema.Schema.Type<typeof BSchema>}\n\nexport const ASchema:Schema.Codec<AType, unknown>=Schema.Struct({b:Schema.optionalKey(Schema.suspend(() => BSchema))})',
-        'type BType={"a"?:Schema.Schema.Type<typeof ASchema>;"tag"?:Schema.Schema.Type<typeof TagSchema>}\n\nexport const BSchema:Schema.Codec<BType, unknown>=Schema.Struct({a:Schema.optionalKey(Schema.suspend(() => ASchema)),tag:Schema.optionalKey(TagSchema)})',
+        'type A={"b"?:Schema.Schema.Type<typeof BSchema>}\n\nexport const ASchema:Schema.Codec<A, unknown>=Schema.Struct({b:Schema.optionalKey(Schema.suspend(() => BSchema))})',
+        'type B={"a"?:Schema.Schema.Type<typeof ASchema>;"tag"?:Schema.Schema.Type<typeof TagSchema>}\n\nexport const BSchema:Schema.Codec<B, unknown>=Schema.Struct({a:Schema.optionalKey(Schema.suspend(() => ASchema)),tag:Schema.optionalKey(TagSchema)})',
       ],
     ],
   ] as const)('%s: a mutual cycle shares one container per member', (lib, expected) => {
@@ -418,9 +411,9 @@ describe('makeSchemaDeclarations', () => {
 CompoundFilterSchema: Type.Object({type:Type.String(),filters:Type.Array(Type.Union([Type.Intersect([ComparisonFilterSchema,Type.Object({type:Type.Literal("CompoundFilter")})]),Type.Ref('CompoundFilterSchema')]))})
 },'CompoundFilterSchema')`)
     expect(makeSchemaDeclarations(filters as never, makeAdapter('zod')).map((d) => d.code)[1])
-      .toBe(`type CompoundFilterType={"type":string;"filters":((z.infer<typeof ComparisonFilterSchema>|CompoundFilterType))[]}
+      .toBe(`type CompoundFilter={"type":string;"filters":((z.infer<typeof ComparisonFilterSchema>|CompoundFilter))[]}
 
-export const CompoundFilterSchema:z.ZodType<CompoundFilterType>=z.object({type:z.string(),filters:z.array(z.xor([z.intersection(ComparisonFilterSchema,z.object({type:z.literal("CompoundFilter")})),z.lazy(() => CompoundFilterSchema)]))})`)
+export const CompoundFilterSchema:z.ZodType<CompoundFilter>=z.object({type:z.string(),filters:z.array(z.xor([z.intersection(ComparisonFilterSchema,z.object({type:z.literal("CompoundFilter")})),z.lazy(() => CompoundFilterSchema)]))})`)
   })
 
   it('arktype: a bare schema name in the mapping names a cycle member', () => {
@@ -559,18 +552,18 @@ NodeSchema: Type.Object({type:Type.String(),children:Type.Optional(Type.Array(Ty
   it.each([
     [
       'zod',
-      'type FooBar2Type={"child"?:FooBar2Type;"baz"?:z.infer<typeof BazSchema>}',
-      'type BazType={"back"?:z.infer<typeof FooBar2Schema>}',
+      'type FooBar2={"child"?:FooBar2;"baz"?:z.infer<typeof BazSchema>}',
+      'type Baz={"back"?:z.infer<typeof FooBar2Schema>}',
     ],
     [
       'valibot',
-      'type FooBar2Type={"child"?:FooBar2Type|undefined;"baz"?:v.InferOutput<typeof BazSchema>|undefined}',
-      'type BazType={"back"?:v.InferOutput<typeof FooBar2Schema>|undefined}',
+      'type FooBar2={"child"?:FooBar2|undefined;"baz"?:v.InferOutput<typeof BazSchema>|undefined}',
+      'type Baz={"back"?:v.InferOutput<typeof FooBar2Schema>|undefined}',
     ],
     [
       'effect',
-      'type FooBar2Type={"child"?:FooBar2Type;"baz"?:Schema.Schema.Type<typeof BazSchema>}',
-      'type BazType={"back"?:Schema.Schema.Type<typeof FooBar2Schema>}',
+      'type FooBar2={"child"?:FooBar2;"baz"?:Schema.Schema.Type<typeof BazSchema>}',
+      'type Baz={"back"?:Schema.Schema.Type<typeof FooBar2Schema>}',
     ],
   ] as const)(
     '%s: a renamed self-recursive schema refers to itself in its cyclic type (#149)',
@@ -593,10 +586,10 @@ NodeSchema: Type.Object({type:Type.String(),children:Type.Optional(Type.Array(Ty
         .map((d) => d.code)
         .join('\n')
       // `FooBar` is renamed `FooBar2` beside `foo-bar`; its child is itself, not `FooBar22`.
-      const typeLine = code.split('\n').find((line) => line.startsWith('type FooBar2Type'))
+      const typeLine = code.split('\n').find((line) => line.startsWith('type FooBar2'))
       expect(typeLine).toBe(expected1)
       // A peer in the same cycle reads the renamed member as `FooBar2`, not `FooBar22`.
-      const peerLine = code.split('\n').find((line) => line.startsWith('type BazType'))
+      const peerLine = code.split('\n').find((line) => line.startsWith('type Baz'))
       expect(peerLine).toBe(expected2)
     },
   )
@@ -606,7 +599,7 @@ NodeSchema: Type.Object({type:Type.String(),children:Type.Optional(Type.Array(Ty
       makeSchemaDeclarations(selfCycle, makeAdapter('valibot'), { cyclicTypeStyle: 'literal' })[0]
         ?.code,
     ).toBe(
-      'type NodeType={"children"?:(NodeType)[]}\n\nexport const NodeSchema:v.GenericSchema<NodeType>=v.object({children:v.exactOptional(v.array(v.lazy(() => NodeSchema)))})',
+      'type Node={"children"?:(Node)[]}\n\nexport const NodeSchema:v.GenericSchema<Node>=v.object({children:v.exactOptional(v.array(v.lazy(() => NodeSchema)))})',
     )
   })
 
@@ -624,7 +617,7 @@ NodeSchema: Type.Object({type:Type.String(),children:Type.Optional(Type.Array(Ty
         exportTypes: true,
       }),
     ).toBe(
-      "import { Type, type Static } from 'typebox'\n\nexport const TagSchema=Type.String()\n\nexport type TagSchema=Static<typeof TagSchema>\n",
+      "import { Type, type Static } from 'typebox'\n\nexport const TagSchema=Type.String()\n\nexport type Tag=Static<typeof TagSchema>\n",
     )
   })
 
@@ -652,10 +645,9 @@ NodeSchema: Type.Object({type:Type.String(),children:Type.Optional(Type.Array(Ty
     )
   })
 
-  it('reserves Compile so typeAlias key does not emit export type Compile', () => {
+  it('reserves Compile so the exported type is not named Compile', () => {
     const code = makeSchemaDeclarations({ Compile: { type: 'string' } }, typebox, {
       exportTypes: true,
-      typeAlias: 'key',
     })[0]?.code
     expect(code).toBe(`export const CompileSchema=Type.String()
 
@@ -780,41 +772,41 @@ describe('generated schemas type-check and run', () => {
 
 export const NodeSchema=z.object({childHash:z.int().exactOptional()})
 
-export type NodeSchema=z.infer<typeof NodeSchema>;export const ChildSchema=z.object({parent:NodeSchema.exactOptional()})
+export type Node=z.infer<typeof NodeSchema>;export const ChildSchema=z.object({parent:NodeSchema.exactOptional()})
 
-export type ChildSchema=z.infer<typeof ChildSchema>
+export type Child=z.infer<typeof ChildSchema>
 `,
     valibot: `import * as v from 'valibot'
 
 export const NodeSchema=v.object({childHash:v.exactOptional(v.pipe(v.number(),v.integer()))})
 
-export type NodeSchema=v.InferOutput<typeof NodeSchema>;export const ChildSchema=v.object({parent:v.exactOptional(NodeSchema)})
+export type Node=v.InferOutput<typeof NodeSchema>;export const ChildSchema=v.object({parent:v.exactOptional(NodeSchema)})
 
-export type ChildSchema=v.InferOutput<typeof ChildSchema>
+export type Child=v.InferOutput<typeof ChildSchema>
 `,
     arktype: `import { type } from 'arktype'
 
 export const NodeSchema=type({"childHash?":"number.integer"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type NodeSchema=typeof NodeSchema.infer;export const ChildSchema=type({"parent?":NodeSchema}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
+export type Node=typeof NodeSchema.infer;export const ChildSchema=type({"parent?":NodeSchema}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type ChildSchema=typeof ChildSchema.infer
+export type Child=typeof ChildSchema.infer
 `,
     typebox: `import { Type, type Static } from 'typebox'
 
 export const NodeSchema=Type.Object({childHash:Type.Optional(Type.Integer())})
 
-export type NodeSchema=Static<typeof NodeSchema>;export const ChildSchema=Type.Object({parent:Type.Optional(NodeSchema)})
+export type Node=Static<typeof NodeSchema>;export const ChildSchema=Type.Object({parent:Type.Optional(NodeSchema)})
 
-export type ChildSchema=Static<typeof ChildSchema>
+export type Child=Static<typeof ChildSchema>
 `,
     effect: `import { Schema } from 'effect'
 
 export const NodeSchema=Schema.Struct({childHash:Schema.optionalKey(Schema.Number.check(Schema.isInt()))})
 
-export type NodeSchema=Schema.Schema.Type<typeof NodeSchema>;export const ChildSchema=Schema.Struct({parent:Schema.optionalKey(NodeSchema)})
+export type Node=Schema.Schema.Type<typeof NodeSchema>;export const ChildSchema=Schema.Struct({parent:Schema.optionalKey(NodeSchema)})
 
-export type ChildSchema=Schema.Schema.Type<typeof ChildSchema>
+export type Child=Schema.Schema.Type<typeof ChildSchema>
 `,
   }
 
@@ -875,14 +867,14 @@ export type ChildSchema=Schema.Schema.Type<typeof ChildSchema>
 
 export const NodeSchema=(()=>{const $=scope({NodeSchema:[{"kids?":() => $.type("NodeSchema[]").brand("Kids")},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]});return $.export().NodeSchema})()
 
-export type NodeSchema=typeof NodeSchema.infer
+export type Node=typeof NodeSchema.infer
 `)
       expect(typecheck('arktype-scope-wrapper.ts', code)).toBe('')
     },
   )
 
   it('zod without the cyclic annotation fails TS7022', () => {
-    const code = makeSchemasCode({ schemas: selfCycle }, zod).replace(':z.ZodType<NodeType>', '')
+    const code = makeSchemasCode({ schemas: selfCycle }, zod).replace(':z.ZodType<Node>', '')
     expect(typecheck('zod-no-annotation.ts', code))
       .toBe(`tmp-schemas/zod-no-annotation.ts(5,14): error TS7022: 'NodeSchema' implicitly has type 'any' because it does not have a type annotation and is referenced directly or indirectly in its own initializer.
 tmp-schemas/zod-no-annotation.ts(5,59): error TS7024: Function implicitly has return type 'any' because it does not have a return type annotation and is referenced directly or indirectly in one of its return expressions.
@@ -911,27 +903,25 @@ tmp-schemas/zod-no-annotation.ts(5,59): error TS7024: Function implicitly has re
     },
   )
 
-  it('effect: a recursive Comment is Schema.Codec<CommentType, unknown> and rejects a bad body', () => {
+  it('effect: a recursive Comment is Schema.Codec<Comment, unknown> and rejects a bad body', () => {
     const code = makeSchemasCode({ schemas: commentCycle }, makeAdapter('effect'), {
       exportTypes: true,
     })
     expect(code).toBe(`import { Schema } from 'effect'
 
-type CommentType={"body":string;"replies"?:readonly (CommentType)[]}
+export type Comment={"body":string;"replies"?:readonly (Comment)[]}
 
-export const CommentSchema:Schema.Codec<CommentType, unknown>=Schema.Struct({body:Schema.String,replies:Schema.optionalKey(Schema.Array(Schema.suspend(() => CommentSchema)))})
-
-export type CommentSchema=Schema.Schema.Type<typeof CommentSchema>
+export const CommentSchema:Schema.Codec<Comment, unknown>=Schema.Struct({body:Schema.String,replies:Schema.optionalKey(Schema.Array(Schema.suspend(() => CommentSchema)))})
 `)
     expect(typecheck('effect-comment.ts', code, exactOptional)).toBe('')
     expect(
       typecheck(
         'effect-comment-bad.ts',
-        `${code}\nconst _bad: CommentSchema = { body: 123 }\n`,
+        `${code}\nconst _bad: Comment = { body: 123 }\n`,
         exactOptional,
       ),
     )
-      .toBe(`tmp-schemas/effect-comment-bad.ts(9,31): error TS2322: Type 'number' is not assignable to type 'string'.
+      .toBe(`tmp-schemas/effect-comment-bad.ts(7,25): error TS2322: Type 'number' is not assignable to type 'string'.
 `)
   })
 
@@ -1052,10 +1042,7 @@ describe('declarations that carry more than the default import', () => {
           ],
         },
       } satisfies { [key: string]: Schema }
-      const code = makeSchemasCode({ schemas }, makeAdapter('valibot'), {
-        exportTypes: true,
-        typeAlias: 'key',
-      })
+      const code = makeSchemasCode({ schemas }, makeAdapter('valibot'), { exportTypes: true })
       const source = [
         code,
         'const input: v.InferInput<typeof NodeSchema> = { name: "root", children: [{ name: "child" }] }',
@@ -1119,11 +1106,9 @@ describe('declarations that carry more than the default import', () => {
 
 export const LeafSchema=Schema.Struct({op:Schema.Literals(["eq","ne"]).pipe(Schema.withDecodingDefault(Effect.succeed("eq")))})
 
-export type LeafSchema=Schema.Schema.Type<typeof LeafSchema>;type NodeType={"children":readonly ((Schema.Schema.Type<typeof LeafSchema>|NodeType))[]}
+export type Leaf=Schema.Schema.Type<typeof LeafSchema>;export type Node={"children":readonly ((Schema.Schema.Type<typeof LeafSchema>|Node))[]}
 
-export const NodeSchema:Schema.Codec<NodeType, unknown>=Schema.Struct({children:Schema.Array(Schema.Union([LeafSchema,Schema.suspend(() => NodeSchema)]))})
-
-export type NodeSchema=Schema.Schema.Type<typeof NodeSchema>
+export const NodeSchema:Schema.Codec<Node, unknown>=Schema.Struct({children:Schema.Array(Schema.Union([LeafSchema,Schema.suspend(() => NodeSchema)]))})
 `)
       expect(typecheck('effect-default-cycle.ts', code, exactOptional)).toBe('')
     },
@@ -1169,9 +1154,9 @@ describe('recursive nullable property types (#204)', () => {
       const code = makeSchemasCode({ schemas }, makeAdapter(lib))
       const source = [
         code,
-        'const valid: NodeType = { en: null, one: null, any: null, all: null, literal: null, ref: null, child: { en: null } }',
+        'const valid: Node = { en: null, one: null, any: null, all: null, literal: null, ref: null, child: { en: null } }',
         '// @ts-expect-error a non-nullable enum still excludes null',
-        'const invalid: NodeType = { plain: null }',
+        'const invalid: Node = { plain: null }',
       ].join('\n')
       expect(typecheck(`nullable-cycle-${lib}.ts`, source, exactOptional)).toBe('')
     },
@@ -1201,9 +1186,9 @@ describe('recursive 64-bit integer property types (#219)', () => {
       const code = makeSchemasCode({ schemas }, makeAdapter(lib))
       const source = [
         code,
-        'const valid: NodeType = { size: 1n, count: 2n, sizes: [3n], small: 4, ratio: 0.5, child: { size: 5n } }',
+        'const valid: Node = { size: 1n, count: 2n, sizes: [3n], small: 4, ratio: 0.5, child: { size: 5n } }',
         '// @ts-expect-error a 64-bit integer is not a number',
-        'const invalid: NodeType = { size: 1 }',
+        'const invalid: Node = { size: 1 }',
       ].join('\n')
       expect(typecheck(`int64-cycle-${lib}.ts`, source, exactOptional)).toBe('')
     },
@@ -1214,27 +1199,27 @@ describe('recursive 64-bit integer input types in Valibot (#219)', () => {
   const inputHelperCode: { readonly [format: string]: string } = {
     int64: `import * as v from 'valibot'
 
-type NodeType={"size"?:bigint|undefined;"child"?:NodeType|undefined}
+type Node={"size"?:bigint|undefined;"child"?:Node|undefined}
 
 type NodeInput={"size"?:(bigint|number|string)|undefined;"child"?:NodeInput|undefined}
 
-export const NodeSchema:v.GenericSchema<NodeInput,NodeType>=v.object({size:v.exactOptional(v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>globalThis.BigInt(input)),v.minValue(-9223372036854775808n),v.maxValue(9223372036854775807n))),child:v.exactOptional(v.lazy(() => NodeSchema))})
+export const NodeSchema:v.GenericSchema<NodeInput,Node>=v.object({size:v.exactOptional(v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>globalThis.BigInt(input)),v.minValue(-9223372036854775808n),v.maxValue(9223372036854775807n))),child:v.exactOptional(v.lazy(() => NodeSchema))})
 `,
     uint64: `import * as v from 'valibot'
 
-type NodeType={"size"?:bigint|undefined;"child"?:NodeType|undefined}
+type Node={"size"?:bigint|undefined;"child"?:Node|undefined}
 
 type NodeInput={"size"?:(bigint|number|string)|undefined;"child"?:NodeInput|undefined}
 
-export const NodeSchema:v.GenericSchema<NodeInput,NodeType>=v.object({size:v.exactOptional(v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>globalThis.BigInt(input)),v.minValue(0n),v.maxValue(18446744073709551615n))),child:v.exactOptional(v.lazy(() => NodeSchema))})
+export const NodeSchema:v.GenericSchema<NodeInput,Node>=v.object({size:v.exactOptional(v.pipe(v.union([v.bigint(),v.pipe(v.number(),v.integer()),v.pipe(v.string(),v.regex(/^-?\\d+$/))]),v.transform((input)=>globalThis.BigInt(input)),v.minValue(0n),v.maxValue(18446744073709551615n))),child:v.exactOptional(v.lazy(() => NodeSchema))})
 `,
     bigint: `import * as v from 'valibot'
 
-type NodeType={"size"?:bigint|undefined;"child"?:NodeType|undefined}
+type Node={"size"?:bigint|undefined;"child"?:Node|undefined}
 
 type NodeInput={"size"?:(bigint|number|string)|undefined;"child"?:NodeInput|undefined}
 
-export const NodeSchema:v.GenericSchema<NodeInput,NodeType>=v.object({size:v.exactOptional(v.bigint()),child:v.exactOptional(v.lazy(() => NodeSchema))})
+export const NodeSchema:v.GenericSchema<NodeInput,Node>=v.object({size:v.exactOptional(v.bigint()),child:v.exactOptional(v.lazy(() => NodeSchema))})
 `,
   }
 
@@ -1506,7 +1491,7 @@ describe('an Arktype cycle is built once in a module (#561)', () => {
     expect(
       makeSchemasCode({ schemas: cycle }, arktype, { readonly: true, exportTypes: true }),
     ).toBe(
-      `import { scope } from 'arktype'\n\nconst ACycle=${container};export const ASchema=ACycle.ASchema.readonly()\n\nexport type ASchema=typeof ASchema.infer;export const BSchema=ACycle.BSchema.readonly()\n\nexport type BSchema=typeof BSchema.infer\n`,
+      `import { scope } from 'arktype'\n\nconst ACycle=${container};export const ASchema=ACycle.ASchema.readonly()\n\nexport type A=typeof ASchema.infer;export const BSchema=ACycle.BSchema.readonly()\n\nexport type B=typeof BSchema.infer\n`,
     )
   })
 
@@ -1590,45 +1575,45 @@ describe('a recursive schema with a pattern or a key named like itself (#646)', 
       'zod',
       `import * as z from 'zod'
 
-type ApostropheType={"name":string;"child"?:ApostropheType}
+type Apostrophe={"name":string;"child"?:Apostrophe}
 
-export const ApostropheSchema:z.ZodType<ApostropheType>=z.object({name:z.string().regex(/^[A-Za-z' -]+$/),child:z.lazy(() => ApostropheSchema).exactOptional()});type ApostropheAfterType={"child"?:ApostropheAfterType;"name":string}
+export const ApostropheSchema:z.ZodType<Apostrophe>=z.object({name:z.string().regex(/^[A-Za-z' -]+$/),child:z.lazy(() => ApostropheSchema).exactOptional()});type ApostropheAfter={"child"?:ApostropheAfter;"name":string}
 
-export const ApostropheAfterSchema:z.ZodType<ApostropheAfterType>=z.object({child:z.lazy(() => ApostropheAfterSchema).exactOptional(),name:z.string().regex(/^[A-Za-z' -]+$/)});type NameInPatternType={"name":string;"child"?:NameInPatternType}
+export const ApostropheAfterSchema:z.ZodType<ApostropheAfter>=z.object({child:z.lazy(() => ApostropheAfterSchema).exactOptional(),name:z.string().regex(/^[A-Za-z' -]+$/)});type NameInPattern={"name":string;"child"?:NameInPattern}
 
-export const NameInPatternSchema:z.ZodType<NameInPatternType>=z.object({name:z.string().regex(/^NameInPatternSchema-[0-9]+$/),child:z.lazy(() => NameInPatternSchema).exactOptional()});type KeyNamedType={"name":string;"KeyNamedSchema"?:string;"child"?:KeyNamedType}
+export const NameInPatternSchema:z.ZodType<NameInPattern>=z.object({name:z.string().regex(/^NameInPatternSchema-[0-9]+$/),child:z.lazy(() => NameInPatternSchema).exactOptional()});type KeyNamed={"name":string;"KeyNamedSchema"?:string;"child"?:KeyNamed}
 
-export const KeyNamedSchema:z.ZodType<KeyNamedType>=z.object({name:z.string(),KeyNamedSchema:z.string().exactOptional(),child:z.lazy(() => KeyNamedSchema).exactOptional()})
+export const KeyNamedSchema:z.ZodType<KeyNamed>=z.object({name:z.string(),KeyNamedSchema:z.string().exactOptional(),child:z.lazy(() => KeyNamedSchema).exactOptional()})
 `,
     ],
     [
       'valibot',
       `import * as v from 'valibot'
 
-type ApostropheType={"name":string;"child"?:ApostropheType|undefined}
+type Apostrophe={"name":string;"child"?:Apostrophe|undefined}
 
-export const ApostropheSchema:v.GenericSchema<ApostropheType>=v.object({name:v.pipe(v.string(),v.regex(/^[A-Za-z' -]+$/)),child:v.exactOptional(v.lazy(() => ApostropheSchema))});type ApostropheAfterType={"child"?:ApostropheAfterType|undefined;"name":string}
+export const ApostropheSchema:v.GenericSchema<Apostrophe>=v.object({name:v.pipe(v.string(),v.regex(/^[A-Za-z' -]+$/)),child:v.exactOptional(v.lazy(() => ApostropheSchema))});type ApostropheAfter={"child"?:ApostropheAfter|undefined;"name":string}
 
-export const ApostropheAfterSchema:v.GenericSchema<ApostropheAfterType>=v.object({child:v.exactOptional(v.lazy(() => ApostropheAfterSchema)),name:v.pipe(v.string(),v.regex(/^[A-Za-z' -]+$/))});type NameInPatternType={"name":string;"child"?:NameInPatternType|undefined}
+export const ApostropheAfterSchema:v.GenericSchema<ApostropheAfter>=v.object({child:v.exactOptional(v.lazy(() => ApostropheAfterSchema)),name:v.pipe(v.string(),v.regex(/^[A-Za-z' -]+$/))});type NameInPattern={"name":string;"child"?:NameInPattern|undefined}
 
-export const NameInPatternSchema:v.GenericSchema<NameInPatternType>=v.object({name:v.pipe(v.string(),v.regex(/^NameInPatternSchema-[0-9]+$/)),child:v.exactOptional(v.lazy(() => NameInPatternSchema))});type KeyNamedType={"name":string;"KeyNamedSchema"?:string|undefined;"child"?:KeyNamedType|undefined}
+export const NameInPatternSchema:v.GenericSchema<NameInPattern>=v.object({name:v.pipe(v.string(),v.regex(/^NameInPatternSchema-[0-9]+$/)),child:v.exactOptional(v.lazy(() => NameInPatternSchema))});type KeyNamed={"name":string;"KeyNamedSchema"?:string|undefined;"child"?:KeyNamed|undefined}
 
-export const KeyNamedSchema:v.GenericSchema<KeyNamedType>=v.object({name:v.string(),KeyNamedSchema:v.exactOptional(v.string()),child:v.exactOptional(v.lazy(() => KeyNamedSchema))})
+export const KeyNamedSchema:v.GenericSchema<KeyNamed>=v.object({name:v.string(),KeyNamedSchema:v.exactOptional(v.string()),child:v.exactOptional(v.lazy(() => KeyNamedSchema))})
 `,
     ],
     [
       'effect',
       `import { Schema } from 'effect'
 
-type ApostropheType={"name":string;"child"?:ApostropheType}
+type Apostrophe={"name":string;"child"?:Apostrophe}
 
-export const ApostropheSchema:Schema.Codec<ApostropheType, unknown>=Schema.Struct({name:Schema.String.check(Schema.isPattern(/^[A-Za-z' -]+$/)),child:Schema.optionalKey(Schema.suspend(() => ApostropheSchema))});type ApostropheAfterType={"child"?:ApostropheAfterType;"name":string}
+export const ApostropheSchema:Schema.Codec<Apostrophe, unknown>=Schema.Struct({name:Schema.String.check(Schema.isPattern(/^[A-Za-z' -]+$/)),child:Schema.optionalKey(Schema.suspend(() => ApostropheSchema))});type ApostropheAfter={"child"?:ApostropheAfter;"name":string}
 
-export const ApostropheAfterSchema:Schema.Codec<ApostropheAfterType, unknown>=Schema.Struct({child:Schema.optionalKey(Schema.suspend(() => ApostropheAfterSchema)),name:Schema.String.check(Schema.isPattern(/^[A-Za-z' -]+$/))});type NameInPatternType={"name":string;"child"?:NameInPatternType}
+export const ApostropheAfterSchema:Schema.Codec<ApostropheAfter, unknown>=Schema.Struct({child:Schema.optionalKey(Schema.suspend(() => ApostropheAfterSchema)),name:Schema.String.check(Schema.isPattern(/^[A-Za-z' -]+$/))});type NameInPattern={"name":string;"child"?:NameInPattern}
 
-export const NameInPatternSchema:Schema.Codec<NameInPatternType, unknown>=Schema.Struct({name:Schema.String.check(Schema.isPattern(/^NameInPatternSchema-[0-9]+$/)),child:Schema.optionalKey(Schema.suspend(() => NameInPatternSchema))});type KeyNamedType={"name":string;"KeyNamedSchema"?:string;"child"?:KeyNamedType}
+export const NameInPatternSchema:Schema.Codec<NameInPattern, unknown>=Schema.Struct({name:Schema.String.check(Schema.isPattern(/^NameInPatternSchema-[0-9]+$/)),child:Schema.optionalKey(Schema.suspend(() => NameInPatternSchema))});type KeyNamed={"name":string;"KeyNamedSchema"?:string;"child"?:KeyNamed}
 
-export const KeyNamedSchema:Schema.Codec<KeyNamedType, unknown>=Schema.Struct({name:Schema.String,KeyNamedSchema:Schema.optionalKey(Schema.String),child:Schema.optionalKey(Schema.suspend(() => KeyNamedSchema))})
+export const KeyNamedSchema:Schema.Codec<KeyNamed, unknown>=Schema.Struct({name:Schema.String,KeyNamedSchema:Schema.optionalKey(Schema.String),child:Schema.optionalKey(Schema.suspend(() => KeyNamedSchema))})
 `,
     ],
   ] as const)(

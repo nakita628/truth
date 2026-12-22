@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const KeyRules = Schema.StructWithRest(Schema.Struct({ a: Schema.String }), [
+export const KeyRulesSchema = Schema.StructWithRest(Schema.Struct({ a: Schema.String }), [
   Schema.Record(Schema.String, Schema.Unknown),
 ]).check(
   Schema.makeFilter((input) =>
@@ -23,4 +23,4 @@ export const KeyRules = Schema.StructWithRest(Schema.Struct({ a: Schema.String }
   ),
 )
 
-export type KeyRules = typeof KeyRules.Type
+export type KeyRules = typeof KeyRulesSchema.Type

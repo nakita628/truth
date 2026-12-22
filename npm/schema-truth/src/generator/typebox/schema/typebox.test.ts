@@ -7,10 +7,10 @@ import { typebox } from './typebox.js'
 describe('typebox', () => {
   describe('ref', () => {
     it.concurrent.each<[JSONSchema, string]>([
-      [{ $ref: '#/components/schemas/User' }, 'User'],
-      [{ $ref: '#/components/schemas/UserProfile' }, 'UserProfile'],
-      [{ $ref: '#/definitions/Item' }, 'Item'],
-      [{ $ref: '#/$defs/Address' }, 'Address'],
+      [{ $ref: '#/components/schemas/User' }, 'UserSchema'],
+      [{ $ref: '#/components/schemas/UserProfile' }, 'UserProfileSchema'],
+      [{ $ref: '#/definitions/Item' }, 'ItemSchema'],
+      [{ $ref: '#/$defs/Address' }, 'AddressSchema'],
       [{ $ref: '#' }, "Type.Ref('Schema')"],
       [{ $ref: '' }, 'Type.Any()'],
       [
@@ -18,9 +18,12 @@ describe('typebox', () => {
           type: 'array',
           items: { $ref: '#/components/schemas/Tag' },
         },
-        'Type.Array(Tag)',
+        'Type.Array(TagSchema)',
       ],
-      [{ $ref: '#/components/schemas/User', nullable: true }, 'Type.Union([User,Type.Null()])'],
+      [
+        { $ref: '#/components/schemas/User', nullable: true },
+        'Type.Union([UserSchema,Type.Null()])',
+      ],
     ])('typebox(%o) → %s', (input, expected) => {
       expect(typebox(input)).toBe(expected)
     })
@@ -38,7 +41,7 @@ describe('typebox', () => {
         {
           oneOf: [{ $ref: '#/components/schemas/A' }, { $ref: '#/components/schemas/B' }],
         },
-        'Type.Union([A,B])',
+        'Type.Union([ASchema,BSchema])',
       ],
       [
         {
@@ -65,7 +68,7 @@ describe('typebox', () => {
         {
           anyOf: [{ $ref: '#/components/schemas/Cat' }, { $ref: '#/components/schemas/Dog' }],
         },
-        'Type.Union([Cat,Dog])',
+        'Type.Union([CatSchema,DogSchema])',
       ],
       [
         {
@@ -93,7 +96,7 @@ describe('typebox', () => {
             },
           ],
         },
-        'Type.Intersect([Base,Type.Object({name:Type.String()})])',
+        'Type.Intersect([BaseSchema,Type.Object({name:Type.String()})])',
       ],
       [
         {
@@ -135,7 +138,7 @@ describe('typebox', () => {
         {
           allOf: [{ $ref: '#/components/schemas/A' }],
         },
-        'A',
+        'ASchema',
       ],
     ])('typebox(%o) → %s', (input, expected) => {
       expect(typebox(input)).toBe(expected)
@@ -462,8 +465,8 @@ describe('typebox', () => {
         [{ $ref: '#/components/securitySchemes/Bearer' }, 'BearerSecurityScheme'],
         [{ $ref: '#/components/requestBodies/CreateUser' }, 'CreateUserRequestBody'],
         [{ type: 'array', items: { $ref: '#/components/schemas/Pet' } }, 'Type.Array(PetSchema)'],
-        [{ $ref: '#/definitions/Address' }, 'Address'],
-        [{ $ref: '#/$defs/Address' }, 'Address'],
+        [{ $ref: '#/definitions/Address' }, 'AddressSchema'],
+        [{ $ref: '#/$defs/Address' }, 'AddressSchema'],
       ])('typebox(%o, "Schema", false, { openapi: true }) → %s', (input, expected) => {
         expect(typebox(input, 'Schema', false, { openapi: true })).toBe(expected)
       })
@@ -525,7 +528,7 @@ describe('typebox', () => {
   describe('ref edge cases (non-openapi)', () => {
     it.concurrent.each<[JSONSchema, string]>([
       // Relative reference (#SomeRef)
-      [{ $ref: '#SomeRef' }, 'SomeRef'],
+      [{ $ref: '#SomeRef' }, 'SomeRefSchema'],
       // External file with fragment
       [{ $ref: 'other.json#/definitions/Foo' }, 'Type.Unknown()'],
       // HTTP URL reference with .json
@@ -900,12 +903,12 @@ describe('typebox', () => {
           properties: { ref_def: { $ref: '#/components/schemas/Count', default: 3 } },
         },
         undefined,
-        'Type.Object({ref_def:Type.Optional(Type.Intersect([Count],{default:3}))})',
+        'Type.Object({ref_def:Type.Optional(Type.Intersect([CountSchema],{default:3}))})',
       ],
       [
         { $ref: '#/components/schemas/Count', nullable: true },
         undefined,
-        'Type.Union([Count,Type.Null()])',
+        'Type.Union([CountSchema,Type.Null()])',
       ],
     ])('typebox(%o, %o) → %s', (schema, options, expected) => {
       expect(typebox(schema, 'Schema', false, options)).toBe(expected)
@@ -918,24 +921,27 @@ describe('typebox', () => {
     it.concurrent.each<[JSONSchema, string]>([
       [
         { allOf: [{ $ref: '#/$defs/Title' }], description: 'D' },
-        'Type.Intersect([Title],{description:"D"})',
+        'Type.Intersect([TitleSchema],{description:"D"})',
       ],
-      [{ $ref: '#/$defs/Title', description: 'D' }, 'Type.Intersect([Title],{description:"D"})'],
+      [
+        { $ref: '#/$defs/Title', description: 'D' },
+        'Type.Intersect([TitleSchema],{description:"D"})',
+      ],
       [
         { $ref: '#/$defs/Title', examples: ['a'], deprecated: true, readOnly: true },
-        'Type.Intersect([Title],{examples:["a"],deprecated:true,readOnly:true})',
+        'Type.Intersect([TitleSchema],{examples:["a"],deprecated:true,readOnly:true})',
       ],
       [
         { allOf: [{ $ref: '#/$defs/Title' }], description: 'D', default: 'x' },
-        'Type.Optional(Type.Intersect([Title],{default:"x",description:"D"}))',
+        'Type.Optional(Type.Intersect([TitleSchema],{default:"x",description:"D"}))',
       ],
       [
         { $ref: '#/$defs/Title', description: 'D', default: 'x' },
-        'Type.Optional(Type.Intersect([Title],{default:"x",description:"D"}))',
+        'Type.Optional(Type.Intersect([TitleSchema],{default:"x",description:"D"}))',
       ],
       [
         { $ref: '#/$defs/Title', description: 'D', nullable: true },
-        'Type.Union([Type.Intersect([Title],{description:"D"}),Type.Null()])',
+        'Type.Union([Type.Intersect([TitleSchema],{description:"D"}),Type.Null()])',
       ],
       [
         { allOf: [{ type: 'string' }], description: 'D' },
@@ -947,17 +953,17 @@ describe('typebox', () => {
           properties: { p: { allOf: [{ $ref: '#/$defs/Title' }], description: 'D' } },
           required: ['p'],
         },
-        'Type.Object({p:Type.Intersect([Title],{description:"D"})})',
+        'Type.Object({p:Type.Intersect([TitleSchema],{description:"D"})})',
       ],
-      [{ allOf: [{ $ref: '#/$defs/Title' }] }, 'Title'],
-      [{ $ref: '#/$defs/Title' }, 'Title'],
+      [{ allOf: [{ $ref: '#/$defs/Title' }] }, 'TitleSchema'],
+      [{ $ref: '#/$defs/Title' }, 'TitleSchema'],
     ])('typebox(%o) → %s', (schema, expected) => {
       expect(typebox(schema)).toBe(expected)
     })
 
     it('carries x-allOf-message beside the one member of an allOf', () => {
       expect(typebox({ allOf: [{ $ref: '#/$defs/Title' }], 'x-allOf-message': 'm' })).toBe(
-        'Type.Intersect([Title],{errorMessage:"m"})',
+        'Type.Intersect([TitleSchema],{errorMessage:"m"})',
       )
     })
 
@@ -969,7 +975,7 @@ describe('typebox', () => {
         typebox({ $ref: '#/$defs/Peer', description: 'D' }, 'Node', false, {
           cyclicRefs: new Set(['Peer']),
         }),
-      ).toBe(`Type.Ref('Peer',{description:"D"})`)
+      ).toBe(`Type.Intersect([PeerSchema],{description:"D"})`)
     })
   })
 })
@@ -1055,7 +1061,7 @@ describe('typebox nullable anyOf default beside a $ref to a bigint', () => {
       typebox({ anyOf: [{ $ref: '#/$defs/Big' }, { type: 'null' }], default: 5 }, 'Schema', false, {
         definitions,
       }),
-    ).toBe('Type.Union([Big,Type.Null()])')
+    ).toBe('Type.Union([BigSchema,Type.Null()])')
   })
 })
 
@@ -1071,7 +1077,7 @@ describe('typebox union default beside a bigint and an int64 member', () => {
         false,
         { definitions },
       ),
-    ).toBe('Type.Optional(Type.Union([Big,Type.Integer()],{default:5}))')
+    ).toBe('Type.Optional(Type.Union([BigSchema,Type.Integer()],{default:5}))')
   })
 })
 
@@ -1085,19 +1091,19 @@ describe('typebox default read by the node TypeBox emits (#86)', () => {
   it.each([
     [
       { anyOf: [{ $ref: '#/$defs/Big' }, { type: 'string' }], default: 5 },
-      'Type.Optional(Type.Union([Big,Type.String()],{default:"5"}))',
+      'Type.Optional(Type.Union([BigSchema,Type.String()],{default:"5"}))',
     ],
     [
       { oneOf: [{ type: 'string' }, { $ref: '#/$defs/Big' }], default: 5 },
-      'Type.Optional(Type.Union([Type.String(),Big],{default:"5"}))',
+      'Type.Optional(Type.Union([Type.String(),BigSchema],{default:"5"}))',
     ],
     [
       { anyOf: [{ $ref: '#/$defs/Big' }, { type: 'integer' }], default: 5 },
-      'Type.Optional(Type.Union([Big,Type.Integer()],{default:5}))',
+      'Type.Optional(Type.Union([BigSchema,Type.Integer()],{default:5}))',
     ],
     [
       { anyOf: [{ $ref: '#/$defs/Big' }, { type: 'null' }], default: 5 },
-      'Type.Union([Big,Type.Null()])',
+      'Type.Union([BigSchema,Type.Null()])',
     ],
     [
       { type: ['integer', 'string'], format: 'bigint', default: 5 },
@@ -1117,7 +1123,7 @@ describe('typebox default read by the node TypeBox emits (#86)', () => {
     ],
     [
       { anyOf: [{ $ref: '#/$defs/Text' }, { type: 'null' }], default: 'abc' },
-      'Type.Optional(Type.Union([Text,Type.Null()],{default:"abc"}))',
+      'Type.Optional(Type.Union([TextSchema,Type.Null()],{default:"abc"}))',
     ],
     [
       {
@@ -1133,24 +1139,27 @@ describe('typebox default read by the node TypeBox emits (#86)', () => {
         default: 5,
       },
       // Both unions apply, each a member of the intersection (#643).
-      'Type.Optional(Type.Intersect([Type.Union([Big,Type.String()]),Type.Union([Type.String(),Type.Integer()])],{default:"5"}))',
+      'Type.Optional(Type.Intersect([Type.Union([BigSchema,Type.String()]),Type.Union([Type.String(),Type.Integer()])],{default:"5"}))',
     ],
     [
       {
         anyOf: [{ anyOf: [{ $ref: '#/$defs/Big' }, { type: 'string' }] }, { type: 'boolean' }],
         default: 5,
       },
-      'Type.Optional(Type.Union([Type.Union([Big,Type.String()]),Type.Boolean()],{default:"5"}))',
+      'Type.Optional(Type.Union([Type.Union([BigSchema,Type.String()]),Type.Boolean()],{default:"5"}))',
     ],
     [
       { anyOf: [{ type: ['integer', 'string'] }, { type: 'boolean' }], default: 5 },
       'Type.Optional(Type.Union([Type.String(),Type.Boolean()],{default:"5"}))',
     ],
-    [{ $ref: '#/$defs/Big', anyOf: [{ type: 'string' }], default: 5 }, 'Big'],
-    [{ $ref: '#/$defs/Text', default: 5 }, 'Type.Optional(Type.Intersect([Text],{default:"5"}))'],
+    [{ $ref: '#/$defs/Big', anyOf: [{ type: 'string' }], default: 5 }, 'BigSchema'],
+    [
+      { $ref: '#/$defs/Text', default: 5 },
+      'Type.Optional(Type.Intersect([TextSchema],{default:"5"}))',
+    ],
     [
       { anyOf: [{ $ref: '#/$defs/Text' }, { type: 'null' }], default: 5 },
-      'Type.Optional(Type.Union([Text,Type.Null()],{default:"5"}))',
+      'Type.Optional(Type.Union([TextSchema,Type.Null()],{default:"5"}))',
     ],
     [
       { oneOf: [], nullable: true, default: null },
@@ -1187,13 +1196,13 @@ describe('typebox property whose bigint default is left out', () => {
         definitions,
       }),
     ).toBe(
-      'Type.Object({plain:Type.BigInt(),ref:Big,allOf:Big,nullable:Type.Union([Big,Type.Null()])})',
+      'Type.Object({plain:Type.BigInt(),ref:BigSchema,allOf:BigSchema,nullable:Type.Union([BigSchema,Type.Null()])})',
     )
   })
 
   it('is optional once, when the object does not require it', () => {
     expect(typebox({ type: 'object', properties }, 'Schema', false, { definitions })).toBe(
-      'Type.Object({plain:Type.Optional(Type.BigInt()),ref:Type.Optional(Big),allOf:Type.Optional(Big),nullable:Type.Optional(Type.Union([Big,Type.Null()]))})',
+      'Type.Object({plain:Type.Optional(Type.BigInt()),ref:Type.Optional(BigSchema),allOf:Type.Optional(BigSchema),nullable:Type.Optional(Type.Union([BigSchema,Type.Null()]))})',
     )
   })
 

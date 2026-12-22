@@ -1,6 +1,6 @@
 import { Schema, SchemaTransformation } from 'effect'
 
-export const Transformed = Schema.Unknown.check(
+export const TransformedSchema = Schema.Unknown.check(
   Schema.makeFilter((input) =>
     Schema.is(
       Schema.toEncoded(
@@ -41,4 +41,4 @@ export const Transformed = Schema.Unknown.check(
   ),
 )
 
-export type Transformed = typeof Transformed.Type
+export type Transformed = typeof TransformedSchema.Type

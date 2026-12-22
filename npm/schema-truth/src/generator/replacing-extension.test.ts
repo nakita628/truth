@@ -40,45 +40,45 @@ describe('a code extension replaces the node in every target (#610)', () => {
       'x-codec',
       schemaToZod,
       'z.date().transform((date) => date.toISOString())',
-      "// @generated-with-unsafe-code-extensions\n\nimport * as z from 'zod'\n\nexport const Todo = z.object({createdAt:z.date().transform((date) => date.toISOString())})",
-      "import * as z from 'zod'\n\nexport const Todo = z.object({createdAt:z.string()})",
-      "// @generated-with-unsafe-code-extensions\n\nimport * as z from 'zod'\n\nexport const T = z.date().transform((date) => date.toISOString())",
+      "// @generated-with-unsafe-code-extensions\n\nimport * as z from 'zod'\n\nexport const TodoSchema = z.object({createdAt:z.date().transform((date) => date.toISOString())})",
+      "import * as z from 'zod'\n\nexport const TodoSchema = z.object({createdAt:z.string()})",
+      "// @generated-with-unsafe-code-extensions\n\nimport * as z from 'zod'\n\nexport const TSchema = z.date().transform((date) => date.toISOString())",
     ],
     [
       'valibot',
       'x-transform',
       schemaToValibot,
       'v.pipe(v.date(), v.transform((date) => date.toISOString()))',
-      "// @generated-with-unsafe-code-extensions\n\nimport * as v from 'valibot'\n\nexport const Todo = v.object({createdAt:v.pipe(v.date(), v.transform((date) => date.toISOString()))})",
-      "import * as v from 'valibot'\n\nexport const Todo = v.object({createdAt:v.string()})",
-      "// @generated-with-unsafe-code-extensions\n\nimport * as v from 'valibot'\n\nexport const T = v.pipe(v.date(), v.transform((date) => date.toISOString()))",
+      "// @generated-with-unsafe-code-extensions\n\nimport * as v from 'valibot'\n\nexport const TodoSchema = v.object({createdAt:v.pipe(v.date(), v.transform((date) => date.toISOString()))})",
+      "import * as v from 'valibot'\n\nexport const TodoSchema = v.object({createdAt:v.string()})",
+      "// @generated-with-unsafe-code-extensions\n\nimport * as v from 'valibot'\n\nexport const TSchema = v.pipe(v.date(), v.transform((date) => date.toISOString()))",
     ],
     [
       'effect',
       'x-codec',
       schemaToEffect,
       'Schema.Date.pipe(Schema.decodeTo(Schema.String, { decode: SchemaGetter.transform((date) => date.toISOString()), encode: SchemaGetter.transform((text) => new Date(text)) }))',
-      '// @generated-with-unsafe-code-extensions\n\nimport { Schema, SchemaGetter } from "effect"\n\nexport const Todo = Schema.Struct({createdAt:Schema.Date.pipe(Schema.decodeTo(Schema.String, { decode: SchemaGetter.transform((date) => date.toISOString()), encode: SchemaGetter.transform((text) => new Date(text)) }))})',
-      'import { Schema } from "effect"\n\nexport const Todo = Schema.Struct({createdAt:Schema.String})',
-      '// @generated-with-unsafe-code-extensions\n\nimport { Schema, SchemaGetter } from "effect"\n\nexport const T = Schema.Date.pipe(Schema.decodeTo(Schema.String, { decode: SchemaGetter.transform((date) => date.toISOString()), encode: SchemaGetter.transform((text) => new Date(text)) }))',
+      '// @generated-with-unsafe-code-extensions\n\nimport { Schema, SchemaGetter } from "effect"\n\nexport const TodoSchema = Schema.Struct({createdAt:Schema.Date.pipe(Schema.decodeTo(Schema.String, { decode: SchemaGetter.transform((date) => date.toISOString()), encode: SchemaGetter.transform((text) => new Date(text)) }))})',
+      'import { Schema } from "effect"\n\nexport const TodoSchema = Schema.Struct({createdAt:Schema.String})',
+      '// @generated-with-unsafe-code-extensions\n\nimport { Schema, SchemaGetter } from "effect"\n\nexport const TSchema = Schema.Date.pipe(Schema.decodeTo(Schema.String, { decode: SchemaGetter.transform((date) => date.toISOString()), encode: SchemaGetter.transform((text) => new Date(text)) }))',
     ],
     [
       'arktype',
       'x-morph',
       schemaToArktype,
       'type("Date").pipe((date) => date.toISOString())',
-      '// @generated-with-unsafe-code-extensions\n\nimport { type } from "arktype"\n\nexport const Todo = type({createdAt:type("Date").pipe((date) => date.toISOString())})',
-      'import { type } from "arktype"\n\nexport const Todo = type({createdAt:"string"})',
-      '// @generated-with-unsafe-code-extensions\n\nimport { type } from "arktype"\n\nexport const T = type("Date").pipe((date) => date.toISOString())',
+      '// @generated-with-unsafe-code-extensions\n\nimport { type } from "arktype"\n\nexport const TodoSchema = type({createdAt:type("Date").pipe((date) => date.toISOString())})',
+      'import { type } from "arktype"\n\nexport const TodoSchema = type({createdAt:"string"})',
+      '// @generated-with-unsafe-code-extensions\n\nimport { type } from "arktype"\n\nexport const TSchema = type("Date").pipe((date) => date.toISOString())',
     ],
     [
       'typebox',
       'x-codec',
       schemaToTypebox,
       'Codec(Type.String()).Decode((text) => new Date(text)).Encode((date) => date.toISOString())',
-      "// @generated-with-unsafe-code-extensions\n\nimport { Codec, Type, type Static } from 'typebox'\n\nexport const Todo = Type.Object({createdAt:Codec(Type.String()).Decode((text) => new Date(text)).Encode((date) => date.toISOString())})",
-      "import { Type, type Static } from 'typebox'\n\nexport const Todo = Type.Object({createdAt:Type.String()})",
-      "// @generated-with-unsafe-code-extensions\n\nimport { Codec, Type, type Static } from 'typebox'\n\nexport const T = Codec(Type.String()).Decode((text) => new Date(text)).Encode((date) => date.toISOString())",
+      "// @generated-with-unsafe-code-extensions\n\nimport { Codec, Type, type Static } from 'typebox'\n\nexport const TodoSchema = Type.Object({createdAt:Codec(Type.String()).Decode((text) => new Date(text)).Encode((date) => date.toISOString())})",
+      "import { Type, type Static } from 'typebox'\n\nexport const TodoSchema = Type.Object({createdAt:Type.String()})",
+      "// @generated-with-unsafe-code-extensions\n\nimport { Codec, Type, type Static } from 'typebox'\n\nexport const TSchema = Codec(Type.String()).Decode((text) => new Date(text)).Encode((date) => date.toISOString())",
     ],
   ])('%s: %s', (_, key, generate, codec, on, off, onRoot) => {
     const optedIn = { exportType: false, unsafeCodeExtensions: true }
@@ -99,7 +99,7 @@ describe('a code extension replaces the node in every target (#610)', () => {
         { exportType: false, unsafeCodeExtensions: true },
       ),
     ).toBe(
-      "// @generated-with-unsafe-code-extensions\n\nimport * as v from 'valibot'\n\nexport const T = v.pipe(v.string(),v.transform((input) => input.trim()))",
+      "// @generated-with-unsafe-code-extensions\n\nimport * as v from 'valibot'\n\nexport const TSchema = v.pipe(v.string(),v.transform((input) => input.trim()))",
     )
   })
 
@@ -110,7 +110,7 @@ describe('a code extension replaces the node in every target (#610)', () => {
         { exportType: false, unsafeCodeExtensions: true },
       ),
     ).toBe(
-      '// @generated-with-unsafe-code-extensions\n\nimport { type } from "arktype"\n\nexport const T = type("string").pipe((data) => data.trim())',
+      '// @generated-with-unsafe-code-extensions\n\nimport { type } from "arktype"\n\nexport const TSchema = type("string").pipe((data) => data.trim())',
     )
   })
 
@@ -118,12 +118,12 @@ describe('a code extension replaces the node in every target (#610)', () => {
     [
       'valibot',
       schemaToValibot,
-      "// @generated-with-unsafe-code-extensions\n\nimport * as v from 'valibot'\n\nexport const T = v.string()",
+      "// @generated-with-unsafe-code-extensions\n\nimport * as v from 'valibot'\n\nexport const TSchema = v.string()",
     ],
     [
       'arktype',
       schemaToArktype,
-      '// @generated-with-unsafe-code-extensions\n\nimport { type } from "arktype"\n\nexport const T = type("string")',
+      '// @generated-with-unsafe-code-extensions\n\nimport { type } from "arktype"\n\nexport const TSchema = type("string")',
     ],
     // The marker says the document holds a code extension; the node is not replaced.
   ])('%s does not read x-codec, a concept the library does not have', (_, generate, expected) => {

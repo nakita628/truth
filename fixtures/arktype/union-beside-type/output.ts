@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Beside = type({
+export const BesideSchema = type({
   'batch?': type(type(type(type({ sku: 'string' })).array()).and(type('unknown[] >= 1'))).and(
     type(
       type('unknown').narrow(
@@ -73,4 +73,4 @@ export const Beside = type({
   ),
 )
 
-export type Beside = typeof Beside.infer
+export type Beside = typeof BesideSchema.infer

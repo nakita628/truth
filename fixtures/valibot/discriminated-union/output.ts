@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Pet = v.variant(
+export const PetSchema = v.variant(
   'kind',
   [
     v.object({ kind: v.literal('cat'), indoor: v.boolean() }),
@@ -9,4 +9,4 @@ export const Pet = v.variant(
   'Must be a known pet kind',
 )
 
-export type PetOutput = v.InferOutput<typeof Pet>
+export type Pet = v.InferOutput<typeof PetSchema>

@@ -1,10 +1,10 @@
 import { scope } from 'arktype'
 
 const $ = scope({
-  Label: 'string',
-  Box: () =>
+  LabelSchema: 'string',
+  BoxSchema: () =>
     $.type([
-      { 'label?': 'Label', 'tags?': [() => $.type('string[]').readonly(), '|', 'null'] },
+      { 'label?': 'LabelSchema', 'tags?': [() => $.type('string[]').readonly(), '|', 'null'] },
       '&',
       [
         'object',
@@ -18,6 +18,6 @@ const $ = scope({
 
 const types = $.export()
 
-export const Box = types.Box
+export const BoxSchema = types.BoxSchema
 
-export type Box = typeof Box.infer
+export type Box = typeof BoxSchema.infer

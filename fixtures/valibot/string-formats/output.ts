@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Formats = v.object({
+export const FormatsSchema = v.object({
   id: v.exactOptional(
     v.pipe(
       v.union([
@@ -67,4 +67,4 @@ export const Formats = v.object({
   email: v.exactOptional(v.pipe(v.string(), v.trim(), v.email())),
 })
 
-export type FormatsOutput = v.InferOutput<typeof Formats>
+export type Formats = v.InferOutput<typeof FormatsSchema>

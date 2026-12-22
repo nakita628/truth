@@ -1,5 +1,5 @@
 import { type } from 'arktype'
 
-export const Pair = type([['string', '?'], ['number.integer', '?'], '...', 'boolean[]'])
+export const PairSchema = type([['string', '?'], ['number.integer', '?'], '...', 'boolean[]'])
 
-export type Pair = typeof Pair.infer
+export type Pair = typeof PairSchema.infer

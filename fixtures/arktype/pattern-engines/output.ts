@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Patterns = type({
+export const PatternsSchema = type({
   'action?': type('string').and(/^(pay|details)$/i),
   'text?': type('string').and(/^a.b$/s),
   'lines?': type('string').and(/^end$/im),
@@ -17,4 +17,4 @@ export const Patterns = type({
   ),
 )
 
-export type Patterns = typeof Patterns.infer
+export type Patterns = typeof PatternsSchema.infer

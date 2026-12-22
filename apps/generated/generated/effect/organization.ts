@@ -1,20 +1,13 @@
 import { Schema } from 'effect'
 
-type _Organization = {
-  readonly id: string
-  readonly name: string
-  readonly members?: readonly _Member[]
-  readonly parent?: typeof Organization.Type
-}
-
-type _Member = {
+type Member = {
   readonly userId: string
   readonly role: 'admin' | 'member' | 'guest'
   readonly joinedAt: string
-  readonly invitedBy?: _Member
+  readonly invitedBy?: Member
 }
 
-const Member: Schema.Schema<_Member> = Schema.StructWithRest(
+const MemberSchema: Schema.Schema<Member> = Schema.StructWithRest(
   Schema.Struct({
     userId: Schema.String.check(Schema.isUUID()).annotate({
       description: 'The unique identifier of the user.',
@@ -28,7 +21,7 @@ const Member: Schema.Schema<_Member> = Schema.StructWithRest(
       ),
     ).annotate({ description: 'The timestamp when the user joined the organization.' }),
     invitedBy: Schema.optionalKey(
-      Schema.suspend(() => Member).annotate({
+      Schema.suspend(() => MemberSchema).annotate({
         description: 'The member who invited this user (recursive reference).',
       }),
     ),
@@ -44,7 +37,14 @@ const Member: Schema.Schema<_Member> = Schema.StructWithRest(
   )
   .annotate({ description: 'A person who is a member of the organization.' })
 
-export const Organization: Schema.Schema<_Organization> = Schema.StructWithRest(
+type Organization = {
+  readonly id: string
+  readonly name: string
+  readonly members?: readonly Member[]
+  readonly parent?: Organization
+}
+
+export const OrganizationSchema: Schema.Schema<Organization> = Schema.StructWithRest(
   Schema.Struct({
     id: Schema.String.check(Schema.isUUID()).annotate({
       description: 'The UUID of the organization.',
@@ -53,12 +53,12 @@ export const Organization: Schema.Schema<_Organization> = Schema.StructWithRest(
       description: 'The name of the organization.',
     }),
     members: Schema.optionalKey(
-      Schema.Array(Schema.suspend(() => Member)).annotate({
+      Schema.Array(MemberSchema).annotate({
         description: 'A list of members belonging to the organization.',
       }),
     ),
     parent: Schema.optionalKey(
-      Schema.suspend(() => Organization).annotate({
+      Schema.suspend(() => OrganizationSchema).annotate({
         description: 'An optional reference to a parent organization (recursive).',
       }),
     ),

@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Lists = v.object({
+export const ListsSchema = v.object({
   pair: v.exactOptional(
     v.union([
       v.tupleWithRest([v.string(), v.pipe(v.number(), v.integer())], v.boolean()),
@@ -35,4 +35,4 @@ export const Lists = v.object({
   ),
 })
 
-export type ListsOutput = v.InferOutput<typeof Lists>
+export type Lists = v.InferOutput<typeof ListsSchema>

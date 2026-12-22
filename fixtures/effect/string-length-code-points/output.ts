@@ -1,20 +1,8 @@
 import { Effect, Schema, SchemaGetter, SchemaIssue } from 'effect'
 
-type _Lengths = {
-  readonly max?: string
-  readonly min?: string
-  readonly nonEmpty?: string
-  readonly empty?: string
-  readonly exact?: string
-  readonly messages?: string
-  readonly member?: _Text
-}
+const TextSchema = Schema.String
 
-type _Text = string
-
-const Text: Schema.Schema<_Text> = Schema.String
-
-export const Lengths: Schema.Schema<_Lengths> = Schema.Struct({
+export const LengthsSchema = Schema.Struct({
   max: Schema.optionalKey(Schema.String.check(Schema.isMaxCodePoints(1))),
   min: Schema.optionalKey(Schema.String.check(Schema.isMinCodePoints(2))),
   nonEmpty: Schema.optionalKey(Schema.String.check(Schema.isMinCodePoints(1))),
@@ -28,7 +16,7 @@ export const Lengths: Schema.Schema<_Lengths> = Schema.Struct({
   ),
   member: Schema.optionalKey(
     (() => {
-      const M0 = Schema.suspend(() => Text)
+      const M0 = TextSchema
       const M1 = Schema.Unknown.check(
         Schema.makeFilter(
           (input) => typeof input !== 'string' || globalThis.Array.from(input).length <= 1,
@@ -75,4 +63,4 @@ export const Lengths: Schema.Schema<_Lengths> = Schema.Struct({
   ),
 })
 
-export type Lengths = typeof Lengths.Type
+export type Lengths = typeof LengthsSchema.Type

@@ -1,7 +1,7 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  ConnectionBase: [
+  ConnectionBaseSchema: [
     { 'name?': 'string', 'type?': "'Sample' | 'Kafka'" },
     '&',
     [
@@ -11,8 +11,8 @@ const types = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  KafkaConnection: [
-    'ConnectionBase',
+  KafkaConnectionSchema: [
+    'ConnectionBaseSchema',
     '&',
     [
       { 'bootstrapServers?': 'string' },
@@ -26,8 +26,8 @@ const types = scope({
       ],
     ],
   ],
-  SampleConnection: 'ConnectionBase',
-  Connection: [
+  SampleConnectionSchema: 'ConnectionBaseSchema',
+  ConnectionSchema: [
     [
       { 'name?': 'string', 'type?': "'Sample' | 'Kafka'" },
       '&',
@@ -41,14 +41,14 @@ const types = scope({
     ],
     '&',
     [
-      ['SampleConnection', '&', { type: "'Sample'" }],
+      ['SampleConnectionSchema', '&', { type: "'Sample'" }],
       '|',
-      ['KafkaConnection', '&', { type: "'Kafka'" }],
+      ['KafkaConnectionSchema', '&', { type: "'Kafka'" }],
     ],
   ],
-  Connections: 'Connection[]',
+  ConnectionsSchema: 'ConnectionSchema[]',
 }).export()
 
-export const Connections = types.Connections
+export const ConnectionsSchema = types.ConnectionsSchema
 
-export type Connections = typeof Connections.infer
+export type Connections = typeof ConnectionsSchema.infer

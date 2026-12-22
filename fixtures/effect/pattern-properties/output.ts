@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Mixed = Schema.Record(Schema.String, Schema.Unknown).check(
+export const MixedSchema = Schema.Record(Schema.String, Schema.Unknown).check(
   Schema.makeFilter((input) =>
     (($re0: globalThis.RegExp | undefined) =>
       globalThis.Object.entries(input).every(
@@ -19,4 +19,4 @@ export const Mixed = Schema.Record(Schema.String, Schema.Unknown).check(
   ),
 )
 
-export type Mixed = typeof Mixed.Type
+export type Mixed = typeof MixedSchema.Type

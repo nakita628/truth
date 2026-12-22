@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect'
 
-export const User = Schema.StructWithRest(
+export const UserSchema = Schema.StructWithRest(
   Schema.Struct({
     id: Schema.String.check(Schema.isUUID()).annotate({
       description: 'Unique identifier for the user',

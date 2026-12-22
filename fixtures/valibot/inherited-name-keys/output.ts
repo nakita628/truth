@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Named = v.object({
+export const NamedSchema = v.object({
   named: v.exactOptional(
     v.pipe(
       v.object({
@@ -111,4 +111,4 @@ export const Named = v.object({
   ),
 })
 
-export type NamedOutput = v.InferOutput<typeof Named>
+export type Named = v.InferOutput<typeof NamedSchema>

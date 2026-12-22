@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect'
 
-export const Beside = Schema.Struct({
+export const BesideSchema = Schema.Struct({
   union: Schema.optionalKey(
     Schema.Union([Schema.Number.check(Schema.isInt()), Schema.String]).check(
       Schema.makeFilter((input) =>
@@ -35,4 +35,4 @@ export const Beside = Schema.Struct({
   ),
 })
 
-export type Beside = typeof Beside.Type
+export type Beside = typeof BesideSchema.Type

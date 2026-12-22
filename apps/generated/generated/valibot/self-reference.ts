@@ -1,12 +1,10 @@
 import * as v from 'valibot'
 
-type _Schema = _Node
+type Node = { name: string; children?: Node[] }
 
-type _Node = { name: string; children?: _Node[] }
-
-const Node: v.GenericSchema<unknown, _Node> = v.strictObject({
+const NodeSchema: v.GenericSchema<unknown, Node> = v.strictObject({
   name: v.string(),
-  children: v.exactOptional(v.array(v.lazy(() => Node))),
+  children: v.exactOptional(v.array(v.lazy(() => NodeSchema))),
 })
 
-export const Schema: v.GenericSchema<unknown, _Schema> = v.lazy(() => Node)
+export const Schema = NodeSchema

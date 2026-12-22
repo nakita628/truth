@@ -1,9 +1,9 @@
 import { Type, type Static } from 'typebox'
 
-export const Tuples = Type.Cyclic(
+export const TuplesSchema = Type.Cyclic(
   {
-    Node: Type.Array(Type.Never(), { prefixItems: [Type.String(), Type.Ref('Node')] }),
-    Tuples: Type.Object({
+    NodeSchema: Type.Array(Type.Never(), { prefixItems: [Type.String(), Type.Ref('NodeSchema')] }),
+    TuplesSchema: Type.Object({
       open: Type.Optional(
         Type.Array(Type.Unknown(), { prefixItems: [Type.String(), Type.Integer()] }),
       ),
@@ -18,10 +18,10 @@ export const Tuples = Type.Cyclic(
       long: Type.Optional(
         Type.Array(Type.Unknown(), { prefixItems: [Type.String()], minItems: 2, maxItems: 3 }),
       ),
-      tree: Type.Optional(Type.Ref('Node')),
+      tree: Type.Optional(Type.Ref('NodeSchema')),
     }),
   },
-  'Tuples',
+  'TuplesSchema',
 )
 
-export type Tuples = Static<typeof Tuples>
+export type Tuples = Static<typeof TuplesSchema>

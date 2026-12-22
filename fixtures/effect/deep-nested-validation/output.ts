@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const User = Schema.Struct({
+export const UserSchema = Schema.Struct({
   name: Schema.String.check(Schema.isMinCodePoints(1)),
   address: Schema.Struct({
     street: Schema.String.check(Schema.isMinCodePoints(1)),
@@ -15,4 +15,4 @@ export const User = Schema.Struct({
   }),
 })
 
-export type User = typeof User.Type
+export type User = typeof UserSchema.Type

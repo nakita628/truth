@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Keys = z.object({
+export const KeysSchema = z.object({
   bounded: z
     .any()
     .refine(
@@ -149,4 +149,4 @@ export const Keys = z.object({
     .exactOptional(),
 })
 
-export type Keys = z.infer<typeof Keys>
+export type Keys = z.infer<typeof KeysSchema>

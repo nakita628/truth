@@ -1,49 +1,42 @@
 import * as z from 'zod'
 
-type _SelfReferencingEntities = {
-  animal?: _Animal
-  person?: _Person
-  folder?: _Folder
-  comment?: _Comment
-}
-
-type _Animal = { name: string; species: string; offspring?: _Animal[] }
-
-type _Comment = { author: string; text: string; replies?: _Comment[] }
-
-type _Folder = { name: string; children?: _Folder[] }
-
-type _Person = { name: string; position: string; subordinates?: _Person[] }
-
-const Animal: z.ZodType<_Animal> = z.strictObject({
+const AnimalSchema = z.strictObject({
   name: z.string(),
   species: z.string(),
-  offspring: z.array(z.lazy(() => Animal)).exactOptional(),
+  get offspring() {
+    return z.array(AnimalSchema).exactOptional()
+  },
 })
 
-const Comment: z.ZodType<_Comment> = z.strictObject({
+const CommentSchema = z.strictObject({
   author: z.string(),
   text: z.string(),
-  replies: z.array(z.lazy(() => Comment)).exactOptional(),
+  get replies() {
+    return z.array(CommentSchema).exactOptional()
+  },
 })
 
-const Folder: z.ZodType<_Folder> = z.strictObject({
+const FolderSchema = z.strictObject({
   name: z.string(),
-  children: z.array(z.lazy(() => Folder)).exactOptional(),
+  get children() {
+    return z.array(FolderSchema).exactOptional()
+  },
 })
 
-const Person: z.ZodType<_Person> = z.strictObject({
+const PersonSchema = z.strictObject({
   name: z.string(),
   position: z.string(),
-  subordinates: z.array(z.lazy(() => Person)).exactOptional(),
+  get subordinates() {
+    return z.array(PersonSchema).exactOptional()
+  },
 })
 
-export const SelfReferencingEntities: z.ZodType<_SelfReferencingEntities> = z
+export const SelfReferencingEntitiesSchema = z
   .strictObject({
-    animal: z.lazy(() => Animal).exactOptional(),
-    person: z.lazy(() => Person).exactOptional(),
-    folder: z.lazy(() => Folder).exactOptional(),
-    comment: z.lazy(() => Comment).exactOptional(),
+    animal: AnimalSchema.exactOptional(),
+    person: PersonSchema.exactOptional(),
+    folder: FolderSchema.exactOptional(),
+    comment: CommentSchema.exactOptional(),
   })
   .meta({
     description: 'Examples of animal, person, folder, and comment structures with self-references.',

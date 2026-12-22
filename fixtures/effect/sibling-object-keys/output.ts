@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Siblings = Schema.Struct({
+export const SiblingsSchema = Schema.Struct({
   bare: Schema.optionalKey(
     Schema.Union([
       Schema.String,
@@ -72,4 +72,4 @@ export const Siblings = Schema.Struct({
   ),
 })
 
-export type Siblings = typeof Siblings.Type
+export type Siblings = typeof SiblingsSchema.Type

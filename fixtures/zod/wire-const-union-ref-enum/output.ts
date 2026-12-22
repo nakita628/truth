@@ -2,24 +2,18 @@
 
 import * as z from 'zod'
 
-type _Query = { level?: _One | 1; rank?: '1' | _Num | 2; mode?: '1' | 1; flag?: 'true' | true }
-
-type _Num = 1
-
-type _One = '1'
-
-const Num: z.ZodType<_Num> = z.preprocess(
+const NumSchema = z.preprocess(
   (val) =>
     typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? globalThis.Number(val) : val,
   z.literal(1),
 )
 
-const One: z.ZodType<_One> = z.literal('1')
+const OneSchema = z.literal('1')
 
-export const Query: z.ZodType<_Query> = z.object({
+export const QuerySchema = z.object({
   level: z
     .union([
-      z.lazy(() => One),
+      OneSchema,
       z.preprocess(
         (val) =>
           typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? globalThis.Number(val) : val,
@@ -31,7 +25,7 @@ export const Query: z.ZodType<_Query> = z.object({
   rank: z
     .union([
       z.literal('1'),
-      z.lazy(() => Num),
+      NumSchema,
       z.preprocess(
         (val) =>
           typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? globalThis.Number(val) : val,
@@ -57,4 +51,4 @@ export const Query: z.ZodType<_Query> = z.object({
     .exactOptional(),
 })
 
-export type Query = z.infer<typeof Query>
+export type Query = z.infer<typeof QuerySchema>

@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Vehicle = Schema.StructWithRest(
+export const VehicleSchema = Schema.StructWithRest(
   Schema.Struct({ type: Schema.Literals(['car', 'truck']) }),
   [Schema.Record(Schema.String, Schema.Unknown)],
 ).check(

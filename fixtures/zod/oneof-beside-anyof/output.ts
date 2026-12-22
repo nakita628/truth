@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Contact = z.intersection(
+export const ContactSchema = z.intersection(
   z.looseObject({
     email: z.string().exactOptional(),
     phone: z.string().exactOptional(),
@@ -55,4 +55,4 @@ export const Contact = z.intersection(
   ),
 )
 
-export type Contact = z.infer<typeof Contact>
+export type Contact = z.infer<typeof ContactSchema>

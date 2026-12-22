@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Batch = type({
+export const BatchSchema = type({
   'lines?': type(type({ sku: 'string', qty: 'number.integer' }))
     .array()
     .narrow((data: unknown[]) =>
@@ -143,4 +143,4 @@ export const Batch = type({
   ),
 )
 
-export type Batch = typeof Batch.infer
+export type Batch = typeof BatchSchema.infer

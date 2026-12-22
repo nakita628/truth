@@ -1,7 +1,7 @@
 import { scope, type } from 'arktype'
 
 const $ = scope({
-  A: [
+  ASchema: [
     { 'a?': 'string' },
     '&',
     [
@@ -11,12 +11,12 @@ const $ = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  B: [
+  BSchema: [
     {
-      'list?': () => $.type(['A | B', '[]']).readonly(),
-      'one?': () => $.type('A[]').brand('Ids').describe('ids'),
+      'list?': () => $.type(['ASchema | BSchema', '[]']).readonly(),
+      'one?': () => $.type('ASchema[]').brand('Ids').describe('ids'),
       'tags?': [() => $.type('string').brand('Tag'), '[]'],
-      'either?': [() => $.type('string').brand('Name'), '|', 'A'],
+      'either?': [() => $.type('string').brand('Name'), '|', 'ASchema'],
       'map?': [
         [
           {},
@@ -66,6 +66,6 @@ const $ = scope({
 
 const types = $.export()
 
-export const B = types.B
+export const BSchema = types.BSchema
 
-export type B = typeof B.infer
+export type B = typeof BSchema.infer

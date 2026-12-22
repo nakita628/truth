@@ -146,15 +146,15 @@ describe('a boolean schema (#649)', () => {
     $defs: { Nothing: false, Anything: true },
   })
 
-  it('zod declares a boolean definition, typed never for false', () => {
+  it('zod declares a boolean definition as the schema of no value or any', () => {
     expect(schemaToZod(defined)).toBe(
-      "import * as z from 'zod'\n\ntype _S = {a?: _Nothing; b?: _Anything}\n\ntype _Anything = unknown\n\ntype _Nothing = never\n\nconst Anything: z.ZodType<_Anything> = z.any()\n\nconst Nothing: z.ZodType<_Nothing> = z.never()\n\nexport const S: z.ZodType<_S> = z.object({a:z.lazy(() => Nothing).exactOptional(),b:z.lazy(() => Anything).exactOptional()})\n\nexport type S = z.infer<typeof S>",
+      "import * as z from 'zod'\n\nconst AnythingSchema = z.any()\n\nconst NothingSchema = z.never()\n\nexport const SSchema = z.object({a:NothingSchema.exactOptional(),b:AnythingSchema.exactOptional()})\n\nexport type S = z.infer<typeof SSchema>",
     )
   })
 
   it('arktype writes a boolean definition into the scope', () => {
     expect(schemaToArktype(defined)).toBe(
-      'import { scope } from "arktype"\n\nconst types = scope({Anything:"unknown",Nothing:"never",S:[{"a?":"Nothing","b?":"Anything"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export()\n\nexport const S = types.S\n\nexport type S = typeof S.infer',
+      'import { scope } from "arktype"\n\nconst types = scope({AnythingSchema:"unknown",NothingSchema:"never",SSchema:[{"a?":"NothingSchema","b?":"AnythingSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export()\n\nexport const SSchema = types.SSchema\n\nexport type S = typeof SSchema.infer',
     )
   })
 
@@ -174,8 +174,6 @@ describe('a boolean schema (#649)', () => {
         },
       }),
     )
-    expect(code.slice(code.indexOf('type _Node'), code.indexOf('\n\nexport const'))).toBe(
-      'type _Node = {readonly child?: typeof Node.Type; readonly legacy?: never; readonly some?: (string); readonly every?: never; readonly nothingButNull?: null}',
-    )
+    expect(code.slice(code.indexOf('type _Node'), code.indexOf('\n\nexport const'))).toBe('')
   })
 })

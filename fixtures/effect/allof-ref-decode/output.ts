@@ -1,15 +1,11 @@
 import { Effect, Schema, SchemaGetter, SchemaIssue, SchemaTransformation } from 'effect'
 
-type _Item = { readonly detail?: _D & { readonly comment?: string; readonly id?: bigint } }
+const DSchema = Schema.Struct({ text: Schema.optionalKey(Schema.String) })
 
-type _D = { readonly text?: string }
-
-const D: Schema.Schema<_D> = Schema.Struct({ text: Schema.optionalKey(Schema.String) })
-
-export const Item: Schema.Schema<_Item> = Schema.Struct({
+export const ItemSchema = Schema.Struct({
   detail: Schema.optionalKey(
     (() => {
-      const M0 = Schema.suspend(() => D)
+      const M0 = DSchema
       const M1 = Schema.Struct({
         comment: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed('N/A'))),
         id: Schema.optionalKey(
@@ -76,4 +72,4 @@ export const Item: Schema.Schema<_Item> = Schema.Struct({
   ),
 })
 
-export type Item = typeof Item.Type
+export type Item = typeof ItemSchema.Type

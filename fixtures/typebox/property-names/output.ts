@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Keys = Type.Object({
+export const KeysSchema = Type.Object({
   prefixed: Type.Optional(Type.Object({}, { propertyNames: Type.String({ pattern: '^a' }) })),
   listed: Type.Optional(
     Type.Object({}, { propertyNames: Type.Union([Type.Literal('x'), Type.Literal('y')]) }),
@@ -16,4 +16,4 @@ export const Keys = Type.Object({
   ),
 })
 
-export type Keys = Static<typeof Keys>
+export type Keys = Static<typeof KeysSchema>

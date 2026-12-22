@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Extras = z.object({
+export const ExtrasSchema = z.object({
   held: z
     .intersection(
       z.intersection(
@@ -182,4 +182,4 @@ export const Extras = z.object({
     .exactOptional(),
 })
 
-export type Extras = z.infer<typeof Extras>
+export type Extras = z.infer<typeof ExtrasSchema>

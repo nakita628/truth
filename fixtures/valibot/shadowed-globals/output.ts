@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const Object = v.pipe(
+export const ObjectSchema = v.pipe(
   v.looseObject({
     a: v.exactOptional(v.string()),
     b: v.exactOptional(v.pipe(v.number(), v.integer())),
@@ -9,4 +9,4 @@ export const Object = v.pipe(
   v.check((input) => !globalThis.Object.hasOwn(input, 'a') || globalThis.Object.hasOwn(input, 'b')),
 )
 
-export type ObjectOutput = v.InferOutput<typeof Object>
+export type Object = v.InferOutput<typeof ObjectSchema>

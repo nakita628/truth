@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Product = z.object({
+export const ProductSchema = z.object({
   id: z.int().meta({ description: 'The unique identifier for a product' }),
   name: z.string().meta({ description: 'Name of the product' }),
   price: z.number().gt(0),

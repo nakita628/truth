@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Filter = type('unknown').pipe(
+export const FilterSchema = type('unknown').pipe(
   (data) => {
     if (typeof data !== 'object' || data === null || globalThis.Array.isArray(data)) return data
     const out = globalThis.Object.entries(data).reduce<{ [k: string]: unknown }>(
@@ -23,4 +23,4 @@ export const Filter = type('unknown').pipe(
   }),
 )
 
-export type Filter = typeof Filter.infer
+export type Filter = typeof FilterSchema.infer

@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export const User = v.object({
+export const UserSchema = v.object({
   name: v.pipe(
     v.string('Invalid name'),
     v.regex(/^[a-zA-Z]+$/, 'Only alphabetic characters'),
@@ -21,4 +21,4 @@ export const User = v.object({
   ),
 })
 
-export type UserOutput = v.InferOutput<typeof User>
+export type User = v.InferOutput<typeof UserSchema>

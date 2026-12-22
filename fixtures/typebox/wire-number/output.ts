@@ -1,6 +1,6 @@
 import { Codec, Type, type Static } from 'typebox'
 
-export const Query = Type.Object({
+export const QuerySchema = Type.Object({
   ratio: Type.Optional(
     Codec(
       Type.Refine(
@@ -108,4 +108,4 @@ export const Query = Type.Object({
   ),
 })
 
-export type Query = Static<typeof Query>
+export type Query = Static<typeof QuerySchema>

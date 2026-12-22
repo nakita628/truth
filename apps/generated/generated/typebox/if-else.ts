@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox'
 
-export const Vehicle = Type.Object(
+export const VehicleSchema = Type.Object(
   { type: Type.Union([Type.Literal('car'), Type.Literal('truck')]) },
   {
     if: Type.Object({ type: Type.Optional(Type.Literal('truck')) }),

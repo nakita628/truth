@@ -2,7 +2,7 @@
 
 import { Type, type Static } from 'typebox'
 
-export const Conditional = Type.Object(
+export const ConditionalSchema = Type.Object(
   { kind: Type.String(), value: Type.Optional(Type.String()) },
   {
     if: Type.Object({ kind: Type.Optional(Type.Literal('named')) }),
@@ -20,4 +20,4 @@ export const Conditional = Type.Object(
   },
 )
 
-export type Conditional = Static<typeof Conditional>
+export type Conditional = Static<typeof ConditionalSchema>

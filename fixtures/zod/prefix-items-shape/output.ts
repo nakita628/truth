@@ -1,20 +1,13 @@
 import * as z from 'zod'
 
-type _Tuples = {
-  open?: [(string | undefined)?, (number | undefined)?, ...unknown[]]
-  rest?: [(string | undefined)?, ...boolean[]]
-  closed?: [(string | undefined)?, (number | undefined)?]
-  pair?: [string, number]
-  atLeast?: [string, (number | undefined)?, ...unknown[]]
-  long?: [string, ...unknown[]]
-  tree?: _Node
-}
+type Node = [(string | undefined)?, (Node | undefined)?]
 
-type _Node = [(string | undefined)?, (_Node | undefined)?]
+const NodeSchema: z.ZodType<Node> = z.tuple([
+  z.string().optional(),
+  z.lazy(() => NodeSchema).optional(),
+])
 
-const Node: z.ZodType<_Node> = z.tuple([z.string().optional(), z.lazy(() => Node).optional()])
-
-export const Tuples: z.ZodType<_Tuples> = z.object({
+export const TuplesSchema = z.object({
   open: z.tuple([z.string().optional(), z.int().optional()], z.unknown()).exactOptional(),
   rest: z.tuple([z.string().optional()], z.boolean()).exactOptional(),
   closed: z.tuple([z.string().optional(), z.int().optional()]).exactOptional(),
@@ -25,7 +18,7 @@ export const Tuples: z.ZodType<_Tuples> = z.object({
     .refine((val) => val.length >= 2)
     .refine((val) => val.length <= 3)
     .exactOptional(),
-  tree: z.lazy(() => Node).exactOptional(),
+  tree: NodeSchema.exactOptional(),
 })
 
-export type Tuples = z.infer<typeof Tuples>
+export type Tuples = z.infer<typeof TuplesSchema>

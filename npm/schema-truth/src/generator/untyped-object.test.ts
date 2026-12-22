@@ -52,7 +52,7 @@ describe('an untyped node of object keywords is an object check (#170)', () => {
     )
     expect(code.startsWith('Type.Unsafe<any>(Type.Union([')).toBe(true)
     expect(code).toBe(
-      'Type.Unsafe<any>(Type.Union([Type.Object({},{minProperties:1,dependentSchemas:{"a":X}}),Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Unknown())],{description:"d"}))',
+      'Type.Unsafe<any>(Type.Union([Type.Object({},{minProperties:1,dependentSchemas:{"a":XSchema}}),Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Unknown())],{description:"d"}))',
     )
   })
 

@@ -1,6 +1,6 @@
 import { Schema, SchemaTransformation } from 'effect'
 
-export const Query = Schema.Struct({
+export const QuerySchema = Schema.Struct({
   ratio: Schema.optionalKey(
     Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/)).pipe(
       Schema.decodeTo(
@@ -53,4 +53,4 @@ export const Query = Schema.Struct({
   ),
 })
 
-export type Query = typeof Query.Type
+export type Query = typeof QuerySchema.Type

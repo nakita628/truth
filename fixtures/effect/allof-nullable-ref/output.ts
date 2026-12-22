@@ -1,26 +1,17 @@
 import { Effect, Schema, SchemaGetter, SchemaIssue, SchemaTransformation } from 'effect'
 
-type _Holder = {
-  readonly detail?: _D & { readonly id?: bigint }
-  readonly loose?: _U & { readonly id?: bigint; readonly __proto__?: string }
-}
-
-type _D = { readonly text?: string } | null
-
-type _U = { readonly text?: string }
-
-const D: Schema.Schema<_D> = Schema.NullOr(
+const DSchema = Schema.NullOr(
   Schema.Struct({ text: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed('x'))) }),
 )
 
-const U: Schema.Schema<_U> = Schema.Struct({
+const USchema = Schema.Struct({
   text: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed('x'))),
 })
 
-export const Holder: Schema.Schema<_Holder> = Schema.Struct({
+export const HolderSchema = Schema.Struct({
   detail: Schema.optionalKey(
     (() => {
-      const M0 = Schema.suspend(() => D)
+      const M0 = DSchema
       const M1 = Schema.Struct({
         id: Schema.optionalKey(
           Schema.Union([
@@ -86,7 +77,7 @@ export const Holder: Schema.Schema<_Holder> = Schema.Struct({
   ),
   loose: Schema.optionalKey(
     (() => {
-      const M0 = Schema.suspend(() => U)
+      const M0 = USchema
       const M1 = Schema.Struct({
         id: Schema.optionalKey(
           Schema.Union([
@@ -153,4 +144,4 @@ export const Holder: Schema.Schema<_Holder> = Schema.Struct({
   ),
 })
 
-export type Holder = typeof Holder.Type
+export type Holder = typeof HolderSchema.Type

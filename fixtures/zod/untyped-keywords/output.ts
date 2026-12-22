@@ -1,20 +1,8 @@
 import * as z from 'zod'
 
-type _Untyped = {
-  sized?: unknown
-  listed?: unknown
-  short?: unknown
-  positive?: unknown
-  mixed?: unknown
-  refSized?: _Tags
-  bounded?: string[]
-}
+const TagsSchema = z.array(z.string())
 
-type _Tags = string[]
-
-const Tags: z.ZodType<_Tags> = z.array(z.string())
-
-export const Untyped: z.ZodType<_Untyped> = z.object({
+export const UntypedSchema = z.object({
   sized: z
     .any()
     .refine(
@@ -80,7 +68,7 @@ export const Untyped: z.ZodType<_Untyped> = z.object({
     .exactOptional(),
   refSized: z
     .intersection(
-      z.lazy(() => Tags),
+      TagsSchema,
       z
         .any()
         .refine(
@@ -100,4 +88,4 @@ export const Untyped: z.ZodType<_Untyped> = z.object({
     .exactOptional(),
 })
 
-export type Untyped = z.infer<typeof Untyped>
+export type Untyped = z.infer<typeof UntypedSchema>

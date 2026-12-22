@@ -1,9 +1,9 @@
 import { scope, type } from 'arktype'
 
 const types = scope({
-  Count: 'number.integer',
-  Query: {
-    'count?': 'Count',
+  CountSchema: 'number.integer',
+  QuerySchema: {
+    'count?': 'CountSchema',
     'limit?': 'number.integer',
     'page?': type('string').pipe((data, ctx) => {
       const value = /^-?(?:0|[1-9]\d*)$/.test(data)
@@ -25,6 +25,6 @@ const types = scope({
   },
 }).export()
 
-export const Query = types.Query
+export const QuerySchema = types.QuerySchema
 
-export type Query = typeof Query.infer
+export type Query = typeof QuerySchema.infer

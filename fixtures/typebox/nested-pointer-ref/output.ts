@@ -1,20 +1,20 @@
 import { Type, type Static } from 'typebox'
 
-export const Api = Type.Cyclic(
+export const ApiSchema = Type.Cyclic(
   {
-    Node: Type.Object({ children: Type.Optional(Type.Array(Type.Ref('Node'))) }),
-    Tag: Type.Object({ label: Type.Optional(Type.String()) }),
-    Api: Type.Object({
+    NodeSchema: Type.Object({ children: Type.Optional(Type.Array(Type.Ref('NodeSchema'))) }),
+    TagSchema: Type.Object({ label: Type.Optional(Type.String()) }),
+    ApiSchema: Type.Object({
       name: Type.String(),
       spec: Type.Optional(
         Type.Object({
-          tags: Type.Optional(Type.Array(Type.Ref('Tag'))),
-          root: Type.Optional(Type.Ref('Node')),
+          tags: Type.Optional(Type.Array(Type.Ref('TagSchema'))),
+          root: Type.Optional(Type.Ref('NodeSchema')),
         }),
       ),
     }),
   },
-  'Api',
+  'ApiSchema',
 )
 
-export type Api = Static<typeof Api>
+export type Api = Static<typeof ApiSchema>

@@ -1,13 +1,13 @@
 import { DEFAULT_ROOT_NAME, DEFINITION_REF_PREFIXES } from '../constants/index.js'
 import { isDeepLocalPointer, isRootRef } from '../guard/index.js'
 import { safeDecode } from '../utils/index.js'
-import { schemaNamer } from './document.js'
+import { schemaConstNamer } from './document.js'
 import { resolveOpenAPIRef } from './identifier.js'
 
 /**
  * Resolves a `$ref` for the Zod, Valibot and Effect generators, which name declarations
- * alike: a definition is `Name` inside a document (`isDocument`), `NameSchema` when a
- * single schema is emitted under the default root name, and a thunk everywhere else.
+ * alike: a definition is the `const` `NameSchema`, reached by its identifier when a single
+ * schema is emitted under the default root name, and through a thunk everywhere else.
  *
  * The `kind` says how the declaration is reached from the node being emitted: `lazy` through
  * a deferred thunk (`z.lazy`, `v.lazy`, `Schema.suspend`), `value` by its identifier because
@@ -30,10 +30,10 @@ export function refTarget(
         : ({ kind: 'value', name: resolved } as const)
     }
   }
-  const toName = schemaNamer(openapi)
+  const toName = schemaConstNamer(openapi)
   const declared = (name: string) => {
     if (name === rootName || isDocument) return { kind: 'lazy', name } as const
-    if (rootName === DEFAULT_ROOT_NAME) return { kind: 'value', name: `${name}Schema` } as const
+    if (rootName === DEFAULT_ROOT_NAME) return { kind: 'value', name } as const
     return { kind: 'lazy', name } as const
   }
   for (const prefix of DEFINITION_REF_PREFIXES) {

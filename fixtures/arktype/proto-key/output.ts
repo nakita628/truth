@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Proto = type({
+export const ProtoSchema = type({
   ['__proto__']: type({ a: 'string' }),
   'opts?': type({}).and(
     type('object').narrow(
@@ -17,4 +17,4 @@ export const Proto = type({
     ),
   )
 
-export type Proto = typeof Proto.infer
+export type Proto = typeof ProtoSchema.infer

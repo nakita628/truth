@@ -9,7 +9,8 @@ import {
   planDocument,
   rootNameOf,
   sanitizeSchema,
-  schemaNamer,
+  schemaConstNamer,
+  schemaTypeName,
   shadowedWireMemberComments,
   withPolymorphicBases,
   withRootDefinition,
@@ -32,11 +33,13 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
   const baseOptions = emitOptionsOf(options)
   const codeExtensionsPresent =
     baseOptions.unsafeCodeExtensions && findCodeExtensionKeysInSchema(prepared).length > 0
-  const toName = schemaNamer(baseOptions.openapi)
+  const toName = schemaConstNamer(baseOptions.openapi)
   const rootNameOfDocument = rootNameOf(prepared, toName)
   // A definition that refers to the whole document names the root as a definition (#560).
-  const schema = baseOptions.openapi ? prepared : withRootDefinition(prepared, rootNameOfDocument)
-  const plan = planDocument(schema, rootNameOfDocument)
+  const schema = baseOptions.openapi
+    ? prepared
+    : withRootDefinition(prepared, rootNameOfDocument, toName)
+  const plan = planDocument(schema, rootNameOfDocument, toName)
   const definitions = definitionsOf(baseOptions, plan.definitions)
   const emitOptions = definitions === undefined ? baseOptions : { ...baseOptions, definitions }
   const comments = [
@@ -44,7 +47,9 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
     shadowedWireMemberComments(schema, emitOptions).join('\n'),
   ].filter(Boolean)
   const { rootName } = plan
-  const typeExport = exportType ? [`export type ${rootName} = typeof ${rootName}.infer`] : []
+  const typeExport = exportType
+    ? [`export type ${schemaTypeName(rootName)} = typeof ${rootName}.infer`]
+    : []
 
   if (plan.hasDefinitions) {
     // A readonly object in a scope is a thunk (`() => $.type({...}).readonly()`). The thunk
@@ -117,7 +122,9 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
       `import { type } from "arktype"`,
       `const ${innerName} = ${rootExpr}`,
       `export const ${rootName} = ${wrapped}`,
-      ...(exportType ? [`export type ${rootName} = typeof ${innerName}.infer`] : []),
+      ...(exportType
+        ? [`export type ${schemaTypeName(rootName)} = typeof ${innerName}.infer`]
+        : []),
     ].join('\n\n')
   }
 

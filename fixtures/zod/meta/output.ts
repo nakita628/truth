@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const User = z
+export const UserSchema = z
   .object({
     id: z.int().meta({ description: 'unique id', readOnly: true }),
     email: z.email().meta({ description: 'email address', examples: ['a@b.com', 'c@d.com'] }),
@@ -12,4 +12,4 @@ export const User = z
     externalDocs: { url: 'https://example.com/users' },
   })
 
-export type User = z.infer<typeof User>
+export type User = z.infer<typeof UserSchema>

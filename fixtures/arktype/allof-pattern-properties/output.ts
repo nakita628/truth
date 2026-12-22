@@ -1,6 +1,6 @@
 import { type } from 'arktype'
 
-export const Extended = type(
+export const ExtendedSchema = type(
   type(
     type({ 'a?': 'string' }).and(
       type('object').narrow(
@@ -12,4 +12,4 @@ export const Extended = type(
   ).and({ '[/^x-/]': 'string' }),
 ).and({ '[/^(?!(?:a)$)(?![\\s\\S]*?(?:^x-))/]': 'never' })
 
-export type Extended = typeof Extended.infer
+export type Extended = typeof ExtendedSchema.infer

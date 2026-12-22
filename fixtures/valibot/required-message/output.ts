@@ -1,21 +1,11 @@
 import * as v from 'valibot'
 
-type _Survey = { title: _Title; summary: _Title; body: string; note: string }
+const TitleSchema = v.pipe(v.string('Enter a title'), v.minCodePoints(1))
 
-type _Title = string
-
-const Title: v.GenericSchema<unknown, _Title> = v.pipe(
-  v.string('Enter a title'),
-  v.minCodePoints(1),
-)
-
-export const Survey: v.GenericSchema<unknown, _Survey> = v.object(
+export const SurveySchema = v.object(
   {
-    title: v.lazy(() => Title),
-    summary: v.pipe(
-      v.lazy(() => Title),
-      v.description('What the survey is about.'),
-    ),
+    title: TitleSchema,
+    summary: v.pipe(TitleSchema, v.description('What the survey is about.')),
     body: v.string(),
     note: v.string(),
   },
@@ -35,4 +25,4 @@ export const Survey: v.GenericSchema<unknown, _Survey> = v.object(
   },
 )
 
-export type SurveyOutput = v.InferOutput<typeof Survey>
+export type Survey = v.InferOutput<typeof SurveySchema>

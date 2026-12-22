@@ -3,7 +3,7 @@
 
 import { Effect, Schema, SchemaTransformation } from 'effect'
 
-export const Query = Schema.Struct({
+export const QuerySchema = Schema.Struct({
   level: Schema.Union([
     Schema.Literal('1'),
     Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\d*)$/))
@@ -63,4 +63,4 @@ export const Query = Schema.Struct({
   ),
 })
 
-export type Query = typeof Query.Type
+export type Query = typeof QuerySchema.Type

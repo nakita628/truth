@@ -1,5 +1,5 @@
 import { Schema } from 'effect'
 
-export const Payload = Schema.String
+export const PayloadSchema = Schema.String
 
-export type Payload = typeof Payload.Type
+export type Payload = typeof PayloadSchema.Type

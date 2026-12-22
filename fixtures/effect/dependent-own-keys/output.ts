@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const OwnKeys = Schema.Struct({
+export const OwnKeysSchema = Schema.Struct({
   dep: Schema.optionalKey(
     Schema.StructWithRest(Schema.Struct({ a: Schema.optionalKey(Schema.String) }), [
       Schema.Record(Schema.String, Schema.Unknown),
@@ -26,4 +26,4 @@ export const OwnKeys = Schema.Struct({
   ),
 })
 
-export type OwnKeys = typeof OwnKeys.Type
+export type OwnKeys = typeof OwnKeysSchema.Type

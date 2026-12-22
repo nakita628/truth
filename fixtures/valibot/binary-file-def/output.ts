@@ -1,14 +1,10 @@
 import * as v from 'valibot'
 
-type _Upload = { blob?: globalThis.File; meta?: _File }
+const FileSchema = v.object({ name: v.exactOptional(v.string()) })
 
-type _File = { name?: string }
-
-const File: v.GenericSchema<unknown, _File> = v.object({ name: v.exactOptional(v.string()) })
-
-export const Upload: v.GenericSchema<unknown, _Upload> = v.object({
+export const UploadSchema = v.object({
   blob: v.exactOptional(v.file()),
-  meta: v.exactOptional(v.lazy(() => File)),
+  meta: v.exactOptional(FileSchema),
 })
 
-export type UploadOutput = v.InferOutput<typeof Upload>
+export type Upload = v.InferOutput<typeof UploadSchema>

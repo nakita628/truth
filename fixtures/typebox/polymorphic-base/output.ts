@@ -1,28 +1,28 @@
 import { Type, type Static } from 'typebox'
 
-const ConnectionBase = Type.Object({
+const ConnectionBaseSchema = Type.Object({
   name: Type.Optional(Type.String()),
   type: Type.Optional(Type.Union([Type.Literal('Sample'), Type.Literal('Kafka')])),
 })
 
-const KafkaConnection = Type.Intersect([
-  ConnectionBase,
+const KafkaConnectionSchema = Type.Intersect([
+  ConnectionBaseSchema,
   Type.Object({ bootstrapServers: Type.Optional(Type.String()) }),
 ])
 
-const SampleConnection = ConnectionBase
+const SampleConnectionSchema = ConnectionBaseSchema
 
-const Connection = Type.Intersect([
+const ConnectionSchema = Type.Intersect([
   Type.Object({
     name: Type.Optional(Type.String()),
     type: Type.Optional(Type.Union([Type.Literal('Sample'), Type.Literal('Kafka')])),
   }),
   Type.Union([
-    Type.Intersect([SampleConnection, Type.Object({ type: Type.Literal('Sample') })]),
-    Type.Intersect([KafkaConnection, Type.Object({ type: Type.Literal('Kafka') })]),
+    Type.Intersect([SampleConnectionSchema, Type.Object({ type: Type.Literal('Sample') })]),
+    Type.Intersect([KafkaConnectionSchema, Type.Object({ type: Type.Literal('Kafka') })]),
   ]),
 ])
 
-export const Connections = Type.Array(Connection)
+export const ConnectionsSchema = Type.Array(ConnectionSchema)
 
-export type Connections = Static<typeof Connections>
+export type Connections = Static<typeof ConnectionsSchema>

@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 
-export const Contact = Schema.StructWithRest(
+export const ContactSchema = Schema.StructWithRest(
   Schema.Struct({
     email: Schema.optionalKey(Schema.String),
     phone: Schema.optionalKey(Schema.String),
@@ -92,4 +92,4 @@ export const Contact = Schema.StructWithRest(
   ),
 )
 
-export type Contact = typeof Contact.Type
+export type Contact = typeof ContactSchema.Type

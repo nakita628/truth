@@ -1,15 +1,11 @@
 import * as v from 'valibot'
 
-type _Item = { detail?: _D & { comment?: string; id?: bigint } }
+const DSchema = v.object({ text: v.exactOptional(v.string()) })
 
-type _D = { text?: string }
-
-const D: v.GenericSchema<unknown, _D> = v.object({ text: v.exactOptional(v.string()) })
-
-export const Item: v.GenericSchema<unknown, _Item> = v.object({
+export const ItemSchema = v.object({
   detail: v.exactOptional(
     v.intersect([
-      v.lazy(() => D),
+      DSchema,
       v.object({
         comment: v.optional(v.string(), 'N/A'),
         id: v.exactOptional(
@@ -29,4 +25,4 @@ export const Item: v.GenericSchema<unknown, _Item> = v.object({
   ),
 })
 
-export type ItemOutput = v.InferOutput<typeof Item>
+export type Item = v.InferOutput<typeof ItemSchema>

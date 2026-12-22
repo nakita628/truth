@@ -64,6 +64,23 @@ export function schemaNamer(openapi: boolean | undefined) {
   return openapi === true ? toIdentifierPascalCase : toPascalCase
 }
 
+/** The `const` a schema is declared as: its name with `Schema` after it, written once. */
+export function schemaConstName(name: string) {
+  return name.endsWith('Schema') ? name : `${name}Schema`
+}
+
+/** The type of the schema `schemaConstName` declares: the name without `Schema` after it. */
+export function schemaTypeName(constName: string) {
+  const name = constName.endsWith('Schema') ? constName.slice(0, -'Schema'.length) : constName
+  return name === '' ? constName : name
+}
+
+/** `schemaNamer`, naming the `const` a definition is declared as (`AddressSchema`). */
+export function schemaConstNamer(openapi: boolean | undefined) {
+  const toName = schemaNamer(openapi)
+  return (name: string) => schemaConstName(toName(name))
+}
+
 /** The name the root schema is exported under: its `title`, or `fallback`. */
 export function rootNameOf(
   schema: JSONSchema,
@@ -98,13 +115,18 @@ export type DocumentPlan = {
 
 /**
  * The plan of a document: its definitions in dependency order, and which of them, if
- * any, is the root under another name.
+ * any, is the root under another name: the one `toName` declares as the root's `const`.
  */
-export function planDocument(schema: JSONSchema, rootName: string) {
+export function planDocument(
+  schema: JSONSchema,
+  rootName: string,
+  toName: (name: string) => string,
+) {
   const definitions = collectDefinitions(schema)
   const hasDefinitions = Object.keys(definitions).length > 0
   const orderedNames = hasDefinitions ? resolveSchemaDependenciesFromSchema(schema) : []
-  const rootDefinition = ownValue(definitions, rootName)
+  const rootKey = Object.keys(definitions).find((name) => toName(name) === rootName)
+  const rootDefinition = rootKey === undefined ? undefined : ownValue(definitions, rootKey)
   return {
     rootName,
     definitions,
@@ -112,9 +134,7 @@ export function planDocument(schema: JSONSchema, rootName: string) {
     orderedNames,
     rootDefinition,
     nonRootNames:
-      rootDefinition === undefined
-        ? orderedNames
-        : orderedNames.filter((name) => name !== rootName),
+      rootDefinition === undefined ? orderedNames : orderedNames.filter((name) => name !== rootKey),
     root: rootDefinition ?? schema,
   }
 }

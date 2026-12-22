@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const KeyChecks = z.object({
+export const KeyChecksSchema = z.object({
   counted: z
     .looseObject({})
     .refine((val) => globalThis.Object.keys(val).length >= 2)
@@ -40,4 +40,4 @@ export const KeyChecks = z.object({
     .exactOptional(),
 })
 
-export type KeyChecks = z.infer<typeof KeyChecks>
+export type KeyChecks = z.infer<typeof KeyChecksSchema>

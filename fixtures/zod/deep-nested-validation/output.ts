@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const User = z.object({
+export const UserSchema = z.object({
   name: z.string().min(1),
   email: z.email(),
   address: z
@@ -14,4 +14,4 @@ export const User = z.object({
     .exactOptional(),
 })
 
-export type User = z.infer<typeof User>
+export type User = z.infer<typeof UserSchema>

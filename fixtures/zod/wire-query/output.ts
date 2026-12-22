@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export const Query = z.preprocess(
+export const QuerySchema = z.preprocess(
   (val) =>
     typeof val === 'object' && val !== null && !globalThis.Array.isArray(val)
       ? globalThis.Object.assign(globalThis.Object.create(null), val)
@@ -102,4 +102,4 @@ export const Query = z.preprocess(
   }),
 )
 
-export type Query = z.infer<typeof Query>
+export type Query = z.infer<typeof QuerySchema>

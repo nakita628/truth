@@ -1,18 +1,10 @@
 import * as v from 'valibot'
 
-type _A = { id: string; type: 'B' | 'C'; payload: _B | _C }
+type E = { label?: string; reference?: E; flags?: string[]; meta?: { [key: string]: string } }
 
-type _E = { label?: string; reference?: _E; flags?: string[]; meta?: { [key: string]: string } }
-
-type _D = { score: number; extra?: null | _E }
-
-type _B = { type: 'B'; name: string; detail: _D & { comment?: string } }
-
-type _C = { type: 'C'; entries: _E[] }
-
-const E: v.GenericSchema<unknown, _E> = v.object({
+const ESchema: v.GenericSchema<unknown, E> = v.object({
   label: v.exactOptional(v.string()),
-  reference: v.exactOptional(v.lazy(() => E)),
+  reference: v.exactOptional(v.lazy(() => ESchema)),
   flags: v.exactOptional(
     v.pipe(
       v.array(v.string()),
@@ -22,23 +14,23 @@ const E: v.GenericSchema<unknown, _E> = v.object({
   meta: v.exactOptional(v.record(v.string(), v.string())),
 })
 
-const D: v.GenericSchema<unknown, _D> = v.object({
+const DSchema = v.object({
   score: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(100)), 50),
-  extra: v.exactOptional(v.union([v.null(), v.lazy(() => E)])),
+  extra: v.exactOptional(v.union([v.null(), ESchema])),
 })
 
-const B: v.GenericSchema<unknown, _B> = v.object({
+const BSchema = v.object({
   type: v.literal('B'),
   name: v.string(),
-  detail: v.intersect([v.lazy(() => D), v.object({ comment: v.optional(v.string(), 'N/A') })]),
+  detail: v.intersect([DSchema, v.object({ comment: v.optional(v.string(), 'N/A') })]),
 })
 
-const C: v.GenericSchema<unknown, _C> = v.object({
+const CSchema = v.object({
   type: v.literal('C'),
-  entries: v.pipe(v.array(v.lazy(() => E)), v.minLength(1)),
+  entries: v.pipe(v.array(ESchema), v.minLength(1)),
 })
 
-export const A: v.GenericSchema<unknown, _A> = v.object({
+export const ASchema = v.object({
   id: v.pipe(
     v.string(),
     v.regex(
@@ -46,5 +38,5 @@ export const A: v.GenericSchema<unknown, _A> = v.object({
     ),
   ),
   type: v.picklist(['B', 'C']),
-  payload: v.union([v.lazy(() => B), v.lazy(() => C)]),
+  payload: v.union([BSchema, CSchema]),
 })
