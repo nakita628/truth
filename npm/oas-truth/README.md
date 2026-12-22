@@ -90,8 +90,15 @@ response.value.content // the media types of the response the reference names
 dependency order. `makeSchemaDeclarations` returns the same declarations one by one (`name`,
 `varName`, `fileName`, `importLine`, `code`) so a host can split a file per schema.
 
-Recursive `$ref` cycles keep a helper type so the const can be annotated (`z.ZodType<NodeType>`,
-`v.GenericSchema<NodeType>`, `Schema.Codec<NodeType, unknown>`). The Effect annotation leaves the
+A component is declared as `export const <Key>Schema`, and with `exportTypes` its type is
+exported under the key: `export type User=z.infer<typeof UserSchema>`, and `UserParams`,
+`UserHeader`, `UserMediaType` beside `UserParamsSchema`, `UserHeaderSchema`,
+`UserMediaTypeSchema`. A key the library's import takes gets `Type` after it (`CompileType` in
+TypeBox).
+
+Recursive `$ref` cycles write the type out so the const can be annotated (`z.ZodType<Node>`,
+`v.GenericSchema<Node>`, `Schema.Codec<Node, unknown>`), under the key's name: with
+`exportTypes` it is the type exported (`export type Node={…}`). The Effect annotation leaves the
 encoded side free and the services `never`, so the declaration still decodes and passes to
 `Schema.toStandardSchemaV1`. Nullable enums, literals, references and schema combinations keep
 `null` in the helper type, including when they appear inside a recursive property. That helper matches what the library

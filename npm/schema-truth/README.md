@@ -54,11 +54,13 @@ output:
 ```ts
 import * as z from 'zod'
 
-export const User = z.object({
+export const UserSchema = z.object({
   name: z.string(),
   email: z.email(),
   age: z.int().min(0).exactOptional(),
 })
+
+export type User = z.infer<typeof UserSchema>
 ```
 
 ### [Valibot](https://valibot.dev/)
@@ -66,11 +68,13 @@ export const User = z.object({
 ```ts
 import * as v from 'valibot'
 
-export const User = v.object({
+export const UserSchema = v.object({
   name: v.string(),
   email: v.pipe(v.string(), v.email()),
   age: v.exactOptional(v.pipe(v.number(), v.integer(), v.minValue(0))),
 })
+
+export type User = v.InferOutput<typeof UserSchema>
 ```
 
 Valibot's `v.object` / `v.looseObject` / `v.record` accept an array when no required key rules it out (`{ type: 'object' }` takes `[]`), and return a plain object, so only a check ahead of the object could refuse it. That would widen the schema's inferred input type to `unknown`, so it is left as Valibot defines it (#168).
@@ -80,11 +84,13 @@ Valibot's `v.object` / `v.looseObject` / `v.record` accept an array when no requ
 ```ts
 import { Schema } from 'effect'
 
-export const User = Schema.Struct({
+export const UserSchema = Schema.Struct({
   name: Schema.String,
   email: Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)),
   age: Schema.optionalKey(Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0))),
 })
+
+export type User = typeof UserSchema.Type
 ```
 
 ### [TypeBox](https://github.com/sinclairzx81/typebox)
@@ -92,11 +98,13 @@ export const User = Schema.Struct({
 ```ts
 import { Type, type Static } from 'typebox'
 
-export const User = Type.Object({
+export const UserSchema = Type.Object({
   name: Type.String(),
   email: Type.String({ format: 'email' }),
   age: Type.Optional(Type.Integer({ minimum: 0 })),
 })
+
+export type User = Static<typeof UserSchema>
 ```
 
 An `int64` / `uint64` body field is a `Type.Integer`, a `number`, while Zod, Valibot, Effect and ArkType read it as a `bigint` everywhere. A parameter read from text is a `Codec` that becomes a `bigint` only through `Value.Decode`; stacks that only run `Value.Check` (Fastify with Ajv, `@hono/typebox-validator`) hand over the text. To compare the two, convert both sides, such as `BigInt(String(body.id)) === BigInt(String(params.id))`. A JSON number past `Number.MAX_SAFE_INTEGER` is already rounded by `JSON.parse`, and the body field is not held to the format's range (#124).
@@ -108,7 +116,13 @@ A `default` on an integer with `format: bigint` is left out of the TypeBox outpu
 ```ts
 import { type } from 'arktype'
 
-export const User = type({ name: 'string', email: 'string.email', 'age?': 'number.integer >= 0' })
+export const UserSchema = type({
+  name: 'string',
+  email: 'string.email',
+  'age?': 'number.integer >= 0',
+})
+
+export type User = typeof UserSchema.infer
 ```
 
 ArkType reads a declared key through the prototype chain, so an optional property named like an `Object.prototype` member (`toString`, `valueOf`, `constructor`, ...) is declared `unknown` and checked in a narrow only when it is an own key. Its inferred type is `unknown`, and a transform on it (an int64 bigint, a default) does not run.
@@ -150,6 +164,48 @@ export const User = yup.object({
   age: yup.number().integer().min(0),
 })
 ```
+
+## Names, definitions and recursion
+
+In the Zod, Valibot, Effect Schema, TypeBox and ArkType output, a schema is the `const` `<Name>Schema` and its type is `<Name>`, read from the `title` (`User` gives `UserSchema` and `User`; a title that already ends in `Schema` is not given it twice). A document without a title is `Schema`, and `Schema_` in Effect, where `Schema` is the import.
+
+Each `$defs` / `definitions` entry is a `const` of its own (`AddressSchema`), declared ahead of what refers to it, and read by its name. A reference to one declared after it, as in a cycle, is read in the library's own form: a getter in Zod, `v.lazy` in Valibot and `Schema.suspend` in Effect. Only a `const` such a reference joins carries a type, written out under the name the module exports for it:
+
+```ts
+import * as z from 'zod'
+
+const OwnerSchema = z.object({ id: z.string().exactOptional() })
+
+export const CategorySchema = z.object({
+  name: z.string(),
+  parent: OwnerSchema.exactOptional(),
+  get children() {
+    return z.array(CategorySchema).exactOptional()
+  },
+})
+
+export type Category = z.infer<typeof CategorySchema>
+```
+
+```ts
+import * as v from 'valibot'
+
+const OwnerSchema = v.object({ id: v.exactOptional(v.string()) })
+
+export type Category = {
+  name: string
+  parent?: v.InferOutput<typeof OwnerSchema>
+  children?: Category[]
+}
+
+export const CategorySchema: v.GenericSchema<unknown, Category> = v.object({
+  name: v.string(),
+  parent: v.exactOptional(OwnerSchema),
+  children: v.exactOptional(v.array(v.lazy(() => CategorySchema))),
+})
+```
+
+TypeBox writes a cycle as one `Type.Cyclic`, and ArkType writes the definitions as one `scope`.
 
 ## Known limitations
 
