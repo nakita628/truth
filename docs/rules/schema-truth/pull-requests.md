@@ -82,6 +82,9 @@ merge on `main`, publishes to npm, tags `<name>@<version>` and creates the GitHu
 So merging a pull request that carries a changeset releases it. Leave the Version Packages
 pull request to the workflow.
 
+The Python package is the exception: it has no changesets, and its version, in `Cargo.toml`,
+is edited by hand. See Releasing in `pydantic.md`.
+
 ## Opening it
 
 ```bash

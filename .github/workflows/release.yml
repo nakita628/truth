@@ -1,17 +1,26 @@
 name: release
 
-# Releases are driven by changesets (.changeset/*.md, see .changeset/README.md) and need nobody
-# to approve or merge anything. After Test has passed on main, jobs that each hold only what
-# they need run in turn:
+# Releases to npm and to PyPI, with nobody approving or merging anything. After Test has passed
+# on main, jobs that each hold only what they need run in turn:
 #
 #   version         opens or updates the "Version Packages" pull request while changesets are
-#                   pending: it bumps the versions, writes each CHANGELOG.md, deletes the files.
+#                   pending (.changeset/*.md, see .changeset/README.md): it bumps the npm
+#                   versions, writes each CHANGELOG.md, deletes the files.
 #   merge           merges that pull request and starts this workflow again on main for it.
 #   test            only in a run started on main: Test itself, on the commit to publish.
 #   publish         publishes every workspace package whose version is not on npm yet, which
 #                   only a merged Version Packages pull request produces; otherwise a no-op.
 #   github-release  tags `<name>@<version>` and creates the GitHub release, with that version's
 #                   CHANGELOG.md section, for each package publish just released.
+#   plan-pypi       asks whether PyPI has the version in Cargo.toml.
+#   wheels          builds the Python wheel on one runner per platform and tries it there, and
+#                   builds the sdist.
+#   publish-pypi    publishes them.
+#
+# npm follows changesets: a version moves when the Version Packages pull request merges. PyPI
+# follows `[workspace.package] version` in Cargo.toml, which the wheel takes its version from and
+# which is bumped by hand, in a pull request of its own. Both publish with trusted publishing
+# (OIDC), so no token is stored anywhere.
 #
 # The merge is made with the workflow's token, and GitHub starts no workflow for what that token
 # does except a workflow_dispatch: the merge starts no Test run, and a Test run the token started
@@ -305,3 +314,136 @@ jobs:
             fi
             gh release create "$tag" --target "$SHA" --title "$tag" --notes-file notes.md
           done
+
+  # Whether PyPI is missing the version in Cargo.toml. It runs when `publish` does, for the same
+  # reasons. An answer that is neither yes nor no stops the run rather than being read as "not
+  # published yet".
+  plan-pypi:
+    name: Look for the version on PyPI
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: test
+    if: >-
+      ${{ !cancelled() && (
+        (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push') ||
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+          needs.test.result == 'success')) }}
+    permissions:
+      contents: read # the checkout, nothing else
+    outputs:
+      unpublished: ${{ steps.pypi.outputs.unpublished }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Read the version and ask PyPI
+        id: pypi
+        run: |
+          set -euo pipefail
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/schema-truth/$version/json")
+          case "$status" in
+            200) unpublished=false ;;
+            404) unpublished=true ;;
+            *)
+              echo "::error::PyPI answered $status for schema-truth $version. Check https://status.python.org/ and re-run the workflow"
+              exit 1
+              ;;
+          esac
+          echo "unpublished=$unpublished" >> "$GITHUB_OUTPUT"
+          echo "schema-truth $version, unpublished=$unpublished"
+
+  # The Python wheel, once per platform, and the sdist. The addon is built on the stable ABI
+  # (abi3, CPython 3.10+), so one wheel per platform serves every interpreter. Linux wheels are
+  # built inside maturin's manylinux container.
+  wheels:
+    name: Build for PyPI (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    needs: plan-pypi
+    if: ${{ !cancelled() && needs.plan-pypi.result == 'success' && needs.plan-pypi.outputs.unpublished == 'true' }}
+    permissions:
+      contents: read # the checkout, nothing else
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, runner: ubuntu-latest, kind: wheel, target: x86_64 }
+          - { name: linux-aarch64, runner: ubuntu-24.04-arm, kind: wheel, target: aarch64 }
+          - { name: macos-x86_64, runner: macos-15-intel, kind: wheel, target: x86_64 }
+          - { name: macos-aarch64, runner: macos-15, kind: wheel, target: aarch64 }
+          - { name: windows-x64, runner: windows-latest, kind: wheel, target: x64 }
+          - { name: sdist, runner: ubuntu-latest, kind: sdist, target: '' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - if: matrix.kind == 'wheel'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Build the wheel
+        if: matrix.kind == 'wheel'
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          working-directory: pypi/schema-truth
+          target: ${{ matrix.target }}
+          manylinux: auto
+          args: --release --locked --out dist
+
+      # PyPI never takes a version twice, so the wheel first has to write every fixture again,
+      # byte for byte, on the platform it is for.
+      - name: Try the wheel
+        if: matrix.kind == 'wheel'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --no-index --find-links pypi/schema-truth/dist schema-truth
+          for case in fixtures/pydantic/*/; do
+            rm "${case}output.py"
+            schema-truth-pydantic "${case}input.json" -o "${case}output.py"
+          done
+          git diff --exit-code -- fixtures/pydantic
+
+      - name: Build the sdist
+        if: matrix.kind == 'sdist'
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          working-directory: pypi/schema-truth
+          command: sdist
+          args: --out dist
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pypi-${{ matrix.name }}
+          path: pypi/schema-truth/dist
+          if-no-files-found: error
+
+  publish-pypi:
+    name: Publish to PyPI
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: wheels
+    if: ${{ !cancelled() && needs.wheels.result == 'success' }}
+    environment:
+      name: pypi
+      url: https://pypi.org/p/schema-truth
+    permissions:
+      id-token: write # the OIDC token PyPI trusted publishing takes
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: pypi-*
+          path: dist
+          merge-multiple: true
+
+      # skip-existing: a re-run after a partial upload publishes only the files still missing.
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          skip-existing: true

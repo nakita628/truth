@@ -26,6 +26,7 @@ Cynnamoroll
 dirents
 downstreams
 elysia
+esac
 familiaris
 fastapi
 felis
@@ -42,6 +43,7 @@ inlines
 ksuid
 llms
 lockfiles
+manylinux
 metavar
 msgpackr
 mypy
@@ -60,12 +62,14 @@ prefault
 # Project and author names
 # Project vocabulary for cspell. One word per line, lowercase unless the word is
 pydantic
+pypa
 pypi
 pyproject
 pytest
 runfiles
 rustc
 rustup
+sdist
 shellcheck
 shiba
 sinclairzx
@@ -86,6 +90,7 @@ textlint
 textlintrc
 # Toolchain and vendors
 Titlecase
+tomllib
 tsdown
 typebox
 typeless
