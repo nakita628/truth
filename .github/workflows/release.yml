@@ -12,10 +12,15 @@ name: release
 #                   only a merged Version Packages pull request produces; otherwise a no-op.
 #   github-release  tags `<name>@<version>` and creates the GitHub release, with that version's
 #                   CHANGELOG.md section, for each package publish just released.
+#
+# A push to main that changes Cargo.toml releases the Python package, in jobs of its own:
+#
 #   plan-pypi       asks whether PyPI has the version in Cargo.toml.
-#   wheels          builds the Python wheel on one runner per platform and tries it there, and
-#                   builds the sdist.
+#   wheels          builds a Python wheel per platform and tries it, and builds the sdist.
 #   publish-pypi    publishes them.
+#
+# They do not wait for Test on main: the pull request has passed it, and what is uploaded has
+# been tried.
 #
 # npm follows changesets: a version moves when the Version Packages pull request merges. PyPI
 # follows `[workspace.package] version` in Cargo.toml, which the wheel takes its version from and
@@ -28,9 +33,9 @@ name: release
 # run started that way (or by hand, to retry a release) tests the commit before publishing it.
 #
 # `workflow_run` is the trigger zizmor warns about because it hands a token to code from a
-# pull request when misused; here every job runs only for a `push` to main whose Test run
-# passed, or in a run started on main after its `test` job passed, and checks out code that is
-# already on main (see .github/zizmor.yml).
+# pull request when misused; here the npm jobs run only for a `push` to main whose Test run
+# passed, or in a run started on main after its `test` job passed, the PyPI jobs do not run for
+# it at all, and every checkout is of code that is already on main (see .github/zizmor.yml).
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [Test]
@@ -38,6 +43,10 @@ on:
     branches: [main]
   # Started on main by the merge job once it has merged the Version Packages pull request.
   workflow_dispatch: {}
+  # The Python package's version is in Cargo.toml.
+  push:
+    branches: [main]
+    paths: [Cargo.toml]
 
 # Nothing is granted by default; each job asks for exactly what it needs.
 permissions: {}
@@ -315,20 +324,13 @@ jobs:
             gh release create "$tag" --target "$SHA" --title "$tag" --notes-file notes.md
           done
 
-  # Whether PyPI is missing the version in Cargo.toml. It runs when `publish` does, for the same
-  # reasons. An answer that is neither yes nor no stops the run rather than being read as "not
-  # published yet".
+  # Whether PyPI is missing the version in Cargo.toml. An answer that is neither yes nor no stops
+  # the run rather than being read as "not published yet".
   plan-pypi:
     name: Look for the version on PyPI
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: test
-    if: >-
-      ${{ !cancelled() && (
-        (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
-          github.event.workflow_run.event == 'push') ||
-        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-          needs.test.result == 'success')) }}
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     permissions:
       contents: read # the checkout, nothing else
     outputs:
@@ -336,7 +338,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
       - name: Read the version and ask PyPI
@@ -358,13 +359,15 @@ jobs:
 
   # The Python wheel, once per platform, and the sdist. The addon is built on the stable ABI
   # (abi3, CPython 3.10+), so one wheel per platform serves every interpreter. Linux wheels are
-  # built inside maturin's manylinux container.
+  # built inside maturin's manylinux container. The macOS wheel is for Intel and Apple silicon
+  # alike, so one Mac builds it, and an Intel one: for an Apple silicon runner (macos-15) a job
+  # has waited until GitHub cancelled it, after 15 minutes.
   wheels:
     name: Build for PyPI (${{ matrix.name }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     needs: plan-pypi
-    if: ${{ !cancelled() && needs.plan-pypi.result == 'success' && needs.plan-pypi.outputs.unpublished == 'true' }}
+    if: needs.plan-pypi.outputs.unpublished == 'true'
     permissions:
       contents: read # the checkout, nothing else
     strategy:
@@ -373,14 +376,12 @@ jobs:
         include:
           - { name: linux-x86_64, runner: ubuntu-latest, kind: wheel, target: x86_64 }
           - { name: linux-aarch64, runner: ubuntu-24.04-arm, kind: wheel, target: aarch64 }
-          - { name: macos-x86_64, runner: macos-15-intel, kind: wheel, target: x86_64 }
-          - { name: macos-aarch64, runner: macos-15, kind: wheel, target: aarch64 }
+          - { name: macos, runner: macos-15-intel, kind: wheel, target: universal2-apple-darwin }
           - { name: windows-x64, runner: windows-latest, kind: wheel, target: x64 }
           - { name: sdist, runner: ubuntu-latest, kind: sdist, target: '' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
       - if: matrix.kind == 'wheel'
@@ -430,7 +431,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: wheels
-    if: ${{ !cancelled() && needs.wheels.result == 'success' }}
     environment:
       name: pypi
       url: https://pypi.org/p/schema-truth

@@ -9,11 +9,10 @@ license = "MIT"
 repository = "https://github.com/nakita628/truth"
 publish = false
 
-# What ships: optimised as one program (fat LTO, one codegen unit). Panics still unwind, so one
-# crossing into Python becomes an exception there rather than taking the process down.
+# What ships. Fat LTO in one codegen unit was measured: it took far longer to build, and what it
+# built generated no faster. Panics still unwind, so one crossing into Python becomes an exception
+# there rather than taking the process down.
 [profile.release]
-lto = "fat"
-codegen-units = 1
 strip = "symbols"
 
 # One set of lints for every crate, and for Cargo and Bazel alike: MODULE.bazel reads this table
