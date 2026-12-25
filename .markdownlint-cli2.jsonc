@@ -6,7 +6,7 @@
   // satisfied — but it never re-wraps prose. Wrapping therefore stays a human judgement and MD013
   // is off; structure is this linter's job.
   "globs": ["**/*.md"],
-  "ignores": ["**/node_modules/**", "**/dist/**", "**/bazel-*/**"],
+  "ignores": ["**/node_modules/**", "**/dist/**", "**/bazel-*/**", "**/.venv/**", "target/**"],
   "config": {
     "default": true,
     "MD013": false,

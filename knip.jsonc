@@ -7,8 +7,9 @@
   // unused is deleted instead.
   "workspaces": {
     ".": {
-      // Installed by Bazelisk (`.bazelversion`), not from npm: `pnpm build` / `pnpm test`.
-      "ignoreBinaries": ["bazel"],
+      // Not from npm: Bazelisk (`.bazelversion`) installs the one, for `pnpm build` and
+      // `pnpm test`, and the other runs the tools of the Python package, for `pnpm py`.
+      "ignoreBinaries": ["bazel", "uv"],
       "ignoreDependencies": [
         // Named by `.secretlintrc.json`, which secretlint loads by name; Knip has no secretlint
         // plugin to read it.

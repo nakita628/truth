@@ -30,7 +30,7 @@
   ],
   "packageRules": [
     {
-      "matchDatasources": ["npm", "github-tags"],
+      "matchDatasources": ["npm", "github-tags", "crate", "pypi"],
       "minimumReleaseAge": "7 days"
     },
     {

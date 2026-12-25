@@ -1,0 +1,24 @@
+[package]
+name = "schema-truth"
+description = "Generates Pydantic models from a JSON Schema document"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "schema_truth"
+
+[dependencies]
+indexmap = "2"
+rustc-hash = "2"
+serde-saphyr = { version = "3.1", default-features = false, features = ["deserialize"] }
+# `arbitrary_precision` keeps a number as it is written (`1e400`, a 30-digit bound), and
+# `preserve_order` keeps the properties in the order the document gives them.
+serde_json = { version = "1", features = ["arbitrary_precision", "preserve_order"] }
+unicode-ident = "1"
+unicode-normalization = "0.1"
+
+[lints]
+workspace = true

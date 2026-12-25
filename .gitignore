@@ -7,6 +7,19 @@ node_modules
 dist
 *.tsbuildinfo
 
+# Rust: Cargo's build output, and the addon `uv` builds into the Python package.
+/target/
+*.so
+*.pyd
+*.dylib
+
+# Python: the environment of each package, bytecode and the caches of its tools.
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
 # Bazel output symlinks (bazel-bin, bazel-out, bazel-testlogs, bazel-truth).
 bazel-*
 

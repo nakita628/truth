@@ -14,3 +14,6 @@ fixtures/yup/node_modules
 fixtures/zod/node_modules
 apps/generated/node_modules
 .pnpm-store
+# Cargo's and uv's own output: Bazel builds the crates and fetches the wheels itself.
+target
+pypi/schema-truth/.venv

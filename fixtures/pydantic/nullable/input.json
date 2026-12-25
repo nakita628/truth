@@ -1,0 +1,73 @@
+{
+  "title": "Nullable",
+  "type": "object",
+  "required": [
+    "name",
+    "owner"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "nullable": true
+    },
+    "note": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "owner": {
+      "$ref": "#/$defs/Owner",
+      "nullable": true
+    },
+    "backup": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Owner"
+        }
+      ],
+      "nullable": true
+    },
+    "either": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Owner"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "state": {
+      "enum": [
+        "on",
+        "off",
+        null
+      ]
+    },
+    "never": {
+      "allOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/Name"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "Owner": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      }
+    },
+    "Name": {
+      "type": "string",
+      "nullable": true
+    }
+  }
+}

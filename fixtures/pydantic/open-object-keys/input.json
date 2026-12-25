@@ -1,0 +1,29 @@
+{
+  "title": "Open",
+  "type": "object",
+  "properties": {
+    "open": {
+      "type": "object",
+      "properties": { "a": { "type": "string" } },
+      "additionalProperties": true
+    },
+    "counted": { "type": "object", "additionalProperties": true, "minProperties": 2 },
+    "merged": {
+      "allOf": [
+        { "type": "object", "properties": { "a": { "type": "string" } }, "required": ["a"] },
+        {
+          "type": "object",
+          "properties": { "b": { "type": "string" } },
+          "required": ["b"],
+          "additionalProperties": true
+        }
+      ]
+    },
+    "cond": {
+      "type": "object",
+      "properties": { "a": { "type": "string" }, "b": { "type": "string" } },
+      "if": { "properties": { "a": { "const": "x" } }, "required": ["a"] },
+      "then": { "required": ["b"] }
+    }
+  }
+}

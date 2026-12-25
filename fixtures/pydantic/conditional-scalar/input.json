@@ -1,0 +1,39 @@
+{
+  "title": "Conditionals",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "if": {
+        "maxLength": 1
+      },
+      "then": {
+        "pattern": "^x$"
+      }
+    },
+    "level": {
+      "type": "integer",
+      "if": {
+        "minimum": 10
+      },
+      "then": {
+        "multipleOf": 5
+      },
+      "else": {
+        "maximum": 3
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "if": {
+        "maxItems": 1
+      },
+      "then": {
+        "minItems": 1
+      }
+    }
+  }
+}

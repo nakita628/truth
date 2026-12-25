@@ -46,12 +46,15 @@ jobs:
       # every file at once from the root config.
       - run: vp fmt --check
 
+      # ruff and mypy run through uv (`pnpm lint:py`), at the versions of pypi/schema-truth/uv.lock.
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+
       # Every text check in one task, the same `pnpm lint` a contributor runs: Markdown
       # structure, terminology, spelling, secret scanning, workflow syntax (actionlint), the
-      # workflows' security audit (zizmor, pinned in lint/zizmor.mjs, through the runner's
-      # pipx; suppressions live in .github/zizmor.yml), unused code and link rot. Nothing here
-      # needs a build. The token is the job's read-only one; zizmor uses it for its online
-      # audits (known-vulnerable and impostor action commits).
+      # workflows' security audit (zizmor, pinned in lint/zizmor.mjs, through uvx; suppressions
+      # live in .github/zizmor.yml), the Python package and what it generates, unused code and
+      # link rot. Nothing here needs a build. The token is the job's read-only one; zizmor uses
+      # it for its online audits (known-vulnerable and impostor action commits).
       - run: vp run lint
         env:
           GH_TOKEN: ${{ github.token }}
@@ -77,16 +80,17 @@ jobs:
           persist-credentials: false
 
       # Bazelisk ships on the hosted runner as `bazel` and reads .bazelversion. The cache
-      # holds the fetched rules, the Node toolchain and the npm packages, keyed on the two
-      # lockfiles that decide them; the action cache inside it is what makes an unchanged
-      # package a cache hit instead of a rerun.
+      # holds the fetched rules, the toolchains, the npm packages, the crates and the wheels,
+      # keyed on the lockfiles that decide them; the action cache inside it is what makes an
+      # unchanged package a cache hit instead of a rerun.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/bazel
-          key: ${{ runner.os }}-bazel-${{ hashFiles('MODULE.bazel.lock', 'pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-bazel-${{ hashFiles('MODULE.bazel.lock', 'pnpm-lock.yaml', 'Cargo.lock', 'pypi/schema-truth/uv.lock') }}
           restore-keys: |
             ${{ runner.os }}-bazel-
 
       # Every package: `vp pack`, `vp check` (type-aware lint and type check), `vp test`, and
-      # the fixtures' type check of the generated output against the real target libraries.
+      # the fixtures' type check of the generated output against the real target libraries. The
+      # crate with clippy, rustfmt and its tests, and pytest over the Python package built on it.
       - run: bazel test //...

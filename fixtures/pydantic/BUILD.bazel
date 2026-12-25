@@ -1,0 +1,13 @@
+# Generator input and the committed output under test, one directory per case. What holds the
+# generator to them are the tests of the crate and of the Python package.
+filegroup(
+    name = "srcs",
+    srcs = glob([
+        "*/input.json",
+        "*/output.py",
+    ]),
+    visibility = [
+        "//pypi/schema-truth:__pkg__",
+        "//shared/rust-schema-truth:__pkg__",
+    ],
+)

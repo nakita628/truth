@@ -1,6 +1,6 @@
 # Contributing to truth
 
-How to change this repository, for people and coding agents alike. It is a pnpm workspace of npm packages, built and tested through Bazel; the layout, the commands and the release procedure are in [README.md](./README.md). Read it first.
+How to change this repository, for people and coding agents alike. It is a pnpm workspace of npm packages, and a Python package whose generator is a Rust crate, all built and tested through Bazel; the layout, the commands and the release procedure are in [README.md](./README.md). Read it first.
 
 ## Rules
 
@@ -12,6 +12,7 @@ The detailed conventions live in [`docs/rules/`](./docs/rules), one directory pe
 | `npm/schema-truth/**/*.ts`                              | [schema-truth/typescript-style.md](./docs/rules/schema-truth/typescript-style.md)                                                                                                                         | TypeScript conventions the oxlint configuration implies                           |
 | `npm/schema-truth/src/{generator,helper,utils}/**`      | [schema-truth/generators.md](./docs/rules/schema-truth/generators.md), [schema-truth/target-libraries.md](./docs/rules/schema-truth/target-libraries.md)                                                  | writing a generator; the target library versions and their docs                   |
 | an `x-*` vendor extension                               | [schema-truth/vendor-extensions.md](./docs/rules/schema-truth/vendor-extensions.md)                                                                                                                       | how an extension is declared, emitted and documented                              |
+| `shared/**`, `pypi/**`, `fixtures/pydantic/**`          | [schema-truth/pydantic.md](./docs/rules/schema-truth/pydantic.md)                                                                                                                                         | the Rust generator, the Python package and their loop                             |
 | `fixtures/**`, `apps/generated/**`                      | [schema-truth/fixtures.md](./docs/rules/schema-truth/fixtures.md)                                                                                                                                         | the fixture layout and how outputs are regenerated                                |
 | `npm/oas-truth/src/**/*.ts`                             | [oas-truth/architecture.md](./docs/rules/oas-truth/architecture.md), [oas-truth/typescript.md](./docs/rules/oas-truth/typescript.md)                                                                      | layering, dependency direction and the public API; TypeScript conventions         |
 | `**/*.test.ts`                                          | [schema-truth/tests.md](./docs/rules/schema-truth/tests.md), [oas-truth/testing.md](./docs/rules/oas-truth/testing.md)                                                                                    | test conventions for the vitest suites                                            |
@@ -28,7 +29,7 @@ bazel test //...      # build, tests and the fixtures' type checks, every packag
 pnpm check            # format check, per-package vp check, repository linters
 ```
 
-`bazel test //...` and `pnpm check` are exactly what CI runs; both must pass before a change is finished. `pnpm lint` runs zizmor through uvx, so install [uv](https://docs.astral.sh/uv/) once; it fails rather than skips without it.
+`bazel test //...` and `pnpm check` are exactly what CI runs; both must pass before a change is finished. `pnpm lint` runs zizmor, ruff and mypy through [uv](https://docs.astral.sh/uv/), so install that once; it fails rather than skips without it. Bazel brings its own Rust and links it with the C compiler of the machine; `cargo` and `pnpm fix` need [rustup](https://rustup.rs/).
 
 ## Workflow
 
@@ -44,6 +45,6 @@ pnpm check            # format check, per-package vp check, repository linters
 - Never change what a generator emits without saying so in the pull request: every consumer's output changes with it, and `oas-truth` emits schemas through `schema-truth`, so its tests pin the sibling's output too. Regenerate and commit the fixtures in the same change.
 - `oas-truth` depends on `schema-truth` as `workspace:^`. Do not pin a published version there; `pnpm publish` rewrites the range at release time.
 - A new npm package goes under `npm/<name>` with a `BUILD.bazel` modelled on its siblings, a `package.json` entry in `MODULE.bazel`'s `data` list, and its `node_modules` line in `.bazelignore`. Anything that must not be published is `"private": true`.
-- Dependencies change through `pnpm` (then `vp install`), never by hand in the lockfile. Bazel reads `pnpm-lock.yaml`; there is no second list to keep in sync.
+- Dependencies change through `pnpm` (then `vp install`), never by hand in the lockfile. Bazel reads `pnpm-lock.yaml`, `Cargo.lock` and `pypi/schema-truth/uv.lock`; there is no second list to keep in sync.
 - A pull request that changes what `schema-truth` or `oas-truth` ships adds a changeset (`pnpm changeset`, see [`.changeset/README.md`](./.changeset/README.md)). Never edit `version` or a `CHANGELOG.md` by hand: the Version Packages pull request that `release.yml` opens writes both, and `release.yml` merges and publishes it on its own, so merging a pull request with a changeset releases it.
 - Everything committed is written in English.

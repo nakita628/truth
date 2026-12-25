@@ -1,0 +1,37 @@
+{
+  "title": "Pair",
+  "type": "object",
+  "properties": {
+    "left": {
+      "$ref": "#/$defs/Left"
+    }
+  },
+  "$defs": {
+    "Left": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/$defs/Right"
+        }
+      ]
+    },
+    "Right": {
+      "type": "object",
+      "properties": {
+        "b": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/$defs/Left"
+        }
+      ]
+    }
+  }
+}

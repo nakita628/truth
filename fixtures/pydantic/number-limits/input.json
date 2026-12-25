@@ -1,0 +1,47 @@
+{
+  "title": "Limits",
+  "type": "object",
+  "properties": {
+    "int32": {
+      "type": "integer",
+      "format": "int32"
+    },
+    "uint32": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 1
+    },
+    "int64": {
+      "type": "integer",
+      "format": "int64",
+      "maximum": 100
+    },
+    "float": {
+      "type": "number",
+      "format": "float",
+      "exclusiveMinimum": 0
+    },
+    "double": {
+      "type": "number",
+      "format": "double",
+      "minimum": 0,
+      "exclusiveMinimum": true,
+      "maximum": 1
+    },
+    "step": {
+      "type": "number",
+      "multipleOf": 0.01
+    },
+    "even": {
+      "type": "integer",
+      "multipleOf": 2,
+      "minimum": 0.5
+    },
+    "ratio": {
+      "type": "number",
+      "minimum": -1.5,
+      "maximum": 1000.0,
+      "default": 1
+    }
+  }
+}

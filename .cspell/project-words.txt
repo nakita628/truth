@@ -11,10 +11,12 @@ automerged
 automerges
 bazelignore
 Bazelisk
+bazelrc
 bazelversion
 cafue
 catus
 cidrv
+clippy
 Cntrl
 codegen
 combinators
@@ -25,11 +27,14 @@ dirents
 downstreams
 elysia
 familiaris
+fastapi
 felis
+filegroup
 freee
 Fulu
 hekireki
 honojs
+httpx
 iage
 injective
 injectively
@@ -39,6 +44,7 @@ llms
 lockfiles
 metavar
 msgpackr
+mypy
 nakita
 negotiables
 nonpositive
@@ -53,14 +59,20 @@ pipx
 prefault
 # Project and author names
 # Project vocabulary for cspell. One word per line, lowercase unless the word is
+pydantic
 pypi
+pyproject
+pytest
 runfiles
+rustc
+rustup
 shellcheck
 shiba
 sinclairzx
 sname
 srcs
 stringbool
+subpackages
 subschema
 subschemas
 takibi
@@ -80,6 +92,7 @@ typeless
 unsandboxed
 uuidv
 valibot
+venv
 vite
 vitest
 voidzero

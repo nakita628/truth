@@ -1,0 +1,1 @@
+Config = dict[str, str]

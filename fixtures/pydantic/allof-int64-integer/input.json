@@ -1,0 +1,46 @@
+{
+  "title": "Amounts",
+  "type": "object",
+  "$defs": {
+    "Int64": {
+      "type": "integer",
+      "format": "int64"
+    }
+  },
+  "properties": {
+    "inline": {
+      "allOf": [
+        {
+          "type": "integer",
+          "format": "int64"
+        },
+        {
+          "type": "integer",
+          "minimum": 0
+        }
+      ],
+      "default": 3
+    },
+    "ref": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Int64"
+        },
+        {
+          "type": "integer",
+          "minimum": 0
+        }
+      ]
+    },
+    "plain": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Int64"
+        },
+        {
+          "type": "integer"
+        }
+      ]
+    }
+  }
+}

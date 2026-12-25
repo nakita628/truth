@@ -24,7 +24,7 @@ The pull request title is what `git log` shows, so write it for someone reading 
 type(scope): summary in the imperative, no trailing period
 
 type   feat | fix | perf | refactor | docs | test | build | ci | chore
-scope  zod | valibot | effect | typebox | arktype | ajv | yup | cli | parser | fixtures | docs | ci
+scope  zod | valibot | effect | typebox | arktype | ajv | yup | pydantic | cli | parser | fixtures | docs | ci
 ```
 
 ```text
@@ -54,7 +54,7 @@ deleting it. One to three sentences per heading.
 | How     | the approach, then the evidence: the gate below, and the fixture diff        |
 
 The evidence that matters most here is the **fixture diff**: this repository's review
-artifact is `fixtures/*/*/output.ts`, so paste the interesting part of it or say plainly
+artifact is `fixtures/*/*/output.{ts,py}`, so paste the interesting part of it or say plainly
 that generated output is unchanged.
 
 ## Labels

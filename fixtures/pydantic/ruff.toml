@@ -1,0 +1,5 @@
+# What a project may hold the models it commits to: the default format, and these lints.
+target-version = "py310"
+
+[lint]
+extend-select = ["B", "C4", "I", "PIE", "RUF022", "SIM", "UP", "W"]

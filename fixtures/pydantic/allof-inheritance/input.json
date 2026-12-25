@@ -1,0 +1,67 @@
+{
+  "title": "Zoo",
+  "type": "object",
+  "properties": {
+    "pets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Dog"
+      }
+    },
+    "loose": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Dog"
+        },
+        {
+          "$ref": "#/$defs/Tagged"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "Animal": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "age": {
+          "type": "integer"
+        }
+      }
+    },
+    "Tagged": {
+      "type": "object",
+      "properties": {
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Dog": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Animal"
+        },
+        {
+          "type": "object",
+          "required": [
+            "age"
+          ],
+          "properties": {
+            "barks": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "title": "Schema",
+  "type": "object",
+  "properties": {
+    "none": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "propertyNames": {
+        "enum": []
+      }
+    },
+    "mixed": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "propertyNames": {
+        "enum": [
+          "a",
+          1
+        ]
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "propertyNames": {
+        "enum": []
+      }
+    },
+    "bare": {
+      "type": "object",
+      "propertyNames": {
+        "enum": []
+      }
+    },
+    "pattern": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^a"
+      }
+    },
+    "open": {
+      "type": "object",
+      "additionalProperties": true,
+      "propertyNames": {
+        "pattern": "^a"
+      }
+    },
+    "both": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z]+$",
+        "enum": [
+          "a",
+          "B"
+        ]
+      }
+    },
+    "closed": {
+      "type": "object",
+      "propertyNames": false
+    },
+    "single": {
+      "type": "object",
+      "propertyNames": {
+        "const": "a"
+      }
+    },
+    "letters": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^\\p{L}+$"
+      }
+    },
+    "short": {
+      "type": "object",
+      "propertyNames": {
+        "minLength": 1,
+        "maxLength": 2
+      }
+    }
+  }
+}

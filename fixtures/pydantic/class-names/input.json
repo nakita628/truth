@@ -1,0 +1,81 @@
+{
+  "title": "Any",
+  "type": "object",
+  "properties": {
+    "item": {
+      "$ref": "#/$defs/line-item"
+    },
+    "other": {
+      "$ref": "#/$defs/LineItem"
+    },
+    "field": {
+      "$ref": "#/$defs/Field"
+    },
+    "model": {
+      "$ref": "#/$defs/base_model"
+    },
+    "list": {
+      "$ref": "#/$defs/List"
+    },
+    "first": {
+      "$ref": "#/$defs/3d-point"
+    },
+    "none": {
+      "$ref": "#/$defs/none"
+    },
+    "date": {
+      "$ref": "#/$defs/date"
+    }
+  },
+  "$defs": {
+    "line-item": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string"
+        }
+      }
+    },
+    "LineItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      }
+    },
+    "Field": {
+      "type": "string",
+      "minLength": 1
+    },
+    "base_model": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "$ref": "#/$defs/date"
+        }
+      }
+    },
+    "List": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "3d-point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "none": {
+      "type": "null"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    }
+  }
+}

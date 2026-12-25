@@ -1,0 +1,68 @@
+{
+  "title": "Conditional",
+  "type": "object",
+  "properties": {
+    "one": {
+      "oneOf": [
+        {
+          "type": "object"
+        }
+      ],
+      "if": {
+        "required": [
+          "a"
+        ]
+      },
+      "then": {
+        "required": [
+          "b"
+        ]
+      }
+    },
+    "all": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string"
+            },
+            "b": {
+              "type": "integer"
+            },
+            "c": {
+              "type": "integer"
+            }
+          }
+        }
+      ],
+      "if": {
+        "required": [
+          "a"
+        ]
+      },
+      "then": {
+        "required": [
+          "b"
+        ]
+      },
+      "else": {
+        "required": [
+          "c"
+        ]
+      }
+    },
+    "bare": {
+      "if": {
+        "required": [
+          "a"
+        ]
+      },
+      "then": {
+        "required": [
+          "b"
+        ]
+      }
+    }
+  }
+}

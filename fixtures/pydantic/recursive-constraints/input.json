@@ -1,0 +1,29 @@
+{
+  "title": "Tree",
+  "type": "object",
+  "properties": {
+    "parent": {
+      "$ref": "#",
+      "nullable": true
+    },
+    "children": {
+      "type": "array",
+      "items": {
+        "$ref": "#",
+        "minProperties": 1
+      }
+    },
+    "groups": {
+      "$ref": "#/$defs/Groups"
+    }
+  },
+  "$defs": {
+    "Groups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Groups",
+        "minItems": 1
+      }
+    }
+  }
+}
