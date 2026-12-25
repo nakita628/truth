@@ -66,7 +66,8 @@ main`, and a run started that way calls `test.yml` (`workflow_call`) in its `tes
 `lint/actionlint.mjs` ignores), keeps a run that queues up behind it from cancelling the one
 waiting to publish.
 
-`release.yml` is five jobs, each with only the permissions it needs:
+`release.yml` is eight jobs, each with only the permissions it needs. The last three are the
+Python package's:
 
 | Job              | Does                                                                                                                                                                                                                                                                                                                                     | Permissions                                                                  |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
@@ -75,9 +76,18 @@ waiting to publish.
 | `test`           | only in a run started on `main`: `test.yml`, on the commit about to be published                                                                                                                                                                                                                                                         | `contents: read`                                                             |
 | `publish`        | lists the public packages whose version npm lacks, builds them with Bazel and `pnpm -r publish`es them with provenance, from the `release` environment                                                                                                                                                                                   | `contents: read`, `id-token: write`                                          |
 | `github-release` | for each package `publish` released, `gh release create <name>@<version>` on that commit with its CHANGELOG section                                                                                                                                                                                                                      | `contents: write`                                                            |
+| `plan-pypi`      | asks PyPI whether it has the version in `Cargo.toml`                                                                                                                                                                                                                                                                                     | `contents: read`                                                             |
+| `wheels`         | builds the wheel on one runner per platform, installs it there and writes every Pydantic fixture again with it, and builds the sdist                                                                                                                                                                                                     | `contents: read`                                                             |
+| `publish-pypi`   | uploads them through PyPI trusted publishing, from the `pypi` environment; it checks nothing out                                                                                                                                                                                                                                         | `id-token: write`                                                            |
 
-`test` is skipped after an ordinary Test run, so `publish` and `github-release` state their
-own `!cancelled()` condition: left to the default `success()`, they would be skipped with it.
+`test` is skipped after an ordinary Test run, so every job after it states its own
+`!cancelled()` condition: left to the default `success()`, it would be skipped with it.
+
+`wheels` builds with [maturin-action](https://github.com/PyO3/maturin-action), not with Bazel: a
+Linux wheel has to be built against an old glibc, in the manylinux container, and macOS and
+Windows on their own runners. `publish-pypi` waits for every platform, so one that fails holds the
+release back, and nothing is on PyPI by halves. The Python package gets no tag and no GitHub
+release: `schema-truth@<version>` is the npm package's.
 
 The `main: required checks` ruleset requires `Lint the repository`, `Build, type-check and
 test` and `Check the pull request title` before a pull request merges. No workflow runs on the
@@ -89,9 +99,9 @@ and `CHANGELOG.md`; otherwise the job fails and the pull request waits for a per
 
 A registry or API query that _fails_ stops the run rather than being read as "not published
 yet" or "no release yet". Everything else is idempotent: `publish` skips versions already on
-npm and `github-release` skips releases that exist, so re-running the workflow, or starting
-it on `main` by hand, is safe. The repository settings the chain relies on are listed under
-Repository settings in `README.md`.
+npm, `github-release` skips releases that exist and `publish-pypi` skips files already on PyPI,
+so re-running the workflow, or starting it on `main` by hand, is safe. The repository settings
+the chain relies on are listed under Repository settings in `README.md`.
 
 ## Branch cleanup
 

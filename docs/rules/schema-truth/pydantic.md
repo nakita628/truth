@@ -57,3 +57,18 @@ Then read the `fixtures/pydantic/*/output.py` diff, as for any other target.
 Dependencies change through `cargo` and `uv`. Bazel reads `Cargo.lock` and
 `pypi/schema-truth/uv.lock`, so there is no second list to keep in sync. A new version of Rust
 goes into `rust-toolchain.toml` and `MODULE.bazel`.
+
+## Releasing
+
+PyPI has the package as `schema-truth`, the name npm has the TypeScript one under. The two have
+their own versions: this one is `[workspace.package] version` in `Cargo.toml`, and no changeset
+moves it. To release, bump it in a pull request of its own:
+
+```bash
+cargo update --workspace   # after the edit: takes the version over into Cargo.lock
+```
+
+Merging that pull request is the release: `release.yml` builds and publishes the version when PyPI
+does not have it ([github-actions.md](./github-actions.md)). A version is never published twice, so
+a bad release is fixed by the next one. While the package is `0.x`, a breaking change is a minor, as
+for the npm packages.

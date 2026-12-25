@@ -116,6 +116,9 @@ merge anything. `release.yml` runs after Test passes on a push to `main`:
 5. **github-release** — tags `<name>@<version>` on the published commit and creates the GitHub
    release with that version's changelog section.
 
+The jobs after those publish the Python package:
+[github-actions.md](../schema-truth/github-actions.md) has them.
+
 - **A pull request with a changeset is released when it merges.** Nothing else publishes, and
   the Version Packages pull request is the workflow's to merge.
 - **Never `npm publish` by hand, and never create or move a tag by hand.**

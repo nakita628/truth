@@ -10,9 +10,14 @@ import { createLinter } from 'actionlint'
 
 const WORKFLOWS = '.github/workflows'
 
-// `concurrency.queue` is a GitHub Actions key newer than the schema actionlint knows; the
-// finding is noise until the schema catches up. This is the `-ignore` pattern of the binary.
-const IGNORED = [/unexpected key "queue" for "concurrency"/u]
+// What GitHub has and the pinned actionlint does not know yet: the `concurrency.queue` key, and
+// the hosted runners release.yml builds the Python wheels on. The findings are noise until it
+// catches up. These are the `-ignore` patterns of the binary; the npm package reads no
+// .github/actionlint.yml, so the runners cannot be declared there.
+const IGNORED = [
+  /unexpected key "queue" for "concurrency"/u,
+  /label "(?:macos-15|macos-15-intel|ubuntu-24\.04-arm)" is unknown/u,
+]
 
 const lint = await createLinter()
 
