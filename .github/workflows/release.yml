@@ -16,11 +16,11 @@ name: release
 # A push to main that changes Cargo.toml releases the Python package, in jobs of its own:
 #
 #   plan-pypi       asks whether PyPI has the version in Cargo.toml.
-#   wheels          builds a Python wheel per platform and tries it, and builds the sdist.
+#   wheels          builds a Python wheel per platform, tries each one its runner can run, and
+#                   builds the sdist.
 #   publish-pypi    publishes them.
 #
-# They do not wait for Test on main: the pull request has passed it, and what is uploaded has
-# been tried.
+# They do not wait for Test on main, which the pull request has passed already.
 #
 # npm follows changesets: a version moves when the Version Packages pull request merges. PyPI
 # follows `[workspace.package] version` in Cargo.toml, which the wheel takes its version from and
