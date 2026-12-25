@@ -77,7 +77,7 @@ Python package's:
 | `publish`        | lists the public packages whose version npm lacks, builds them with Bazel and `pnpm -r publish`es them with provenance, from the `release` environment                                                                                                                                                                                   | `contents: read`, `id-token: write`                                          |
 | `github-release` | for each package `publish` released, `gh release create <name>@<version>` on that commit with its CHANGELOG section                                                                                                                                                                                                                      | `contents: write`                                                            |
 | `plan-pypi`      | only for a push to `main` that changes `Cargo.toml`, or in a run started on `main`: asks PyPI whether it has the version in `Cargo.toml`                                                                                                                                                                                                 | `contents: read`                                                             |
-| `wheels`         | builds a wheel per platform, installs each one its runner can run and writes every Pydantic fixture again with it, and builds the sdist                                                                                                                                                                                                  | `contents: read`                                                             |
+| `wheels`         | builds a wheel per platform, and the sdist                                                                                                                                                                                                                                                                                               | `contents: read`                                                             |
 | `publish-pypi`   | uploads them through PyPI trusted publishing, from the `pypi` environment; it checks nothing out                                                                                                                                                                                                                                         | `id-token: write`                                                            |
 
 `test` is skipped after an ordinary Test run, so `publish` and `github-release` state their
@@ -85,16 +85,15 @@ own `!cancelled()` condition: left to the default `success()`, they would be ski
 
 The Python package does not go through `workflow_run`. The pull request that bumps its version
 has passed Test, so its jobs start with the merge instead of waiting for Test on `main` to say
-the same again, and what they add is the one check Test cannot make: that the wheels work.
+the same again, and they only build and upload: no wheel is tried on its platform first.
 
 `wheels` builds with [maturin-action](https://github.com/PyO3/maturin-action), not with Bazel: a
 Linux wheel has to be built against an old glibc, in the manylinux container, and macOS and
-Windows on their own runners. Intel Macs (`macos-15-intel`) build both macOS wheels, and the one
-for Apple silicon is not tried, because they cannot run it: a job for an Apple silicon runner
-(`macos-15`, `macos-latest`) starts at once or waits until GitHub cancels it after 15 minutes, and
-that held back the first release. `publish-pypi` waits for every platform, so one that fails holds
-the release back, and nothing is on PyPI by halves. The Python package gets no tag and no GitHub
-release: `schema-truth@<version>` is the npm package's.
+Windows on their own runners. Intel Macs (`macos-15-intel`) build both macOS wheels: a job for an
+Apple silicon runner (`macos-15`, `macos-latest`) starts at once or waits until GitHub cancels it
+after 15 minutes, and that held back the first release. `publish-pypi` waits for every platform,
+so one that fails holds the release back, and nothing is on PyPI by halves. The Python package
+gets no tag and no GitHub release: `schema-truth@<version>` is the npm package's.
 
 The `main: required checks` ruleset requires `Lint the repository`, `Build, type-check and
 test` and `Check the pull request title` before a pull request merges. No workflow runs on the

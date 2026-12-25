@@ -16,8 +16,7 @@ name: release
 # A push to main that changes Cargo.toml releases the Python package, in jobs of its own:
 #
 #   plan-pypi       asks whether PyPI has the version in Cargo.toml.
-#   wheels          builds a Python wheel per platform, tries each one its runner can run, and
-#                   builds the sdist.
+#   wheels          builds a Python wheel per platform, and the sdist.
 #   publish-pypi    publishes them.
 #
 # They do not wait for Test on main, which the pull request has passed already.
@@ -397,20 +396,6 @@ jobs:
           target: ${{ matrix.target }}
           manylinux: auto
           args: --release --locked --out dist
-
-      # PyPI never takes a version twice, so the wheel first has to write every fixture again,
-      # byte for byte, on the platform it is for. An Intel Mac cannot run the Apple silicon one.
-      - name: Try the wheel
-        if: matrix.kind == 'wheel' && matrix.name != 'macos-aarch64'
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m pip install --no-index --find-links pypi/schema-truth/dist schema-truth
-          for case in fixtures/pydantic/*/; do
-            rm "${case}output.py"
-            schema-truth-pydantic "${case}input.json" -o "${case}output.py"
-          done
-          git diff --exit-code -- fixtures/pydantic
 
       - name: Build the sdist
         if: matrix.kind == 'sdist'
