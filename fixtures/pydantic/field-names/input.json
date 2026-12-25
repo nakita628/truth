@@ -1,0 +1,61 @@
+{
+  "title": "FieldNames",
+  "type": "object",
+  "required": [
+    "class",
+    "first-name"
+  ],
+  "properties": {
+    "class": {
+      "type": "string"
+    },
+    "first-name": {
+      "type": "string"
+    },
+    "first_name": {
+      "type": "string"
+    },
+    "1st": {
+      "type": "string"
+    },
+    "_id": {
+      "type": "string"
+    },
+    "$ref": {
+      "type": "string"
+    },
+    "名前": {
+      "type": "string"
+    },
+    "": {
+      "type": "string"
+    },
+    "schema": {
+      "type": "string"
+    },
+    "copy": {
+      "type": "boolean"
+    },
+    "model_config": {
+      "type": "string"
+    },
+    "model_name": {
+      "type": "string"
+    },
+    "str": {
+      "type": "integer"
+    },
+    "list": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "dict": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}

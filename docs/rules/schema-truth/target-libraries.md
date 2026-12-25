@@ -14,6 +14,7 @@ plan.
 | ArkType       | `arktype@^2.2.9`                       | `import { type } from 'arktype'`              | [arktype.io](https://arktype.io/)                                    | [llms.txt](https://arktype.io/llms.txt)                                                                                                        |
 | Ajv           | `ajv@^8.20.0` (+ `ajv-formats@^3.0.1`) | `import Ajv from 'ajv'`                       | [ajv.js.org](https://ajv.js.org/)                                    | none published — Getting started, TypeScript and [ajv-formats](https://ajv.js.org/packages/ajv-formats.html) are the reference                 |
 | Yup           | `yup@^1.7.1`                           | `import * as yup from 'yup'`                  | [Yup on GitHub](https://github.com/jquense/yup)                      | none published — its GitHub README is the reference                                                                                            |
+| Pydantic      | `pydantic>=2.14` (`pypi/schema-truth`) | `from pydantic import BaseModel`              | [pydantic.dev](https://pydantic.dev/docs/)                           | [llms.txt](https://pydantic.dev/docs/validation/latest/llms.txt), [llms-full.txt](https://pydantic.dev/docs/validation/latest/llms-full.txt)   |
 
 The pins live in `fixtures/zod/package.json` and its siblings — those are what
 `vp run -r typecheck` compiles against, so they are the source of truth over this table.
@@ -64,6 +65,8 @@ The pins live in `fixtures/zod/package.json` and its siblings — those are what
 - **Ajv** consumes JSON Schema: emit a reconstructed draft-07 object literal plus
   `ajv.compile`. Use the default `import Ajv from 'ajv'` class, not `ajv/dist/2020`.
   Call `addFormats(ajv)` only when a `format` is emitted.
+- **Pydantic 2.14** is the first with a stable `MISSING`. How the generator uses it, and why
+  strict types are on the field, is in [pydantic.md](./pydantic.md).
 - **Yup 1.x** object fields are optional unless `.required()` is chained. Formats stay
   on the string builder — `yup.string().email()`, not a top-level helper. Unknown nodes
   fall back to `yup.mixed()`.

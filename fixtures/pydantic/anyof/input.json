@@ -1,0 +1,11 @@
+{
+  "title": "StringOrNumber",
+  "anyOf": [
+    {
+      "type": "string"
+    },
+    {
+      "type": "number"
+    }
+  ]
+}

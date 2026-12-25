@@ -1,0 +1,20 @@
+{
+  "title": "UnionKeys",
+  "type": "object",
+  "properties": {
+    "mixed": {
+      "anyOf": [{ "type": "string" }, { "type": "object", "properties": { "a": { "type": "string" } } }],
+      "properties": { "b": { "type": "number" } },
+      "required": ["b"],
+      "unevaluatedProperties": false
+    },
+    "patterned": {
+      "oneOf": [
+        { "type": "object", "properties": { "a": { "type": "string" } }, "required": ["a"] },
+        { "type": "object", "properties": { "d": { "type": "number" } }, "required": ["d"] }
+      ],
+      "patternProperties": { "^x": { "type": "string" } },
+      "unevaluatedProperties": false
+    }
+  }
+}

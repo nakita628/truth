@@ -1,0 +1,89 @@
+{
+  "title": "Formats",
+  "type": "object",
+  "properties": {
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "date_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "time": {
+      "type": "string",
+      "format": "time"
+    },
+    "duration": {
+      "type": "string",
+      "format": "duration"
+    },
+    "email": {
+      "type": "string",
+      "format": "email"
+    },
+    "idn_email": {
+      "type": "string",
+      "format": "idn-email"
+    },
+    "uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "uri": {
+      "type": "string",
+      "format": "uri"
+    },
+    "uri_reference": {
+      "type": "string",
+      "format": "uri-reference"
+    },
+    "ipv4": {
+      "type": "string",
+      "format": "ipv4"
+    },
+    "ipv6": {
+      "type": "string",
+      "format": "ipv6"
+    },
+    "hostname": {
+      "type": "string",
+      "format": "hostname"
+    },
+    "byte": {
+      "type": "string",
+      "format": "byte"
+    },
+    "binary": {
+      "type": "string",
+      "format": "binary"
+    },
+    "password": {
+      "type": "string",
+      "format": "password"
+    },
+    "since": {
+      "type": "string",
+      "format": "date",
+      "default": "2026-01-01"
+    },
+    "short": {
+      "type": "string",
+      "format": "email",
+      "maxLength": 20
+    },
+    "listed": {
+      "format": "date",
+      "enum": [
+        "2026-01-01"
+      ]
+    },
+    "days": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "date"
+      }
+    }
+  }
+}

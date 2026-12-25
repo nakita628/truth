@@ -1,0 +1,47 @@
+load("@crates//schema-truth:data.bzl", "all_crate_deps", "crate_data")
+load("@rules_rs//rs:rust_library.bzl", "rust_library")
+load("@rules_rs//rs:rust_test.bzl", "rust_test")
+load("@rules_rust//rust:defs.bzl", "rust_doc_test")
+
+LINTS = crate_data()["lint_config"]
+
+rust_library(
+    name = "rust-schema-truth",
+    srcs = glob(["src/**/*.rs"]),
+    crate_name = "schema_truth",
+    lint_config = LINTS,
+    visibility = ["//pypi:__subpackages__"],
+    deps = all_crate_deps(normal = True),
+)
+
+rust_test(
+    name = "unit_test",
+    size = "small",
+    crate = ":rust-schema-truth",
+    lint_config = LINTS,
+)
+
+# The example in src/lib.rs.
+rust_doc_test(
+    name = "doc_test",
+    size = "small",
+    crate = ":rust-schema-truth",
+)
+
+# `fixtures` holds the generator to the committed fixtures, byte for byte.
+[
+    rust_test(
+        name = name + "_test",
+        size = "small",
+        srcs = ["tests/%s.rs" % name],
+        crate_root = "tests/%s.rs" % name,
+        data = ["//fixtures/pydantic:srcs"],
+        env = {"SCHEMA_TRUTH_FIXTURES": "fixtures/pydantic"},
+        lint_config = LINTS,
+        deps = [":rust-schema-truth"] + all_crate_deps(normal = True),
+    )
+    for name in [
+        "fixtures",
+        "pydantic",
+    ]
+]

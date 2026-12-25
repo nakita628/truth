@@ -9,13 +9,14 @@ generated files against the real library.
 
 ## Layout
 
-| Path                                           | What it is                                                                                      |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `npm/schema-truth`                             | the published npm package: parser, generators, seven CLIs                                       |
-| `npm/schema-truth/src/generator/<lib>`         | one directory per target library: `index.ts` (the document) over `schema/` (the emitters)       |
-| `fixtures/<lib>/<case>/{input.json,output.ts}` | golden files — `output.ts` is generated and committed                                           |
-| `fixtures/validation`, `fixtures/elysia`       | runtime tests: the emitted schemas must actually accept/reject data                             |
-| `apps/generated`                               | end-to-end smoke: runs the built CLIs over `apps/generated/schema/*` and type-checks the result |
+| Path                                            | What it is                                                                                      |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `npm/schema-truth`                              | the published npm package: parser, generators, seven CLIs                                       |
+| `npm/schema-truth/src/generator/<lib>`          | one directory per target library: `index.ts` (the document) over `schema/` (the emitters)       |
+| `fixtures/<lib>/<case>/{input.json,output.ts}`  | golden files — `output.ts` is generated and committed                                           |
+| `fixtures/validation`, `fixtures/elysia`        | runtime tests: the emitted schemas must actually accept/reject data                             |
+| `apps/generated`                                | end-to-end smoke: runs the built CLIs over `apps/generated/schema/*` and type-checks the result |
+| `shared/rust-schema-truth`, `pypi/schema-truth` | the Pydantic target, in Rust, and its Python package: see [pydantic.md](./pydantic.md)          |
 
 `README.md` at the repository root is a symlink to `npm/schema-truth/README.md`;
 there is one README, and it is what npm shows. It is deliberately minimal — what the tool

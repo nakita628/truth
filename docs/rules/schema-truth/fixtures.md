@@ -4,6 +4,9 @@
 committed, never hand-edited**). The committed output is what makes a generator change
 reviewable: the diff shows exactly how emitted code moved.
 
+The Pydantic cases hold an `output.py` instead, and have a loop of their own:
+[pydantic.md](./pydantic.md).
+
 Three layers, each catching something different:
 
 1. **Golden** — `fixtures/<lib>/src/index.test.ts` regenerates from `input.json` and

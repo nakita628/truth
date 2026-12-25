@@ -1,6 +1,14 @@
 load("@aspect_rules_js//js:defs.bzl", "js_library")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 
+# What MODULE.bazel and .bazelrc read of the Cargo workspace.
+exports_files([
+    "Cargo.lock",
+    "Cargo.toml",
+    "clippy.toml",
+    "rustfmt.toml",
+])
+
 # The root devDependencies (vite-plus and the prose linters), linked as //:node_modules/<pkg>.
 # Packages depend on //:node_modules/vite-plus alone; the linters run through pnpm, not Bazel.
 npm_link_all_packages(name = "node_modules")

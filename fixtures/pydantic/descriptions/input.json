@@ -1,0 +1,50 @@
+{
+  "title": "Article",
+  "description": "An article.\n\nIts body is Markdown, with \"quotes\" and a \\ in it.",
+  "type": "object",
+  "required": [
+    "title"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Shown in the list",
+      "examples": [
+        "Hello"
+      ]
+    },
+    "slug": {
+      "type": "string",
+      "description": "Ends in a \"quote\"",
+      "deprecated": true
+    },
+    "author": {
+      "$ref": "#/$defs/Author",
+      "description": "Who wrote it"
+    },
+    "state": {
+      "$ref": "#/$defs/State"
+    }
+  },
+  "$defs": {
+    "Author": {
+      "description": "Someone who writes \"",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "example": {
+        "name": "Ada"
+      }
+    },
+    "State": {
+      "description": "Where it stands",
+      "enum": [
+        "draft",
+        "live"
+      ]
+    }
+  }
+}

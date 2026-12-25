@@ -11,6 +11,18 @@ build --incompatible_strict_action_env
 # Keep the Bazel-managed node_modules trees out of the source tree's way.
 build --nolegacy_external_runfiles
 
+# clippy and rustfmt look at every Rust target that is built, and what they find fails the build.
+# The lints are in Cargo.toml.
+build --aspects=@rules_rust//rust:defs.bzl%rust_clippy_aspect,@rules_rust//rust:defs.bzl%rustfmt_aspect
+build --output_groups=+clippy_checks,+rustfmt_checks
+build --@rules_rust//rust/settings:clippy.toml=//:clippy.toml
+build --@rules_rust//rust/settings:rustfmt.toml=//:rustfmt.toml
+
+# On Linux, Bazel has the C compiler link with gold where it finds it, which rustc warns about.
+common --enable_platform_specific_config
+build:linux --@rules_rust//rust/settings:extra_rustc_flag=-Clink-arg=-fuse-ld=bfd
+build:linux --@rules_rust//rust/settings:extra_exec_rustc_flag=-Clink-arg=-fuse-ld=bfd
+
 # Faster incremental analysis and a smaller lockfile.
 common --lockfile_mode=update
 

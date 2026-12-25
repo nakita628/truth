@@ -1,0 +1,69 @@
+load("@aspect_bazel_lib//lib:copy_file.bzl", "copy_file")
+load("@crates//schema-truth-python:data.bzl", "aliases", "all_crate_deps", "crate_data")
+load("@truth_pypi//:requirements.bzl", "requirement")
+load("@rules_python//python:defs.bzl", "py_library", "py_test")
+load("@rules_rs//rs:rust_shared_library.bzl", "rust_shared_library")
+
+rust_shared_library(
+    name = "schema_truth_python",
+    srcs = ["src/lib.rs"],
+    aliases = aliases(),
+    lint_config = crate_data()["lint_config"],
+    # An extension module leaves the interpreter's symbols for the interpreter to supply.
+    rustc_flags = select({
+        "@platforms//os:macos": [
+            "-Clink-arg=-undefined",
+            "-Clink-arg=dynamic_lookup",
+        ],
+        "//conditions:default": [],
+    }),
+    deps = all_crate_deps(normal = True),
+)
+
+# The addon where the package imports it from: `schema_truth._native`, on the stable ABI.
+copy_file(
+    name = "native",
+    src = ":schema_truth_python",
+    out = "python/schema_truth/_native.abi3.so",
+    allow_symlink = False,
+)
+
+# The package as it is published: the typed Python face and the addon.
+py_library(
+    name = "schema_truth",
+    srcs = glob(["python/schema_truth/*.py"]),
+    data = [
+        "python/schema_truth/_native.pyi",
+        "python/schema_truth/py.typed",
+        ":native",
+    ],
+    imports = ["python"],
+)
+
+# The package, and what it generates, under pytest. tests/test_types.py is left to
+# `pnpm lint:py`, which has mypy.
+py_test(
+    name = "test",
+    size = "small",
+    srcs = [
+        "tests/generated.py",
+        "tests/run_pytest.py",
+        "tests/test_api.py",
+        "tests/test_fastapi.py",
+        "tests/test_generated.py",
+    ],
+    data = [
+        "pyproject.toml",
+        "//fixtures/pydantic:srcs",
+    ],
+    env = {"SCHEMA_TRUTH_FIXTURES": "fixtures/pydantic"},
+    legacy_create_init = 0,
+    main = "tests/run_pytest.py",
+    deps = [
+        ":schema_truth",
+        requirement("fastapi"),
+        requirement("httpx2"),
+        requirement("pydantic"),
+        requirement("pytest"),
+    ],
+)

@@ -1,0 +1,30 @@
+{
+  "title": "Batch",
+  "type": "object",
+  "$defs": {
+    "List": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "maxItems": 3
+    },
+    "Count": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "properties": {
+    "ids": {
+      "$ref": "#/$defs/List",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Count"
+      },
+      "default": [
+        1
+      ],
+      "description": "The ids to read"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "title": "Siblings",
+  "type": "object",
+  "properties": {
+    "bare": { "allOf": [{ "type": "object" }], "properties": { "a": { "type": "string" } } },
+    "required": {
+      "type": "object",
+      "properties": { "a": { "type": "string" } },
+      "required": ["a"],
+      "allOf": [{ "type": "object" }]
+    },
+    "numberOrObject": {
+      "anyOf": [{ "type": "number" }, { "type": "object" }],
+      "properties": { "a": { "type": "string" } }
+    },
+    "stringOrObject": {
+      "type": ["object", "string"],
+      "anyOf": [{ "type": "string" }, { "type": "object" }],
+      "properties": { "a": { "type": "string" } }
+    },
+    "either": {
+      "type": "object",
+      "required": ["kind"],
+      "oneOf": [
+        { "type": "object", "properties": { "a": { "type": "string" } }, "required": ["a"] },
+        { "type": "object", "properties": { "b": { "type": "string" } }, "required": ["b"] }
+      ]
+    }
+  }
+}

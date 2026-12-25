@@ -1,0 +1,52 @@
+{
+  "title": "Digits",
+  "type": "object",
+  "properties": {
+    "max": {
+      "type": "integer",
+      "format": "int64",
+      "default": "9223372036854775807"
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "format": "int64"
+      },
+      "default": [
+        "9223372036854775807",
+        1
+      ]
+    },
+    "over": {
+      "type": "integer",
+      "format": "int64",
+      "default": "9223372036854775808"
+    },
+    "padded": {
+      "type": "integer",
+      "format": "int64",
+      "default": " 9223372036854775807"
+    },
+    "signed": {
+      "type": "integer",
+      "format": "uint64",
+      "default": "+18446744073709551615"
+    },
+    "whole": {
+      "type": "integer",
+      "format": "int64",
+      "default": "7.0"
+    },
+    "negative": {
+      "type": "integer",
+      "format": "uint64",
+      "default": "-1"
+    },
+    "beyond": {
+      "type": "integer",
+      "format": "int64",
+      "default": 1e+19
+    }
+  }
+}

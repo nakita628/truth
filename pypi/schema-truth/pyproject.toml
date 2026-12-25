@@ -1,0 +1,104 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "schema-truth"
+description = "Generate Pydantic models from JSON Schema and OpenAPI documents, in Rust"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dynamic = ["version"]
+keywords = ["codegen", "fastapi", "json-schema", "openapi", "pydantic"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Framework :: Pydantic :: 2",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Rust",
+  "Topic :: Software Development :: Code Generators",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/nakita628/truth"
+
+[project.scripts]
+schema-truth-pydantic = "schema_truth.cli:main"
+
+[dependency-groups]
+dev = [
+  "fastapi>=0.115",
+  "httpx2>=2",
+  "maturin>=1.9,<2",
+  "mypy>=1.18",
+  "pydantic[email]>=2.14",
+  "pytest>=8.4",
+  "ruff>=0.17",
+]
+
+# What `uv run` builds the addon again for.
+[tool.uv]
+cache-keys = [
+  { file = "pyproject.toml" },
+  { file = "Cargo.toml" },
+  { file = "src/**/*.rs" },
+  { file = "../../Cargo.lock" },
+  { file = "../../shared/rust-schema-truth/src/**/*.rs" },
+]
+
+# The wheel: the pure-Python package under `python/`, with the Rust addon as `schema_truth._native`.
+[tool.maturin]
+manifest-path = "Cargo.toml"
+module-name = "schema_truth._native"
+python-source = "python"
+features = ["pyo3/extension-module"]
+profile = "release"
+strip = true
+exclude = ["**/__pycache__/**"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+xfail_strict = true
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["python", "tests"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  "COM812", # the formatter owns trailing commas
+  "D203", # one of two incompatible docstring styles: D211 is kept
+  "D213", # likewise: D212 is kept
+  "CPY", # the licence is the repository's; no notice per file
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+  "S101", # tests assert
+  "D", # a test's name says what it tests
+  "PLR2004", # the numbers a test compares against are the test
+]
+"python/schema_truth/_native.pyi" = [
+  "PYI021", # the stub is where an editor reads the addon's documentation from
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.mypy]
+strict = true
+python_version = "3.10"
+files = ["python", "tests"]
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]

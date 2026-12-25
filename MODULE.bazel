@@ -4,13 +4,18 @@ Bazel orchestrates the packages (build, test, type check) on top of the pnpm wor
 pnpm-lock.yaml is the single source of truth for dependencies, and rules_js turns it into
 Bazel-managed node_modules trees. The per-package tooling stays what it was (vite-plus:
 `vp pack`, `vp test`, `vp check`); Bazel runs it hermetically and caches the results.
+The Rust crates come from Cargo.lock in the same way, and what the Python package is tested with
+from its uv.lock.
 """
 
 module(name = "truth")
 
 bazel_dep(name = "aspect_rules_js", version = "3.6.1")
 bazel_dep(name = "aspect_bazel_lib", version = "2.22.5")
+bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "rules_nodejs", version = "6.7.7")
+bazel_dep(name = "rules_python", version = "2.5.2")
+bazel_dep(name = "rules_rs", version = "0.2.7")
 
 # The Node version CI installs as well (see .github/workflows); vite-plus 1.x needs ^24.11.
 node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node", dev_dependency = True)
@@ -51,3 +56,58 @@ npm.npm_translate_lock(
     verify_node_modules_ignored = "//:.bazelignore",
 )
 use_repo(npm, "npm")
+
+# Rust, at the version rust-toolchain.toml has for Cargo. The C compiler of the machine links it.
+rust = use_extension("@rules_rs//rs/toolchains:module_extension.bzl", "toolchains", dev_dependency = True)
+rust.toolchain(
+    edition = "2024",
+    version = "1.100.0",
+)
+use_repo(rust, "default_rust_toolchains")
+
+rules_rust = use_extension("@rules_rs//rs:rules_rust.bzl", "rules_rust", dev_dependency = True)
+use_repo(rules_rust, "rules_rust")
+
+register_toolchains(
+    "@default_rust_toolchains//...",
+    dev_dependency = True,
+)
+
+# The crates of Cargo.lock, and the lints of Cargo.toml, for the machines Bazel runs on.
+crate = use_extension("@rules_rs//rs:extensions.bzl", "crate", dev_dependency = True)
+crate.from_cargo(
+    name = "crates",
+    cargo_lock = "//:Cargo.lock",
+    cargo_toml = "//:Cargo.toml",
+    generate_lint_config = True,
+    incompatible_no_root_alias_targets = True,
+    incompatible_no_root_crate_data = True,
+    platform_triples = [
+        "aarch64-apple-darwin",
+        "aarch64-unknown-linux-gnu",
+        "x86_64-apple-darwin",
+        "x86_64-unknown-linux-gnu",
+    ],
+)
+
+# An addon on the stable ABI is built without an interpreter, so none is looked for.
+crate.annotation(
+    build_script_env = {"PYO3_NO_PYTHON": "1"},
+    crate = "pyo3-ffi",
+)
+use_repo(crate, "crates")
+
+# Python, for the tests of the PyPI package.
+python = use_extension("@rules_python//python/extensions:python.bzl", "python", dev_dependency = True)
+python.toolchain(
+    is_default = True,
+    python_version = "3.14",
+)
+
+pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip", dev_dependency = True)
+pip.parse(
+    hub_name = "truth_pypi",
+    python_version = "3.14",
+    uv_lock = "//pypi/schema-truth:uv.lock",
+)
+use_repo(pip, "truth_pypi")
