@@ -89,12 +89,12 @@ the same again, and what they add is the one check Test cannot make: that each w
 
 `wheels` builds with [maturin-action](https://github.com/PyO3/maturin-action), not with Bazel: a
 Linux wheel has to be built against an old glibc, in the manylinux container, and macOS and
-Windows on their own runners. The macOS wheel holds the addon for Intel and for Apple silicon, and
-an Intel Mac (`macos-15-intel`) builds it, which can try the Intel half only: a job for an Apple
-silicon runner (`macos-15`) can wait until GitHub cancels it after 15 minutes, and that held back
-the first release. `publish-pypi` waits for every platform, so one that fails holds the release
-back, and nothing is on PyPI by halves. The Python package gets no tag and no GitHub release:
-`schema-truth@<version>` is the npm package's.
+Windows on their own runners. Intel Macs (`macos-15-intel`) build both macOS wheels, and the one
+for Apple silicon is not tried, because they cannot run it: a job for an Apple silicon runner
+(`macos-15`, `macos-latest`) starts at once or waits until GitHub cancels it after 15 minutes, and
+that held back the first release. `publish-pypi` waits for every platform, so one that fails holds
+the release back, and nothing is on PyPI by halves. The Python package gets no tag and no GitHub
+release: `schema-truth@<version>` is the npm package's.
 
 The `main: required checks` ruleset requires `Lint the repository`, `Build, type-check and
 test` and `Check the pull request title` before a pull request merges. No workflow runs on the

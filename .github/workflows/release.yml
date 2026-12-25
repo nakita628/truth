@@ -359,9 +359,8 @@ jobs:
 
   # The Python wheel, once per platform, and the sdist. The addon is built on the stable ABI
   # (abi3, CPython 3.10+), so one wheel per platform serves every interpreter. Linux wheels are
-  # built inside maturin's manylinux container. The macOS wheel is for Intel and Apple silicon
-  # alike, so one Mac builds it, and an Intel one: for an Apple silicon runner (macos-15) a job
-  # has waited until GitHub cancelled it, after 15 minutes.
+  # built inside maturin's manylinux container. Intel Macs build both macOS wheels: a job for an
+  # Apple silicon runner starts at once or waits until GitHub cancels it, after 15 minutes.
   wheels:
     name: Build for PyPI (${{ matrix.name }})
     runs-on: ${{ matrix.runner }}
@@ -376,7 +375,8 @@ jobs:
         include:
           - { name: linux-x86_64, runner: ubuntu-latest, kind: wheel, target: x86_64 }
           - { name: linux-aarch64, runner: ubuntu-24.04-arm, kind: wheel, target: aarch64 }
-          - { name: macos, runner: macos-15-intel, kind: wheel, target: universal2-apple-darwin }
+          - { name: macos-x86_64, runner: macos-15-intel, kind: wheel, target: x86_64 }
+          - { name: macos-aarch64, runner: macos-15-intel, kind: wheel, target: aarch64 }
           - { name: windows-x64, runner: windows-latest, kind: wheel, target: x64 }
           - { name: sdist, runner: ubuntu-latest, kind: sdist, target: '' }
     steps:
@@ -399,9 +399,9 @@ jobs:
           args: --release --locked --out dist
 
       # PyPI never takes a version twice, so the wheel first has to write every fixture again,
-      # byte for byte, on the platform it is for.
+      # byte for byte, on the platform it is for. An Intel Mac cannot run the Apple silicon one.
       - name: Try the wheel
-        if: matrix.kind == 'wheel'
+        if: matrix.kind == 'wheel' && matrix.name != 'macos-aarch64'
         shell: bash
         run: |
           set -euo pipefail
