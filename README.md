@@ -69,7 +69,7 @@ The npm packages go through [Changesets](https://github.com/changesets/changeset
 
 So a pull request with a changeset is released when it merges. The jobs hold separate permissions: the Version Packages job can write a branch and a pull request, and the job that merges it runs nothing but `gh`; neither sees the npm OIDC token, and the publish job can publish but not write to the repository. Do not edit the version of an npm package by hand or publish from a laptop; to fix a bad release, add a changeset and release again. If a release run fails, fix the cause and re-run its failed jobs, or start `release.yml` on `main` from the Actions tab: it tests `main` and publishes whatever npm and PyPI do not have yet.
 
-The Python package has no changesets. Its version is the one in [`Cargo.toml`](./Cargo.toml), bumped by hand in a pull request of its own, and that merge is the release: once Test passes on `main`, `release.yml` sees that PyPI does not have the version, builds a wheel for each platform and the sdist, has every wheel write the Pydantic fixtures again on the platform it is for, and publishes them all through PyPI trusted publishing from the `pypi` environment. When one platform fails, nothing is published.
+The Python package has no changesets. Its version is the one in [`Cargo.toml`](./Cargo.toml), bumped by hand in a pull request of its own, and that merge is the release: `release.yml` sees that PyPI does not have the version, builds a wheel for each platform and the sdist, and publishes them all through PyPI trusted publishing from the `pypi` environment. When one platform fails, nothing is published. It does not wait for Test on `main`, so merge that pull request only once its own checks have passed.
 
 ### Repository settings
 

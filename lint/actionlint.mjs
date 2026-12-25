@@ -16,7 +16,7 @@ const WORKFLOWS = '.github/workflows'
 // .github/actionlint.yml, so the runners cannot be declared there.
 const IGNORED = [
   /unexpected key "queue" for "concurrency"/u,
-  /label "(?:macos-15|macos-15-intel|ubuntu-24\.04-arm)" is unknown/u,
+  /label "(?:macos-15-intel|ubuntu-24\.04-arm)" is unknown/u,
 ]
 
 const lint = await createLinter()

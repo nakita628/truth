@@ -49,12 +49,12 @@ at that level. Keep it that way:
 
 ## The release chain
 
-`Test` → `release`, wired with `workflow_run` so a release can only come from a commit
+`Test` → `release`, wired with `workflow_run` so an npm release can only come from a commit
 whose tests already passed. zizmor flags `workflow_run` as a dangerous trigger by design;
 `release.yml` is listed in `.github/zizmor.yml` with the reason it is safe here (empty
 top-level permissions, an `if` on `conclusion == 'success'` and `event == 'push'` on every
-job, or on the `test` job's success in a run started on main, and the publish and release
-checkouts pinned to the commit Test passed on). Suppress a finding there, with a reason,
+job that runs for it, or on the `test` job's success in a run started on main, and the publish
+and release checkouts pinned to the commit Test passed on). Suppress a finding there, with a reason,
 never by widening a rule away.
 
 Nobody approves or merges the release. `merge` merges the Version Packages pull request
@@ -76,18 +76,24 @@ Python package's:
 | `test`           | only in a run started on `main`: `test.yml`, on the commit about to be published                                                                                                                                                                                                                                                         | `contents: read`                                                             |
 | `publish`        | lists the public packages whose version npm lacks, builds them with Bazel and `pnpm -r publish`es them with provenance, from the `release` environment                                                                                                                                                                                   | `contents: read`, `id-token: write`                                          |
 | `github-release` | for each package `publish` released, `gh release create <name>@<version>` on that commit with its CHANGELOG section                                                                                                                                                                                                                      | `contents: write`                                                            |
-| `plan-pypi`      | asks PyPI whether it has the version in `Cargo.toml`                                                                                                                                                                                                                                                                                     | `contents: read`                                                             |
-| `wheels`         | builds the wheel on one runner per platform, installs it there and writes every Pydantic fixture again with it, and builds the sdist                                                                                                                                                                                                     | `contents: read`                                                             |
+| `plan-pypi`      | only for a push to `main` that changes `Cargo.toml`, or in a run started on `main`: asks PyPI whether it has the version in `Cargo.toml`                                                                                                                                                                                                 | `contents: read`                                                             |
+| `wheels`         | builds a wheel per platform, and the sdist                                                                                                                                                                                                                                                                                               | `contents: read`                                                             |
 | `publish-pypi`   | uploads them through PyPI trusted publishing, from the `pypi` environment; it checks nothing out                                                                                                                                                                                                                                         | `id-token: write`                                                            |
 
-`test` is skipped after an ordinary Test run, so every job after it states its own
-`!cancelled()` condition: left to the default `success()`, it would be skipped with it.
+`test` is skipped after an ordinary Test run, so `publish` and `github-release` state their
+own `!cancelled()` condition: left to the default `success()`, they would be skipped with it.
+
+The Python package does not go through `workflow_run`. The pull request that bumps its version
+has passed Test, so its jobs start with the merge instead of waiting for Test on `main` to say
+the same again, and they only build and upload: no wheel is tried on its platform first.
 
 `wheels` builds with [maturin-action](https://github.com/PyO3/maturin-action), not with Bazel: a
 Linux wheel has to be built against an old glibc, in the manylinux container, and macOS and
-Windows on their own runners. `publish-pypi` waits for every platform, so one that fails holds the
-release back, and nothing is on PyPI by halves. The Python package gets no tag and no GitHub
-release: `schema-truth@<version>` is the npm package's.
+Windows on their own runners. Intel Macs (`macos-15-intel`) build both macOS wheels: a job for an
+Apple silicon runner (`macos-15`, `macos-latest`) starts at once or waits until GitHub cancels it
+after 15 minutes, and that held back the first release. `publish-pypi` waits for every platform,
+so one that fails holds the release back, and nothing is on PyPI by halves. The Python package
+gets no tag and no GitHub release: `schema-truth@<version>` is the npm package's.
 
 The `main: required checks` ruleset requires `Lint the repository`, `Build, type-check and
 test` and `Check the pull request title` before a pull request merges. No workflow runs on the
