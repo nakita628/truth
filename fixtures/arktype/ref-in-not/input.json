@@ -1,0 +1,36 @@
+{
+  "title": "Ticket",
+  "type": "object",
+  "properties": {
+    "owner": {
+      "not": {
+        "type": "object",
+        "properties": { "team": { "$ref": "#/$defs/Team" } },
+        "required": ["team"]
+      }
+    },
+    "reviewer": {
+      "nullable": true,
+      "not": {
+        "type": "object",
+        "properties": { "team": { "$ref": "#/$defs/Team" } },
+        "required": ["team"]
+      }
+    },
+    "title": {
+      "type": "string",
+      "enum": ["it's open", "closed", "ab"],
+      "not": { "allOf": [{ "$ref": "#/$defs/Short" }] }
+    },
+    "labels": {
+      "type": "array",
+      "items": { "type": "string" },
+      "x-brand": "Labels",
+      "not": { "type": "array", "items": { "$ref": "#/$defs/Short" }, "minItems": 1 }
+    }
+  },
+  "$defs": {
+    "Team": { "type": "string", "enum": ["core", "docs"] },
+    "Short": { "type": "string", "maxLength": 2 }
+  }
+}

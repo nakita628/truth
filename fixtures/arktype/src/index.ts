@@ -27,6 +27,7 @@ const PARAM_FIXTURES: { readonly [name: string]: GenerateOptions } = {
   'wire-scope-array': { paramIn: 'query', explode: false },
   'wire-scope-union': { paramIn: 'query' },
   'wire-scope-nullable': { paramIn: 'query' },
+  'wire-scope-enum': { paramIn: 'query' },
 }
 
 const fixtures = readdirSync(fixturesDir, { withFileTypes: true })

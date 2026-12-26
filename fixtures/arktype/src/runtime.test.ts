@@ -5,6 +5,8 @@ import { ConditionalsSchema as ScalarConditionals } from '../conditional-scalar/
 import { NotsSchema as NotKeywords } from '../not-keywords/output.ts'
 import { OrderSchema as FalseSchema } from '../false-schema/output.ts'
 import { ContactsSchema as Contacts } from '../not-beside-keywords/output.ts'
+import { TicketSchema as RefInNot } from '../ref-in-not/output.ts'
+import { ParcelSchema as RefInConditional } from '../ref-in-conditional/output.ts'
 import { ContactSchema as Contact } from '../oneof-beside-anyof/output.ts'
 import { BatchSchema as UniqueBatch } from '../unique-items-equality/output.ts'
 import { OrderSchema as UnevaluatedOrder } from '../unevaluated-items-array/output.ts'
@@ -79,6 +81,7 @@ import { QuerySchema as WireConstUnionRefEnum } from '../wire-const-union-ref-en
 import { TagsSchema as WireScopeArrayTags } from '../wire-scope-array/output.ts'
 import { QuerySchema as WireScopeUnionQuery } from '../wire-scope-union/output.ts'
 import { QuerySchema as WireScopeNullableQuery } from '../wire-scope-nullable/output.ts'
+import { QuerySchema as WireScopeEnumQuery } from '../wire-scope-enum/output.ts'
 import { PairSchema as ItemsListPair } from '../items-list/output.ts'
 import { FilterSchema as DiscriminatorOwnValuesFilter } from '../discriminator-own-values/output.ts'
 import { NodeSchema as ScopeArraysNode } from '../scope-arrays/output.ts'
@@ -1703,6 +1706,20 @@ describe('wire-scope-nullable (#242)', () => {
   })
 })
 
+describe('wire-scope-enum: an enum read from text is held to a not and an if in the scope (#721)', () => {
+  it.each([
+    [{ level: '3' }, { level: 3 }],
+    [{ step: '2' }, { step: 2 }],
+    [{ step: '15' }, { step: 15 }],
+  ])('reads %j', (value, expected) => {
+    expect(WireScopeEnumQuery(value)).toStrictEqual(expected)
+  })
+
+  it.each([{ level: '1' }, { level: '2' }, { level: '4' }, { step: '1' }])('rejects %j', (value) => {
+    expect(WireScopeEnumQuery(value)).toBeInstanceOf(type.errors)
+  })
+})
+
 describe('items-list (#242)', () => {
   it.each([[[]], [['a']], [['a', 1]], [['a', 1, true, false]]])('valid: %j', (value) => {
     expect(ItemsListPair(value)).toStrictEqual(value)
@@ -2390,6 +2407,26 @@ describe('not-beside-keywords: the keywords beside a not hold without a type (#6
 
   it.each([{ contact: {} }, { contact: { name: 1 } }, { contact: null }, { method: { email: 'e' } }, { method: { name: 'A', email: 'e', phone: 'p' } }, { code: 'a' }, { code: 'ab' }])('rejects %j', (value) => {
     expect(!(Contacts(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('ref-in-not: a not that holds a $ref is checked, beside null, an enum and a brand too (#721)', () => {
+  it.each([{}, { owner: { team: 'ops' } }, { owner: 'core' }, { reviewer: null }, { reviewer: {} }, { title: "it's open" }, { title: 'closed' }, { labels: [] }, { labels: ['abc', 'a'] }])('accepts %j', (value) => {
+    expect(!(RefInNot(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ owner: { team: 'core' } }, { reviewer: { team: 'docs' } }, { title: 'ab' }, { title: 'open' }, { labels: ['a', 'ab'] }])('rejects %j', (value) => {
+    expect(!(RefInNot(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('ref-in-conditional: an if that is a $ref is checked, beside null and an enum too (#721)', () => {
+  it.each([{}, { code: null }, { code: 'x' }, { code: 'abc' }, { size: "child's" }, { size: 'xs' }, { size: 'large' }])('accepts %j', (value) => {
+    expect(!(RefInConditional(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ code: '' }, { code: 'a' }, { code: 'ab' }, { size: 's' }, { size: 'xl' }])('rejects %j', (value) => {
+    expect(!(RefInConditional(value) instanceof type.errors)).toBe(false)
   })
 })
 

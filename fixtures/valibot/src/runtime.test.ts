@@ -5,6 +5,8 @@ import { ConditionalsSchema as ScalarConditionals } from '../conditional-scalar/
 import { NotsSchema as NotKeywords } from '../not-keywords/output.ts'
 import { OrderSchema as FalseSchema } from '../false-schema/output.ts'
 import { ContactsSchema as Contacts } from '../not-beside-keywords/output.ts'
+import { TicketSchema as RefInNot } from '../ref-in-not/output.ts'
+import { ParcelSchema as RefInConditional } from '../ref-in-conditional/output.ts'
 import { ContactSchema as Contact } from '../oneof-beside-anyof/output.ts'
 import { BatchSchema as UniqueBatch } from '../unique-items-equality/output.ts'
 import { OrderSchema as UnevaluatedOrder } from '../unevaluated-items-array/output.ts'
@@ -2617,6 +2619,26 @@ describe('not-beside-keywords: the keywords beside a not hold without a type (#6
 
   it.each([{ contact: {} }, { contact: { name: 1 } }, { contact: null }, { method: { email: 'e' } }, { method: { name: 'A', email: 'e', phone: 'p' } }, { code: 'a' }, { code: 'ab' }])('rejects %j', (value) => {
     expect(v.safeParse(Contacts, value).success).toBe(false)
+  })
+})
+
+describe('ref-in-not: a not that holds a $ref is checked, beside null, an enum and a brand too (#721)', () => {
+  it.each([{}, { owner: { team: 'ops' } }, { owner: 'core' }, { reviewer: null }, { reviewer: {} }, { title: "it's open" }, { title: 'closed' }, { labels: [] }, { labels: ['abc', 'a'] }])('accepts %j', (value) => {
+    expect(v.safeParse(RefInNot, value).success).toBe(true)
+  })
+
+  it.each([{ owner: { team: 'core' } }, { reviewer: { team: 'docs' } }, { title: 'ab' }, { title: 'open' }, { labels: ['a', 'ab'] }])('rejects %j', (value) => {
+    expect(v.safeParse(RefInNot, value).success).toBe(false)
+  })
+})
+
+describe('ref-in-conditional: an if that is a $ref is checked, beside null and an enum too (#721)', () => {
+  it.each([{}, { code: null }, { code: 'x' }, { code: 'abc' }, { size: "child's" }, { size: 'xs' }, { size: 'large' }])('accepts %j', (value) => {
+    expect(v.safeParse(RefInConditional, value).success).toBe(true)
+  })
+
+  it.each([{ code: '' }, { code: 'a' }, { code: 'ab' }, { size: 's' }, { size: 'xl' }])('rejects %j', (value) => {
+    expect(v.safeParse(RefInConditional, value).success).toBe(false)
   })
 })
 

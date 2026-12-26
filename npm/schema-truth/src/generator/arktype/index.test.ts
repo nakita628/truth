@@ -827,6 +827,127 @@ describe('#421: a union member no wire text reads as, past a $ref member', () =>
   })
 })
 
+// ArkType runs a narrow on each literal of a type as it builds the type, and an expression in
+// the scope is built while `$` is still being declared: the module threw on import, and the
+// callback had no return type for TypeScript to end the cycle at (#721).
+describe('a not or an if that reaches the scope (#721)', () => {
+  const team: JSONSchema = { $ref: '#/$defs/Team' }
+  const not: JSONSchema = { allOf: [team] }
+  const integerText =
+    'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })'
+  const isNoTeam = '(data: unknown): boolean => !$.type("TeamSchema").allows(data)'
+
+  it.concurrent.each<[string, JSONSchema, GenerateOptions, string]>([
+    ['any value, in a chain', { not }, {}, `type("unknown").narrow(${isNoTeam})`],
+    [
+      'any value beside null, in a tuple',
+      { nullable: true, not },
+      {},
+      `[[type("unknown"),":",${isNoTeam}],"|","null"]`,
+    ],
+    [
+      'any value beside null with a message, in a tuple',
+      { nullable: true, not, 'x-not-message': 'no team' },
+      {},
+      `[[[type("unknown"),":",${isNoTeam}],"@","no team"],"|","null"]`,
+    ],
+    [
+      'a const written as an expression, in a tuple',
+      { const: "it's", not, 'x-not-message': 'no team' },
+      {},
+      `[[type.unit("it's"),":",${isNoTeam}],"@","no team"]`,
+    ],
+    [
+      'an enum written as an expression, in a tuple for each branch',
+      {
+        type: 'string',
+        enum: ["it's", 'core'],
+        if: team,
+        // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
+        then: { const: 'core' },
+        else: { const: 'b' },
+      },
+      {},
+      `[[type.enumerated("it's","core"),":",(data: unknown): boolean => !$.type("TeamSchema").allows(data) || $.type("'core'").allows(data)],":",(data: unknown): boolean => $.type("TeamSchema").allows(data) || $.type("'b'").allows(data)]`,
+    ],
+    [
+      'a const read from text, in a thunk',
+      { type: 'integer', const: 5, not },
+      { paramIn: 'query' },
+      `() => $.type(${integerText}.to("5")).narrow(${isNoTeam})`,
+    ],
+    [
+      'an enum read from text, in a thunk',
+      { type: 'integer', enum: [1, 2], not },
+      { paramIn: 'query' },
+      `() => $.type(${integerText}.to("1 | 2")).narrow(${isNoTeam})`,
+    ],
+    [
+      'any integer read from text, in a chain',
+      { type: 'integer', not },
+      { paramIn: 'query' },
+      `${integerText}.narrow(${isNoTeam})`,
+    ],
+  ])('holds %s', (_, node, options, expected) => {
+    const result = schemaToArktype(
+      { title: 'Owner', ...node, $defs: { Team: { type: 'string', enum: ['core', 'docs'] } } },
+      { exportType: false, ...options },
+    )
+    expect(result).toBe(`import { scope, type } from "arktype"
+
+const $ = scope({TeamSchema:"'core' | 'docs'",OwnerSchema:${expected}})
+
+const types = $.export()
+
+export const OwnerSchema = types.OwnerSchema`)
+  })
+
+  it.concurrent.each<[string, JSONSchema, GenerateOptions, string]>([
+    [
+      'a branded list, in the thunk it is written as',
+      { type: 'array', items: team, 'x-brand': 'Teams', not, $defs: { Team: { type: 'string' } } },
+      {},
+      `import { scope } from "arktype"
+
+const $ = scope({TeamSchema:"string",OwnerSchema:() => $.type("TeamSchema[]").brand("Teams").narrow(${isNoTeam})})
+
+const types = $.export()
+
+export const OwnerSchema = types.OwnerSchema`,
+    ],
+    [
+      'a list whose predicate does not reach the scope, in a tuple',
+      { type: 'array', items: team, not: { const: 'x' }, $defs: { Team: { type: 'string' } } },
+      {},
+      `import { scope } from "arktype"
+
+const types = scope({TeamSchema:"string",OwnerSchema:["TeamSchema[]",":",(data: unknown) => data !== "x"]}).export()
+
+export const OwnerSchema = types.OwnerSchema`,
+    ],
+    [
+      'an enum read from text outside a scope, in a chain',
+      { type: 'integer', enum: [1, 2], not: { const: 1 } },
+      { paramIn: 'query' },
+      `import { type } from "arktype"
+
+export const OwnerSchema = ${integerText}.to("1 | 2").narrow((data: unknown) => data !== 1)`,
+    ],
+    [
+      'a text of the document that looks like a call of the scope, in a chain',
+      { type: 'string', not: { const: '$.type(x)' } },
+      {},
+      `import { type } from "arktype"
+
+export const OwnerSchema = type("string").narrow((data: unknown) => data !== "$.type(x)")`,
+    ],
+  ])('writes %s', (_, schema, options, expected) => {
+    expect(schemaToArktype({ title: 'Owner', ...schema }, { exportType: false, ...options })).toBe(
+      expected,
+    )
+  })
+})
+
 describe('a cyclic union is written ahead of the other scope entries (#559)', () => {
   it('moves the union its members reach again to the front, and nothing else', () => {
     const result = schemaToArktype({
