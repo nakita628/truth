@@ -238,6 +238,14 @@ A `type` written beside a `oneOf` or an `anyOf` applies together with it, as JSO
 
 A `oneOf` and an `anyOf` written on one schema both apply too, each as a member of its own: `{ "oneOf": [{ "required": ["email"] }, { "required": ["phone"] }], "anyOf": [{ "required": ["first"] }, { "required": ["last"] }] }` is `allOf: [{ "oneOf": ... }, { "anyOf": ... }]`, whichever is written first, so `{ "email": "a" }` is refused (#643). A `type` beside the two is a third member.
 
+## `not` and `if` beside other keywords
+
+A `not` written beside an `allOf`, an `anyOf` or a `oneOf` applies together with it: `{ "anyOf": [{ "type": "string" }, { "type": "number" }], "not": { "const": "a" } }` refuses `"a"`. An `if` / `then` / `else` applies to a value of any type, with or without a `type` beside it: `{ "enum": ["s", "xl"], "if": { "const": "s" }, "then": { "minLength": 2 } }` refuses `"s"` (#723). TypeBox reads the `if` this way, and leaves every `not` out: it has no check for that keyword.
+
+The `not` holds for the value that was sent, and a combinator may change that value: an object leaves out an undeclared key, and an int64 is read into a bigint. Where it does, the Zod, Valibot, Effect and ArkType outputs check the `not` before the combinator reads the value, so the input type of that schema is `unknown`.
+
+In a query, header, path or cookie parameter, which is read from text, a `not` beside a combinator is not applied, and an `if` with no `type` beside it holds for an object alone (#724).
+
 ## Discriminator values
 
 For an OpenAPI `discriminator`, a member that no `mapping` entry names takes the values its own discriminator property is held to (`const`, or the strings of `enum`), and only when it has neither, its schema name. If that schema name is already a `mapping` key for another schema, the member keeps no discriminator constraint at all: the name stays with the schema the explicit entry names. The unconstrained member still accepts that value when the rest of its shape fits, so under `oneOf` a payload that fits both members is rejected where the target library checks exclusivity (Zod's `z.xor`). The specification's implicit mapping always uses the schema name; schema-truth departs from it on purpose, because a document whose member declares `type: { enum: [eq, ne] }` means those values, and the schema name could never match.

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { additionalBesideCombinator, untypedObjectChecks } from './additional-beside.js'
+import {
+  additionalBesideCombinator,
+  hasNotBesideCombinator,
+  isReadAsSent,
+  untypedObjectChecks,
+} from './additional-beside.js'
 
 describe('additionalBesideCombinator (#138)', () => {
   it('holds the keys the node leaves to additionalProperties beside an allOf', () => {
@@ -234,5 +239,45 @@ describe('additionalBesideCombinator, for a key check that reads the input (#333
     expect(
       additionalBesideCombinator(node)?.allOf?.[1]?.anyOf?.[1]?.['x-unevaluatedProperties-message'],
     ).toBeUndefined()
+  })
+})
+
+// Whether a check after the schema sees the value a check ahead of it would (#723).
+describe('isReadAsSent (#723)', () => {
+  const text: JSONSchema = { type: 'string' }
+  const open: JSONSchema = { type: 'object', properties: { a: text } }
+  const definitions = { Open: open, Text: text }
+
+  it.concurrent.each<[string, JSONSchema | readonly JSONSchema[], boolean]>([
+    ['scalars', [text, { type: 'integer' }], true],
+    ['an object that refuses undeclared keys', { ...open, additionalProperties: false }, true],
+    ['an object that keeps them', { ...open, additionalProperties: true }, true],
+    ['an object that leaves them out', open, false],
+    ['properties with no type', { properties: { a: text } }, false],
+    ['a list of types with an object', { type: ['object', 'null'] }, false],
+    ['an object in an array', { type: 'array', items: open }, false],
+    ['a definition of an object', { $ref: '#/$defs/Open' }, false],
+    ['a definition of a string', { $ref: '#/$defs/Text' }, true],
+    ['a 64-bit integer', [text, { type: 'integer', format: 'int64' }], false],
+    ['a default', { type: 'array', items: { type: 'string', default: 'a' } }, false],
+    ['a property named default', { type: 'array', items: { enum: ['default'] } }, true],
+  ])('%s', (_, schema, expected) => {
+    expect(isReadAsSent(schema, definitions)).toBe(expected)
+  })
+})
+
+describe('hasNotBesideCombinator (#723)', () => {
+  const union: JSONSchema = { anyOf: [{ type: 'string' }], not: { const: 'a' } }
+
+  it.concurrent.each<[string, JSONSchema, boolean]>([
+    ['beside an anyOf', union, true],
+    ['in a property', { type: 'object', properties: { a: union } }, true],
+    ['in a definition', { type: 'array', items: { $ref: '#/$defs/Union' } }, true],
+    ['beside a type', { type: 'string', not: { const: 'a' } }, false],
+    ['in a member', { anyOf: [{ type: 'string', not: { const: 'a' } }] }, false],
+    ['a definition that refers to itself', { $ref: '#/$defs/Node' }, false],
+  ])('%s', (_, schema, expected) => {
+    const node: JSONSchema = { anyOf: [{ $ref: '#/$defs/Node' }, { type: 'null' }] }
+    expect(hasNotBesideCombinator(schema, { Union: union, Node: node })).toBe(expected)
   })
 })

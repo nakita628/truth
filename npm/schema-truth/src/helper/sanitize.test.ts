@@ -564,6 +564,27 @@ describe('sanitizeSchema conditional beside a combinator', () => {
     ).toStrictEqual({ allOf: [{ type: 'object' }, { ...conditional, else: false }] })
   })
 
+  it('moves its messages with it, and hands it the message of the node', () => {
+    const messages = {
+      'x-if-message': 'a goes with b',
+      'x-then-message': 'b is missing',
+      'x-else-message': 'a is missing',
+    }
+    const node = { 'x-error-message': 'no pair' }
+    expect(
+      sanitizeSchema(
+        wild({ oneOf: [{ type: 'object' }], ...conditional, ...messages, ...node, title: 'Pair' }),
+      ),
+    ).toStrictEqual({
+      title: 'Pair',
+      ...node,
+      allOf: [
+        { oneOf: [{ type: 'object' }], ...node },
+        { ...conditional, ...messages, ...node },
+      ],
+    })
+  })
+
   it.each([
     [{ type: 'object', ...conditional }],
     [{ oneOf: [{ type: 'object' }], if: { required: ['a'] } }],

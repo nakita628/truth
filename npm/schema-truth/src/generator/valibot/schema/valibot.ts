@@ -11,6 +11,7 @@ import {
   isFalseSchema,
   isNullable,
   isNullTypeMember,
+  isPlainObject,
   isPrimitive,
   isShapelessMember,
   isStringWireLocation,
@@ -22,6 +23,7 @@ import {
   additionalBesideCombinator,
   objectBesideCombinator,
   checkOnlySplit,
+  isReadAsSent,
   enumWithoutWrappedNull,
   constraintChecks,
   deepEqualExpression,
@@ -55,7 +57,7 @@ import {
   wireInputOf,
   withoutParameterSerialization,
   evaluatedProperties,
-  isKeyCheckedUnion,
+  isInputChecked,
   isEvaluatedKeyExpression,
   unlessEvaluated,
   discriminatedMembers,
@@ -202,6 +204,33 @@ export function valibot(
     return `v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const o=dataset.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;${regexes.declare()}for(const [k,val] of globalThis.Object.entries(o)){${patternChecks}${unevaluatedCheck}}}),${inner})`
   }
 
+  /**
+   * The `not` predicate of an inner schema beside the keywords of `beside`, as the source of an
+   * `(input) => ...` arrow, or `undefined` when the inner schema has none this generator can
+   * express.
+   */
+  function valibotNotPredicate(inner: JSONSchema, beside: JSONSchema, isJoined = false) {
+    const bigint = isBigintFormat(beside)
+    const sole = soleKeyword(inner)
+    // What a combinator reads (`isJoined`) has the types of its members, and TypeScript refuses
+    // to compare it with a value none of them has, so it is compared as `unknown` there.
+    const isWidened = isJoined && (sole === 'const' || sole === 'enum')
+    const value = isWidened ? '(input as unknown)' : 'input'
+    const shared = notPredicate(inner, value, 'input', bigint)
+    if (shared !== undefined) return shared
+    if (sole === 'enum' && inner.enum?.every(isPrimitive) === true) {
+      // `Array<string>.includes(unknown)` is a type error (the custom predicate's
+      // `input` is `unknown`); compare via `.some(===)` which accepts any operand.
+      return `(input) => !${valueListLiteral(inner.enum, bigint)}.some((item) => item === ${value})`
+    }
+    // An inner schema read as any value (an unknown keyword, a `format` with no type) is
+    // left out: refusing every value for a keyword it cannot check would be worse.
+    const innerExpr = valibot(inner, rootName, isValibot, options)
+    return innerExpr === 'v.any()'
+      ? undefined
+      : `(input) => !v.safeParse(${innerExpr},input).success`
+  }
+
   /** A keyword-only `allOf` member: the keywords apply when the value has their type. */
   function keywordChecks(member: JSONSchema) {
     return constraintChecks(member, 'input').map(
@@ -218,7 +247,10 @@ export function valibot(
     const replacement = readCodeExtension(current, 'x-transform', options)
     if (replacement !== undefined && !isValibotTransformAction(replacement)) return replacement
     // A conditional on a node that is not an object is checked on the value the node read.
-    const conditional = conditionalOutsideObject(current)
+    // `v.object({})` takes an array, so a branch that asks for an object alone rules it out.
+    const conditional = conditionalOutsideObject(current, options, {
+      object: { allOf: [{ not: { type: 'array' } }, { type: 'object' }] },
+    })
     if (conditional !== undefined) {
       const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
       const ifSchema = valibot(condition, rootName, isValibot, options)
@@ -444,12 +476,28 @@ export function valibot(
     const typed = isStringWireParam ? undefined : typeBesideUnion(current, options?.definitions)
     if (typed !== undefined) return node(typed)
 
+    // The `not` beside a combinator holds for the value that was sent (#723). A member may leave
+    // out a key of it or read it into another value, so there the input is checked ahead of the
+    // combinator. Where reading hands the value back it is checked after, and the schema keeps
+    // its input type. On the string wire the input is text, which no `not` speaks of (#724).
+    const notCheck = (combinator: string, members: readonly JSONSchema[]) => {
+      const { not: inner, ...beside } = current
+      if (!isPlainObject(inner) || isStringWireParam) return combinator
+      const isJoined = isReadAsSent(members, options?.definitions)
+      const predicate = valibotNotPredicate(inner, beside, isJoined)
+      if (predicate === undefined) return combinator
+      const check = `v.check(${predicate}${valibotErrorPart(current['x-not-message'])})`
+      return isJoined
+        ? appendPipe(combinator, [check])
+        : prependPipe(['v.unknown()', check], combinator)
+    }
+
     if (current.oneOf) {
       if (current.oneOf.length === 0) return valibotWrap('v.any()', current, { readers: [] })
       const discriminator = current.discriminator?.propertyName
       const hasRefOrAllOf = current.oneOf.some((s) => s.$ref !== undefined || s.allOf !== undefined)
-      // A union wrapped in its key check is no object a discriminated union can read (#381).
-      const isDiscriminable = !hasRefOrAllOf && !current.oneOf.some(isKeyCheckedUnion)
+      // A union behind a check on its input is no object a discriminated union can read (#381).
+      const isDiscriminable = !hasRefOrAllOf && !current.oneOf.some(isInputChecked)
       // A referenced member is held to the discriminator values that select it, so members
       // that overlap (subtypes of one base) do not both match.
       const discriminated = hasRefOrAllOf
@@ -475,7 +523,7 @@ export function valibot(
         discriminator && isDiscriminable && discriminator !== '__proto__'
           ? `v.variant('${discriminator}',[${schemas.join(',')}]${errorPart})`
           : `v.union([${schemas.join(',')}]${errorPart})`
-      return valibotWrap(objectKeysCheck(expr, current), current, {
+      return valibotWrap(notCheck(objectKeysCheck(expr, current), current.oneOf), current, {
         typedDefault: isTypedDefault,
         readers: [
           { oneOf: current.oneOf, ...(current['x-coerce'] === false && { 'x-coerce': false }) },
@@ -491,7 +539,10 @@ export function valibot(
         current['x-implication-message'] ?? current['x-anyOf-message'] ?? current['x-error-message']
       const errorPart = valibotErrorPart(anyOfMessage)
       return valibotWrap(
-        objectKeysCheck(`v.union([${schemas.join(',')}]${errorPart})`, current),
+        notCheck(
+          objectKeysCheck(`v.union([${schemas.join(',')}]${errorPart})`, current),
+          current.anyOf,
+        ),
         current,
         {
           typedDefault: isTypedDefault,
@@ -540,7 +591,9 @@ export function valibot(
                 ? `v.pipe(v.any(),${keywordChecks(s).join(',')})`
                 : valibot(s, rootName, isValibot, options),
             )
-      if (schemas.length === 0) return valibotWrap('v.any()', merged, { readers })
+      if (schemas.length === 0) {
+        return valibotWrap(notCheck('v.any()', members), merged, { readers })
+      }
       const intersected =
         schemas.length === 1 && schemas[0] !== undefined
           ? schemas[0]
@@ -552,7 +605,7 @@ export function valibot(
             return `v.pipe(v.unknown(),v.rawCheck(({dataset,addIssue})=>{if(!dataset.typed)return;const result=v.safeParse(${intersected},dataset.value);if(!result.success){for(const issue of result.issues){addIssue({message:${msgExpr},path:issue.path})}}}),${intersected})`
           })()
         : intersected
-      const checked = objectKeysCheck(baseResult, current)
+      const checked = notCheck(objectKeysCheck(baseResult, current), members)
       return valibotWrap(checked, merged, {
         typedDefault: isStringWireParam && isShadowedWireDefault(merged, options.definitions),
         readers,
@@ -565,22 +618,7 @@ export function valibot(
       if (typeof inner !== 'object' || inner === null) return valibotWrap('v.any()', current)
       const notMessage = current['x-not-message']
       const errorPart = valibotErrorPart(notMessage)
-      const predicate = (() => {
-        const bigint = isBigintFormat(withoutNot)
-        const shared = notPredicate(inner, 'input', 'input', bigint)
-        if (shared !== undefined) return shared
-        if (soleKeyword(inner) === 'enum' && Array.isArray(inner.enum)) {
-          // `Array<string>.includes(unknown)` is a type error (the custom predicate's
-          // `input` is `unknown`); compare via `.some(===)` which accepts any operand.
-          return `(input) => !${valueListLiteral(inner.enum, bigint)}.some((item) => item === input)`
-        }
-        // An inner schema read as any value (an unknown keyword, a `format` with no type) is
-        // left out: refusing every value for a keyword it cannot check would be worse.
-        const innerExpr = valibot(inner, rootName, isValibot, options)
-        return innerExpr === 'v.any()'
-          ? undefined
-          : `(input) => !v.safeParse(${innerExpr},input).success`
-      })()
+      const predicate = valibotNotPredicate(inner, withoutNot)
       // The keywords beside `not` still hold, with or without a `type` among them (#653): the
       // predicate narrows what they take, not any value. Beside nothing that takes fewer values
       // than any, the node is the predicate alone.

@@ -1,3 +1,4 @@
+import { hasCombinator, isPrimitive } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { normalizeTypes } from '../utils/index.js'
 import { bigintLiteral } from './bigint.js'
@@ -50,6 +51,8 @@ const ANNOTATION_KEYS: ReadonlySet<string> = new Set([
   '$comment',
   '$id',
   '$schema',
+  '$defs',
+  'definitions',
   'default',
   'deprecated',
   'example',
@@ -57,6 +60,11 @@ const ANNOTATION_KEYS: ReadonlySet<string> = new Set([
   'readOnly',
   'writeOnly',
 ])
+
+/** The keywords of `schema` that decide which values it takes: no annotation, no `x-` extension. */
+export function decidingKeywords(schema: object) {
+  return Object.keys(schema).filter((key) => !ANNOTATION_KEYS.has(key) && !key.startsWith('x-'))
+}
 
 /**
  * The one keyword of `schema` that decides which values it takes, or `undefined` when it
@@ -66,10 +74,34 @@ const ANNOTATION_KEYS: ReadonlySet<string> = new Set([
  * takes `"a"` and not `"ab"` (#591).
  */
 export function soleKeyword(schema: JSONSchema) {
-  const keys = Object.keys(schema).filter(
-    (key) => !ANNOTATION_KEYS.has(key) && !key.startsWith('x-'),
-  )
+  const keys = decidingKeywords(schema)
   return keys.length === 1 ? keys[0] : undefined
+}
+
+/**
+ * The members of an `allOf` without the `not` that stands beside a combinator of theirs, or of
+ * an `allOf` in them, and the schemas that had one. A `not` holds for the value of the whole
+ * `allOf` (Core 2020-12 §10.2.1.1), so a target that reads a member on what the ones before it
+ * left of the value checks it ahead of them all (#723).
+ */
+export function splitMemberNots(allOf: readonly JSONSchema[]): {
+  readonly members: readonly JSONSchema[]
+  readonly owners: readonly JSONSchema[]
+} {
+  const parts = allOf.map((member) => {
+    const nested = member.allOf === undefined ? undefined : splitMemberNots(member.allOf)
+    const held = nested === undefined ? member : { ...member, allOf: nested.members }
+    const { not, 'x-not-message': _message, ...open } = held
+    const isOwner = not !== undefined && hasCombinator(open)
+    return {
+      member: isOwner ? open : held,
+      owners: [...(isOwner ? [member] : []), ...(nested?.owners ?? [])],
+    }
+  })
+  return {
+    members: parts.map(({ member }) => member),
+    owners: parts.flatMap(({ owners }) => owners),
+  }
 }
 
 /**
@@ -77,8 +109,9 @@ export function soleKeyword(schema: JSONSchema) {
  * `param` (declared as `parameter`, which may carry a type annotation): a `const` is
  * refused by value, a `type` by its runtime check, a list of types by every check at
  * once. `bigint` spells a numeric `const` as a bigint literal. `undefined` for a `not`
- * these shared cases do not cover: an `enum`, a combinator, or a keyword with others
- * beside it ({@link soleKeyword}), which each generator reads through its own parser.
+ * these shared cases do not cover: a `const` that is an object or an array, which `!==`
+ * compares by reference, an `enum`, a combinator, or a keyword with others beside it
+ * ({@link soleKeyword}), which each generator reads through its own parser.
  */
 export function notPredicate(
   inner: JSONSchema,
@@ -87,7 +120,9 @@ export function notPredicate(
   bigint = false,
 ) {
   const sole = soleKeyword(inner)
-  if (sole === 'const') return `(${parameter}) => ${param} !== ${literal(inner.const, bigint)}`
+  if (sole === 'const' && isPrimitive(inner.const)) {
+    return `(${parameter}) => ${param} !== ${literal(inner.const, bigint)}`
+  }
   if (sole !== 'type') return undefined
   if (typeof inner.type === 'string') {
     const body = notTypeBody(inner.type, param)

@@ -78,19 +78,36 @@ export function isEvaluatedKeyExpression(
   return checks.length > 0 ? checks.join('||') : undefined
 }
 
+/** The keywords of a schema node {@link isInputChecked} reads. */
+export type InputCheckedSchema = {
+  readonly allOf?: unknown
+  readonly anyOf?: unknown
+  readonly oneOf?: unknown
+  readonly not?: unknown
+  readonly patternProperties?: unknown
+  readonly unevaluatedProperties?: unknown
+}
+
 /**
- * Whether `member` is an `anyOf` / `oneOf` that a key check wraps (#381): with
- * `unevaluatedProperties` or `patternProperties` beside it, it is emitted as a check on the
- * input piped into the union, which a discriminated union cannot take as an option.
+ * Whether the combinator of `schema` may be emitted behind a check on its input: with
+ * `unevaluatedProperties` or `patternProperties` beside it (#381), or a `not` (#723), the value
+ * that was sent is checked, then piped into the combinator. What comes of it takes any value by
+ * its input type, and is no option of a discriminated union.
  */
-export function isKeyCheckedUnion(member: JSONSchema) {
-  const { unevaluatedProperties: unevaluated, patternProperties: patterns } = member
-  // `true` or `{}` refuses nothing, so no check wraps the union for it.
-  const refuses =
-    unevaluated === false || (isRecord(unevaluated) && Object.keys(unevaluated).length > 0)
+export function isInputChecked({
+  allOf,
+  anyOf,
+  oneOf,
+  not,
+  patternProperties: patterns,
+  unevaluatedProperties: unevaluated,
+}: InputCheckedSchema) {
+  if ((allOf ?? anyOf ?? oneOf) === undefined) return false
+  // `true` or `{}` refuses nothing, so no check stands ahead of the combinator for it.
   return (
-    (member.anyOf !== undefined || member.oneOf !== undefined) &&
-    (refuses || (patterns !== undefined && Object.keys(patterns).length > 0))
+    not !== undefined ||
+    unevaluated === false ||
+    [unevaluated, patterns].some((keys) => isRecord(keys) && Object.keys(keys).length > 0)
   )
 }
 

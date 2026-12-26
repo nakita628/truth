@@ -1292,4 +1292,31 @@ ${declaration} = [(string | undefined)?, (Pair | undefined)?]
 
 export const PairSchema: z.ZodType<Pair> = z.tuple([z.string().optional(),z.lazy(() => PairSchema).optional()])`)
   })
+
+  // The getters of a cycle stand in the argument of the `.pipe(...)` its own `not` is checked
+  // ahead of, where TypeScript needs the type of the `const` written out. In a property the
+  // same pipe is read when the getter runs, and the type is inferred (#723).
+  it('writes out the type of a cycle that a not beside a combinator is checked ahead of', () => {
+    const node: JSONSchema = { $ref: '#/$defs/Node' }
+    const cow: JSONSchema = { type: 'object', required: ['moo'] }
+    const next: JSONSchema = { type: 'object', properties: { next: node } }
+    const tree = (definition: JSONSchema) =>
+      schemaToZod(
+        { title: 'Tree', type: 'array', items: node, $defs: { Node: definition } },
+        { exportType: false },
+      )
+    expect(tree({ anyOf: [next, { type: 'null' }], not: cow })).toBe(`import * as z from 'zod'
+
+type Node = ({next?: Node} | null)
+
+const NodeSchema: z.ZodType<Node> = z.unknown().refine((val) => !z.looseObject({}).refine((val)=>["moo"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success).pipe(z.union([z.object({get next(){return NodeSchema.exactOptional()}}),z.null()]))
+
+export const TreeSchema = z.array(NodeSchema)`)
+    expect(tree({ type: 'object', properties: { next: { anyOf: [node], not: cow } } }))
+      .toBe(`import * as z from 'zod'
+
+const NodeSchema = z.object({get next(){return z.unknown().refine((val) => !z.looseObject({}).refine((val)=>["moo"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success).pipe(z.union([NodeSchema])).exactOptional()}})
+
+export const TreeSchema = z.array(NodeSchema)`)
+  })
 })
