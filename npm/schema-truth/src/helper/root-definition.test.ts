@@ -46,6 +46,60 @@ describe('withRootDefinition', () => {
     })
   })
 
+  // #717: a definition that only spells the root's `const` is another schema.
+  it.each<[string, { readonly [k: string]: JSONSchema }, string, string]>([
+    ['its const', { Tree: { type: 'string' } }, 'TreeSchema', '#/$defs/TreeSchema'],
+    [
+      'a # ahead of it where a definition has that key',
+      { TreeSchema: { type: 'string' } },
+      '#TreeSchema',
+      '#/$defs/%23TreeSchema',
+    ],
+    [
+      'another # for as long as one has it',
+      { TreeSchema: { type: 'string' }, '#TreeSchema': { type: 'string' } },
+      '##TreeSchema',
+      '#/$defs/%23%23TreeSchema',
+    ],
+  ])('keys the root beside a definition that spells its const by %s', (_, held, key, ref) => {
+    const root = { title: 'Tree', type: 'object', required: ['child'] } as const
+    expect(
+      withRootDefinition(
+        { ...root, $defs: { ...held, Branch: { type: 'array', items: { $ref: '#' } } } },
+        'TreeSchema',
+        schemaConstNamer(false),
+      ),
+    ).toStrictEqual({
+      title: 'Tree',
+      $ref: ref,
+      $defs: { ...held, Branch: { type: 'array', items: { $ref: ref } }, [key]: root },
+    })
+  })
+
+  it('points a # in another definition at the one that is the root', () => {
+    expect(
+      withRootDefinition(
+        {
+          title: 'Tree',
+          $ref: '#/$defs/Tree',
+          $defs: {
+            Tree: { type: 'object', properties: { left: { $ref: '#/$defs/Branch' } } },
+            Branch: { type: 'array', items: { $ref: '#' } },
+          },
+        },
+        'TreeSchema',
+        schemaConstNamer(false),
+      ),
+    ).toStrictEqual({
+      title: 'Tree',
+      $ref: '#/$defs/Tree',
+      $defs: {
+        Tree: { type: 'object', properties: { left: { $ref: '#/$defs/Branch' } } },
+        Branch: { type: 'array', items: { $ref: '#/$defs/Tree' } },
+      },
+    })
+  })
+
   it.each<[string, JSONSchema]>([
     // The root's own `#` is the root already.
     ['only the root refers to itself', { type: 'array', items: { $ref: '#' }, $defs: { A: {} } }],

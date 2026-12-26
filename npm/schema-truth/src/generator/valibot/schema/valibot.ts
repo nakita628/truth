@@ -409,7 +409,7 @@ export function valibot(
       // itself carries, a `default` or `nullable` beside the `$ref` included.
       const ref = (s: JSONSchema) => {
         if (s.$ref === undefined) return 'v.any()'
-        const target = refTarget(s.$ref, rootName, isValibot, options?.openapi)
+        const target = refTarget(s.$ref, rootName, isValibot, options)
         if (target.kind === 'lazy') {
           // In a document only a name declared after this one is read through `v.lazy`.
           const bare = options?.cyclicRefs !== undefined && !options.cyclicRefs.has(target.name)

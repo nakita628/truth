@@ -65,6 +65,10 @@ export type GenerateOptions = {
 /**
  * The options threaded through every node emitter: `GenerateOptions` without `exportType`.
  *
+ * `constNames` holds the `const` each definition of the document is declared as, by its key.
+ * A reference to a definition reads it here, as the `const` its name spells may be the root's
+ * or another definition's. A name it does not hold is declared as it is spelled.
+ *
  * `cyclicRefs` holds the names on a `$ref` cycle of the document `schemaToZod` is writing.
  * A reference to one of them cannot be a bare `const` read where the module is evaluated,
  * so the property that holds it becomes a getter, and the code inside it is `deferred`:
@@ -72,12 +76,14 @@ export type GenerateOptions = {
  * read through `z.lazy`.
  */
 export type EmitOptions = Omit<GenerateOptions, 'exportType'> & {
+  readonly constNames?: ReadonlyMap<string, string>
   readonly cyclicRefs?: ReadonlySet<string>
   readonly deferred?: boolean
 }
 
 /**
- * Generation options threaded through every TypeBox emitter.
+ * Generation options threaded through every TypeBox emitter. `constNames` is the one of
+ * {@link EmitOptions}.
  *
  * `cyclicRefs` holds the PascalCase names that `schemaToTypebox` is emitting
  * inside a single `Type.Cyclic($defs, root)` map. References to those names
@@ -92,6 +98,7 @@ export type TypeboxOptions = {
   readonly openapi?: boolean
   readonly readonly?: boolean
   readonly paramIn?: ParamIn
+  readonly constNames?: ReadonlyMap<string, string>
   readonly cyclicRefs?: ReadonlySet<string>
   readonly ref?: string
   /** Definitions a `default` beside a `$ref` is checked against. */

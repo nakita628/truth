@@ -905,3 +905,70 @@ export const Schema = Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d
     expect(schemaToTypebox(schema, options)).toBe(expected)
   })
 })
+
+// `Order` and `OrderSchema` spell one `const`, and a root that shared it with a definition
+// was left out with all it asserts.
+describe('#717: a definition that spells the const of the root is declared beside it', () => {
+  const wrapper = {
+    type: 'object',
+    properties: { order: { $ref: '#/$defs/Order' } },
+    required: ['order'],
+    $defs: { Order: { type: 'string' } },
+  } as const
+
+  it.concurrent.each([
+    ['OrderSchema', 'OrderSchemaSchema', 'OrderSchema'],
+    ['Order', 'OrderSchemaSchema', 'OrderSchema'],
+    ['Envelope', 'OrderSchema', 'EnvelopeSchema'],
+  ])('titled %s, the definition is %s and the root %s', (title, definition, root) => {
+    expect(schemaToTypebox({ title, ...wrapper }, { exportType: false })).toBe(
+      `import { Type, type Static } from 'typebox'
+
+const ${definition} = Type.String()
+
+export const ${root} = Type.Object({order:${definition}})`,
+    )
+  })
+
+  it.concurrent.each<[string, JSONSchema, TypeboxGenerateOptions | undefined, string]>([
+    [
+      'in a list',
+      {
+        title: 'Order',
+        type: 'object',
+        properties: { list: { type: 'array', items: { $ref: '#/$defs/Order' } } },
+        required: ['list'],
+        $defs: { Order: { type: 'string' } },
+      },
+      { exportType: false, paramIn: 'query' },
+      `import { Type, type Static } from 'typebox'
+
+const OrderSchemaSchema = Type.String()
+
+export const OrderSchema = Type.Object({list:Type.Array(OrderSchemaSchema)})`,
+    ],
+    [
+      'on a cycle',
+      {
+        title: 'Node',
+        type: 'object',
+        properties: { first: { $ref: '#/$defs/Node' } },
+        required: ['first'],
+        $defs: {
+          Node: { type: 'array', items: { anyOf: [{ $ref: '#' }, { $ref: '#/$defs/Node' }] } },
+        },
+      },
+      undefined,
+      `import { Type, type Static } from 'typebox'
+
+export const NodeSchema = Type.Cyclic({
+NodeSchemaSchema: Type.Array(Type.Union([Type.Ref('NodeSchema'),Type.Ref('NodeSchemaSchema')])),
+NodeSchema: Type.Object({first:Type.Ref('NodeSchemaSchema')})
+},'NodeSchema')
+
+export type Node = Static<typeof NodeSchema>`,
+    ],
+  ])('a reference %s reads it', (_, schema, options, expected) => {
+    expect(schemaToTypebox(schema, options)).toBe(expected)
+  })
+})
