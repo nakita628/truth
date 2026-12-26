@@ -3,6 +3,10 @@ import {
   INTEGER_WIRE_PATTERN,
   NUMBER_WIRE_PATTERN,
 } from '../constants/index.js'
+import { isStringWireLocation } from '../guard/index.js'
+import type { GenerateOptions } from '../options/index.js'
+import type { JSONSchema } from '../parser/index.js'
+import { hasNotBesideCombinator } from './additional-beside.js'
 import type { BigintSchema } from './bigint.js'
 import { regexSource } from './format.js'
 import { effectErrorPart, effectError } from './message.js'
@@ -92,6 +96,39 @@ export function effectNumberChecks(
 export function effectWireNumericInput(kind: 'integer' | 'number') {
   const pattern = regexSource(kind === 'integer' ? INTEGER_WIRE_PATTERN : NUMBER_WIRE_PATTERN)
   return `Schema.String.check(Schema.isPattern(${pattern})).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)})))`
+}
+
+/**
+ * Whether `schema` takes a value only by decoding it: a `not` beside a combinator may be checked
+ * on the input (#723), which neither side of the schema tells of on its own. On the string wire
+ * no such check is made (#724).
+ */
+function isTakenByDecoding(schema: JSONSchema, options: GenerateOptions | undefined) {
+  return (
+    !isStringWireLocation(options?.paramIn) && hasNotBesideCombinator(schema, options?.definitions)
+  )
+}
+
+/** The source of the side of `schema`, emitted as `code`, that a value is read from. */
+export function effectEncoded(schema: JSONSchema, code: string, options?: GenerateOptions) {
+  return isTakenByDecoding(schema, options) ? code : `Schema.toEncoded(${code})`
+}
+
+/** The source that asks whether the schema emitted as `code` decodes the value `input`. */
+export function effectDecodes(code: string, input: string) {
+  return `(Schema.decodeUnknownResult(${code})(${input})._tag==='Success')`
+}
+
+/** The source that asks whether `schema`, emitted as `code`, takes the value `input`. */
+export function effectTakes(
+  schema: JSONSchema,
+  code: string,
+  input: string,
+  options?: GenerateOptions,
+) {
+  return isTakenByDecoding(schema, options)
+    ? effectDecodes(code, input)
+    : `Schema.is(${code})(${input})`
 }
 
 /**

@@ -14,6 +14,8 @@ import {
   isFalseSchema,
   isNullable,
   isNullTypeMember,
+  isPlainObject,
+  isPrimitive,
   isQuoted,
   isRootRef,
   isSchemaList,
@@ -28,6 +30,7 @@ import {
   additionalBesideCombinator,
   objectBesideCombinator,
   checkOnlySplit,
+  transformsValues,
   enumWithoutWrappedNull,
   arktypePreprocess,
   arktypeWrap as _arktypeWrap,
@@ -484,7 +487,7 @@ export function arktype(
     const replacement = readCodeExtension(current, 'x-morph', options)
     if (replacement !== undefined && !isChainFragment(replacement)) return replacement
     // A conditional on a node that is not an object is checked on the value the node read.
-    const conditional = conditionalOutsideObject(current)
+    const conditional = conditionalOutsideObject(current, options)
     if (conditional !== undefined) {
       const { rest, condition, consequent, alternative } = conditional
       const member = (s: JSONSchema) =>
@@ -708,7 +711,10 @@ export function arktype(
     const typed = isStringWireParam ? undefined : typeBesideUnion(current, options?.definitions)
     if (typed !== undefined) return node(typed)
 
-    if (current.oneOf) {
+    // A `not` beside a combinator narrows what the combinator takes, below (#723). On the string
+    // wire that is what the text was read into, and the inner schema would read text (#724).
+    const isNarrowed = isPlainObject(current.not) && !isStringWireParam
+    if (current.oneOf && !isNarrowed) {
       if (current.oneOf.length === 0) return arktypeWrap('"unknown"', current)
       // A referenced member is held to the discriminator values that select it, so members
       // that overlap (subtypes of one base) do not both match.
@@ -733,7 +739,7 @@ export function arktype(
       )
     }
 
-    if (current.anyOf) {
+    if (current.anyOf && !isNarrowed) {
       if (current.anyOf.length === 0) return arktypeWrap('"unknown"', current)
       const schemas = current.anyOf.map((s) => arktype(s, rootName, isArktype, options))
       const anyOfMessage =
@@ -743,7 +749,7 @@ export function arktype(
       return unionOf(schemas, anyOfMessage, unionGuard(current, current.anyOf), current.anyOf)
     }
 
-    if (current.allOf) {
+    if (current.allOf && !isNarrowed) {
       if (current.allOf.length === 0) return arktypeWrap('"unknown"', current)
       const nullable = isNullable(current) || current.allOf.some(isNullTypeMember)
       const members = foldAllOfMembers(
@@ -811,11 +817,14 @@ export function arktype(
       // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
       if (typeof inner !== 'object' || inner === null) return arktypeWrap('"unknown"', current)
       const notMessage = current['x-not-message']
+      // Beside a combinator the `not` holds for the value that was sent (#723): where a member
+      // reads it into another one, an int64 into a bigint, say, it is checked ahead of them.
+      const members = current.oneOf ?? current.anyOf ?? current.allOf
       const predicate = (() => {
         const bigint = isBigintFormat(withoutNot)
         const shared = notPredicate(inner, 'data', 'data: unknown', bigint)
         if (shared !== undefined) return shared
-        if (soleKeyword(inner) === 'enum' && Array.isArray(inner.enum)) {
+        if (soleKeyword(inner) === 'enum' && inner.enum?.every(isPrimitive) === true) {
           return `(data: unknown) => !${valueListLiteral(inner.enum, bigint)}.includes(data as never)`
         }
         if (inner.$ref) return undefined
@@ -823,6 +832,14 @@ export function arktype(
         // inner schema read as any value (an unknown keyword, a `format` with no type) is
         // left out: refusing every value for a keyword it cannot check would be worse.
         const whole = arktype(inner, rootName, isArktype, options)
+        // `.allows` reads the input of a transform alone, so the value that was sent is run
+        // through a schema that holds one.
+        if (members && whole !== '"unknown"' && transformsValues(inner, options?.definitions)) {
+          return callbackReturn(
+            '(data: unknown)',
+            `${callbackType(whole, isArktype)}(data) instanceof type.errors`,
+          )
+        }
         return whole === '"unknown"'
           ? undefined
           : `(data: unknown) => !${callbackType(whole, isArktype)}.allows(data)`
@@ -831,6 +848,15 @@ export function arktype(
       // predicate narrows what they take, not any value. Beside nothing that takes fewer values
       // than any, the node is the predicate alone.
       const base = arktype(withoutNot, rootName, isArktype, options)
+      if (predicate && transformsValues(members, options?.definitions)) {
+        const checked = isArktype
+          ? `["unknown",":",${predicate}]`
+          : `type("unknown").narrow(${predicate})`
+        const described = notMessage ? describeWithMessage(checked, notMessage) : checked
+        return isArktype
+          ? `[${described},"|>",${base}]`
+          : `${described}.pipe(${isArktypeDefinition(base) ? `type(${base})` : base})`
+      }
       if (withoutNot.type !== undefined || base !== arktypeWrap('"unknown"', withoutNot)) {
         if (!predicate) return base
         const narrowed =

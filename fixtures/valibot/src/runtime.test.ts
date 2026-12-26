@@ -2,6 +2,8 @@ import * as v from 'valibot'
 import { IdsSchema as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { describe, expect, it } from 'vite-plus/test'
 import { ConditionalsSchema as ScalarConditionals } from '../conditional-scalar/output.ts'
+import { LimitsSchema as UntypedConditionals } from '../conditional-untyped/output.ts'
+import { ExclusionsSchema as Exclusions } from '../not-beside-combinator/output.ts'
 import { NotsSchema as NotKeywords } from '../not-keywords/output.ts'
 import { OrderSchema as FalseSchema } from '../false-schema/output.ts'
 import { ContactsSchema as Contacts } from '../not-beside-keywords/output.ts'
@@ -2597,6 +2599,49 @@ describe('conditional-scalar: if / then / else hold on a string, a number and an
 
   it.each([{ code: 'a' }, { code: '' }, { level: 11 }, { level: 4 }, { tags: [] }])('rejects %j', (value) => {
     expect(v.safeParse(ScalarConditionals, value).success).toBe(false)
+  })
+})
+
+describe('conditional-untyped: if / then / else hold for a value of any type (#723)', () => {
+  it.each([{}, { amount: '12' }, { amount: 0 }, { size: 'xl' }, { size: 1 }, { note: 'ab' }, { note: 1 }, { note: null }, { contact: 'a' }, { contact: { phone: '110' } }])('accepts %j', (value) => {
+    expect(v.safeParse(UntypedConditionals, value).success).toBe(true)
+  })
+
+  it.each([{ amount: 'a' }, { amount: '' }, { amount: -1 }, { amount: true }, { size: 20 }, { size: 'm' }, { note: 'a' }, { contact: {} }, { contact: { phone: '1' } }, { contact: 1 }])('rejects %j', (value) => {
+    expect(v.safeParse(UntypedConditionals, value).success).toBe(false)
+  })
+
+  const message = (value: unknown) => {
+    const result = v.safeParse(UntypedConditionals, value)
+    return result.success ? 'ok' : result.issues.map((issue) => issue.message).join('; ')
+  }
+
+  it.each<[unknown, string]>([
+    [{ amount: 'a' }, 'digits only'],
+    [{ amount: -1 }, 'not below zero'],
+  ])('%j reports %j', (value, expected) => {
+    expect(message(value)).toBe(expected)
+  })
+})
+
+describe('not-beside-combinator: a not holds with the combinator beside it (#723)', () => {
+  it.each([{}, { code: 'admin' }, { code: 1 }, { name: 'ab' }, { pet: { meow: 'm' } }, { pet: { bark: 'b', age: 1 } }, { id: 1 }, { id: true }])('accepts %j', (value) => {
+    expect(v.safeParse(Exclusions, value).success).toBe(true)
+  })
+
+  it.each([{ code: 'root' }, { code: true }, { name: 'xy' }, { name: 'a' }, { pet: { meow: 'm', moo: 1 } }, { pet: {} }, { id: 0 }, { id: false }, { id: 'a' }])('rejects %j', (value) => {
+    expect(v.safeParse(Exclusions, value).success).toBe(false)
+  })
+
+  const message = (value: unknown) => {
+    const result = v.safeParse(Exclusions, value)
+    return result.success ? 'ok' : result.issues.map((issue) => issue.message).join('; ')
+  }
+
+  it.each<[unknown, string]>([
+    [{ pet: { meow: 'm', moo: 1 } }, 'a cow is no pet'],
+  ])('%j reports %j', (value, expected) => {
+    expect(message(value)).toBe(expected)
   })
 })
 

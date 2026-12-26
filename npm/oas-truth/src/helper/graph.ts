@@ -1,4 +1,4 @@
-import { analyzeGraph, coerceDefault } from 'schema-truth'
+import { analyzeGraph, coerceDefault, isInputChecked } from 'schema-truth'
 
 import type { CyclicTypeStyle } from '../adapter/index.js'
 import type { Schema } from '../openapi/index.js'
@@ -58,6 +58,8 @@ function makeTypeString(
     if (name === undefined) return withNull('unknown')
     return withNull(name === self.name ? self.typeName : infer(name))
   }
+  // A check that stands ahead of a combinator takes the value that was sent, whatever it is.
+  if (style.defaultSide === 'input' && isInputChecked(schema)) return 'unknown'
   const union = schema.oneOf ?? schema.anyOf
   if (union && union.length > 0) return withNull(`(${union.map(recurse).join('|')})`)
   if (schema.allOf && schema.allOf.length > 0) {

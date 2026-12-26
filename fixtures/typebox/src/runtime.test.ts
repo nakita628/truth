@@ -2,6 +2,7 @@ import { Value } from 'typebox/value'
 import { describe, expect, it } from 'vite-plus/test'
 import { PaymentSchema as DependentPayment } from '../dependent-schemas/output.ts'
 import { ConditionalsSchema as ScalarConditionals } from '../conditional-scalar/output.ts'
+import { LimitsSchema as UntypedConditionals } from '../conditional-untyped/output.ts'
 import { OrderSchema as FalseSchema } from '../false-schema/output.ts'
 import { ContactsSchema as Contacts } from '../not-beside-keywords/output.ts'
 import { ContactSchema as Contact } from '../oneof-beside-anyof/output.ts'
@@ -1503,6 +1504,16 @@ describe('conditional-scalar: if / then / else hold on a string, a number and an
 
   it.each([{ code: 'a' }, { code: '' }, { level: 11 }, { level: 4 }, { tags: [] }])('rejects %j', (value) => {
     expect(Value.Check(ScalarConditionals, value)).toBe(false)
+  })
+})
+
+describe('conditional-untyped: if / then / else hold for a value of any type (#723)', () => {
+  it.each([{}, { amount: '12' }, { amount: 0 }, { size: 'xl' }, { size: 1 }, { note: 'ab' }, { note: 1 }, { note: null }, { contact: 'a' }, { contact: { phone: '110' } }])('accepts %j', (value) => {
+    expect(Value.Check(UntypedConditionals, value)).toBe(true)
+  })
+
+  it.each([{ amount: 'a' }, { amount: '' }, { amount: -1 }, { amount: true }, { size: 20 }, { size: 'm' }, { note: 'a' }, { contact: {} }, { contact: { phone: '1' } }, { contact: 1 }])('rejects %j', (value) => {
+    expect(Value.Check(UntypedConditionals, value)).toBe(false)
   })
 })
 

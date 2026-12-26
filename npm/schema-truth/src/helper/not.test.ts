@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { soleKeyword, valueListLiteral } from './not.js'
+import { notPredicate, soleKeyword, splitMemberNots, valueListLiteral } from './not.js'
 
 describe('valueListLiteral', () => {
   it.concurrent.each<[readonly unknown[], boolean, string]>([
@@ -20,8 +20,43 @@ describe('soleKeyword', () => {
     [{ const: 1, 'x-error-message': 'one' }, 'const'],
     [{ type: 'string', maxLength: 1 }, undefined],
     [{ type: 'string', enum: ['a'] }, undefined],
+    [{ type: 'string', $defs: { A: {} } }, 'type'],
     [{}, undefined],
   ])('soleKeyword(%o) -> %s', (schema, expected) => {
     expect(soleKeyword(schema)).toBe(expected)
+  })
+})
+
+describe('notPredicate', () => {
+  it.concurrent.each<[JSONSchema, string | undefined]>([
+    [{ const: 'a' }, '(val) => val !== "a"'],
+    [{ const: null }, '(val) => val !== null'],
+    [{ type: 'string' }, "(val) => typeof val !== 'string'"],
+    // `!==` compares an object or an array by reference, so it is read whole (#723).
+    [{ const: { a: 1 } }, undefined],
+    [{ const: ['a'] }, undefined],
+  ])('notPredicate(%o) -> %s', (inner, expected) => {
+    expect(notPredicate(inner, 'val', 'val')).toBe(expected)
+  })
+})
+
+describe('splitMemberNots (#723)', () => {
+  const text: JSONSchema = { type: 'string' }
+
+  it('takes the not beside a combinator out of a member, at any depth of allOf', () => {
+    const union: JSONSchema = { anyOf: [text], not: text, 'x-not-message': 'no text' }
+    const nested: JSONSchema = { oneOf: [text], not: { const: 'a' } }
+    expect(splitMemberNots([union, { allOf: [nested, text] }])).toStrictEqual({
+      members: [{ anyOf: [text] }, { allOf: [{ oneOf: [text] }, text] }],
+      owners: [union, nested],
+    })
+  })
+
+  it('leaves a not beside no combinator with its member', () => {
+    const named: JSONSchema = { type: 'string', not: { const: 'a' } }
+    expect(splitMemberNots([named, { not: text }])).toStrictEqual({
+      members: [named, { not: text }],
+      owners: [],
+    })
   })
 })

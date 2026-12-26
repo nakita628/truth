@@ -231,8 +231,9 @@ function sanitizeObject(schema: { readonly [k: string]: unknown }) {
   return withAllOfSiblings(withConditionalMember(withRefSiblings(withPrefixItems(out))))
 }
 
+/** Whether `key` is a keyword of a conditional or the message one of them reports. */
 function isConditionalKey(key: string) {
-  return key === 'if' || key === 'then' || key === 'else'
+  return /^(?:if|then|else|x-(?:if|then|else)-message)$/u.test(key)
 }
 
 /**
@@ -240,10 +241,11 @@ function isConditionalKey(key: string) {
  * member. The combinator branches of the generators read their members only, so the
  * conditional was dropped: `{ oneOf: [{ type: 'object' }], if: { required: ['a'] }, then:
  * { required: ['b'] } }` took `{ a: 1 }` (#377). As a member of its own it is read as a
- * conditional on a node with no `type` is: it holds an object, and tests `if` against the
- * parsed value, as a typed node does. A node that also closes its keys with
- * `unevaluatedProperties` is left as it is: which keys a branch evaluates is read from the
- * node itself.
+ * conditional on a node with no `type` is, and tests `if` against the parsed value, as a typed
+ * node does. Its `x-then-message` and the like go with it, and so does the node's
+ * `x-error-message`, so it reports what it reported on the node. A node that also closes its
+ * keys with `unevaluatedProperties` is left as it is: which keys a branch evaluates is read
+ * from the node itself.
  */
 function withConditionalMember(schema: { [k: string]: unknown }) {
   const keys = Object.keys(schema)
@@ -255,10 +257,8 @@ function withConditionalMember(schema: { [k: string]: unknown }) {
     Object.fromEntries(keys.filter(isPicked).map((key) => [key, schema[key]]))
   const written: unknown = schema.allOf
   const members: readonly unknown[] = Array.isArray(written) ? written : []
-  return {
-    ...pick((key) => !isConditionalKey(key)),
-    allOf: [...members, pick(isConditionalKey)],
-  }
+  const conditional = pick((key) => isConditionalKey(key) || key === 'x-error-message')
+  return { ...pick((key) => !isConditionalKey(key)), allOf: [...members, conditional] }
 }
 
 /** The keywords that hold a value of one type, which go with a `type` written beside an `allOf`. */

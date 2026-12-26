@@ -35,6 +35,11 @@ describe('walkSchema', () => {
     expect(types).toStrictEqual(['object', undefined, undefined, 'null', 'number', 'string'])
   })
 
+  it('leaves properties alone when asked', () => {
+    const types = [...walkSchema(schema, { skipProperties: true })].map((node) => node.type)
+    expect(types).toStrictEqual(['object', undefined, 'integer'])
+  })
+
   it('descends into the root without yielding it when asked', () => {
     const nodes = [...walkSchema(schema, { skipRoot: true })]
     expect(nodes).toStrictEqual([
