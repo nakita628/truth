@@ -1298,8 +1298,8 @@ describe('#717: a definition that spells the const of the root is declared besid
   } as const
 
   it.concurrent.each([
-    ['OrderSchema', 'Order2Schema', 'OrderSchema'],
-    ['Order', 'Order2Schema', 'OrderSchema'],
+    ['OrderSchema', 'OrderSchemaSchema', 'OrderSchema'],
+    ['Order', 'OrderSchemaSchema', 'OrderSchema'],
     ['Envelope', 'OrderSchema', 'EnvelopeSchema'],
   ])('titled %s, the definition is %s and the root %s', (title, definition, root) => {
     expect(schemaToEffect({ title, ...wrapper }, { exportType: false })).toBe(
@@ -1324,9 +1324,9 @@ export const ${root} = Schema.Struct({order:${definition}})`,
       { exportType: false, paramIn: 'query' },
       `import { Schema, SchemaTransformation } from "effect"
 
-const Order2Schema = Schema.String
+const OrderSchemaSchema = Schema.String
 
-export const OrderSchema = Schema.Struct({list:Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input]),encode:(output)=>output})),Schema.decodeTo(Schema.Array(Order2Schema)))})`,
+export const OrderSchema = Schema.Struct({list:Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input]),encode:(output)=>output})),Schema.decodeTo(Schema.Array(OrderSchemaSchema)))})`,
     ],
     [
       'of a property read as JSON',
@@ -1338,9 +1338,9 @@ export const OrderSchema = Schema.Struct({list:Schema.Unknown.pipe(Schema.decode
       },
       `import { Schema, SchemaTransformation } from "effect"
 
-const Order2Schema = Schema.String
+const OrderSchemaSchema = Schema.String
 
-export const OrderSchema = Schema.Struct({order:Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{return input}},encode:(output)=>output})),Schema.decodeTo(Order2Schema))})`,
+export const OrderSchema = Schema.Struct({order:Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{return input}},encode:(output)=>output})),Schema.decodeTo(OrderSchemaSchema))})`,
     ],
     [
       'on a cycle, in its type as well,',
@@ -1356,13 +1356,13 @@ export const OrderSchema = Schema.Struct({order:Schema.Unknown.pipe(Schema.decod
       undefined,
       `import { Schema } from "effect"
 
-type Node2 = readonly (Node | Node2)[]
+type NodeSchema = readonly (Node | NodeSchema)[]
 
-const Node2Schema: Schema.Schema<Node2> = Schema.Array(Schema.Union([Schema.suspend(() => NodeSchema),Schema.suspend(() => Node2Schema)]))
+const NodeSchemaSchema: Schema.Schema<NodeSchema> = Schema.Array(Schema.Union([Schema.suspend(() => NodeSchema),Schema.suspend(() => NodeSchemaSchema)]))
 
-export type Node = {readonly first: Node2}
+export type Node = {readonly first: NodeSchema}
 
-export const NodeSchema: Schema.Schema<Node> = Schema.Struct({first:Node2Schema})`,
+export const NodeSchema: Schema.Schema<Node> = Schema.Struct({first:NodeSchemaSchema})`,
     ],
   ])('a reference %s reads it', (_, schema, options, expected) => {
     expect(schemaToEffect(schema, options)).toBe(expected)

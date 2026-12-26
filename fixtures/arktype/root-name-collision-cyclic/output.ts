@@ -1,8 +1,8 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  NodeSchema: { first: 'Node2Schema' },
-  Node2Schema: { value: 'number', 'next?': 'Node2Schema', 'list?': 'NodeSchema' },
+  NodeSchema: { first: 'NodeSchemaSchema' },
+  NodeSchemaSchema: { value: 'number', 'next?': 'NodeSchemaSchema', 'list?': 'NodeSchema' },
 }).export()
 
 export const NodeSchema = types.NodeSchema

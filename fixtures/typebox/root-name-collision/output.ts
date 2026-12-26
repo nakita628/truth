@@ -1,7 +1,7 @@
 import { Type, type Static } from 'typebox'
 
-const Order2Schema = Type.Object({ note: Type.Optional(Type.String()) })
+const OrderSchemaSchema = Type.Object({ note: Type.Optional(Type.String()) })
 
-export const OrderSchema = Type.Object({ order: Order2Schema })
+export const OrderSchema = Type.Object({ order: OrderSchemaSchema })
 
 export type Order = Static<typeof OrderSchema>

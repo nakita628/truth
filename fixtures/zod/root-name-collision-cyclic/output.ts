@@ -1,15 +1,15 @@
 import * as z from 'zod'
 
-const Node2Schema = z.object({
+const NodeSchemaSchema = z.object({
   value: z.number(),
   get next() {
-    return Node2Schema.exactOptional()
+    return NodeSchemaSchema.exactOptional()
   },
   get list() {
     return NodeSchema.exactOptional()
   },
 })
 
-export const NodeSchema = z.object({ first: Node2Schema })
+export const NodeSchema = z.object({ first: NodeSchemaSchema })
 
 export type Node = z.infer<typeof NodeSchema>

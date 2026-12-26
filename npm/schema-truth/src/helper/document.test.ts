@@ -114,6 +114,18 @@ describe('rootDefinitionKey', () => {
     } as const
     expect(rootDefinitionKey(schema, 'OrderSchema', schemaConstNamer(false))).toBe('OrderSchema')
   })
+
+  // The `const` keeps the underscore of the title, which a key with a `#` does not spell.
+  it('reads the key withRootDefinition gives the root beside a definition that has its const', () => {
+    const schema = {
+      title: 'order_line',
+      $ref: '#/$defs/%23Order_lineSchema',
+      $defs: { Order_lineSchema: Order, '#Order_lineSchema': { type: 'object' } },
+    } as const
+    expect(rootDefinitionKey(schema, 'Order_lineSchema', schemaConstNamer(false))).toBe(
+      '#Order_lineSchema',
+    )
+  })
 })
 
 describe('planDocument', () => {
@@ -166,17 +178,16 @@ describe('planDocument', () => {
     ],
     // #717
     [
-      'one that spells the const of the root by a number',
+      'one that spells the const of the root with Schema again',
       { type: 'array', $defs: { Zoo: {} } },
-      [['Zoo', 'Zoo2Schema']],
+      [['Zoo', 'ZooSchemaSchema']],
     ],
     [
-      'the next free number where another definition spells the first',
-      { type: 'array', $defs: { ZooSchema: {}, Zoo: {}, Zoo2: {} } },
+      'each that spells it with Schema once more than the one before',
+      { type: 'array', $defs: { ZooSchema: {}, Zoo: {} } },
       [
-        ['ZooSchema', 'Zoo3Schema'],
-        ['Zoo', 'Zoo4Schema'],
-        ['Zoo2', 'Zoo2Schema'],
+        ['ZooSchema', 'ZooSchemaSchema'],
+        ['Zoo', 'ZooSchemaSchemaSchema'],
       ],
     ],
     [
@@ -184,7 +195,16 @@ describe('planDocument', () => {
       { type: 'array', $defs: { user: {}, User: {} } },
       [
         ['user', 'UserSchema'],
-        ['User', 'User2Schema'],
+        ['User', 'UserSchemaSchema'],
+      ],
+    ],
+    // The type beside `Schema` is `Schema`, and so would the one beside `SchemaSchema` be.
+    [
+      'two that spell one type apart',
+      { type: 'array', $defs: { Schema: {}, SchemaSchema: {} } },
+      [
+        ['Schema', 'Schema'],
+        ['SchemaSchema', 'SchemaSchemaSchema'],
       ],
     ],
   ])('declares %s', (_, schema, expected) => {
@@ -216,8 +236,8 @@ describe('schemaConstName and schemaTypeName', () => {
   })
 
   it('names a definition the const its document gives it', () => {
-    const toName = schemaConstNamer(false, new Map([['Order', 'Order2Schema']]))
-    expect(toName('Order')).toBe('Order2Schema')
+    const toName = schemaConstNamer(false, new Map([['Order', 'OrderSchemaSchema']]))
+    expect(toName('Order')).toBe('OrderSchemaSchema')
     expect(toName('Line')).toBe('LineSchema')
   })
 })

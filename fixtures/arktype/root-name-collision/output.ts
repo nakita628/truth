@@ -1,7 +1,7 @@
 import { scope } from 'arktype'
 
 const types = scope({
-  Order2Schema: [
+  OrderSchemaSchema: [
     { 'note?': 'string' },
     '&',
     [
@@ -11,7 +11,7 @@ const types = scope({
         (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
     ],
   ],
-  OrderSchema: { order: 'Order2Schema' },
+  OrderSchema: { order: 'OrderSchemaSchema' },
 }).export()
 
 export const OrderSchema = types.OrderSchema

@@ -169,7 +169,7 @@ export const User = yup.object({
 
 In the Zod, Valibot, Effect Schema, TypeBox and ArkType output, a schema is the `const` `<Name>Schema` and its type is `<Name>`, read from the `title` (`User` gives `UserSchema` and `User`; a title that already ends in `Schema` is not given it twice). A document without a title is `Schema`, and `Schema_` in Effect, where `Schema` is the import.
 
-Each `$defs` / `definitions` entry is a `const` of its own (`AddressSchema`), declared ahead of what refers to it, and read by its name. An entry whose name gives the `const` of the root or of another entry is numbered: under the title `OrderSchema`, the entry `Order` is `Order2Schema`. A reference to one declared after it, as in a cycle, is read in the library's own form: a getter in Zod, `v.lazy` in Valibot and `Schema.suspend` in Effect. Only a `const` such a reference joins carries a type, written out under the name the module exports for it:
+Each `$defs` / `definitions` entry is a `const` of its own (`AddressSchema`), declared ahead of what refers to it, and read by its name. An entry whose name gives the `const` of the root or of another entry has `Schema` after it once more: under the title `OrderSchema`, the entry `Order` is `OrderSchemaSchema`. A reference to one declared after it, as in a cycle, is read in the library's own form: a getter in Zod, `v.lazy` in Valibot and `Schema.suspend` in Effect. Only a `const` such a reference joins carries a type, written out under the name the module exports for it:
 
 ```ts
 import * as z from 'zod'

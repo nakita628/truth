@@ -163,10 +163,11 @@ export function rootDefinitionKey(
   // A `type` beside a `$ref` repeats the type of what it names (see `withRefSiblings`).
   const isReference = said.every(([key]) => key === '$ref' || key === 'type')
   const referred = isReference ? definitionRef(schema.$ref ?? '')?.name : undefined
-  // Effect's `Schema_`, the root of a document without a title, is a name no definition
-  // spells: only the key `withRootDefinition` gives the root is the same.
+  // `withRootDefinition` keys the root by its `const`, with a `#` ahead of it where another
+  // definition has that key. Effect's `Schema_`, the root of a document without a title, is
+  // a name no definition spells, so only that key is the same.
   const sharing = Object.entries(collectDefinitions(schema)).filter(
-    ([key]) => toName(key) === rootName || key === rootName,
+    ([key]) => toName(key) === rootName || key.replace(/^#+/u, '') === rootName,
   )
   const root =
     sharing.find(([key]) => key === referred) ??
@@ -180,8 +181,9 @@ export function rootDefinitionKey(
 
 /**
  * The `const` each definition is declared as, no two of them alike. The definition that is
- * the root has the root's. Any other has the one its name spells or, where the root or an
- * earlier definition has that one already, the next free number of it (`Order2Schema`).
+ * the root has the root's. Any other has the one its name spells, with another `Schema`
+ * after it for as long as the root or an earlier definition has that one already
+ * (`OrderSchemaSchema`).
  *
  * Names are told apart by the type declared beside the `const`: `Schema` and `SchemaSchema`
  * are two names and one type.
@@ -193,19 +195,13 @@ function constNamesOf(
   toName: (name: string) => string,
 ) {
   const constNames = new Map(rootKey === undefined ? [] : [[rootKey, rootName]])
-  const spelled = new Set(keys.map((key) => schemaTypeName(toName(key))))
   const declared = new Set([schemaTypeName(rootName)])
   for (const key of keys) {
     if (key === rootKey) continue
-    const ownName = schemaTypeName(toName(key))
-    let typeName = ownName
-    for (let index = 2; declared.has(typeName); index += 1) {
-      const numbered = `${ownName}${index}`
-      // A name another definition spells is left to it.
-      if (!spelled.has(numbered)) typeName = numbered
-    }
-    declared.add(typeName)
-    constNames.set(key, typeName === ownName ? toName(key) : `${typeName}Schema`)
+    let constName = toName(key)
+    while (declared.has(schemaTypeName(constName))) constName = `${constName}Schema`
+    declared.add(schemaTypeName(constName))
+    constNames.set(key, constName)
   }
   return constNames
 }

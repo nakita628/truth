@@ -1197,8 +1197,8 @@ describe('#717: a definition that spells the const of the root is declared besid
   } as const
 
   it.concurrent.each([
-    ['OrderSchema', 'Order2Schema', 'OrderSchema'],
-    ['Order', 'Order2Schema', 'OrderSchema'],
+    ['OrderSchema', 'OrderSchemaSchema', 'OrderSchema'],
+    ['Order', 'OrderSchemaSchema', 'OrderSchema'],
     ['Envelope', 'OrderSchema', 'EnvelopeSchema'],
   ])('titled %s, the definition is %s and the root %s', (title, definition, root) => {
     expect(schemaToValibot({ title, ...wrapper }, { exportType: false })).toBe(
@@ -1223,9 +1223,9 @@ export const ${root} = v.object({order:${definition}})`,
       { exportType: false, paramIn: 'query' },
       `import * as v from 'valibot'
 
-const Order2Schema = v.string()
+const OrderSchemaSchema = v.string()
 
-export const OrderSchema = v.object({list:v.pipe(v.unknown(),v.transform((input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input])),v.array(Order2Schema))})`,
+export const OrderSchema = v.object({list:v.pipe(v.unknown(),v.transform((input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input])),v.array(OrderSchemaSchema))})`,
     ],
     [
       'of a property read as JSON',
@@ -1237,9 +1237,9 @@ export const OrderSchema = v.object({list:v.pipe(v.unknown(),v.transform((input)
       },
       `import * as v from 'valibot'
 
-const Order2Schema = v.string()
+const OrderSchemaSchema = v.string()
 
-export const OrderSchema = v.object({order:v.pipe(v.unknown(),v.transform((input)=>{if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{return input}}),Order2Schema)})`,
+export const OrderSchema = v.object({order:v.pipe(v.unknown(),v.transform((input)=>{if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{return input}}),OrderSchemaSchema)})`,
     ],
     [
       'on a cycle, in its type as well,',
@@ -1255,13 +1255,13 @@ export const OrderSchema = v.object({order:v.pipe(v.unknown(),v.transform((input
       undefined,
       `import * as v from 'valibot'
 
-type Node2 = (Node | Node2)[]
+type NodeSchema = (Node | NodeSchema)[]
 
-const Node2Schema: v.GenericSchema<unknown, Node2> = v.array(v.union([v.lazy(() => NodeSchema),v.lazy(() => Node2Schema)]))
+const NodeSchemaSchema: v.GenericSchema<unknown, NodeSchema> = v.array(v.union([v.lazy(() => NodeSchema),v.lazy(() => NodeSchemaSchema)]))
 
-export type Node = {first: Node2}
+export type Node = {first: NodeSchema}
 
-export const NodeSchema: v.GenericSchema<unknown, Node> = v.object({first:Node2Schema})`,
+export const NodeSchema: v.GenericSchema<unknown, Node> = v.object({first:NodeSchemaSchema})`,
     ],
   ])('a reference %s reads it', (_, schema, options, expected) => {
     expect(schemaToValibot(schema, options)).toBe(expected)

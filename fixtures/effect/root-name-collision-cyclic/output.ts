@@ -1,13 +1,13 @@
 import { Schema } from 'effect'
 
-type Node2 = { readonly value: number; readonly next?: Node2; readonly list?: Node }
+type NodeSchema = { readonly value: number; readonly next?: NodeSchema; readonly list?: Node }
 
-const Node2Schema: Schema.Schema<Node2> = Schema.Struct({
+const NodeSchemaSchema: Schema.Schema<NodeSchema> = Schema.Struct({
   value: Schema.Number,
-  next: Schema.optionalKey(Schema.suspend(() => Node2Schema)),
+  next: Schema.optionalKey(Schema.suspend(() => NodeSchemaSchema)),
   list: Schema.optionalKey(Schema.suspend(() => NodeSchema)),
 })
 
-export type Node = { readonly first: Node2 }
+export type Node = { readonly first: NodeSchema }
 
-export const NodeSchema: Schema.Schema<Node> = Schema.Struct({ first: Node2Schema })
+export const NodeSchema: Schema.Schema<Node> = Schema.Struct({ first: NodeSchemaSchema })

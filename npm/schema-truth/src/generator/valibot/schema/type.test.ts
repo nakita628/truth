@@ -41,8 +41,8 @@ describe('valibot type', () => {
     })
 
     it('should read a definition by the const its document declares it as', () => {
-      const constNames = new Map([['User', 'User2Schema']])
-      expect(type({ $ref: '#/$defs/User' }, 'UserSchema', undefined, constNames)).toBe('User2')
+      const constNames = new Map([['User', 'UserSchemaSchema']])
+      expect(type({ $ref: '#/$defs/User' }, 'UserSchema', undefined, constNames)).toBe('UserSchema')
     })
 
     it('should handle kebab-case definition name', () => {

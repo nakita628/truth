@@ -1,7 +1,7 @@
 import { ROOT_REFS } from '../constants/index.js'
 import { isRootRef, isSchemaNode } from '../guard/index.js'
 import type { JSONSchema, Ref } from '../parser/index.js'
-import { rootDefinitionKey, schemaTypeName } from './document.js'
+import { rootDefinitionKey } from './document.js'
 import { DATA_KEYWORDS, rewriteRefs } from './hoist-refs.js'
 
 /** Whether a schema refers to the whole document (`$ref: "#"`) anywhere in it. */
@@ -42,10 +42,8 @@ export function withRootDefinition(
   if (!others.some(([, definition]) => refersToRoot(definition))) return schema
   let rootKey = heldKey ?? rootName
   if (heldKey === undefined) {
-    // The definition that has the name is another schema, and keeps it.
-    for (let index = 2; Object.hasOwn(held, rootKey); index += 1) {
-      rootKey = `${schemaTypeName(rootName)}${index}`
-    }
+    // A definition that has the key already is another schema, and keeps it.
+    while (Object.hasOwn(held, rootKey)) rootKey = `#${rootKey}`
   }
   const container = $defs === undefined && definitions !== undefined ? 'definitions' : '$defs'
   const ref: Ref = `#/${container}/${encodeURIComponent(rootKey)}`

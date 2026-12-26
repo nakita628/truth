@@ -917,8 +917,8 @@ describe('#717: a definition that spells the const of the root is declared besid
   } as const
 
   it.concurrent.each([
-    ['OrderSchema', 'Order2Schema', 'OrderSchema'],
-    ['Order', 'Order2Schema', 'OrderSchema'],
+    ['OrderSchema', 'OrderSchemaSchema', 'OrderSchema'],
+    ['Order', 'OrderSchemaSchema', 'OrderSchema'],
     ['Envelope', 'OrderSchema', 'EnvelopeSchema'],
   ])('titled %s, the definition is %s and the root %s', (title, definition, root) => {
     expect(schemaToTypebox({ title, ...wrapper }, { exportType: false })).toBe(
@@ -943,9 +943,9 @@ export const ${root} = Type.Object({order:${definition}})`,
       { exportType: false, paramIn: 'query' },
       `import { Type, type Static } from 'typebox'
 
-const Order2Schema = Type.String()
+const OrderSchemaSchema = Type.String()
 
-export const OrderSchema = Type.Object({list:Type.Array(Order2Schema)})`,
+export const OrderSchema = Type.Object({list:Type.Array(OrderSchemaSchema)})`,
     ],
     [
       'on a cycle',
@@ -962,8 +962,8 @@ export const OrderSchema = Type.Object({list:Type.Array(Order2Schema)})`,
       `import { Type, type Static } from 'typebox'
 
 export const NodeSchema = Type.Cyclic({
-Node2Schema: Type.Array(Type.Union([Type.Ref('NodeSchema'),Type.Ref('Node2Schema')])),
-NodeSchema: Type.Object({first:Type.Ref('Node2Schema')})
+NodeSchemaSchema: Type.Array(Type.Union([Type.Ref('NodeSchema'),Type.Ref('NodeSchemaSchema')])),
+NodeSchema: Type.Object({first:Type.Ref('NodeSchemaSchema')})
 },'NodeSchema')
 
 export type Node = Static<typeof NodeSchema>`,

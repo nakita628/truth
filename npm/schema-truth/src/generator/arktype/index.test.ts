@@ -942,8 +942,8 @@ describe('#717: a definition that spells the const of the root is declared besid
   } as const
 
   it.concurrent.each([
-    ['OrderSchema', 'Order2Schema', 'OrderSchema'],
-    ['Order', 'Order2Schema', 'OrderSchema'],
+    ['OrderSchema', 'OrderSchemaSchema', 'OrderSchema'],
+    ['Order', 'OrderSchemaSchema', 'OrderSchema'],
     ['Envelope', 'OrderSchema', 'EnvelopeSchema'],
   ])('titled %s, the definition is %s and the root %s', (title, definition, root) => {
     expect(schemaToArktype({ title, ...wrapper }, { exportType: false })).toBe(
@@ -968,7 +968,7 @@ export const ${root} = types.${root}`,
       { exportType: false, paramIn: 'query' },
       `import { scope } from "arktype"
 
-const types = scope({Order2Schema:"string",OrderSchema:{list:[["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","Order2Schema[]"]}}).export()
+const types = scope({OrderSchemaSchema:"string",OrderSchema:{list:[["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","OrderSchemaSchema[]"]}}).export()
 
 export const OrderSchema = types.OrderSchema`,
     ],
@@ -982,7 +982,7 @@ export const OrderSchema = types.OrderSchema`,
       },
       `import { scope } from "arktype"
 
-const types = scope({Order2Schema:"string",OrderSchema:{order:[["unknown","=>",(data)=>{if(typeof data!=='string')return data;try{return globalThis.JSON.parse(data)}catch{return data}}],"|>","Order2Schema"]}}).export()
+const types = scope({OrderSchemaSchema:"string",OrderSchema:{order:[["unknown","=>",(data)=>{if(typeof data!=='string')return data;try{return globalThis.JSON.parse(data)}catch{return data}}],"|>","OrderSchemaSchema"]}}).export()
 
 export const OrderSchema = types.OrderSchema`,
     ],
@@ -1000,7 +1000,7 @@ export const OrderSchema = types.OrderSchema`,
       undefined,
       `import { scope } from "arktype"
 
-const types = scope({NodeSchema:{first:"Node2Schema"},Node2Schema:["NodeSchema | Node2Schema","[]"]}).export()
+const types = scope({NodeSchema:{first:"NodeSchemaSchema"},NodeSchemaSchema:["NodeSchema | NodeSchemaSchema","[]"]}).export()
 
 export const NodeSchema = types.NodeSchema
 
