@@ -1,0 +1,17 @@
+{
+  "title": "Node",
+  "type": "object",
+  "properties": { "first": { "$ref": "#/$defs/Node" } },
+  "required": ["first"],
+  "$defs": {
+    "Node": {
+      "type": "object",
+      "properties": {
+        "value": { "type": "number" },
+        "next": { "$ref": "#/$defs/Node" },
+        "list": { "$ref": "#" }
+      },
+      "required": ["value"]
+    }
+  }
+}

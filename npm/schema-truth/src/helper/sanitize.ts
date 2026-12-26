@@ -548,7 +548,7 @@ const BESIDE_REF_KEYS: ReadonlySet<string> = new Set([
 ])
 
 /** Whether `key` states something a value has to meet: a keyword with a shape, or `const`. */
-function isAssertion(key: string) {
+export function isAssertion(key: string) {
   return key === 'const' || (Object.hasOwn(SHAPES, key) && !BESIDE_REF_KEYS.has(key))
 }
 

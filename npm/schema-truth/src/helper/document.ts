@@ -2,9 +2,10 @@ import { DEFAULT_ROOT_NAME, MISSING_DEFINITION_PREFIX } from '../constants/index
 import type { EmitOptions, GenerateOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { ownValue } from '../utils/index.js'
+import { definitionRef } from './definition-ref.js'
 import { toIdentifierPascalCase, toPascalCase } from './identifier.js'
 import { resolveSchemaDependenciesFromSchema } from './resolve-schema-dependencies-from-schema.js'
-import { sanitizeSchema } from './sanitize.js'
+import { isAssertion, sanitizeSchema } from './sanitize.js'
 import { collectDefinitions } from './schema.js'
 import type { SchemaDefinitions } from './schema.js'
 
@@ -75,10 +76,16 @@ export function schemaTypeName(constName: string) {
   return name === '' ? constName : name
 }
 
-/** `schemaNamer`, naming the `const` a definition is declared as (`AddressSchema`). */
-export function schemaConstNamer(openapi: boolean | undefined) {
+/**
+ * `schemaNamer`, naming the `const` a definition is declared as (`AddressSchema`): the one
+ * `constNames` holds for it, which a document's plan gives, else the one its name spells.
+ */
+export function schemaConstNamer(
+  openapi: boolean | undefined,
+  constNames?: ReadonlyMap<string, string>,
+) {
   const toName = schemaNamer(openapi)
-  return (name: string) => schemaConstName(toName(name))
+  return (name: string) => constNames?.get(name) ?? schemaConstName(toName(name))
 }
 
 /** The name the root schema is exported under: its `title`, or `fallback`. */
@@ -105,17 +112,107 @@ export type DocumentPlan = {
   readonly hasDefinitions: boolean
   /** Every definition name, in dependency order: a definition after what it refers to. */
   readonly orderedNames: readonly string[]
-  /** The definition that shares the root's name, when one does: it *is* the root. */
+  /** The definition that is the root, when one is ({@link rootDefinitionKey}). */
   readonly rootDefinition: JSONSchema | undefined
   /** `orderedNames` without the root's own definition. */
   readonly nonRootNames: readonly string[]
+  /** The `const` each definition is declared as, the root's own definition as the root. */
+  readonly constNames: ReadonlyMap<string, string>
   /** The schema emitted as the root: `rootDefinition`, else the document itself. */
   readonly root: JSONSchema
 }
 
 /**
- * The plan of a document: its definitions in dependency order, and which of them, if
- * any, is the root under another name: the one `toName` declares as the root's `const`.
+ * What a schema says that a generator reads: its assertions, and the keywords read around
+ * them. A title or a description says nothing about a value, nor does a key no generator
+ * knows.
+ */
+function statementsOf(schema: JSONSchema) {
+  return Object.entries(schema).filter(
+    ([key]) =>
+      isAssertion(key) ||
+      key === 'default' ||
+      key === 'discriminator' ||
+      key === 'nullable' ||
+      key.startsWith('x-'),
+  )
+}
+
+/**
+ * The key of the definition that is the document's root, or `undefined` when the root is a
+ * schema of its own. The two have to share a `const`, and one of these has to hold:
+ *
+ * - The root is a `$ref` to the definition.
+ * - The root says what the definition says. Some generators write a recursive type twice,
+ *   once as the root and once for its references to name.
+ * - The root asserts nothing beyond `type: 'object'`, and its title is the definition's name.
+ *
+ * Sharing the `const` is not enough. A title and a definition may be named apart and still
+ * spell one (`OrderSchema` and `Order`), and the root was then lost with all it asserts
+ * (#717).
+ */
+export function rootDefinitionKey(
+  schema: JSONSchema,
+  rootName: string,
+  toName: (name: string) => string,
+) {
+  const said = statementsOf(schema)
+  const isBareObject = said.every(
+    ([key, value]) => !isAssertion(key) || (key === 'type' && value === 'object'),
+  )
+  // A `type` beside a `$ref` repeats the type of what it names (see `withRefSiblings`).
+  const isReference = said.every(([key]) => key === '$ref' || key === 'type')
+  const referred = isReference ? definitionRef(schema.$ref ?? '')?.name : undefined
+  // Effect's `Schema_`, the root of a document without a title, is a name no definition
+  // spells: only the key `withRootDefinition` gives the root is the same.
+  const sharing = Object.entries(collectDefinitions(schema)).filter(
+    ([key]) => toName(key) === rootName || key === rootName,
+  )
+  const root =
+    sharing.find(([key]) => key === referred) ??
+    sharing.find(([key, definition]) =>
+      isBareObject
+        ? toPascalCase(schema.title ?? key) === toPascalCase(key)
+        : JSON.stringify(said) === JSON.stringify(statementsOf(definition)),
+    )
+  return root?.[0]
+}
+
+/**
+ * The `const` each definition is declared as, no two of them alike. The definition that is
+ * the root has the root's. Any other has the one its name spells or, where the root or an
+ * earlier definition has that one already, the next free number of it (`Order2Schema`).
+ *
+ * Names are told apart by the type declared beside the `const`: `Schema` and `SchemaSchema`
+ * are two names and one type.
+ */
+function constNamesOf(
+  keys: readonly string[],
+  rootKey: string | undefined,
+  rootName: string,
+  toName: (name: string) => string,
+) {
+  const constNames = new Map(rootKey === undefined ? [] : [[rootKey, rootName]])
+  const spelled = new Set(keys.map((key) => schemaTypeName(toName(key))))
+  const declared = new Set([schemaTypeName(rootName)])
+  for (const key of keys) {
+    if (key === rootKey) continue
+    const ownName = schemaTypeName(toName(key))
+    let typeName = ownName
+    for (let index = 2; declared.has(typeName); index += 1) {
+      const numbered = `${ownName}${index}`
+      // A name another definition spells is left to it.
+      if (!spelled.has(numbered)) typeName = numbered
+    }
+    declared.add(typeName)
+    constNames.set(key, typeName === ownName ? toName(key) : `${typeName}Schema`)
+  }
+  return constNames
+}
+
+/**
+ * The plan of a document: its definitions in dependency order, which of them, if any, is the
+ * root, and the `const` each is declared as.
  */
 export function planDocument(
   schema: JSONSchema,
@@ -125,7 +222,7 @@ export function planDocument(
   const definitions = collectDefinitions(schema)
   const hasDefinitions = Object.keys(definitions).length > 0
   const orderedNames = hasDefinitions ? resolveSchemaDependenciesFromSchema(schema) : []
-  const rootKey = Object.keys(definitions).find((name) => toName(name) === rootName)
+  const rootKey = rootDefinitionKey(schema, rootName, toName)
   const rootDefinition = rootKey === undefined ? undefined : ownValue(definitions, rootKey)
   return {
     rootName,
@@ -135,6 +232,7 @@ export function planDocument(
     rootDefinition,
     nonRootNames:
       rootDefinition === undefined ? orderedNames : orderedNames.filter((name) => name !== rootKey),
+    constNames: constNamesOf(Object.keys(definitions), rootKey, rootName, toName),
     root: rootDefinition ?? schema,
   }
 }

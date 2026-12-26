@@ -41,12 +41,17 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
     : withRootDefinition(prepared, rootNameOfDocument, toName)
   const plan = planDocument(schema, rootNameOfDocument, toName)
   const definitions = definitionsOf(baseOptions, plan.definitions)
-  const emitOptions = definitions === undefined ? baseOptions : { ...baseOptions, definitions }
+  const { rootName, constNames } = plan
+  const constNameOf = schemaConstNamer(baseOptions.openapi, constNames)
+  const emitOptions = {
+    ...baseOptions,
+    constNames,
+    ...(definitions !== undefined && { definitions }),
+  }
   const comments = [
     ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
     shadowedWireMemberComments(schema, emitOptions).join('\n'),
   ].filter(Boolean)
-  const { rootName } = plan
   const typeExport = exportType
     ? [`export type ${schemaTypeName(rootName)} = typeof ${rootName}.infer`]
     : []
@@ -74,7 +79,7 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
     ].map((name) => {
       const def = plan.definitions[name]
       if (def === undefined) return missingDefinitionComment(name)
-      const pc = toName(name)
+      const pc = constNameOf(name)
       return `${pc}:${arktype(def, pc, true, cyclic.has(name) ? mutableOptions : emitOptions)}`
     })
 

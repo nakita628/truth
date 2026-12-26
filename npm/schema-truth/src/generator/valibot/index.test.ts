@@ -1185,3 +1185,85 @@ export const Schema = v.pipe(v.string(),v.transform((value) => value.trim()))`,
     expect(schemaToValibot(schema, options)).toBe(expected)
   })
 })
+
+// `Order` and `OrderSchema` spell one `const`, and a root that shared it with a definition
+// was left out with all it asserts.
+describe('#717: a definition that spells the const of the root is declared beside it', () => {
+  const wrapper = {
+    type: 'object',
+    properties: { order: { $ref: '#/$defs/Order' } },
+    required: ['order'],
+    $defs: { Order: { type: 'string' } },
+  } as const
+
+  it.concurrent.each([
+    ['OrderSchema', 'Order2Schema', 'OrderSchema'],
+    ['Order', 'Order2Schema', 'OrderSchema'],
+    ['Envelope', 'OrderSchema', 'EnvelopeSchema'],
+  ])('titled %s, the definition is %s and the root %s', (title, definition, root) => {
+    expect(schemaToValibot({ title, ...wrapper }, { exportType: false })).toBe(
+      `import * as v from 'valibot'
+
+const ${definition} = v.string()
+
+export const ${root} = v.object({order:${definition}})`,
+    )
+  })
+
+  it.concurrent.each<[string, JSONSchema, GenerateOptions | undefined, string]>([
+    [
+      'in a list of a parameter',
+      {
+        title: 'Order',
+        type: 'object',
+        properties: { list: { type: 'array', items: { $ref: '#/$defs/Order' } } },
+        required: ['list'],
+        $defs: { Order: { type: 'string' } },
+      },
+      { exportType: false, paramIn: 'query' },
+      `import * as v from 'valibot'
+
+const Order2Schema = v.string()
+
+export const OrderSchema = v.object({list:v.pipe(v.unknown(),v.transform((input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input])),v.array(Order2Schema))})`,
+    ],
+    [
+      'of a property read as JSON',
+      { title: 'Order', ...wrapper },
+      {
+        exportType: false,
+        paramIn: 'query',
+        properties: { order: { contentType: 'application/json' } },
+      },
+      `import * as v from 'valibot'
+
+const Order2Schema = v.string()
+
+export const OrderSchema = v.object({order:v.pipe(v.unknown(),v.transform((input)=>{if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{return input}}),Order2Schema)})`,
+    ],
+    [
+      'on a cycle, in its type as well,',
+      {
+        title: 'Node',
+        type: 'object',
+        properties: { first: { $ref: '#/$defs/Node' } },
+        required: ['first'],
+        $defs: {
+          Node: { type: 'array', items: { anyOf: [{ $ref: '#' }, { $ref: '#/$defs/Node' }] } },
+        },
+      },
+      undefined,
+      `import * as v from 'valibot'
+
+type Node2 = (Node | Node2)[]
+
+const Node2Schema: v.GenericSchema<unknown, Node2> = v.array(v.union([v.lazy(() => NodeSchema),v.lazy(() => Node2Schema)]))
+
+export type Node = {first: Node2}
+
+export const NodeSchema: v.GenericSchema<unknown, Node> = v.object({first:Node2Schema})`,
+    ],
+  ])('a reference %s reads it', (_, schema, options, expected) => {
+    expect(schemaToValibot(schema, options)).toBe(expected)
+  })
+})

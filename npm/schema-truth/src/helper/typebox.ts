@@ -12,6 +12,7 @@ export function nestedTypeboxOptions(options?: TypeboxOptions) {
     ...(options.openapi !== undefined && { openapi: options.openapi }),
     ...(options.readonly !== undefined && { readonly: options.readonly }),
     ...(options.paramIn !== undefined && { paramIn: options.paramIn }),
+    ...(options.constNames !== undefined && { constNames: options.constNames }),
     ...(options.cyclicRefs !== undefined && { cyclicRefs: options.cyclicRefs }),
     ...(options.definitions !== undefined && { definitions: options.definitions }),
     ...(options.unsafeCodeExtensions !== undefined && {

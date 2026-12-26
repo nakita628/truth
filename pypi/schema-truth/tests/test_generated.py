@@ -68,6 +68,8 @@ def test_a_module_loads(case: str) -> None:
         ("recursive-alias", "Json", {"a": [1.5, None, {"b": True}, "c"]}),
         ("recursive-constraints", "Tree", {"parent": None, "children": [{"parent": {}}]}),
         ("ref-siblings", "RefSiblings", {"owner": {"name": "a", "email": "b"}}),
+        ("root-name-collision", "OrderSchema", {"order": {"note": "ok"}}),
+        ("root-name-collision-cyclic", "Node", {"first": {"value": 1, "next": {"value": 2}}}),
         ("root-ref-in-definition", "Node", {"kind": "branch", "children": [{"kind": "leaf"}]}),
         ("self-reference", "Schema", {"children": [{"children": []}]}),
         ("unevaluated-properties-allof", "Bucket", {"doc_count": 1, "a": {"meta": "b"}}),
@@ -151,6 +153,15 @@ def test_a_value_of_the_schema_is_written_back_as_it_came(
         ("pattern-properties", "PatternBag", {"I:a": "b"}, [("int_type", "I:a")]),
         ("polymorphic-base", "Connection", {"name": "a"}, [("union_tag_not_found", "")]),
         ("recursive-constraints", "Tree", {"children": [{}]}, [("too_short", "children.0")]),
+        ("root-name-collision", "OrderSchema", {}, [("missing", "order")]),
+        (
+            "root-name-collision-cyclic",
+            "Node",
+            {"first": {"value": 1, "list": {"value": 2}}},
+            [
+                ("missing", "first.list.first"),
+            ],
+        ),
         (
             "unevaluated-union",
             "Unevaluated",

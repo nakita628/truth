@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test'
 
+import type { JSONSchema } from '../parser/index.js'
 import {
   emitOptionsOf,
   missingDefinitionComment,
   planDocument,
   renderDefinitions,
+  rootDefinitionKey,
   rootNameOf,
   schemaConstName,
   schemaConstNamer,
@@ -41,6 +43,79 @@ describe('schemaNamer / rootNameOf', () => {
   })
 })
 
+describe('rootDefinitionKey', () => {
+  const Order = { type: 'object', properties: { note: { type: 'string' } } } as const
+
+  it.each<[string, JSONSchema]>([
+    ['the root is a $ref to it', { title: 'Order', $ref: '#/$defs/Order', $defs: { Order } }],
+    [
+      'the root is a $ref to it with its type beside',
+      { title: 'Order', $ref: '#/definitions/Order', type: 'object', definitions: { Order } },
+    ],
+    [
+      'the root says what it says',
+      { title: 'OrderSchema', description: 'An order', ...Order, $defs: { Order } },
+    ],
+    ['the root is a title alone', { title: 'order', $defs: { Order } }],
+    ['the root is a title and an object', { title: 'Order', type: 'object', $defs: { Order } }],
+  ])('is the definition when %s', (_, schema) => {
+    expect(rootDefinitionKey(schema, 'OrderSchema', schemaConstNamer(false))).toBe('Order')
+  })
+
+  it.each<[string, JSONSchema]>([
+    // #717: the two share a `const`, and the root is an object with an order in it.
+    [
+      'the root asserts something else',
+      {
+        title: 'Order',
+        type: 'object',
+        properties: { order: { $ref: '#/$defs/Order' } },
+        $defs: { Order },
+      },
+    ],
+    [
+      'the root is a $ref to another definition',
+      { title: 'Order', $ref: '#/$defs/Line', $defs: { Order, Line: { type: 'string' } } },
+    ],
+    [
+      'the root asserts something beside the $ref',
+      { title: 'Order', $ref: '#/$defs/Order', required: ['note'], $defs: { Order } },
+    ],
+    [
+      'the root takes null beside the $ref',
+      { title: 'Order', $ref: '#/$defs/Order', nullable: true, $defs: { Order } },
+    ],
+    [
+      'the root has a default beside the $ref',
+      { title: 'Order', $ref: '#/$defs/Order', default: {}, $defs: { Order } },
+    ],
+    [
+      'the root has an extension the definition has not',
+      { title: 'Order', ...Order, 'x-brand': 'Order', $defs: { Order } },
+    ],
+    [
+      'the root has a discriminator the definition has not',
+      { title: 'Order', ...Order, discriminator: { propertyName: 'note' }, $defs: { Order } },
+    ],
+    [
+      'the root asserts nothing under another title',
+      { title: 'OrderSchema', type: 'object', $defs: { Order } },
+    ],
+    ['no definition spells its const', { title: 'Order', $defs: { Line: Order } }],
+  ])('is none when %s', (_, schema) => {
+    expect(rootDefinitionKey(schema, 'OrderSchema', schemaConstNamer(false))).toBeUndefined()
+  })
+
+  it('reads the one the root is a $ref to where two definitions spell its const', () => {
+    const schema = {
+      title: 'Order',
+      $ref: '#/$defs/OrderSchema',
+      $defs: { Order, OrderSchema: Order },
+    } as const
+    expect(rootDefinitionKey(schema, 'OrderSchema', schemaConstNamer(false))).toBe('OrderSchema')
+  })
+})
+
 describe('planDocument', () => {
   it('orders definitions after what they refer to and keeps the document as root', () => {
     const schema = {
@@ -72,6 +147,51 @@ describe('planDocument', () => {
     expect(plan.root).toBe(schema.$defs.Animal)
   })
 
+  it.each<[string, JSONSchema, readonly (readonly [string, string])[]]>([
+    [
+      'each by its name',
+      { type: 'array', $defs: { Order: {}, 'order-line': {} } },
+      [
+        ['Order', 'OrderSchema'],
+        ['order-line', 'Order-lineSchema'],
+      ],
+    ],
+    [
+      'the one that is the root as the root',
+      { $ref: '#/$defs/zoo', $defs: { Order: {}, zoo: {} } },
+      [
+        ['zoo', 'ZooSchema'],
+        ['Order', 'OrderSchema'],
+      ],
+    ],
+    // #717
+    [
+      'one that spells the const of the root by a number',
+      { type: 'array', $defs: { Zoo: {} } },
+      [['Zoo', 'Zoo2Schema']],
+    ],
+    [
+      'the next free number where another definition spells the first',
+      { type: 'array', $defs: { ZooSchema: {}, Zoo: {}, Zoo2: {} } },
+      [
+        ['ZooSchema', 'Zoo3Schema'],
+        ['Zoo', 'Zoo4Schema'],
+        ['Zoo2', 'Zoo2Schema'],
+      ],
+    ],
+    [
+      'two that spell one const apart',
+      { type: 'array', $defs: { user: {}, User: {} } },
+      [
+        ['user', 'UserSchema'],
+        ['User', 'User2Schema'],
+      ],
+    ],
+  ])('declares %s', (_, schema, expected) => {
+    const plan = planDocument(schema, 'ZooSchema', schemaConstNamer(false))
+    expect([...plan.constNames]).toStrictEqual(expected)
+  })
+
   it('plans a document without definitions as its root alone', () => {
     const plan = planDocument({ type: 'string' }, 'Schema', schemaConstNamer(false))
     expect(plan.hasDefinitions).toBe(false)
@@ -93,6 +213,12 @@ describe('schemaConstName and schemaTypeName', () => {
 
   it('names a definition the const it is declared as', () => {
     expect(schemaConstNamer(true)('street-address')).toBe('StreetAddressSchema')
+  })
+
+  it('names a definition the const its document gives it', () => {
+    const toName = schemaConstNamer(false, new Map([['Order', 'Order2Schema']]))
+    expect(toName('Order')).toBe('Order2Schema')
+    expect(toName('Line')).toBe('LineSchema')
   })
 })
 

@@ -87,6 +87,12 @@ generator, and the `no-restricted-imports` overrides hold it to that — see
   (`utils`), or through `definitionRef` to look the definition up. A reader that skips it
   names `My20Pet`, which nothing declares. A sequence that is no encoding (`100%`) is read as
   it is written: nothing throws.
+- **A definition is declared as the `const` its document's plan gives it.** `planDocument`
+  numbers a name that the root or another definition has already (`Order2Schema`), and the
+  emit options carry the result as `constNames`. Whatever writes a reference reads it there,
+  through `refTarget` or `schemaConstNamer(options?.openapi, options?.constNames)`, and options
+  rebuilt for a nested schema hand it on. A reader that spells the name itself names the root
+  instead (#717).
 - **The import line is written where the file is assembled**, in `index.ts`, and names only
   what the code reads (`Codec`, `scope`, `SchemaGetter`, `addFormats`): `noUnusedLocals`
   fails a generated module on an import nothing reads.

@@ -46,6 +46,60 @@ describe('withRootDefinition', () => {
     })
   })
 
+  // #717: a definition that only spells the root's `const` is another schema.
+  it.each<[string, string, string]>([
+    ['the name of the root', 'Tree', 'TreeSchema'],
+    ['a number where a definition has the name', 'TreeSchema', 'Tree2'],
+  ])('names the root beside a definition that spells its const by %s', (_, held, added) => {
+    expect(
+      withRootDefinition(
+        {
+          title: 'Tree',
+          type: 'object',
+          properties: { child: { $ref: `#/$defs/${held}` } },
+          $defs: { [held]: { type: 'array', items: { $ref: '#' } } },
+        },
+        'TreeSchema',
+        schemaConstNamer(false),
+      ),
+    ).toStrictEqual({
+      title: 'Tree',
+      $ref: `#/$defs/${added}`,
+      $defs: {
+        [held]: { type: 'array', items: { $ref: `#/$defs/${added}` } },
+        [added]: {
+          title: 'Tree',
+          type: 'object',
+          properties: { child: { $ref: `#/$defs/${held}` } },
+        },
+      },
+    })
+  })
+
+  it('points a # in another definition at the one that is the root', () => {
+    expect(
+      withRootDefinition(
+        {
+          title: 'Tree',
+          $ref: '#/$defs/Tree',
+          $defs: {
+            Tree: { type: 'object', properties: { left: { $ref: '#/$defs/Branch' } } },
+            Branch: { type: 'array', items: { $ref: '#' } },
+          },
+        },
+        'TreeSchema',
+        schemaConstNamer(false),
+      ),
+    ).toStrictEqual({
+      title: 'Tree',
+      $ref: '#/$defs/Tree',
+      $defs: {
+        Tree: { type: 'object', properties: { left: { $ref: '#/$defs/Branch' } } },
+        Branch: { type: 'array', items: { $ref: '#/$defs/Tree' } },
+      },
+    })
+  })
+
   it.each<[string, JSONSchema]>([
     // The root's own `#` is the root already.
     ['only the root refers to itself', { type: 'array', items: { $ref: '#' }, $defs: { A: {} } }],

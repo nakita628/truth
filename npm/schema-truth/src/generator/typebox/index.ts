@@ -47,11 +47,13 @@ export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOpti
   // A definition that refers to the whole document names the root as a definition (#560).
   const schema = openapi ? prepared : withRootDefinition(prepared, rootNameOfDocument, toName)
   const plan = planDocument(schema, rootNameOfDocument, toName)
-  const { rootName } = plan
+  const { rootName, constNames } = plan
+  const constNameOf = schemaConstNamer(openapi, constNames)
   const definitions = definitionsOf(emitOptionsOf(options), plan.definitions)
   const genOptions: TypeboxOptions = {
     openapi,
     readonly: options?.readonly ?? false,
+    constNames,
     ...(options?.paramIn !== undefined && { paramIn: options.paramIn }),
     ...(definitions !== undefined && { definitions }),
     ...(options?.unsafeCodeExtensions === true && { unsafeCodeExtensions: true }),
@@ -80,12 +82,12 @@ export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOpti
   const isCyclic = rootSelfReferential || cyclicDefinitionNames(schema).size > 0
 
   if (isCyclic) {
-    const cyclicRefs = new Set([...plan.orderedNames.map(toName), rootName])
+    const cyclicRefs = new Set([...plan.orderedNames.map(constNameOf), rootName])
     const cyclicOptions = { ...genOptions, cyclicRefs }
     const members = [
       ...plan.nonRootNames.map((name) => {
         const def = plan.definitions[name]
-        const pc = toName(name)
+        const pc = constNameOf(name)
         return def
           ? `${pc}: ${typebox(def, pc, true, cyclicOptions)}`
           : missingDefinitionComment(name)
@@ -100,7 +102,7 @@ export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOpti
 
   const schemaDefsCode = renderDefinitions(
     plan,
-    toName,
+    constNameOf,
     (def, name) => `const ${name} = ${typebox(def, name, true, genOptions)}`,
   )
 

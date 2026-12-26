@@ -930,3 +930,83 @@ export type Both = typeof BothSchemaInner.infer`,
     expect(schemaToArktype(schema, options)).toBe(expected)
   })
 })
+
+// `Order` and `OrderSchema` spell one `const`, and a root that shared it with a definition
+// was left out with all it asserts.
+describe('#717: a definition that spells the const of the root is declared beside it', () => {
+  const wrapper = {
+    type: 'object',
+    properties: { order: { $ref: '#/$defs/Order' } },
+    required: ['order'],
+    $defs: { Order: { type: 'string' } },
+  } as const
+
+  it.concurrent.each([
+    ['OrderSchema', 'Order2Schema', 'OrderSchema'],
+    ['Order', 'Order2Schema', 'OrderSchema'],
+    ['Envelope', 'OrderSchema', 'EnvelopeSchema'],
+  ])('titled %s, the definition is %s and the root %s', (title, definition, root) => {
+    expect(schemaToArktype({ title, ...wrapper }, { exportType: false })).toBe(
+      `import { scope } from "arktype"
+
+const types = scope({${definition}:"string",${root}:{order:"${definition}"}}).export()
+
+export const ${root} = types.${root}`,
+    )
+  })
+
+  it.concurrent.each<[string, JSONSchema, GenerateOptions | undefined, string]>([
+    [
+      'in a list of a parameter',
+      {
+        title: 'Order',
+        type: 'object',
+        properties: { list: { type: 'array', items: { $ref: '#/$defs/Order' } } },
+        required: ['list'],
+        $defs: { Order: { type: 'string' } },
+      },
+      { exportType: false, paramIn: 'query' },
+      `import { scope } from "arktype"
+
+const types = scope({Order2Schema:"string",OrderSchema:{list:[["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","Order2Schema[]"]}}).export()
+
+export const OrderSchema = types.OrderSchema`,
+    ],
+    [
+      'of a property read as JSON',
+      { title: 'Order', ...wrapper },
+      {
+        exportType: false,
+        paramIn: 'query',
+        properties: { order: { contentType: 'application/json' } },
+      },
+      `import { scope } from "arktype"
+
+const types = scope({Order2Schema:"string",OrderSchema:{order:[["unknown","=>",(data)=>{if(typeof data!=='string')return data;try{return globalThis.JSON.parse(data)}catch{return data}}],"|>","Order2Schema"]}}).export()
+
+export const OrderSchema = types.OrderSchema`,
+    ],
+    [
+      'on a cycle',
+      {
+        title: 'Node',
+        type: 'object',
+        properties: { first: { $ref: '#/$defs/Node' } },
+        required: ['first'],
+        $defs: {
+          Node: { type: 'array', items: { anyOf: [{ $ref: '#' }, { $ref: '#/$defs/Node' }] } },
+        },
+      },
+      undefined,
+      `import { scope } from "arktype"
+
+const types = scope({NodeSchema:{first:"Node2Schema"},Node2Schema:["NodeSchema | Node2Schema","[]"]}).export()
+
+export const NodeSchema = types.NodeSchema
+
+export type Node = typeof NodeSchema.infer`,
+    ],
+  ])('a reference %s reads it', (_, schema, options, expected) => {
+    expect(schemaToArktype(schema, options)).toBe(expected)
+  })
+})
