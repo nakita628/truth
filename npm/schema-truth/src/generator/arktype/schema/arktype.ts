@@ -465,6 +465,27 @@ export function arktype(
     return (schema.oneOf ?? schema.anyOf ?? []).length > 0
   }
 
+  /**
+   * `base`, the type written for `source`, held to `predicates` as well.
+   *
+   * ArkType runs a narrow on each literal of a type (`null`, an `enum`) as it builds the type,
+   * and an expression is built while `$` is still being declared. So a predicate that reaches
+   * the scope goes in a tuple, which the scope builds when it is exported (#721). A transform
+   * takes no such tuple: the literals one gives are narrowed in a thunk, and any other output
+   * in a chain, as no predicate runs on it that early. The chain goes on in a thunk, since
+   * TypeScript types a predicate in a tuple by what stands beside it: a thunk leads back to `$`.
+   */
+  function narrowedBy(base: string, predicates: readonly string[], source: JSONSchema) {
+    const chain = predicates.map((predicate) => `.narrow(${predicate})`).join('')
+    if (isArktypeScopeThunk(base)) return `${base}${chain}`
+    const reachesScope = isArktype && chain.includes('$.type(')
+    const givesLiterals = source.const !== undefined || source.enum !== undefined
+    if (reachesScope && isMorph(base) && givesLiterals) return `() => $.type(${base})${chain}`
+    return (isArktype && isArktypeDefinition(base)) || (reachesScope && !isMorph(base))
+      ? predicates.reduce((held, predicate) => `[${held},":",${predicate}]`, base)
+      : `${asRuntime(base)}${chain}`
+  }
+
   /** A `.narrow(...)` argument over any value, reporting `message` when it has one. */
   function valueNarrow(predicate: string, message: string | undefined) {
     return message === undefined
@@ -490,7 +511,7 @@ export function arktype(
       const member = (s: JSONSchema) =>
         callbackType(arktype(s, rootName, isArktype, options), isArktype)
       const ifS = member(condition)
-      const narrows = [
+      const predicates = [
         ...(consequent === undefined
           ? []
           : [
@@ -508,13 +529,7 @@ export function arktype(
               ),
             ]),
       ]
-      return narrows.reduce(
-        (base, predicate) =>
-          isArktype && isArktypeDefinition(base)
-            ? `[${base},":",${predicate}]`
-            : `${asRuntime(base)}.narrow(${predicate})`,
-        node(rest),
-      )
+      return narrowedBy(node(rest), predicates, rest)
     }
     // `additionalProperties` beside a combinator holds the keys the node itself leaves.
     const split = additionalBesideCombinator(current, options?.definitions)
@@ -825,7 +840,7 @@ export function arktype(
         const whole = arktype(inner, rootName, isArktype, options)
         return whole === '"unknown"'
           ? undefined
-          : `(data: unknown) => !${callbackType(whole, isArktype)}.allows(data)`
+          : callbackReturn('(data: unknown)', `!${callbackType(whole, isArktype)}.allows(data)`)
       })()
       // The keywords beside `not` still hold, with or without a `type` among them (#653): the
       // predicate narrows what they take, not any value. Beside nothing that takes fewer values
@@ -833,16 +848,14 @@ export function arktype(
       const base = arktype(withoutNot, rootName, isArktype, options)
       if (withoutNot.type !== undefined || base !== arktypeWrap('"unknown"', withoutNot)) {
         if (!predicate) return base
-        const narrowed =
-          isArktype && isArktypeDefinition(base)
-            ? `[${base},":",${predicate}]`
-            : `${asRuntime(base)}.narrow(${predicate})`
-        return notMessage ? describeWithMessage(narrowed, notMessage) : narrowed
+        return describeWithMessage(narrowedBy(base, [predicate], withoutNot), notMessage)
       }
       if (!predicate) return arktypeWrap('"unknown"', current)
-      const narrowed = `type("unknown").narrow(${predicate})`
-      const expr = notMessage ? `${narrowed}.describe(${JSON.stringify(notMessage)})` : narrowed
-      return arktypeWrap(expr, current)
+      // The `null` of a nullable node is one of the literals ArkType runs the predicate on.
+      const narrowed = isNullable(current)
+        ? narrowedBy('type("unknown")', [predicate], withoutNot)
+        : `type("unknown").narrow(${predicate})`
+      return arktypeWrap(describeWithMessage(narrowed, notMessage), current)
     }
 
     if (current.const !== undefined) {
