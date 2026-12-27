@@ -1,5 +1,13 @@
 # schema-truth
 
+## 0.27.6
+
+### Patch Changes
+
+- [#722](https://github.com/nakita628/truth/pull/722) [`519887d`](https://github.com/nakita628/truth/commit/519887df7863fdc673488ef30e2f9e31237302f0) Thanks [@nakita628](https://github.com/nakita628)! - Generate ArkType modules that type-check and load when a `not` or an `if` holds a `$ref`. TypeScript reported that `$` "implicitly has type 'any'" for such a `not`, and beside `nullable`, a quoted `const` or a longer `enum` either keyword threw `Cannot access '$' before initialization` on import. A list or an object with `x-brand` or `x-readonly` type-checks beside either keyword as well.
+
+- [#776](https://github.com/nakita628/truth/pull/776) [`26a5eac`](https://github.com/nakita628/truth/commit/26a5eacf9b563356673a0dfcf90de5884cbe7a2e) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect, TypeBox, ArkType: a `const` beside a `$ref`, or in an `allOf` member of its own, is checked. It was left out. A `const` or an `enum` beside an `int64`, or beside a number or a boolean read from a parameter, compares the value read. Effect: `const: null` type-checks.
+
 ## 0.27.5
 
 ### Patch Changes
