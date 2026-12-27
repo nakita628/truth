@@ -1,5 +1,13 @@
 # schema-truth
 
+## 0.27.3
+
+### Patch Changes
+
+- [#765](https://github.com/nakita628/truth/pull/765) [`5076b27`](https://github.com/nakita628/truth/commit/5076b27990d946417294953c6ecaf3203e34bb72) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect, ArkType: a `not`, an `if`, a `contains` and a dependent schema compare an `int64` (`uint64`, `bigint`) as the bigint it is read into. A schema in them that compares numbers, such as `"not": { "maximum": 2 }`, refused every value or none.
+
+- [#766](https://github.com/nakita628/truth/pull/766) [`361612c`](https://github.com/nakita628/truth/commit/361612c1e226b8bd02b8bb840e786ca33268a44b) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect, ArkType: a `not` or an `if` that is a member of an `allOf` checks the value read from a query, header, path or cookie parameter. Zod threw an error, Valibot refused valid values, and Effect and ArkType left the condition out.
+
 ## 0.27.2
 
 ### Patch Changes
