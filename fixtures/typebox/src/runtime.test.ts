@@ -28,6 +28,7 @@ import { LimitsSchema as Limits } from '../bigint-defaults/output.ts'
 import { KeysSchema as Keys } from '../property-names/output.ts'
 import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
 import { TuplesSchema as Tuples } from '../prefix-items-shape/output.ts'
+import { RequestSchema as RequiredUndeclaredKey } from '../required-undeclared-key/output.ts'
 import { ListsSchema as Lists } from '../items-list/output.ts'
 import { BesideSchema as AllOfSiblings } from '../allof-siblings/output.ts'
 import { PatternSchema as PatternUnicodeFlag } from '../pattern-unicode-flag/output.ts'
@@ -925,6 +926,21 @@ describe('not (TypeBox checks the keyword on the value)', () => {
 
   it('accepts non-strings', () => {
     expect(Value.Check(NotString, 42)).toBe(true)
+  })
+})
+
+describe('required-undeclared-key: a key only a check asks for stays in the object (#816)', () => {
+  it('gives the key back, with and without the int64', () => {
+    const input = { first: { code: 'a' }, last: { code: 'a', seq: 1 }, named: { code: 'a', seq: 1 }, either: { name: 'a' } }
+    expect(Value.Decode(RequiredUndeclaredKey, input)).toStrictEqual({ first: { code: 'a' }, last: { code: 'a', seq: 1 }, named: { code: 'a', seq: 1 }, either: { name: 'a' } })
+  })
+
+  it.each([{ first: { code: 'a' } }, { first: { code: 'a', seq: 1 } }, { last: { code: 'a' } }, { named: { code: 'a' } }, { either: { name: 'a' } }])('accepts %j', (value) => {
+    expect(Value.Check(RequiredUndeclaredKey, value)).toBe(true)
+  })
+
+  it.each([{ first: {} }, { first: { seq: 1 } }, { last: {} }, { named: { seq: 1 } }, { either: {} }])('rejects %j', (value) => {
+    expect(Value.Check(RequiredUndeclaredKey, value)).toBe(false)
   })
 })
 

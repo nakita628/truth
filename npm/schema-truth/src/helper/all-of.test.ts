@@ -573,3 +573,37 @@ describe('keywordChecks (#753)', () => {
     expect(checks.map(({ keyword, value }) => [keyword, value])).toStrictEqual(expected)
   })
 })
+
+describe('a key only a check asks for stays in the object (#816)', () => {
+  const seq: JSONSchema = {
+    type: 'object',
+    properties: { seq: { type: 'integer', format: 'int64' } },
+  }
+  const keeping = (...keys: readonly string[]): JSONSchema => ({
+    type: 'object',
+    properties: Object.fromEntries(keys.map((key) => [key, {}])),
+  })
+  const definitions: { readonly [name: string]: JSONSchema } = { Code: { required: ['code'] } }
+
+  it.each<[JSONSchema, readonly JSONSchema[]]>([
+    [{ required: ['code'] }, [seq, keeping('code')]],
+    [{ required: ['seq', 'code'] }, [seq, keeping('code')]],
+    [{ $ref: '#/$defs/Code' }, [seq, keeping('code')]],
+    [{ anyOf: [{ required: ['a'] }, { required: ['b'] }] }, [seq, keeping('a', 'b')]],
+    [{ dependentRequired: { seq: ['code'] } }, [seq, keeping('code')]],
+    [{ required: ['seq'] }, [seq]],
+    [{ required: ['constructor'] }, [seq]],
+    [{ minProperties: 1 }, [seq]],
+  ])('%j', (check, expected) => {
+    const folded = foldAllOfMembers([seq, check], false, undefined, definitions)
+    expect(folded).toStrictEqual([{ allOf: expected, not: { not: check } }])
+  })
+
+  it('adds none beside a member that keeps the keys it does not declare', () => {
+    const open: JSONSchema = { ...seq, additionalProperties: true }
+    const check: JSONSchema = { required: ['code'] }
+    expect(foldAllOfMembers([open, check], false)).toStrictEqual([
+      { allOf: [open], not: { not: check } },
+    ])
+  })
+})

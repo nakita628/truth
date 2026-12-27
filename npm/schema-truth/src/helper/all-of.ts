@@ -7,10 +7,11 @@ import {
   isNullTypeMember,
   isPrimitive,
   isShapelessMember,
+  isObjectPrototypeProperty,
 } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { normalizeTypes } from '../utils/index.js'
-import { transformsValues } from './additional-beside.js'
+import { declaredBy, transformsValues } from './additional-beside.js'
 import { bigintDivisor, bigintLiteral } from './bigint.js'
 import { definitionOf } from './default.js'
 import { fractionalMultipleOfTest } from './multiple-of.js'
@@ -454,7 +455,54 @@ function onSentValue(members: readonly JSONSchema[], definitions: SchemaDefiniti
     return type === 'integer' || type === 'number'
   })
   if (checks.length === 0 || isScalar || !transformsValues(readers, definitions)) return members
-  return [checks.map(asCondition).reduce(withCondition, { allOf: readers })]
+  const kept = undeclaredKeys(checks, readers, definitions)
+  const keeper: JSONSchema = {
+    type: 'object',
+    properties: Object.fromEntries(kept.map((key) => [key, {}])),
+  }
+  const allOf = kept.length === 0 ? readers : [...readers, keeper]
+  return [checks.map(asCondition).reduce(withCondition, { allOf })]
+}
+
+/**
+ * The keys the checks ask for that none of the readers declares, and so would leave out of the
+ * object they give back (#816). None where a reader may keep a key it does not declare,
+ * nor a name every object inherits, which TypeBox finds on an object that does not have it.
+ */
+function undeclaredKeys(
+  checks: readonly JSONSchema[],
+  readers: readonly JSONSchema[],
+  definitions: SchemaDefinitions | undefined,
+): readonly string[] {
+  const declared = readers.map((reader) => declaredBy(reader, definitions, new Set()))
+  if (!declared.every((entries) => entries !== undefined)) return []
+  const names = new Set(declared.flat().map(([name]) => name))
+  const asked = checks.flatMap((check) => askedKeys(check, definitions, []))
+  return [...new Set(asked)].filter((key) => !names.has(key) && !isObjectPrototypeProperty(key))
+}
+
+/** The keys a member asks an object for, in its `required` or its `dependentRequired`. */
+function askedKeys(
+  member: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+  seen: readonly string[],
+): readonly string[] {
+  const { $ref } = member
+  const definition =
+    $ref === undefined || seen.includes($ref) ? undefined : definitionOf($ref, definitions)
+  const inner = [
+    ...(member.allOf ?? []),
+    ...(member.anyOf ?? []),
+    ...(member.oneOf ?? []),
+    ...Object.values(member.dependentSchemas ?? {}),
+    ...[definition, member.then, member.else].filter((item) => typeof item === 'object'),
+  ]
+  const reading = $ref === undefined ? seen : [...seen, $ref]
+  return [
+    ...(member.required ?? []),
+    ...Object.values(member.dependentRequired ?? {}).flat(),
+    ...inner.flatMap((item) => askedKeys(item, definitions, reading)),
+  ]
 }
 
 /** A member that checks a value as a condition: the `not` of its `not`, with its message. */

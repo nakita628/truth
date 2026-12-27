@@ -42,6 +42,7 @@ import { CombinedSchema as Combined } from '../allof/output.ts'
 import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.ts'
 import { FilterSchema as ParamDeepObjectFilter } from '../param-deep-object/output.ts'
 import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
+import { RequestSchema as RequiredUndeclaredKey } from '../required-undeclared-key/output.ts'
 import { RequestSchema as KeywordOwnIssues } from '../keyword-own-issues/output.ts'
 import { RequestSchema as TupleItemsMessage } from '../tuple-items-message/output.ts'
 import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/output.ts'
@@ -1181,6 +1182,21 @@ describe('tuple-items-message: an element after the prefix reports its message (
 
   it.each([{ closed: 'x' }, { closed: [1] }, { rest: [1] }])('rejects %j', (value) => {
     expect(TupleItemsMessage.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('required-undeclared-key: a key only a check asks for stays in the object (#816)', () => {
+  it('gives the key back, with and without the int64', () => {
+    const input = { first: { code: 'a' }, last: { code: 'a', seq: 1 }, named: { code: 'a', seq: 1 }, either: { name: 'a' } }
+    expect(RequiredUndeclaredKey.parse(input)).toStrictEqual({ first: { code: 'a' }, last: { code: 'a', seq: 1n }, named: { code: 'a', seq: 1n }, either: { name: 'a' } })
+  })
+
+  it.each([{ first: { code: 'a' } }, { first: { code: 'a', seq: 1 } }, { last: { code: 'a' } }, { named: { code: 'a' } }, { either: { name: 'a' } }])('accepts %j', (value) => {
+    expect(RequiredUndeclaredKey.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ first: {} }, { first: { seq: 1 } }, { last: {} }, { named: { seq: 1 } }, { either: {} }])('rejects %j', (value) => {
+    expect(RequiredUndeclaredKey.safeParse(value).success).toBe(false)
   })
 })
 

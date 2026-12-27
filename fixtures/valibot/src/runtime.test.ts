@@ -43,6 +43,7 @@ import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.t
 import { CodeSchema as LengthMessageCode } from '../length-message/output.ts'
 import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
 import { StringOrNumberSchema as StringOrNumber } from '../anyof/output.ts'
+import { RequestSchema as RequiredUndeclaredKey } from '../required-undeclared-key/output.ts'
 import { RequestSchema as TupleItemsMessage } from '../tuple-items-message/output.ts'
 import { BrandedTypesSchema as BrandedTypes } from '../brand/output.ts'
 import { ASchema as CircularA } from '../circular/output.ts'
@@ -1826,6 +1827,21 @@ describe('list-beside-object-keywords: the keywords of every type hold (#737)', 
 
   it.each([{ payload: [{}] }, { payload: [{ id: '42' }] }, { payload: [null] }, { payload: {} }, { tag: 'a' }, { tag: 6 }, { tag: {} }, { rule: [] }, { rule: { a: 1 } }])('rejects %j', (value) => {
     expect(v.safeParse(ListBesideObjectKeywords, value).success).toBe(false)
+  })
+})
+
+describe('required-undeclared-key: a key only a check asks for stays in the object (#816)', () => {
+  it('gives the key back, with and without the int64', () => {
+    const input = { first: { code: 'a' }, last: { code: 'a', seq: 1 }, named: { code: 'a', seq: 1 }, either: { name: 'a' } }
+    expect(v.parse(RequiredUndeclaredKey, input)).toStrictEqual({ first: { code: 'a' }, last: { code: 'a', seq: 1n }, named: { code: 'a', seq: 1n }, either: { name: 'a' } })
+  })
+
+  it.each([{ first: { code: 'a' } }, { first: { code: 'a', seq: 1 } }, { last: { code: 'a' } }, { named: { code: 'a' } }, { either: { name: 'a' } }])('accepts %j', (value) => {
+    expect(v.safeParse(RequiredUndeclaredKey, value).success).toBe(true)
+  })
+
+  it.each([{ first: {} }, { first: { seq: 1 } }, { last: {} }, { named: { seq: 1 } }, { either: {} }])('rejects %j', (value) => {
+    expect(v.safeParse(RequiredUndeclaredKey, value).success).toBe(false)
   })
 })
 

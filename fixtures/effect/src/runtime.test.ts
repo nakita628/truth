@@ -43,6 +43,7 @@ import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.t
 import { MergedSchema as Merged } from '../allof-message/output.ts'
 import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
 import { StringOrNumberSchema as StringOrNumber } from '../anyof/output.ts'
+import { RequestSchema as RequiredUndeclaredKey } from '../required-undeclared-key/output.ts'
 import { RequestSchema as TupleItemsMessage } from '../tuple-items-message/output.ts'
 import { BrandedTypesSchema as BrandedTypes } from '../brand/output.ts'
 import { ASchema as CircularA } from '../circular/output.ts'
@@ -1024,6 +1025,21 @@ describe('wire-query runtime', () => {
     { ids: ['1', 'x'] },
   ])('rejects %o', (input) => {
     expect(Result.isSuccess(decode(WireQuery, { page: '1', ...input }))).toBe(false)
+  })
+})
+
+describe('required-undeclared-key: a key only a check asks for stays in the object (#816)', () => {
+  it('gives the key back, with and without the int64', () => {
+    const input = { first: { code: 'a' }, last: { code: 'a', seq: 1 }, named: { code: 'a', seq: 1 }, either: { name: 'a' } }
+    expect(Schema.decodeUnknownSync(RequiredUndeclaredKey)(input)).toStrictEqual({ first: { code: 'a' }, last: { code: 'a', seq: 1n }, named: { code: 'a', seq: 1n }, either: { name: 'a' } })
+  })
+
+  it.each([{ first: { code: 'a' } }, { first: { code: 'a', seq: 1 } }, { last: { code: 'a' } }, { named: { code: 'a' } }, { either: { name: 'a' } }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(RequiredUndeclaredKey)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ first: {} }, { first: { seq: 1 } }, { last: {} }, { named: { seq: 1 } }, { either: {} }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(RequiredUndeclaredKey)(value)._tag === 'Success').toBe(false)
   })
 })
 
