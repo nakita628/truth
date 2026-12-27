@@ -570,13 +570,18 @@ export function arktype(
   }
 
   function node(current: JSONSchema): string {
-    // The boolean schema `false` matches no value, wherever it sits (a property, a member).
-    if (isFalseSchema(current)) return '"never"'
     // ArkType has no codec, so the type that replaces a node is its `x-morph`: a complete type
     // there (`type("Date").pipe(...)`) replaces the node, whatever the node is, and a chain
     // fragment (`.pipe(...)`, which starts with a dot) is appended to the node, as before (#610).
     const replacement = readCodeExtension(current, 'x-morph', options)
     if (replacement !== undefined && !isChainFragment(replacement)) return replacement
+    // The boolean schema `false` matches no value, wherever it sits (a property, a member).
+    if (isFalseSchema(current)) {
+      const message = current['x-not-message'] ?? current['x-error-message']
+      return message === undefined
+        ? '"never"'
+        : `type("never").describe(${JSON.stringify(message)})`
+    }
     const checkedValue = replacement === undefined ? checkedReadValue(current) : undefined
     if (checkedValue !== undefined) return checkedValue
     // A conditional on a node that is not an object is checked on the value the node read.

@@ -535,12 +535,17 @@ export function effect(
   }
 
   function node(current: JSONSchema): string {
-    // The boolean schema `false` matches no value, wherever it sits (a property, a member).
-    if (isFalseSchema(current)) return 'Schema.Never'
     // `x-codec` is a complete expression of the library that replaces the node, whatever the
     // node is (#610). Read only with `unsafeCodeExtensions`.
     const codec = readCodeExtension(current, 'x-codec', options)
     if (codec !== undefined) return codec
+    // The boolean schema `false` matches no value, wherever it sits (a property, a member).
+    if (isFalseSchema(current)) {
+      const message = current['x-not-message'] ?? current['x-error-message']
+      return message === undefined
+        ? 'Schema.Never'
+        : `Schema.Never.annotate(${effectError(message)})`
+    }
     // A conditional on a node that is not an object is checked on the value the node read.
     const conditional = conditionalOf(current)
     if (conditional !== undefined) {

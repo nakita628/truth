@@ -46,6 +46,7 @@ import { UserSchema as ErrorUser } from '../error-messages/output.ts'
 import { UserSchema as MetaUser } from '../meta/output.ts'
 import { OrderSchema as Order } from '../nested/output.ts'
 import { NotStringSchema as NotString } from '../not/output.ts'
+import { BatchSchema as NotAnyValue } from '../not-any-value/output.ts'
 import { ShapeSchema as Shape } from '../oneof/output.ts'
 import { ConfigSchema as ReadonlyConfig } from '../readonly/output.ts'
 import { Schema as SelfSchema } from '../self-reference/output.ts'
@@ -1858,6 +1859,16 @@ describe('valibot fixtures: unevaluated-branches runtime', () => {
     { c2: 1 },
   ])('rejects %j, which has a key nothing declares', (value) => {
     expect(v.safeParse(UnevaluatedBranchesSchema, value).success).toBe(false)
+  })
+})
+
+describe('not-any-value: a not of any value refuses every value (#736)', () => {
+  it.each([{}, { empty: [{ id: 1 }] }, { always: [{ id: 1 }] }, { kept: null }, { kept: 1 }])('accepts %j', (value) => {
+    expect(v.safeParse(NotAnyValue, value).success).toBe(true)
+  })
+
+  it.each([{ empty: [{}] }, { empty: [null] }, { always: [{}] }, { always: [{ id: 'a' }] }, { gone: 1 }, { gone: null }, { both: 'a' }])('rejects %j', (value) => {
+    expect(v.safeParse(NotAnyValue, value).success).toBe(false)
   })
 })
 

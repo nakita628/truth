@@ -1,0 +1,65 @@
+{
+  "title": "Batch",
+  "type": "object",
+  "properties": {
+    "empty": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "not": {}
+          }
+        ]
+      }
+    },
+    "always": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "not": true
+          }
+        ]
+      }
+    },
+    "gone": {
+      "not": {},
+      "x-not-message": "gone"
+    },
+    "both": {
+      "allOf": [
+        {
+          "type": "string"
+        },
+        {
+          "not": {}
+        }
+      ]
+    },
+    "kept": {
+      "not": false
+    }
+  }
+}

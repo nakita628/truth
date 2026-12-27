@@ -60,6 +60,15 @@ describe('guard', () => {
       [true, false],
       [{}, false],
       [undefined, false],
+      [{ not: true }, true],
+      [{ not: {} }, true],
+      [{ type: 'string', not: {} }, true],
+      [{ not: { description: 'any', 'x-note': 1 } }, true],
+      [{ allOf: [{ type: 'string' }, { not: {} }] }, true],
+      [{ allOf: [{ type: 'string' }, false] }, true],
+      [{ not: false }, false],
+      [{ not: { note: 1 } }, false],
+      [{ anyOf: [{ type: 'string' }, { not: {} }] }, false],
     ])('isFalseSchema(%j) → %s', (value, expected) => {
       expect(isFalseSchema(value)).toBe(expected)
     })

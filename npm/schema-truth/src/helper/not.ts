@@ -1,3 +1,4 @@
+import { ANNOTATION_KEYS } from '../constants/index.js'
 import { hasCombinator, isNullable, isPrimitive, isSchemaObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { normalizeTypes } from '../utils/index.js'
@@ -43,23 +44,6 @@ function notTypeBody(type: string, param: string) {
       return undefined
   }
 }
-
-/** The keys of a schema that say nothing about which values it takes. */
-const ANNOTATION_KEYS: ReadonlySet<string> = new Set([
-  'title',
-  'description',
-  '$comment',
-  '$id',
-  '$schema',
-  '$defs',
-  'definitions',
-  'default',
-  'deprecated',
-  'example',
-  'examples',
-  'readOnly',
-  'writeOnly',
-])
 
 /** The keywords of `schema` that decide which values it takes: no annotation, no `x-` extension. */
 export function decidingKeywords(schema: object) {

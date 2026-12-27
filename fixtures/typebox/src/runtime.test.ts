@@ -29,6 +29,7 @@ import { BesideSchema as AllOfSiblings } from '../allof-siblings/output.ts'
 import { BesideSchema as UnionBesideType } from '../union-beside-type/output.ts'
 import { ConditionalSchema as Conditional } from '../conditional-beside/output.ts'
 import { BatchSchema as Batch } from '../ref-array-items/output.ts'
+import { BatchSchema as NotAnyValue } from '../not-any-value/output.ts'
 import { LabelsSchema as RecordRequired } from '../record-required/output.ts'
 import { ClosedSchema as AdditionalBesideAllOf } from '../additional-beside-allof/output.ts'
 import { RefSiblingsSchema as RefSiblings } from '../ref-siblings/output.ts'
@@ -923,6 +924,16 @@ describe('circular (mutually recursive Type.Cyclic)', () => {
 
   it('rejects a non-object deeper in the chain', () => {
     expect(Value.Check(CircularA, { b: { a: 1 } })).toBe(false)
+  })
+})
+
+describe('not-any-value: a not of any value refuses every value (#736)', () => {
+  it.each([{}, { empty: [{ id: 1 }] }, { always: [{ id: 1 }] }, { kept: null }, { kept: 1 }])('accepts %j', (value) => {
+    expect(Value.Check(NotAnyValue, value)).toBe(true)
+  })
+
+  it.each([{ empty: [{}] }, { empty: [null] }, { always: [{}] }, { always: [{ id: 'a' }] }, { gone: 1 }, { gone: null }, { both: 'a' }])('rejects %j', (value) => {
+    expect(Value.Check(NotAnyValue, value)).toBe(false)
   })
 })
 
