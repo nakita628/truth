@@ -61,18 +61,13 @@ describe('string', () => {
     [{ type: 'string', format: 'e164' }, 'z.e164()'],
     [{ type: 'string', format: 'ksuid' }, 'z.ksuid()'],
     [{ type: 'string', format: 'xid' }, 'z.xid()'],
-    [
-      { type: 'string', format: 'creditCard' },
-      String.raw`z.string().regex(/^\d{12,19}$/).refine((val)=>{let sum=0;for(let i=0;i<val.length;i++){let digit=globalThis.Number(val[val.length-1-i]);if(i%2===1){digit*=2;if(digit>9)digit-=9}sum+=digit}return sum%10===0})`,
-    ],
+    [{ type: 'string', format: 'creditCard' }, 'z.creditCard()'],
     [
       { type: 'string', format: 'creditcard', 'x-error-message': 'bad card' },
-      String.raw`z.string({error:"bad card"}).regex(/^\d{12,19}$/,{error:"bad card"}).refine((val)=>{let sum=0;for(let i=0;i<val.length;i++){let digit=globalThis.Number(val[val.length-1-i]);if(i%2===1){digit*=2;if(digit>9)digit-=9}sum+=digit}return sum%10===0},{error:"bad card"})`,
+      'z.creditCard({error:"bad card"})',
     ],
-    [
-      { type: 'string', format: 'iban' },
-      String.raw`z.string().regex(/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/).refine((val)=>{let rest=0;for(const char of val.slice(4)+val.slice(0,4)){const n=globalThis.Number.parseInt(char,36);rest=(n>9?rest*100+n:rest*10+n)%97}return rest===1})`,
-    ],
+    [{ type: 'string', format: 'iban' }, 'z.iban()'],
+    [{ type: 'string', format: 'currencyCode' }, 'z.currencyCode()'],
     [{ type: 'string', format: 'duration' }, 'z.iso.duration()'],
     [{ type: 'string', format: 'binary' }, 'z.file()'],
     [{ type: 'string', format: 'toLowerCase' }, 'z.string().toLowerCase()'],

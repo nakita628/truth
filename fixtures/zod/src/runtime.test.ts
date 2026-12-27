@@ -1298,6 +1298,15 @@ describe('zod fixtures: parameter serialization runtime', () => {
 })
 
 describe('zod fixtures: string-formats runtime', () => {
+  it.each([
+    ['card', '4111111111111112', 'credit_card', 'Invalid credit card number'],
+    ['iban', 'GB82WEST12345698765433', 'iban', 'Invalid IBAN'],
+    ['currency', 'ZZZ', 'currency_code', 'Invalid currency code'],
+  ])('%s refuses %j as Zod words it (#752)', (key, value, format, message) => {
+    const issue = StringFormats.partial().safeParse({ [key]: value }).error?.issues[0]
+    expect(issue).toMatchObject({ code: 'invalid_format', format, message })
+  })
+
   it('reads int64 / uint64 from a JSON number or a string of digits', () => {
     expect(
       StringFormats.parse({ id: 9007199254740991, size: '18446744073709551615', kind: '2' }),

@@ -1,4 +1,3 @@
-import { ISO_4217_CURRENCY_CODES } from '../../../constants/index.js'
 import { hasFixedLength } from '../../../guard/index.js'
 import { timePattern } from '../../../helper/format.js'
 import { zodBaseError, zodErrorPart } from '../../../helper/index.js'
@@ -40,6 +39,9 @@ export function string(schema: JSONSchema) {
     duration: 'iso.duration()',
     binary: 'file()',
     jwt: 'jwt()',
+    creditcard: 'creditCard()',
+    iban: 'iban()',
+    currencycode: 'currencyCode()',
   } as const
 
   /** The formats that normalise the value rather than check it, keyed by the lower-cased format. */
@@ -48,10 +50,6 @@ export function string(schema: JSONSchema) {
     tolowercase: '.toLowerCase()',
     touppercase: '.toUpperCase()',
   } as const
-
-  const LUHN_CHECK = `(val)=>{let sum=0;for(let i=0;i<val.length;i++){let digit=globalThis.Number(val[val.length-1-i]);if(i%2===1){digit*=2;if(digit>9)digit-=9}sum+=digit}return sum%10===0}`
-
-  const IBAN_CHECK = `(val)=>{let rest=0;for(const char of val.slice(4)+val.slice(0,4)){const n=globalThis.Number.parseInt(char,36);rest=(n>9?rest*100+n:rest*10+n)%97}return rest===1}`
 
   /**
    * The checks chained onto `z.string()` for a format Zod has no validator of its own for,
@@ -64,15 +62,6 @@ export function string(schema: JSONSchema) {
     if (format === 'time' && schema['x-isoOffset'] !== false) {
       const precision = schema['x-isoPrecision']
       return `.regex(${timePattern(typeof precision === 'number' ? precision : undefined, true)}${errorPart})`
-    }
-    if (format === 'creditcard') {
-      return `${String.raw`.regex(/^\d{12,19}$/${errorPart})`}.refine(${LUHN_CHECK}${errorPart})`
-    }
-    if (format === 'iban') {
-      return `${String.raw`.regex(/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/${errorPart})`}.refine(${IBAN_CHECK}${errorPart})`
-    }
-    if (format === 'currencycode') {
-      return `.regex(/^(?:${ISO_4217_CURRENCY_CODES.join('|')})$/${errorPart})`
     }
     return undefined
   }
