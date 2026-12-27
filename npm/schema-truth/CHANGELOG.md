@@ -1,5 +1,13 @@
 # schema-truth
 
+## 0.27.8
+
+### Patch Changes
+
+- [#783](https://github.com/nakita628/truth/pull/783) [`2a9480f`](https://github.com/nakita628/truth/commit/2a9480fd3862d0984991ab8e23740b6ba13d211e) Thanks [@nakita628](https://github.com/nakita628)! - TypeBox, ArkType: a `const` or an `enum` that holds an object or an array is compared by content, inside a `not` too. Any value was accepted.
+
+- [#784](https://github.com/nakita628/truth/pull/784) [`41f5981`](https://github.com/nakita628/truth/commit/41f5981d046d2eb6385c3a34a9e58d8db401d8de) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect, TypeBox, ArkType: on a schema with no `type`, the keywords of a list, a string or a number are checked beside those of an object, such as `items` beside `required`. They were left out.
+
 ## 0.27.7
 
 ### Patch Changes
