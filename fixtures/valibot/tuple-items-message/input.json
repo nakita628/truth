@@ -1,0 +1,58 @@
+{
+  "title": "Request",
+  "type": "object",
+  "properties": {
+    "closed": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "string"
+        }
+      ],
+      "items": false,
+      "x-items-message": "extra"
+    },
+    "rest": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "string"
+        }
+      ],
+      "items": {
+        "type": "number"
+      },
+      "x-items-message": "extra"
+    },
+    "unevaluated": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "string"
+        }
+      ],
+      "unevaluatedItems": false,
+      "x-unevaluatedItems-message": "extra"
+    },
+    "node": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "string"
+        }
+      ],
+      "items": false,
+      "x-error-message": "extra"
+    },
+    "most": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "string"
+        }
+      ],
+      "maxItems": 1,
+      "x-maxItems-message": "extra"
+    }
+  }
+}

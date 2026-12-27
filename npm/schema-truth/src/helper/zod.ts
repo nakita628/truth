@@ -31,9 +31,23 @@ export function forwardIssue(message: string) {
   ).join('')
 }
 
-/** A message for the issues under the value (with a path); the root's own issues keep theirs. */
-export function nestedIssueMessageWrap(inner: string, msg: string) {
-  const msgExpr = `issue.path.length>0?${issueMessageExpression(msg)}:issue.message`
+/**
+ * A message for the issues under the value (with a path); the root's own issues keep theirs.
+ * `rest` is the message for the elements of a tuple from an index on (#754).
+ */
+export function nestedIssueMessageWrap(
+  inner: string,
+  msg: string | undefined,
+  rest?: { readonly from: number; readonly message: string },
+) {
+  const nested =
+    msg === undefined
+      ? 'issue.message'
+      : `issue.path.length>0?${issueMessageExpression(msg)}:issue.message`
+  const msgExpr =
+    rest === undefined
+      ? nested
+      : `globalThis.Number(issue.path[0])>=${rest.from}?${issueMessageExpression(rest.message)}:${nested}`
   return `(()=>{const Schema=${inner};return z.unknown().check((ctx)=>{const result=Schema.safeParse(ctx.value);if(!result.success){for(const issue of result.error.issues){${forwardIssue(msgExpr)}}}}).pipe(Schema)})()`
 }
 

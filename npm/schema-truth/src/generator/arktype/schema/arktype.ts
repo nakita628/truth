@@ -37,6 +37,7 @@ import {
   enumWithoutWrappedNull,
   arktypePreprocess,
   arktypeWrap as _arktypeWrap,
+  tupleShape,
   constraintChecks,
   foldAllOfMembers,
   hasParameterSerialization,
@@ -1043,9 +1044,15 @@ export function arktype(
       prefixItems: readonly JSONSchema[],
       restSchema: JSONSchema | boolean | undefined,
     ) => {
+      const { restMessage } = tupleShape(current)
       const positions = prefixItems.map((s) => `[${arktype(s, rootName, isArktype, options)},"?"]`)
       const rest = isSchemaObject(restSchema)
-        ? [`"..."`, restArray(arktype(restSchema, rootName, isArktype, options))]
+        ? [
+            `"..."`,
+            restArray(
+              describeWithMessage(arktype(restSchema, rootName, isArktype, options), restMessage),
+            ),
+          ]
         : restSchema === false
           ? []
           : [`"..."`, `"unknown[]"`]

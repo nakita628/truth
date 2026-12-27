@@ -43,6 +43,7 @@ import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.t
 import { CodeSchema as LengthMessageCode } from '../length-message/output.ts'
 import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
 import { StringOrNumberSchema as StringOrNumber } from '../anyof/output.ts'
+import { RequestSchema as TupleItemsMessage } from '../tuple-items-message/output.ts'
 import { BrandedTypesSchema as BrandedTypes } from '../brand/output.ts'
 import { ASchema as CircularA } from '../circular/output.ts'
 import { UserSchema as DefsUser } from '../$defs/output.ts'
@@ -1825,6 +1826,20 @@ describe('list-beside-object-keywords: the keywords of every type hold (#737)', 
 
   it.each([{ payload: [{}] }, { payload: [{ id: '42' }] }, { payload: [null] }, { payload: {} }, { tag: 'a' }, { tag: 6 }, { tag: {} }, { rule: [] }, { rule: { a: 1 } }])('rejects %j', (value) => {
     expect(v.safeParse(ListBesideObjectKeywords, value).success).toBe(false)
+  })
+})
+
+describe('tuple-items-message: an element after the prefix reports its message (#754)', () => {
+  it.each([{ closed: ['a', 1] }, { rest: ['a', 'b'] }, { rest: ['a', 1, 'b'] }, { unevaluated: ['a', 1] }, { node: ['a', 1] }, { most: ['a', 1] }])('%j reports the message', (value) => {
+    expect(v.safeParse(TupleItemsMessage, value).issues?.map((issue) => issue.message)).toStrictEqual(['extra'])
+  })
+
+  it.each([{}, { closed: ['a'] }, { closed: [] }, { rest: ['a', 1, 2] }, { unevaluated: ['a'] }])('accepts %j', (value) => {
+    expect(v.safeParse(TupleItemsMessage, value).success).toBe(true)
+  })
+
+  it.each([{ closed: 'x' }, { closed: [1] }, { rest: [1] }])('rejects %j', (value) => {
+    expect(v.safeParse(TupleItemsMessage, value).success).toBe(false)
   })
 })
 

@@ -997,10 +997,13 @@ export function effect(
         const tuple = `Schema.Tuple([${items.join(',')}])`
         const nodeMessage = current['x-error-message']
         const annotation = nodeMessage ? `.annotate(${effectError(nodeMessage)})` : ''
+        const { restMessage } = shape
+        const restSchema =
+          typeof shape.rest === 'object'
+            ? effect(shape.rest, rootName, isEffect, options)
+            : 'Schema.Unknown'
         const positions =
-          shape.rest === 'closed'
-            ? tuple
-            : `Schema.TupleWithRest(${tuple},[${shape.rest === 'open' ? 'Schema.Unknown' : effect(shape.rest, rootName, isEffect, options)}])`
+          shape.rest === 'closed' ? tuple : `Schema.TupleWithRest(${tuple},[${restSchema}])`
         const lengths = [
           ...(shape.min === undefined
             ? []
@@ -1019,7 +1022,15 @@ export function effect(
         const wrapped = prefixItemsMessage
           ? elementMessageWrap(tupleExpr, prefixItemsMessage)
           : tupleExpr
-        return effectWrap(wireArray(wrapped), current)
+        const restTest =
+          typeof shape.rest === 'object'
+            ? `input.slice(${shape.prefix.length}).every((item)=>${effectTakes(shape.rest, effectEncoded(shape.rest, restSchema, options), 'item', options)})`
+            : `input.length<=${shape.prefix.length}`
+        const checked =
+          restMessage === undefined
+            ? wrapped
+            : `Schema.Unknown.check(Schema.makeFilter((input)=>!globalThis.Array.isArray(input)||${restTest}${effectErrorPart(restMessage)})).pipe(Schema.decodeTo(${wrapped}))`
+        return effectWrap(wireArray(checked), current)
       }
       // `items`, or the `unevaluatedItems` that holds the elements without it (#640).
       const element = arrayElementOf(current)

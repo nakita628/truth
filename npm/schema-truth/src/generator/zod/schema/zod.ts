@@ -599,8 +599,7 @@ export function zod(
           const item = zod(s, rootName, isZod, options)
           return i < shape.required ? item : `${item}.optional()`
         })
-        const unevaluatedItemsMessage = current['x-unevaluatedItems-message']
-        const unevaluatedItemsError = zodErrorPart(unevaluatedItemsMessage)
+        const { restMessage } = shape
         const rest =
           shape.rest === 'closed'
             ? undefined
@@ -609,9 +608,9 @@ export function zod(
               : zod(shape.rest, rootName, isZod, options)
         const tupleArgs = rest ? `[${items.join(',')}],${rest}` : `[${items.join(',')}]`
         const tupleError =
-          current.unevaluatedItems === false && unevaluatedItemsMessage
-            ? unevaluatedItemsError
-            : baseError
+          shape.rest !== 'closed' || restMessage === undefined || restMessage === errorMessage
+            ? baseError
+            : `,{error:(issue)=>issue.code==='too_big'?${issueMessageExpression(restMessage)}:${errorMessage ? issueMessageExpression(errorMessage) : 'undefined'}}`
         const tupleLength = [
           ...(shape.min === undefined
             ? []
@@ -622,9 +621,14 @@ export function zod(
         ].join('')
         const tupleExpr = `z.tuple(${tupleArgs}${tupleError})${tupleLength}${containsChain}`
         const prefixItemsMessage = current['x-prefixItems-message']
-        const wrapped = prefixItemsMessage
-          ? nestedIssueMessageWrap(tupleExpr, prefixItemsMessage)
-          : tupleExpr
+        const restIssue =
+          restMessage === undefined || shape.rest === 'closed'
+            ? undefined
+            : { from: shape.prefix.length, message: restMessage }
+        const wrapped =
+          prefixItemsMessage || restIssue
+            ? nestedIssueMessageWrap(tupleExpr, prefixItemsMessage, restIssue)
+            : tupleExpr
         return readonly(zodWrap(wireArray(wrapped), current))
       }
       // An `items` list is `prefixItems` by now (`sanitizeSchema`, #297); see `itemsSchemaOf`.

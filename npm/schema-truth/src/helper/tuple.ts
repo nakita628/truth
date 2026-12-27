@@ -13,6 +13,8 @@ export type TupleShape = {
   readonly min: number | undefined
   /** A greatest length the positions do not already ask for. */
   readonly max: number | undefined
+  /** The message for an element after the prefix that the tuple does not take (#754). */
+  readonly restMessage: string | undefined
 }
 
 /**
@@ -32,6 +34,13 @@ export function tupleShape(schema: JSONSchema): TupleShape {
   const restSchema = isItemsRest ? schema.items : schema.unevaluatedItems
   const written = isSchemaObject(restSchema) ? restSchema : restSchema === false ? 'closed' : 'open'
   const rest = maxItems !== undefined && maxItems <= prefix.length ? 'closed' : written
+  const closedMessage =
+    written === 'closed'
+      ? undefined
+      : (schema['x-maxItems-message'] ?? schema['x-length-message'] ?? schema['x-error-message'])
+  const writtenMessage = isItemsRest
+    ? schema['x-items-message']
+    : schema['x-unevaluatedItems-message']
   return {
     prefix,
     required: Math.min(minItems ?? 0, prefix.length),
@@ -41,5 +50,15 @@ export function tupleShape(schema: JSONSchema): TupleShape {
       maxItems !== undefined && (maxItems < prefix.length || (rest !== 'closed' && maxItems > 0))
         ? maxItems
         : undefined,
+    // An element that fails a schema has a message of its own; one past the end has none but
+    // that of the keyword that closes the tuple, then the node's.
+    restMessage:
+      rest === 'open'
+        ? undefined
+        : rest !== 'closed'
+          ? writtenMessage
+          : written === 'closed'
+            ? (writtenMessage ?? schema['x-error-message'])
+            : closedMessage,
   }
 }

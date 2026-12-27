@@ -42,6 +42,7 @@ import { CombinedSchema as Combined } from '../allof/output.ts'
 import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.ts'
 import { FilterSchema as ParamDeepObjectFilter } from '../param-deep-object/output.ts'
 import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
+import { RequestSchema as TupleItemsMessage } from '../tuple-items-message/output.ts'
 import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/output.ts'
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
 import { FormatsSchema as StringFormats } from '../string-formats/output.ts'
@@ -1165,6 +1166,20 @@ describe('zod fixtures: length-message runtime', () => {
         },
       ])
     }
+  })
+})
+
+describe('tuple-items-message: an element after the prefix reports its message (#754)', () => {
+  it.each([{ closed: ['a', 1] }, { rest: ['a', 'b'] }, { rest: ['a', 1, 'b'] }, { unevaluated: ['a', 1] }, { node: ['a', 1] }, { most: ['a', 1] }])('%j reports the message', (value) => {
+    expect(TupleItemsMessage.safeParse(value).error?.issues.map((issue) => issue.message)).toStrictEqual(['extra'])
+  })
+
+  it.each([{}, { closed: ['a'] }, { closed: [] }, { rest: ['a', 1, 2] }, { unevaluated: ['a'] }])('accepts %j', (value) => {
+    expect(TupleItemsMessage.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ closed: 'x' }, { closed: [1] }, { rest: [1] }])('rejects %j', (value) => {
+    expect(TupleItemsMessage.safeParse(value).success).toBe(false)
   })
 })
 

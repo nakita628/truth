@@ -1582,7 +1582,9 @@ describe('zod', () => {
           unevaluatedItems: false,
           'x-unevaluatedItems-message': 'no extras',
         }),
-      ).toBe('z.tuple([z.string().optional(),z.boolean().optional()],{error:"no extras"})')
+      ).toBe(
+        `z.tuple([z.string().optional(),z.boolean().optional()],{error:(issue)=>issue.code==='too_big'?"no extras":undefined})`,
+      )
     })
 
     it('emits z.tuple with rest argument when unevaluatedItems is a schema', () => {
