@@ -1,11 +1,12 @@
 import { INTEGER_TEXT_PATTERN, NUMBER_RANGES } from '../constants/index.js'
-import { isSchemaObject } from '../guard/index.js'
+import { isSchemaNode, isSchemaObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { isBigintDigits, normalizeTypes, ownValue, walkOnce } from '../utils/index.js'
 import { bigintFormatOf, bigintWireText, isBigintSchema, isBigintWire } from './bigint.js'
 import { coerceDefault, definitionOf } from './default.js'
 import type { DefaultSchema } from './default.js'
 import { makeOwnKey } from './identifier.js'
+import { typeListUnion } from './sanitize.js'
 import { examplesOf, itemsSchemaOf } from './schema.js'
 import type { SchemaDefinitions } from './schema.js'
 import { jsonLiteral } from './value.js'
@@ -79,21 +80,9 @@ export function typeboxDefaultOpt(
   return [`default:${formatLiteral}`]
 }
 
-/** The types in the order `typebox()` reads them: the first one it finds is emitted. */
-const TYPEBOX_TYPE_ORDER = [
-  'string',
-  'number',
-  'integer',
-  'boolean',
-  'array',
-  'object',
-  'date',
-] as const
-
 /**
  * The schema as the TypeBox node it is emitted as, for reading its default. A node of
- * several types is the first one `typebox()` reads (`['integer', 'string']` is a
- * `Type.String`, which takes `"5"`, not `5`), and a node with `properties` is an object.
+ * several types is the union of them, and a node with `properties` is an object.
  * A union is read from the keyword `typebox()` emits (`oneOf` before `anyOf`; an empty one
  * is a `Type.Any`, nullable as the node is), each member as it is emitted, leaving out a
  * member emitted as a `Type.BigInt`, which no number default fits, so the default is read
@@ -197,11 +186,14 @@ function emittedNode(
     )
     return { ...keyed, type: types.includes('null') ? ['object', 'null'] : 'object', properties }
   }
-  const first = TYPEBOX_TYPE_ORDER.find((type) => types.includes(type))
+  // `typebox()` reads a list of types as the union of them (#760).
+  const listed = typeListUnion(schema)
+  if (isSchemaNode(listed)) return emitted(listed)
+  // An `integer` beside a `number` is a `Type.Number`.
   const node: JSONSchema =
-    first === undefined || types.filter((type) => type !== 'null').length < 2
-      ? keyed
-      : { ...keyed, type: types.includes('null') ? [first, 'null'] : first }
+    types.includes('integer') && types.includes('number')
+      ? { ...keyed, type: types.includes('null') ? ['number', 'null'] : 'number' }
+      : keyed
   // So are an array default's items: a `prefixItems` tuple's positions, and a draft-04
   // `items` list, which `typebox()` emits as an array of its first schema.
   const items = itemsSchemaOf(node.items)

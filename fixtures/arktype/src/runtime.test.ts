@@ -70,6 +70,7 @@ import { QuerySchema as WireUnionRefMorph } from '../wire-union-ref-morph/output
 import { UntypedSchema as Untyped } from '../untyped-keywords/output.ts'
 import { TypedInheritedSchema as TypedInherited } from '../required-inherited-typed/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
+import { SearchSchema as TypeList } from '../type-list/output.ts'
 import { QuerySchema as WireQuery } from '../wire-query/output.ts'
 import { QuerySchema as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { QuerySchema as WireAllOfDefault } from '../wire-allof-default/output.ts'
@@ -1702,6 +1703,16 @@ describe('wire-scope-nullable (#242)', () => {
     })
     expect(WireScopeNullableQuery({ branded: 'null' })).toStrictEqual({ branded: null })
     expect(WireScopeNullableQuery({ branded: '' })).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('type-list: a list of types with an array or an object takes each of them (#760)', () => {
+  it.each([{}, { tags: 'ab' }, { tags: ['a'] }, { owner: { name: 'a' } }, { owner: 'a' }, { owner: null }, { limit: 1 }, { limit: '' }, { node: [1] }, { node: { id: 1 } }])('accepts %j', (value) => {
+    expect(!(TypeList(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ tags: 'a' }, { tags: [1] }, { tags: 1 }, { owner: {} }, { owner: 1 }, { limit: 0 }, { limit: true }, { node: ['a'] }, { node: {} }, { node: 'a' }])('rejects %j', (value) => {
+    expect(!(TypeList(value) instanceof type.errors)).toBe(false)
   })
 })
 

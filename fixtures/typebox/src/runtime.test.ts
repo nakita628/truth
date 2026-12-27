@@ -37,6 +37,7 @@ import { StringOrNumberSchema as AnyofStringOrNumber } from '../anyof/output.ts'
 import { ASchema as CircularA } from '../circular/output.ts'
 import { ASchema as DefinitionsA } from '../definitions/output.ts'
 import { PetSchema as DiscriminatedPet } from '../discriminated-union/output.ts'
+import { SearchSchema as TypeList } from '../type-list/output.ts'
 import { UserSchema as ErrUser } from '../error-messages/output.ts'
 import { ConditionalSchema as IfThenElseConditional } from '../if-then-else/output.ts'
 import { CodeSchema as LengthMessageCode } from '../length-message/output.ts'
@@ -1070,7 +1071,7 @@ describe('fixed-width-range (#121)', () => {
 describe('default-emitted (#127)', () => {
   it('fills defaults the emitted properties and items accept', () => {
     const value = Value.Default(Defaults, {})
-    expect(value).toStrictEqual({ box: { n: '5' }, list: ['5', '6'] })
+    expect(value).toStrictEqual({ box: { n: 5 }, list: [5, 6] })
     expect(Value.Check(Defaults, value)).toBe(true)
   })
 })
@@ -1102,7 +1103,7 @@ describe('default-depth (#166)', () => {
     const filled = Value.Default(DefaultDepth, {})
     expect(Value.Check(DefaultDepth, filled)).toBe(true)
     expect(filled).toStrictEqual({
-      loose: { n: '5', extra: 'x' },
+      loose: { n: 5, extra: 'x' },
       record: { a: 1 },
       pattern: { id: 'a', n1: 2 },
       tuple: [3, '4'],
@@ -1174,6 +1175,16 @@ describe('combinator-beside (#321)', () => {
     { any: 1 },
   ])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
+  })
+})
+
+describe('type-list: a list of types with an array or an object takes each of them (#760)', () => {
+  it.each([{}, { tags: 'ab' }, { tags: ['a'] }, { owner: { name: 'a' } }, { owner: 'a' }, { owner: null }, { limit: 1 }, { limit: '' }, { node: [1] }, { node: { id: 1 } }])('accepts %j', (value) => {
+    expect(Value.Check(TypeList, value)).toBe(true)
+  })
+
+  it.each([{ tags: 'a' }, { tags: [1] }, { tags: 1 }, { owner: {} }, { owner: 1 }, { limit: 0 }, { limit: true }, { node: ['a'] }, { node: {} }, { node: 'a' }])('rejects %j', (value) => {
+    expect(Value.Check(TypeList, value)).toBe(false)
   })
 })
 

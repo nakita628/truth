@@ -228,10 +228,137 @@ function sanitizeObject(schema: { readonly [k: string]: unknown }) {
     const conformed = conform(shape, value)
     if (conformed !== undefined) out[key] = conformed
   }
-  return withAllOfSiblings(withConditionalMember(withRefSiblings(withPrefixItems(out))))
+  return withAllOfSiblings(
+    withConditionalMember(withRefSiblings(withTypeMembers(withPrefixItems(out)))),
+  )
 }
 
 /** Whether `key` is a keyword of a conditional or the message one of them reports. */
+/** The keywords that apply to a value of some types only, with those types. */
+const TYPES_OF_KEYWORD: ReadonlyMap<string, readonly string[]> = new Map(
+  Object.entries({
+    string: [
+      'minLength',
+      'maxLength',
+      'pattern',
+      'contentMediaType',
+      'contentEncoding',
+      'contentSchema',
+      'x-emailPattern',
+      'x-emailRegex',
+      'x-endsWith',
+      'x-hashAlg',
+      'x-hashEnc',
+      'x-includes',
+      'x-isoLocal',
+      'x-isoOffset',
+      'x-isoPrecision',
+      'x-jwtAlg',
+      'x-lowercase',
+      'x-macDelimiter',
+      'x-normalize',
+      'x-startsWith',
+      'x-stringbool',
+      'x-toLowerCase',
+      'x-toUpperCase',
+      'x-trim',
+      'x-uppercase',
+      'x-urlHostname',
+      'x-urlNormalize',
+      'x-urlProtocol',
+      'x-uuidVersion',
+    ],
+    'number,integer': ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf'],
+    'string,number,integer': ['format'],
+    'string,number,integer,boolean': ['x-coerce'],
+    object: [
+      'properties',
+      'required',
+      'additionalProperties',
+      'patternProperties',
+      'propertyNames',
+      'minProperties',
+      'maxProperties',
+      'dependentRequired',
+      'dependentSchemas',
+      'dependencies',
+      'unevaluatedProperties',
+    ],
+    array: [
+      'items',
+      'prefixItems',
+      'contains',
+      'minItems',
+      'maxItems',
+      'uniqueItems',
+      'minContains',
+      'maxContains',
+      'unevaluatedItems',
+    ],
+  }).flatMap(([types, keywords]) =>
+    keywords.map((keyword) => [keyword, types.split(',')] as const),
+  ),
+)
+
+/** The types a keyword, or its `x-<keyword>-message`, applies to. */
+function typesOfKeyword(key: string) {
+  return TYPES_OF_KEYWORD.get(/^x-(.+)-message$/u.exec(key)?.[1] ?? key)
+}
+
+/**
+ * A list of types read as the `anyOf` of one member for each: `{ type: ['array', 'string'],
+ * items, minLength }` is `{ anyOf: [{ type: 'array', items }, { type: 'string', minLength }] }`.
+ * A keyword goes to the types it applies to (Core 2020-12 §7.6.1), an `x-error-message` to
+ * every member, and what describes or wraps the node stays.
+ *
+ * With a `const` or an `enum` the values say the type. A list with no keyword of its types
+ * beside a `$ref` or a combinator repeats what that says, and is left as it is written, and
+ * so is an object beside one, which has a reading of its own (`objectBesideCombinator`).
+ */
+export function typeListUnion(schema: { readonly [k: string]: unknown }) {
+  const list = isStringList(schema.type) ? schema.type : []
+  const types = [...new Set([...list, ...(schema.nullable === true ? ['null'] : [])])].filter(
+    (type) => type !== 'integer' || !list.includes('number'),
+  )
+  if (types.filter((type) => type !== 'null').length < 2) return undefined
+  if (schema.const !== undefined || schema.enum !== undefined) return undefined
+  const entries = Object.entries(schema)
+  const isHeld = ['$ref', 'allOf', 'anyOf', 'oneOf'].some((key) => schema[key] !== undefined)
+  const applied = entries.flatMap(([key]) => typesOfKeyword(key) ?? [])
+  if (isHeld && (applied.length === 0 || applied.includes('object'))) return undefined
+  const anyOf = types.map((type) =>
+    Object.fromEntries([
+      ['type', type],
+      ...entries.filter(
+        ([key]) => key === 'x-error-message' || typesOfKeyword(key)?.includes(type) === true,
+      ),
+    ]),
+  )
+  const rest = Object.fromEntries(
+    entries.filter(
+      ([key]) => key !== 'type' && key !== 'nullable' && typesOfKeyword(key) === undefined,
+    ),
+  )
+  if (!isHeld) return { ...rest, anyOf }
+  const allOf: readonly unknown[] = Array.isArray(schema.allOf) ? schema.allOf : []
+  return { ...rest, allOf: [{ anyOf }, ...allOf] }
+}
+
+/**
+ * A node with `array` or `object` in a list of types, as {@link typeListUnion} reads it. A
+ * generator writes one type for a node, so it took the string of `['array', 'string']` only and
+ * refused every array (#760). A list of primitives is read by the generators themselves.
+ */
+function withTypeMembers(schema: { [k: string]: unknown }) {
+  const list: readonly unknown[] = Array.isArray(schema.type) ? schema.type : []
+  if (!list.includes('array') && !list.includes('object')) return schema
+  return typeListUnion(schema) ?? schema
+}
+
+function isStringList(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+}
+
 function isConditionalKey(key: string) {
   return /^(?:if|then|else|x-(?:if|then|else)-message)$/u.test(key)
 }

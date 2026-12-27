@@ -57,6 +57,7 @@ import { QuerySchema as WireNullTextReader } from '../wire-null-text-reader/outp
 import { QuerySchema as WireArrayDefaultElements } from '../wire-array-default-elements/output.ts'
 import { QuerySchema as WireObjectDefaultFields } from '../wire-object-default-fields/output.ts'
 import { QuerySchema as WireUnionTypeDefault } from '../wire-union-type-default/output.ts'
+import { SearchSchema as TypeList } from '../type-list/output.ts'
 import { QuerySchema as WireUnionBigintDefault } from '../wire-union-bigint-default/output.ts'
 import { RefSiblingsSchema as RefSiblings } from '../ref-siblings/output.ts'
 import { UntypedSchema as Untyped } from '../untyped-keywords/output.ts'
@@ -2055,6 +2056,16 @@ describe('allof-inner-default (#391)', () => {
 
   it('rejects a mistyped key', () => {
     expect(passes({ p: { b: 1 } })).toBe(false)
+  })
+})
+
+describe('type-list: a list of types with an array or an object takes each of them (#760)', () => {
+  it.each([{}, { tags: 'ab' }, { tags: ['a'] }, { owner: { name: 'a' } }, { owner: 'a' }, { owner: null }, { limit: 1 }, { limit: '' }, { node: [1] }, { node: { id: 1 } }])('accepts %j', (value) => {
+    expect(v.safeParse(TypeList, value).success).toBe(true)
+  })
+
+  it.each([{ tags: 'a' }, { tags: [1] }, { tags: 1 }, { owner: {} }, { owner: 1 }, { limit: 0 }, { limit: true }, { node: ['a'] }, { node: {} }, { node: 'a' }])('rejects %j', (value) => {
+    expect(v.safeParse(TypeList, value).success).toBe(false)
   })
 })
 

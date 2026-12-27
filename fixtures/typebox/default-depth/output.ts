@@ -4,7 +4,10 @@ const CountSchema = Type.Integer()
 
 export const DefaultsSchema = Type.Object({
   loose: Type.Optional(
-    Type.Object({ n: Type.Optional(Type.String()) }, { default: { n: '5', extra: 'x' } }),
+    Type.Object(
+      { n: Type.Optional(Type.Union([Type.Integer(), Type.String()])) },
+      { default: { n: 5, extra: 'x' } },
+    ),
   ),
   record: Type.Optional(Type.Record(Type.String(), Type.Integer(), { default: { a: 1 } })),
   pattern: Type.Optional(
