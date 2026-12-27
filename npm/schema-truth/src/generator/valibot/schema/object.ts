@@ -7,6 +7,7 @@ import {
   readsRecordKeys,
 } from '../../../guard/index.js'
 import {
+  onBigints,
   onReadValue,
   hasBranchKeys,
   isOptionalByKeptDefault,
@@ -93,7 +94,10 @@ export function object(
 
   /** A schema that checks a value the object has read, a parameter's text included. */
   function readValue(schemaOfValue: JSONSchema) {
-    const [member, memberOptions] = onReadValue(schemaOfValue, options)
+    const [member, memberOptions] = onReadValue(
+      onBigints(schemaOfValue, schema, options?.definitions),
+      options,
+    )
     return valibot(member, rootName, isValibot, memberOptions)
   }
 

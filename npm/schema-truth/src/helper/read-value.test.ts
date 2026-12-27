@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { onReadValue } from './read-value.js'
+import { onBigints, onReadValue } from './read-value.js'
 
 describe('onReadValue (#724)', () => {
   const small: JSONSchema = { type: 'integer', maximum: 2 }
@@ -56,5 +56,65 @@ describe('onReadValue (#724)', () => {
       schema,
       { definitions, openapi: true },
     ])
+  })
+})
+
+describe('onBigints (#761)', () => {
+  const id: JSONSchema = { type: 'integer', format: 'int64' }
+  const two: JSONSchema = { type: 'integer', format: 'bigint', minimum: 2, maximum: 2 }
+  const definitions = {
+    Id: id,
+    Small: { type: 'integer', maximum: 2 },
+  } satisfies { readonly [name: string]: JSONSchema }
+
+  it.each<[string, JSONSchema, JSONSchema, JSONSchema]>([
+    ['a bound', id, { maximum: 2 }, { type: 'integer', format: 'bigint', maximum: 2 }],
+    [
+      'an int64, which would be read from a number again',
+      id,
+      { type: 'integer', format: 'int64', maximum: 2 },
+      { type: 'integer', format: 'bigint', maximum: 2 },
+    ],
+    ['a const, as the range of one value', id, { type: 'integer', const: 2 }, two],
+    [
+      'an enum, whose other members stay',
+      id,
+      { enum: [2, 'a'], minimum: 1 },
+      {
+        allOf: [
+          { type: 'integer', format: 'bigint', minimum: 1 },
+          { anyOf: [two, { enum: ['a'] }] },
+        ],
+      },
+    ],
+    [
+      'a bound, which says nothing of null',
+      { ...id, nullable: true },
+      { maximum: 2 },
+      { type: ['integer', 'null'], format: 'bigint', maximum: 2 },
+    ],
+    [
+      'a reference, on a node that is one',
+      { $ref: '#/$defs/Id' },
+      { not: { $ref: '#/$defs/Small' } },
+      { not: { type: 'integer', format: 'bigint', maximum: 2 } },
+    ],
+    [
+      'a property and an element',
+      { type: 'object', properties: { id, ids: { type: 'array', items: id } } },
+      { properties: { id: { const: 2 }, ids: { contains: { const: 2 } }, n: { const: 2 } } },
+      { properties: { id: two, ids: { contains: two }, n: { const: 2 } } },
+    ],
+  ])('reads %s', (_name, node, schema, expected) => {
+    expect(onBigints(schema, node, definitions)).toStrictEqual(expected)
+  })
+
+  it.each<[string, JSONSchema, JSONSchema]>([
+    ['a node with no bigint', { type: 'integer' }, { $ref: '#/$defs/Small' }],
+    ['a schema that says nothing of a number', id, { minLength: 2 }],
+    ['a schema of another type', id, { type: 'string', maxLength: 2 }],
+    ['a node with a combinator', { ...id, anyOf: [{ minimum: 1 }] }, { maximum: 2 }],
+  ])('gives the schema back for %s', (_name, node, schema) => {
+    expect(onBigints(schema, node, definitions)).toBe(schema)
   })
 })

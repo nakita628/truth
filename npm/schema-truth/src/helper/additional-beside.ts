@@ -507,7 +507,7 @@ type SchemaNode = { readonly [key: string]: unknown }
  * Whether `schema`, or a schema it holds, meets `test`. Only schema keywords are followed, so a
  * property named `default` is no keyword; a `$ref` is read as its target, once per walk.
  */
-function hasNode(
+export function hasNode(
   schema: unknown,
   test: (node: SchemaNode) => boolean,
   definitions: SchemaDefinitions | undefined,

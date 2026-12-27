@@ -53,6 +53,7 @@ import { MaybeStringSchema as MaybeString } from '../nullable-default/output.ts'
 import { Schema as NullableLongEnum } from '../nullable-long-enum/output.ts'
 import { ShapeSchema as OneofShape } from '../oneof/output.ts'
 import { PatternBagSchema as PatternBag } from '../pattern-properties/output.ts'
+import { OrderSchema as Int64InnerChecks } from '../int64-inner-checks/output.ts'
 import { TupleSchema as Tuple } from '../prefix-items-unevaluated/output.ts'
 import { ConfigSchema as ReadonlyConfig } from '../readonly/output.ts'
 import { OrganizationSchema as ScopeMetadataOrganization } from '../scope-metadata/output.ts'
@@ -1343,6 +1344,16 @@ describe('unevaluated-branches', () => {
     { c2: 1 },
   ])('rejects %j, which has a key nothing declares', (value) => {
     expect(UnevaluatedBranchesSchema(value)).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('int64-inner-checks: a not, an if and a contains read the bigint (#761)', () => {
+  it.each([{}, { id: 3 }, { id: '3' }, { size: 1 }, { size: 10 }, { parent: 4 }, { parent: null }, { items: [1, 3] }, { owner: { id: 1 } }, { owner: { id: 3, name: 'a' } }])('accepts %j', (value) => {
+    expect(!(Int64InnerChecks(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ id: 1 }, { id: '2' }, { size: 15 }, { parent: 3 }, { items: [1, 2] }, { owner: { id: 3 } }])('rejects %j', (value) => {
+    expect(!(Int64InnerChecks(value) instanceof type.errors)).toBe(false)
   })
 })
 

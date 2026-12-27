@@ -796,7 +796,7 @@ describe('a transform beside a check on the value read (#724)', () => {
 
 import { scope, type } from "arktype"
 
-const $ = scope({BSchema:"string",QuerySchema:[{"a?":() => $.type("string").pipe((s) => s + "!"),"b?":"BSchema"},"=>",(data) => { const result: unknown = $.type([[{},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],":",(data: unknown) => !type("unknown").narrow((data): boolean => typeof data !== 'object' || data === null || globalThis.Array.isArray(data) || $.type({a:"unknown",b:"unknown"}).allows(data)).allows(data)])(data); return result instanceof type.errors ? result : data }]})
+const $ = scope({BSchema:"string",QuerySchema:[{"a?":() => $.type("string").pipe((s) => s + "!"),"b?":"BSchema"},"=>",(data) => { const result: unknown = $.type([[{},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],":",(data: unknown): boolean => !type("unknown").narrow((data): boolean => typeof data !== 'object' || data === null || globalThis.Array.isArray(data) || $.type({a:"unknown",b:"unknown"}).allows(data)).allows(data)])(data); return result instanceof type.errors ? result : data }]})
 
 const types = $.export()
 

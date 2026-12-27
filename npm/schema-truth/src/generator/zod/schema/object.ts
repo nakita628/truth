@@ -7,6 +7,7 @@ import {
   readsRecordKeys,
 } from '../../../guard/index.js'
 import {
+  onBigints,
   onReadValue,
   makeOwnKey,
   nestedIssueMessageWrap,
@@ -63,7 +64,10 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
 
   /** A schema that checks a value the object has read, a parameter's text included. */
   function readValue(schemaOfValue: JSONSchema) {
-    const [member, memberOptions] = onReadValue(schemaOfValue, options)
+    const [member, memberOptions] = onReadValue(
+      onBigints(schemaOfValue, schema, options?.definitions),
+      options,
+    )
     return zod(member, rootName, isZod, memberOptions)
   }
 

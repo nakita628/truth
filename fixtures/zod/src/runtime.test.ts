@@ -42,6 +42,7 @@ import { QuerySchema as WireConstUnionMixed } from '../wire-const-union-mixed/ou
 import { QuerySchema as WireDefaultReader } from '../wire-default-reader/output.ts'
 import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
 import { QuerySchema as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
+import { OrderSchema as Int64InnerChecks } from '../int64-inner-checks/output.ts'
 import { FilterSchema as DiscriminatorOwnValuesFilter } from '../discriminator-own-values/output.ts'
 import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
 import { Schema as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
@@ -1224,6 +1225,16 @@ describe('zod fixtures: unevaluated-branches runtime', () => {
     { c2: 1 },
   ])('rejects %j, which has a key nothing declares', (value) => {
     expect(UnevaluatedBranchesSchema.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('int64-inner-checks: a not, an if and a contains read the bigint (#761)', () => {
+  it.each([{}, { id: 3 }, { id: '3' }, { size: 1 }, { size: 10 }, { parent: 4 }, { parent: null }, { items: [1, 3] }, { owner: { id: 1 } }, { owner: { id: 3, name: 'a' } }])('accepts %j', (value) => {
+    expect(Int64InnerChecks.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ id: 1 }, { id: '2' }, { size: 15 }, { parent: 3 }, { items: [1, 2] }, { owner: { id: 3 } }])('rejects %j', (value) => {
+    expect(Int64InnerChecks.safeParse(value).success).toBe(false)
   })
 })
 

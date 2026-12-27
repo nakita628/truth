@@ -7,6 +7,7 @@ import {
   readsRecordKeys,
 } from '../../../guard/index.js'
 import {
+  onBigints,
   onReadValue,
   arktypePreprocess,
   callbackReturn,
@@ -61,7 +62,9 @@ export function object(
 
   /** A schema that checks a value the object has read, a parameter's text included. */
   function readValue(schemaOfValue: JSONSchema) {
-    const [member, memberOptions] = onReadValue(schemaOfValue, options)
+    // In a scope the check sees the value that was sent, whose `int64` is not a bigint yet.
+    const held = isArktype ? schemaOfValue : onBigints(schemaOfValue, input, options?.definitions)
+    const [member, memberOptions] = onReadValue(held, options)
     return callbackType(arktype(member, rootName, isArktype, memberOptions), isArktype)
   }
 

@@ -28,6 +28,7 @@ import {
 } from '../../../guard/index.js'
 import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../../helper/bigint.js'
 import {
+  onBigints,
   onReadValue,
   additionalBesideCombinator,
   objectBesideCombinator,
@@ -358,8 +359,11 @@ export function arktype(
   }
 
   /** A schema that checks a value the node has read, a parameter's text included. */
-  function readValue(schemaOfValue: JSONSchema) {
-    const [member, memberOptions] = onReadValue(schemaOfValue, options)
+  function readValue(schemaOfValue: JSONSchema, read: JSONSchema) {
+    const [member, memberOptions] = onReadValue(
+      onBigints(schemaOfValue, read, options?.definitions),
+      options,
+    )
     return callbackType(arktype(member, rootName, isArktype, memberOptions), isArktype)
   }
 
@@ -533,13 +537,13 @@ export function arktype(
     if (conditional !== undefined) {
       const { rest, condition, consequent, alternative } = conditional
       const member = readValue
-      const ifS = member(condition)
+      const ifS = member(condition, rest)
       const narrows = [
         ...(consequent === undefined
           ? []
           : [
               valueNarrow(
-                `!${ifS}.allows(data) || ${member(consequent)}.allows(data)`,
+                `!${ifS}.allows(data) || ${member(consequent, rest)}.allows(data)`,
                 nonEmptyMessage(conditional.thenMessage),
               ),
             ]),
@@ -547,7 +551,7 @@ export function arktype(
           ? []
           : [
               valueNarrow(
-                `${ifS}.allows(data) || ${member(alternative)}.allows(data)`,
+                `${ifS}.allows(data) || ${member(alternative, rest)}.allows(data)`,
                 nonEmptyMessage(conditional.elseMessage),
               ),
             ]),
@@ -868,11 +872,14 @@ export function arktype(
         if (soleKeyword(inner) === 'enum' && inner.enum?.every(isPrimitive) === true) {
           return `(data: unknown) => !${valueListLiteral(inner.enum, bigint)}.includes(data as never)`
         }
-        if (inner.$ref) return undefined
+        // In a scope a check on an object sees the value that was sent, its `int64` not a bigint.
+        const isSent = isArktype && withoutNot.properties !== undefined
+        const held = isSent ? inner : onBigints(inner, withoutNot, options?.definitions)
+        if (held.$ref) return undefined
         // Anything else is refused when the inner schema, read whole, takes the value. An
         // inner schema read as any value (an unknown keyword, a `format` with no type) is
         // left out: refusing every value for a keyword it cannot check would be worse.
-        const [read, readOptions] = onReadValue(inner, options)
+        const [read, readOptions] = onReadValue(held, options)
         const whole = arktype(read, rootName, isArktype, readOptions)
         // `.allows` reads the input of a transform alone, so the value that was sent is run
         // through a schema that holds one.
@@ -884,7 +891,7 @@ export function arktype(
         }
         return whole === '"unknown"'
           ? undefined
-          : `(data: unknown) => !${callbackType(whole, isArktype)}.allows(data)`
+          : callbackReturn('(data: unknown)', `!${callbackType(whole, isArktype)}.allows(data)`)
       })()
       // The keywords beside `not` still hold, with or without a `type` among them (#653): the
       // predicate narrows what they take, not any value. Beside nothing that takes fewer values
@@ -1179,7 +1186,10 @@ export function arktype(
             )
           : lengthExpr
       // `contains: false` is a schema too: no element meets it.
-      const containsRt = current.contains === undefined ? undefined : readValue(current.contains)
+      const containsRt =
+        current.contains === undefined
+          ? undefined
+          : readValue(current.contains, itemsSchemaOf(current.items) ?? {})
       const unevalItemsMessage = nonEmptyMessage(current['x-unevaluatedItems-message'])
       const unevaluatedNarrows = (() => {
         if (!isContainsRestNarrowed || containsRt === undefined) return []

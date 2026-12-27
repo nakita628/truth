@@ -14,6 +14,7 @@ import {
 } from '../../../guard/index.js'
 import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../../helper/bigint.js'
 import {
+  onBigints,
   onReadValue,
   additionalBesideCombinator,
   objectBesideCombinator,
@@ -100,7 +101,8 @@ export function zod(
    */
   function zodNotPredicate(refused: JSONSchema, parent: JSONSchema, isJoined = false) {
     const [inner] = onReadValue(refused, options)
-    if (inner.$ref) return undefined
+    const read = onBigints(inner, parent, options?.definitions)
+    if (read.$ref) return undefined
     const bigint = isBigintFormat(parent)
     // What a combinator reads (`isJoined`) has the types of its members, and TypeScript refuses
     // to compare it with a value none of them has, so `val` is read as `unknown` there.
@@ -120,13 +122,16 @@ export function zod(
     // Anything else is refused when the inner schema, read whole, takes the value. An inner
     // schema this generator reads as any value (an unknown keyword, a `format` with no type)
     // is left out: refusing every value for a keyword it cannot check would be worse.
-    const whole = zod(inner)
+    const whole = zod(read)
     return whole === 'z.any()' ? undefined : `(val) => !${whole}.safeParse(val).success`
   }
 
   /** A schema that checks a value the node has read, a parameter's text included. */
-  function readValue(schemaOfValue: JSONSchema) {
-    const [member, memberOptions] = onReadValue(schemaOfValue, options)
+  function readValue(schemaOfValue: JSONSchema, read: JSONSchema) {
+    const [member, memberOptions] = onReadValue(
+      onBigints(schemaOfValue, read, options?.definitions),
+      options,
+    )
     return zod(member, rootName, isZod, memberOptions)
   }
 
@@ -197,15 +202,15 @@ export function zod(
     const conditional = conditionalOutsideObject(current, options)
     if (conditional !== undefined) {
       const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
-      const ifS = readValue(condition)
+      const ifS = readValue(condition, rest)
       const thenCheck =
         consequent === undefined
           ? ''
-          : `.refine((val)=>!${ifS}.safeParse(val).success||${readValue(consequent)}.safeParse(val).success${zodErrorPart(thenMessage)})`
+          : `.refine((val)=>!${ifS}.safeParse(val).success||${readValue(consequent, rest)}.safeParse(val).success${zodErrorPart(thenMessage)})`
       const elseCheck =
         alternative === undefined
           ? ''
-          : `.refine((val)=>${ifS}.safeParse(val).success||${readValue(alternative)}.safeParse(val).success${zodErrorPart(elseMessage)})`
+          : `.refine((val)=>${ifS}.safeParse(val).success||${readValue(alternative, rest)}.safeParse(val).success${zodErrorPart(elseMessage)})`
       // `x-catch` stands in for a value a branch refuses too, so it goes after the checks.
       const { 'x-catch': _caught, ...open } = rest
       return _zodWrap(`${node(open)}${thenCheck}${elseCheck}`, rest, {
@@ -280,7 +285,7 @@ export function zod(
       return target.kind === 'unknown' ? 'z.unknown()' : 'z.any()'
     }
     const notPredicateOf = (inner: JSONSchema, beside: JSONSchema, isJoined = false) =>
-      inner.$ref
+      onBigints(inner, beside, options?.definitions).$ref
         ? `(val) => !${ref(inner, '', false)}.safeParse(val).success`
         : zodNotPredicate(inner, beside, isJoined)
     // The `not` beside a combinator holds for the value that was sent (#723). A member may leave
@@ -575,7 +580,7 @@ export function zod(
         const containsSchema = current.contains
         // `contains: false` is a schema too: no element meets it.
         if (containsSchema === undefined) return ''
-        const containsZod = readValue(containsSchema)
+        const containsZod = readValue(containsSchema, itemsSchemaOf(current.items) ?? {})
         const minC = current.minContains
         const maxC = current.maxContains
         const fallback = current['x-contains-message'] ?? errorMessage
