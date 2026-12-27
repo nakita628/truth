@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.27.11
+
+### Patch Changes
+
+- [#789](https://github.com/nakita628/truth/pull/789) [`427bd33`](https://github.com/nakita628/truth/commit/427bd3318e8808155bc4756cd5a59de5e8508f34) Thanks [@nakita628](https://github.com/nakita628)! - Effect: an object with no properties is `Schema.Record(Schema.String, Schema.Unknown)`, which refuses a string, a number, a boolean and an array. It was `Schema.Struct({})`, which takes them.
+
 ## 0.27.10
 
 ### Patch Changes
