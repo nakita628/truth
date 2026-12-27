@@ -1,4 +1,4 @@
-import { hasCombinator, isNullable, isPrimitive } from '../guard/index.js'
+import { hasCombinator, isNullable, isPrimitive, isSchemaObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { normalizeTypes } from '../utils/index.js'
 import { bigintLiteral } from './bigint.js'
@@ -104,6 +104,58 @@ export function splitMemberNots(allOf: readonly JSONSchema[]): {
     members: parts.map(({ member }) => member),
     owners: parts.flatMap(({ owners }) => owners),
   }
+}
+
+/** Keywords that count the keys of an object, or hold ones it may not declare. */
+const KEY_KEYWORDS = [
+  'minProperties',
+  'maxProperties',
+  'propertyNames',
+  'patternProperties',
+  'additionalProperties',
+  'unevaluatedProperties',
+  '$ref',
+  'const',
+  'enum',
+] as const
+
+/** Whether `schema` asks for a key that is not among `declared`, or for one it may not name. */
+function readsOtherKeys(schema: JSONSchema, declared: ReadonlySet<string>): boolean {
+  if (!isSchemaObject(schema)) return false
+  if (KEY_KEYWORDS.some((key) => schema[key] !== undefined)) return true
+  const { dependentRequired = {}, dependentSchemas = {} } = schema
+  const keys = [
+    ...(schema.required ?? []),
+    ...Object.keys(schema.properties ?? {}),
+    ...Object.keys(dependentRequired),
+    ...Object.values(dependentRequired).flat(),
+    ...Object.keys(dependentSchemas),
+  ]
+  const members = [
+    ...(schema.allOf ?? []),
+    ...(schema.anyOf ?? []),
+    ...(schema.oneOf ?? []),
+    ...Object.values(dependentSchemas),
+    ...[schema.not, schema.if, schema.then, schema.else].filter((member) => member !== undefined),
+  ]
+  return (
+    keys.some((key) => !declared.has(key)) ||
+    members.some((member) => readsOtherKeys(member, declared))
+  )
+}
+
+/**
+ * The node a `not` stands on, open when the `not` asks for a key the object does not declare.
+ * Zod, Valibot and Effect drop such a key as they read the object, ahead of the check, unless
+ * the object says it takes others (#767), which is what it says by default.
+ */
+export function withKeysOfNot(node: JSONSchema, not: JSONSchema): JSONSchema {
+  const isOpen = node.additionalProperties === undefined && node.unevaluatedProperties === undefined
+  const isObject = node.type === 'object' || node.properties !== undefined
+  if (!isOpen || !isObject) return node
+  return readsOtherKeys(not, new Set(Object.keys(node.properties ?? {})))
+    ? { ...node, additionalProperties: true }
+    : node
 }
 
 /**

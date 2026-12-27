@@ -34,6 +34,7 @@ import { FiltersSchema as Filters } from '../object-default/output.ts'
 import { HeadersSchema as Headers } from '../param-header-array/output.ts'
 import { MetadataSchema as Metadata } from '../pattern-hex/output.ts'
 import { CombinedSchema as Combined } from '../allof/output.ts'
+import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.ts'
 import { FilterSchema as ParamDeepObjectFilter } from '../param-deep-object/output.ts'
 import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/output.ts'
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
@@ -875,6 +876,16 @@ describe('zod fixtures: $defs runtime', () => {
         },
       ])
     }
+  })
+})
+
+describe('not-undeclared-key: a not sees a key the object does not declare (#767)', () => {
+  it.each([{}, { file: { path: 'a' } }, { file: { path: 'a', size: 1 } }, { range: { from: 1, to: 2 } }, { owner: { id: 1 } }])('accepts %j', (value) => {
+    expect(NotUndeclaredKey.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ file: { url: 'b' } }, { range: { from: 1, to: 2, step: 1 } }, { owner: { id: 0 } }, { owner: { id: 1, name: 'a' } }, { legacy: true }])('rejects %j', (value) => {
+    expect(NotUndeclaredKey.safeParse(value).success).toBe(false)
   })
 })
 

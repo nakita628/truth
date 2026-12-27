@@ -35,6 +35,7 @@ import { CombinedSchema as Combined } from '../allof/output.ts'
 import { MergedSchema as Merged } from '../allof-message/output.ts'
 import { PetSchema as DiscriminatedPet } from '../discriminated-union/output.ts'
 import { AddressSchema as IfThenElseAddress } from '../if-then-else/output.ts'
+import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.ts'
 import { CodeSchema as LengthMessageCode } from '../length-message/output.ts'
 import { StringOrNumberSchema as StringOrNumber } from '../anyof/output.ts'
 import { BrandedTypesSchema as BrandedTypes } from '../brand/output.ts'
@@ -1419,6 +1420,16 @@ describe('split-nested: Order', () => {
         },
       ])
     }
+  })
+})
+
+describe('not-undeclared-key: a not sees a key the object does not declare (#767)', () => {
+  it.each([{}, { file: { path: 'a' } }, { file: { path: 'a', size: 1 } }, { range: { from: 1, to: 2 } }, { owner: { id: 1 } }])('accepts %j', (value) => {
+    expect(v.safeParse(NotUndeclaredKey, value).success).toBe(true)
+  })
+
+  it.each([{ file: { url: 'b' } }, { range: { from: 1, to: 2, step: 1 } }, { owner: { id: 0 } }, { owner: { id: 1, name: 'a' } }, { legacy: true }])('rejects %j', (value) => {
+    expect(v.safeParse(NotUndeclaredKey, value).success).toBe(false)
   })
 })
 
