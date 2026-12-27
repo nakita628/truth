@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { constraintChecks, foldAllOfMembers, isKeywordOnlyMember } from './all-of.js'
+import { constraintChecks, keywordChecks, foldAllOfMembers, isKeywordOnlyMember } from './all-of.js'
 
 describe('foldAllOfMembers', () => {
   it.concurrent.each<[readonly JSONSchema[], boolean, readonly JSONSchema[]]>([
@@ -544,5 +544,32 @@ describe('a member that only checks an object (#800)', () => {
       object,
       member,
     ])
+  })
+})
+
+describe('keywordChecks (#753)', () => {
+  it.each<[JSONSchema, readonly (readonly [string, number | string])[]]>([
+    [
+      { minimum: 1, maximum: 5, multipleOf: -2 },
+      [
+        ['minimum', 1],
+        ['maximum', 5],
+        ['multipleOf', 2],
+      ],
+    ],
+    [{ minimum: 1, exclusiveMinimum: true }, [['exclusiveMinimum', 1]]],
+    [{ exclusiveMaximum: 5 }, [['exclusiveMaximum', 5]]],
+    [
+      { minLength: 2, maxLength: 3, pattern: '^a' },
+      [
+        ['minLength', 2],
+        ['maxLength', 3],
+        ['pattern', '^a'],
+      ],
+    ],
+    [{ multipleOf: 0 }, []],
+  ])('%j holds one check for each keyword', (schema, expected) => {
+    const checks = keywordChecks(schema, 'val')
+    expect(checks.map(({ keyword, value }) => [keyword, value])).toStrictEqual(expected)
   })
 })

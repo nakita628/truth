@@ -42,6 +42,7 @@ import { CombinedSchema as Combined } from '../allof/output.ts'
 import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.ts'
 import { FilterSchema as ParamDeepObjectFilter } from '../param-deep-object/output.ts'
 import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
+import { RequestSchema as KeywordOwnIssues } from '../keyword-own-issues/output.ts'
 import { RequestSchema as TupleItemsMessage } from '../tuple-items-message/output.ts'
 import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/output.ts'
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
@@ -281,7 +282,7 @@ describe('string-length-code-points: minLength / maxLength count characters, not
     [{ messages: '😀😀😀' }, 'ok'],
     [{ messages: 'abcd' }, 'too long'],
     [{ member: '😀' }, 'ok'],
-    [{ member: 'ab' }, 'Invalid input'],
+    [{ member: 'ab' }, 'Too big: expected string to have <=1 characters'],
   ])('reads %j', (value, expected) => {
     expect(message(value)).toBe(expected)
   })
@@ -1180,6 +1181,33 @@ describe('tuple-items-message: an element after the prefix reports its message (
 
   it.each([{ closed: 'x' }, { closed: [1] }, { rest: [1] }])('rejects %j', (value) => {
     expect(TupleItemsMessage.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('keyword-own-issues: a keyword checked outside its type reports the issue Zod has for it (#753)', () => {
+  it.each([
+    [{ text: 'a' }, 'too_small', ['text']],
+    [{ ref: 'a' }, 'too_small', ['ref']],
+    [{ pattern: 'a' }, 'invalid_format', ['pattern']],
+    [{ most: 11 }, 'too_big', ['most']],
+    [{ above: 0 }, 'too_small', ['above']],
+    [{ step: 3 }, 'not_multiple_of', ['step']],
+    [{ list: [1] }, 'too_small', ['list']],
+    [{ items: ['a', 1] }, 'invalid_type', ['items', 1]],
+    [{ keys: {} }, 'too_small', ['keys']],
+    [{ pair: ['a'] }, 'too_small', ['pair']],
+    [{ worded: 'a' }, 'custom', ['worded']],
+  ])('%j reports %s', (value, code, path) => {
+    const issues = KeywordOwnIssues.safeParse(value).error?.issues
+    expect(issues?.map((issue) => [issue.code, issue.path])).toStrictEqual([[code, path]])
+  })
+
+  it.each([{}, { text: 'abc', ref: 'abc', pattern: 'b', most: 10, above: 1, step: 4 }, { text: 1, most: 'x', list: 'x' }, { list: [1, 2], items: ['a'], keys: { a: 1 }, pair: ['a', 1] }])('accepts %j', (value) => {
+    expect(KeywordOwnIssues.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ text: 'a' }, { above: 0 }])('rejects %j', (value) => {
+    expect(KeywordOwnIssues.safeParse(value).success).toBe(false)
   })
 })
 

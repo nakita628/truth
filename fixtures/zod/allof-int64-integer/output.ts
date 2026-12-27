@@ -12,9 +12,19 @@ export const AmountsSchema = z.object({
     .pipe(z.int64().min(0n))
     .default(3n)
     .exactOptional(),
-  ref: Int64Schema.refine(
-    (val) => (typeof val !== 'number' && typeof val !== 'bigint') || val >= 0,
-  ).exactOptional(),
+  ref: Int64Schema.check((ctx) => {
+    const val = ctx.value
+    if (!((typeof val !== 'number' && typeof val !== 'bigint') || val >= 0)) {
+      ctx.issues.push({
+        code: 'too_small',
+        origin: typeof val,
+        minimum: 0,
+        inclusive: true,
+        input: val,
+        continue: true,
+      })
+    }
+  }).exactOptional(),
   plain: Int64Schema.exactOptional(),
 })
 

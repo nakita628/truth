@@ -5,18 +5,26 @@ export const BesideSchema = z.object({
     .intersection(
       z.array(z.object({ sku: z.string() })).min(1),
       z.union([
-        z
-          .any()
-          .refine(
-            (val) =>
-              !globalThis.Array.isArray(val) || z.array(z.any()).max(1).safeParse(val).success,
-          ),
-        z
-          .any()
-          .refine(
-            (val) =>
-              !globalThis.Array.isArray(val) || z.array(z.any()).min(3).safeParse(val).success,
-          ),
+        z.any().check((ctx) => {
+          const val = ctx.value
+          if (!globalThis.Array.isArray(val)) return
+          const result = z.array(z.any()).max(1).safeParse(val)
+          if (!result.success) {
+            for (const issue of result.error.issues) {
+              ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+            }
+          }
+        }),
+        z.any().check((ctx) => {
+          const val = ctx.value
+          if (!globalThis.Array.isArray(val)) return
+          const result = z.array(z.any()).min(3).safeParse(val)
+          if (!result.success) {
+            for (const issue of result.error.issues) {
+              ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+            }
+          }
+        }),
       ]),
     )
     .exactOptional(),
@@ -25,12 +33,26 @@ export const BesideSchema = z.object({
       z.string({ error: 'a code' }),
       z.xor(
         [
-          z
-            .any()
-            .refine((val) => typeof val !== 'string' || z.string().max(1).safeParse(val).success),
-          z
-            .any()
-            .refine((val) => typeof val !== 'string' || z.string().min(3).safeParse(val).success),
+          z.any().check((ctx) => {
+            const val = ctx.value
+            if (typeof val !== 'string') return
+            const result = z.string().max(1).safeParse(val)
+            if (!result.success) {
+              for (const issue of result.error.issues) {
+                ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+              }
+            }
+          }),
+          z.any().check((ctx) => {
+            const val = ctx.value
+            if (typeof val !== 'string') return
+            const result = z.string().min(3).safeParse(val)
+            if (!result.success) {
+              for (const issue of result.error.issues) {
+                ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+              }
+            }
+          }),
         ],
         { error: 'a code' },
       ),
@@ -40,12 +62,26 @@ export const BesideSchema = z.object({
     .intersection(
       z.int(),
       z.union([
-        z
-          .any()
-          .refine((val) => typeof val !== 'number' || z.number().min(10).safeParse(val).success),
-        z
-          .any()
-          .refine((val) => typeof val !== 'number' || z.number().max(0).safeParse(val).success),
+        z.any().check((ctx) => {
+          const val = ctx.value
+          if (typeof val !== 'number') return
+          const result = z.number().min(10).safeParse(val)
+          if (!result.success) {
+            for (const issue of result.error.issues) {
+              ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+            }
+          }
+        }),
+        z.any().check((ctx) => {
+          const val = ctx.value
+          if (typeof val !== 'number') return
+          const result = z.number().max(0).safeParse(val)
+          if (!result.success) {
+            for (const issue of result.error.issues) {
+              ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+            }
+          }
+        }),
       ]),
     )
     .exactOptional(),

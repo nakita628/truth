@@ -1,0 +1,65 @@
+{
+  "title": "Request",
+  "type": "object",
+  "$defs": {
+    "Text": {
+      "type": "string"
+    }
+  },
+  "properties": {
+    "text": {
+      "minLength": 3
+    },
+    "ref": {
+      "$ref": "#/$defs/Text",
+      "minLength": 3
+    },
+    "pattern": {
+      "pattern": "^b"
+    },
+    "most": {
+      "maximum": 10
+    },
+    "above": {
+      "allOf": [
+        {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        {
+          "exclusiveMinimum": 0
+        }
+      ]
+    },
+    "step": {
+      "multipleOf": 2
+    },
+    "list": {
+      "minItems": 2
+    },
+    "items": {
+      "items": {
+        "type": "string"
+      }
+    },
+    "keys": {
+      "type": "object",
+      "minProperties": 1
+    },
+    "pair": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "string"
+        }
+      ],
+      "minItems": 2
+    },
+    "worded": {
+      "minLength": 3,
+      "x-error-message": "too short"
+    }
+  }
+}

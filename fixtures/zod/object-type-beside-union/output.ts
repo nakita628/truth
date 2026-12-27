@@ -5,26 +5,32 @@ export const LookupSchema = z.object({
     .intersection(
       z.looseObject({}),
       z.union([
-        z.any().refine(
-          (val) =>
-            typeof val !== 'object' ||
-            val === null ||
-            globalThis.Array.isArray(val) ||
-            z
-              .looseObject({})
-              .refine((val) => ['id'].every((key) => globalThis.Object.hasOwn(val, key)))
-              .safeParse(val).success,
-        ),
-        z.any().refine(
-          (val) =>
-            typeof val !== 'object' ||
-            val === null ||
-            globalThis.Array.isArray(val) ||
-            z
-              .looseObject({})
-              .refine((val) => ['slug'].every((key) => globalThis.Object.hasOwn(val, key)))
-              .safeParse(val).success,
-        ),
+        z.any().check((ctx) => {
+          const val = ctx.value
+          if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
+          const result = z
+            .looseObject({})
+            .refine((val) => ['id'].every((key) => globalThis.Object.hasOwn(val, key)))
+            .safeParse(val)
+          if (!result.success) {
+            for (const issue of result.error.issues) {
+              ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+            }
+          }
+        }),
+        z.any().check((ctx) => {
+          const val = ctx.value
+          if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
+          const result = z
+            .looseObject({})
+            .refine((val) => ['slug'].every((key) => globalThis.Object.hasOwn(val, key)))
+            .safeParse(val)
+          if (!result.success) {
+            for (const issue of result.error.issues) {
+              ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+            }
+          }
+        }),
       ]),
     )
     .exactOptional(),
@@ -32,26 +38,32 @@ export const LookupSchema = z.object({
     .intersection(
       z.looseObject({}),
       z.union([
-        z.any().refine(
-          (val) =>
-            typeof val !== 'object' ||
-            val === null ||
-            globalThis.Array.isArray(val) ||
-            z
-              .looseObject({})
-              .refine((val) => ['id'].every((key) => globalThis.Object.hasOwn(val, key)))
-              .safeParse(val).success,
-        ),
-        z.any().refine(
-          (val) =>
-            typeof val !== 'object' ||
-            val === null ||
-            globalThis.Array.isArray(val) ||
-            z
-              .looseObject({})
-              .refine((val) => ['slug'].every((key) => globalThis.Object.hasOwn(val, key)))
-              .safeParse(val).success,
-        ),
+        z.any().check((ctx) => {
+          const val = ctx.value
+          if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
+          const result = z
+            .looseObject({})
+            .refine((val) => ['id'].every((key) => globalThis.Object.hasOwn(val, key)))
+            .safeParse(val)
+          if (!result.success) {
+            for (const issue of result.error.issues) {
+              ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+            }
+          }
+        }),
+        z.any().check((ctx) => {
+          const val = ctx.value
+          if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
+          const result = z
+            .looseObject({})
+            .refine((val) => ['slug'].every((key) => globalThis.Object.hasOwn(val, key)))
+            .safeParse(val)
+          if (!result.success) {
+            for (const issue of result.error.issues) {
+              ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+            }
+          }
+        }),
       ]),
     )
     .nullable()
@@ -60,26 +72,32 @@ export const LookupSchema = z.object({
     .intersection(
       z.looseObject({}),
       z.intersection(
-        z.any().refine(
-          (val) =>
-            typeof val !== 'object' ||
-            val === null ||
-            globalThis.Array.isArray(val) ||
-            z
-              .looseObject({})
-              .refine((val) => ['id'].every((key) => globalThis.Object.hasOwn(val, key)))
-              .safeParse(val).success,
-        ),
-        z.any().refine(
-          (val) =>
-            typeof val !== 'object' ||
-            val === null ||
-            globalThis.Array.isArray(val) ||
-            z
-              .looseObject({})
-              .refine((val) => ['slug'].every((key) => globalThis.Object.hasOwn(val, key)))
-              .safeParse(val).success,
-        ),
+        z.any().check((ctx) => {
+          const val = ctx.value
+          if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
+          const result = z
+            .looseObject({})
+            .refine((val) => ['id'].every((key) => globalThis.Object.hasOwn(val, key)))
+            .safeParse(val)
+          if (!result.success) {
+            for (const issue of result.error.issues) {
+              ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+            }
+          }
+        }),
+        z.any().check((ctx) => {
+          const val = ctx.value
+          if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
+          const result = z
+            .looseObject({})
+            .refine((val) => ['slug'].every((key) => globalThis.Object.hasOwn(val, key)))
+            .safeParse(val)
+          if (!result.success) {
+            for (const issue of result.error.issues) {
+              ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+            }
+          }
+        }),
       ),
     )
     .exactOptional(),

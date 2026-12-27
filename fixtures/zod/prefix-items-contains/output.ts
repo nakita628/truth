@@ -11,9 +11,16 @@ export const RowSchema = z.object({
   rest: z
     .tuple([z.int().optional()], z.int())
     .refine((val) => {
-      const Schema = z
-        .any()
-        .refine((val) => typeof val !== 'number' || z.number().min(5).safeParse(val).success)
+      const Schema = z.any().check((ctx) => {
+        const val = ctx.value
+        if (typeof val !== 'number') return
+        const result = z.number().min(5).safeParse(val)
+        if (!result.success) {
+          for (const issue of result.error.issues) {
+            ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+          }
+        }
+      })
       return val.filter((item) => Schema.safeParse(item).success).length >= 2
     })
     .exactOptional(),

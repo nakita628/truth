@@ -55,15 +55,31 @@ export const FilterSchema = z.object({
               (val) =>
                 !z
                   .any()
-                  .refine(
-                    (val) =>
-                      typeof val !== 'number' || z.number().multipleOf(5).safeParse(val).success,
-                  )
+                  .check((ctx) => {
+                    const val = ctx.value
+                    if (typeof val !== 'number') return
+                    const result = z.number().multipleOf(5).safeParse(val)
+                    if (!result.success) {
+                      for (const issue of result.error.issues) {
+                        ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                      }
+                    }
+                  })
                   .safeParse(val).success,
             ),
-            z
-              .any()
-              .refine((val) => (typeof val !== 'number' && typeof val !== 'bigint') || val >= 10),
+            z.any().check((ctx) => {
+              const val = ctx.value
+              if (!((typeof val !== 'number' && typeof val !== 'bigint') || val >= 10)) {
+                ctx.issues.push({
+                  code: 'too_small',
+                  origin: typeof val,
+                  minimum: 10,
+                  inclusive: true,
+                  input: val,
+                  continue: true,
+                })
+              }
+            }),
           )
           .safeParse(val).success,
     )
@@ -85,17 +101,22 @@ export const FilterSchema = z.object({
       (val) =>
         !z
           .any()
-          .refine(
-            (val) =>
-              !globalThis.Array.isArray(val) ||
-              z
-                .array(z.any())
-                .refine((val) => {
-                  const Schema = z.literal(3)
-                  return val.some((item) => Schema.safeParse(item).success)
-                })
-                .safeParse(val).success,
-          )
+          .check((ctx) => {
+            const val = ctx.value
+            if (!globalThis.Array.isArray(val)) return
+            const result = z
+              .array(z.any())
+              .refine((val) => {
+                const Schema = z.literal(3)
+                return val.some((item) => Schema.safeParse(item).success)
+              })
+              .safeParse(val)
+            if (!result.success) {
+              for (const issue of result.error.issues) {
+                ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+              }
+            }
+          })
           .safeParse(val).success,
     )
     .exactOptional(),

@@ -11,14 +11,19 @@ export const LimitsSchema = z.object({
             !z.string().safeParse(val).success ||
             z
               .any()
-              .refine(
-                (val) =>
-                  typeof val !== 'string' ||
-                  z
-                    .string()
-                    .regex(/^[0-9]+$/)
-                    .safeParse(val).success,
-              )
+              .check((ctx) => {
+                const val = ctx.value
+                if (typeof val !== 'string') return
+                const result = z
+                  .string()
+                  .regex(/^[0-9]+$/)
+                  .safeParse(val)
+                if (!result.success) {
+                  for (const issue of result.error.issues) {
+                    ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                  }
+                }
+              })
               .safeParse(val).success,
           { error: 'digits only' },
         )
@@ -27,7 +32,16 @@ export const LimitsSchema = z.object({
             z.string().safeParse(val).success ||
             z
               .any()
-              .refine((val) => typeof val !== 'number' || z.number().min(0).safeParse(val).success)
+              .check((ctx) => {
+                const val = ctx.value
+                if (typeof val !== 'number') return
+                const result = z.number().min(0).safeParse(val)
+                if (!result.success) {
+                  for (const issue of result.error.issues) {
+                    ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                  }
+                }
+              })
               .safeParse(val).success,
           { error: 'not below zero' },
         ),
@@ -40,7 +54,16 @@ export const LimitsSchema = z.object({
         !z.number().safeParse(val).success ||
         z
           .any()
-          .refine((val) => typeof val !== 'number' || z.number().max(9).safeParse(val).success)
+          .check((ctx) => {
+            const val = ctx.value
+            if (typeof val !== 'number') return
+            const result = z.number().max(9).safeParse(val)
+            if (!result.success) {
+              for (const issue of result.error.issues) {
+                ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+              }
+            }
+          })
           .safeParse(val).success,
     )
     .exactOptional(),
@@ -51,36 +74,52 @@ export const LimitsSchema = z.object({
         !z.string().safeParse(val).success ||
         z
           .any()
-          .refine((val) => typeof val !== 'string' || z.string().min(2).safeParse(val).success)
+          .check((ctx) => {
+            const val = ctx.value
+            if (typeof val !== 'string') return
+            const result = z.string().min(2).safeParse(val)
+            if (!result.success) {
+              for (const issue of result.error.issues) {
+                ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+              }
+            }
+          })
           .safeParse(val).success,
     )
     .exactOptional(),
   contact: z
     .intersection(
       z.union([z.string(), z.object({ phone: z.string().exactOptional() })]),
-      z.any().refine(
-        (val) =>
-          typeof val !== 'object' ||
-          val === null ||
-          globalThis.Array.isArray(val) ||
-          z
-            .looseObject({})
-            .refine(
-              (val) =>
-                !z.object({}).safeParse(val).success ||
-                z
-                  .object({
-                    phone: z
-                      .any()
-                      .refine(
-                        (val) =>
-                          typeof val !== 'string' || z.string().min(3).safeParse(val).success,
-                      ),
-                  })
-                  .safeParse(val).success,
-            )
-            .safeParse(val).success,
-      ),
+      z.any().check((ctx) => {
+        const val = ctx.value
+        if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
+        const result = z
+          .looseObject({})
+          .refine(
+            (val) =>
+              !z.object({}).safeParse(val).success ||
+              z
+                .object({
+                  phone: z.any().check((ctx) => {
+                    const val = ctx.value
+                    if (typeof val !== 'string') return
+                    const result = z.string().min(3).safeParse(val)
+                    if (!result.success) {
+                      for (const issue of result.error.issues) {
+                        ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                      }
+                    }
+                  }),
+                })
+                .safeParse(val).success,
+          )
+          .safeParse(val)
+        if (!result.success) {
+          for (const issue of result.error.issues) {
+            ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+          }
+        }
+      }),
     )
     .exactOptional(),
 })

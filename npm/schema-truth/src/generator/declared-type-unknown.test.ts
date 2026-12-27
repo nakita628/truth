@@ -16,7 +16,7 @@ describe('a declared type holds no `unknown` in an intersection (#593)', () => {
 
   it('zod: a keyword-only allOf member is read beside the definition it names', () => {
     expect(schemaToZod(schema)).toBe(
-      "import * as z from 'zod'\n\nconst TagsSchema = z.array(z.string())\n\nexport const TSchema = z.object({a:z.intersection(TagsSchema,z.any().refine((val)=>(!globalThis.Array.isArray(val)||z.array(z.any()).max(2).safeParse(val).success))).exactOptional()})\n\nexport type T = z.infer<typeof TSchema>",
+      "import * as z from 'zod'\n\nconst TagsSchema = z.array(z.string())\n\nexport const TSchema = z.object({a:z.intersection(TagsSchema,z.any().check((ctx)=>{const val=ctx.value;if(!globalThis.Array.isArray(val))return;const result=z.array(z.any()).max(2).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}})).exactOptional()})\n\nexport type T = z.infer<typeof TSchema>",
     )
   })
 

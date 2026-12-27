@@ -1758,13 +1758,13 @@ describe('zod', () => {
 
     it('emits then refine with x-then-message', () => {
       expect(zod(buildSchema({ 'x-then-message': 'then failed' }))).toBe(
-        'z.looseObject({a:z.string().exactOptional(),b:z.string().exactOptional()}).refine((val)=>!z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().refine((val)=>typeof val!==\'object\'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>["b"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success).safeParse(val).success,{error:"then failed"})',
+        'z.looseObject({a:z.string().exactOptional(),b:z.string().exactOptional()}).refine((val)=>!z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().check((ctx)=>{const val=ctx.value;if(typeof val!==\'object\'||val===null||globalThis.Array.isArray(val))return;const result=z.looseObject({}).refine((val)=>["b"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}}).safeParse(val).success,{error:"then failed"})',
       )
     })
 
     it('falls back to x-if-message for then when x-then-message absent', () => {
       expect(zod(buildSchema({ 'x-if-message': 'if shared' }))).toBe(
-        'z.looseObject({a:z.string().exactOptional(),b:z.string().exactOptional()}).refine((val)=>!z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().refine((val)=>typeof val!==\'object\'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>["b"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success).safeParse(val).success,{error:"if shared"})',
+        'z.looseObject({a:z.string().exactOptional(),b:z.string().exactOptional()}).refine((val)=>!z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().check((ctx)=>{const val=ctx.value;if(typeof val!==\'object\'||val===null||globalThis.Array.isArray(val))return;const result=z.looseObject({}).refine((val)=>["b"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}}).safeParse(val).success,{error:"if shared"})',
       )
     })
 
@@ -1778,7 +1778,7 @@ describe('zod', () => {
           }),
         ),
       ).toBe(
-        'z.looseObject({a:z.string().exactOptional(),b:z.string().exactOptional()}).refine((val)=>!z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().refine((val)=>typeof val!==\'object\'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>["b"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success).safeParse(val).success,{error:"then failed"}).refine((val)=>z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().refine((val)=>typeof val!==\'object\'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>["a"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success).safeParse(val).success,{error:"else failed"})',
+        'z.looseObject({a:z.string().exactOptional(),b:z.string().exactOptional()}).refine((val)=>!z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().check((ctx)=>{const val=ctx.value;if(typeof val!==\'object\'||val===null||globalThis.Array.isArray(val))return;const result=z.looseObject({}).refine((val)=>["b"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}}).safeParse(val).success,{error:"then failed"}).refine((val)=>z.object({a:z.literal("x").exactOptional()}).safeParse(val).success||z.any().check((ctx)=>{const val=ctx.value;if(typeof val!==\'object\'||val===null||globalThis.Array.isArray(val))return;const result=z.looseObject({}).refine((val)=>["a"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}}).safeParse(val).success,{error:"else failed"})',
       )
     })
   })
@@ -2019,7 +2019,7 @@ describe('zod string wire', () => {
     // Keywords of two types: on the wire the value is text, so the string's apply (#465).
     [
       { minimum: 1, maxLength: 3 },
-      String.raw`z.any().refine((val)=>(typeof val!=='string'||z.string().max(3).safeParse(val).success)&&(typeof val!=='number'||z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(val)?globalThis.Number(val):val,z.number().min(1)).safeParse(val).success))`,
+      String.raw`z.any().check((ctx)=>{const val=ctx.value;if(typeof val!=='string')return;const result=z.string().max(3).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}}).check((ctx)=>{const val=ctx.value;if(typeof val!=='number')return;const result=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(val)?globalThis.Number(val):val,z.number().min(1)).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}})`,
     ],
     // `not` keeps the declared type.
     [
@@ -2069,7 +2069,7 @@ describe('zod string wire', () => {
     [{ type: ['integer', 'null'] }, 'z.int().nullable()'],
     [
       { minimum: 1 },
-      "z.any().refine((val)=>(typeof val!=='number'||z.number().min(1).safeParse(val).success))",
+      "z.any().check((ctx)=>{const val=ctx.value;if(typeof val!=='number')return;const result=z.number().min(1).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}})",
     ],
     [
       { type: 'object', properties: Object.fromEntries([['constructor', { type: 'integer' }]]) },
@@ -2305,7 +2305,7 @@ describe('allOf keyword members', () => {
     [
       { allOf: [{ minimum: 5 }] },
       undefined,
-      "z.any().refine((val) => (typeof val !== 'number' && typeof val !== 'bigint' || val >= 5))",
+      "z.any().check((ctx)=>{const val=ctx.value;if(!((typeof val !== 'number' && typeof val !== 'bigint' || val >= 5))){ctx.issues.push({code:'too_small',origin:typeof val,minimum:5,inclusive:true,input:val,continue:true})}})",
     ],
     [
       {
@@ -2422,7 +2422,7 @@ describe('an object no keyword reads the keys of stays a plain object (#131)', (
     [{ type: 'object', unevaluatedProperties: true }, 'z.object({})'],
     [
       { type: 'object', minProperties: 1 },
-      'z.looseObject({}).refine((val)=>globalThis.Object.keys(val).length>=1)',
+      "z.looseObject({}).check((ctx)=>{const val=ctx.value;if(!(globalThis.Object.keys(val).length>=1)){ctx.issues.push({code:'too_small',origin:'object',minimum:1,inclusive:true,input:val,continue:true})}})",
     ],
   ])('%o → %s', (schema, expected) => {
     expect(zod(schema)).toBe(expected)
@@ -2433,7 +2433,7 @@ describe('a record keeps the key keywords beside it (#131)', () => {
   it('builds the object when minProperties sits beside an additionalProperties schema', () => {
     const out = zod({ type: 'object', additionalProperties: { type: 'string' }, minProperties: 1 })
     expect(out).toBe(
-      'z.looseObject({}).refine((val)=>globalThis.Object.keys(val).length>=1).refine((val)=>globalThis.Object.values(val).every((value)=>z.string().safeParse(value).success))',
+      "z.looseObject({}).check((ctx)=>{const val=ctx.value;if(!(globalThis.Object.keys(val).length>=1)){ctx.issues.push({code:'too_small',origin:'object',minimum:1,inclusive:true,input:val,continue:true})}}).refine((val)=>globalThis.Object.values(val).every((value)=>z.string().safeParse(value).success))",
     )
   })
 
@@ -2711,13 +2711,13 @@ describe('per-keyword messages on an untyped object-key check (#375)', () => {
         'x-error-message': 'bad',
       }),
     ).toBe(
-      `z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>globalThis.Object.keys(val).length>=1).safeParse(val).success,{error:"need one"}).refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>globalThis.Object.keys(val).length<=2).safeParse(val).success,{error:"bad"})`,
+      `z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).check((ctx)=>{const val=ctx.value;if(!(globalThis.Object.keys(val).length>=1)){ctx.issues.push({code:'too_small',origin:'object',minimum:1,inclusive:true,input:val,continue:true})}}).safeParse(val).success,{error:"need one"}).refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).check((ctx)=>{const val=ctx.value;if(!(globalThis.Object.keys(val).length<=2)){ctx.issues.push({code:'too_big',origin:'object',maximum:2,inclusive:true,input:val,continue:true})}}).safeParse(val).success,{error:"bad"})`,
     )
   })
 
   it('stays one check with no per-keyword message', () => {
     expect(zod({ minProperties: 1, maxProperties: 2, 'x-error-message': 'bad' })).toBe(
-      `z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>globalThis.Object.keys(val).length>=1).refine((val)=>globalThis.Object.keys(val).length<=2).safeParse(val).success,{error:"bad"})`,
+      `z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).check((ctx)=>{const val=ctx.value;if(!(globalThis.Object.keys(val).length>=1)){ctx.issues.push({code:'too_small',origin:'object',minimum:1,inclusive:true,input:val,continue:true})}}).check((ctx)=>{const val=ctx.value;if(!(globalThis.Object.keys(val).length<=2)){ctx.issues.push({code:'too_big',origin:'object',maximum:2,inclusive:true,input:val,continue:true})}}).safeParse(val).success,{error:"bad"})`,
     )
   })
 })
@@ -2748,7 +2748,7 @@ describe('keys named like Object.prototype members (#281, #314)', () => {
         minProperties: 1,
       }),
     ).toBe(
-      `z.looseObject({constructor:z.preprocess(${own},z.string().optional())}).overwrite((val)=>{if(val["constructor"]===undefined)delete val["constructor"];return val}).refine((val)=>globalThis.Object.keys(val).length>=1)`,
+      `z.looseObject({constructor:z.preprocess(${own},z.string().optional())}).overwrite((val)=>{if(val["constructor"]===undefined)delete val["constructor"];return val}).check((ctx)=>{const val=ctx.value;if(!(globalThis.Object.keys(val).length>=1)){ctx.issues.push({code:'too_small',origin:'object',minimum:1,inclusive:true,input:val,continue:true})}})`,
     )
   })
 
@@ -2777,14 +2777,14 @@ describe('a key refused beside a combinator is reported at its path (#333)', () 
   it('runs the key check on the input, with no union around it to hide the issue', () => {
     const out = zod(node)
     expect(out).toBe(
-      "z.intersection(z.intersection(z.looseObject({a:z.string().exactOptional()}),z.union([z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>[\"a\"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success),z.any().refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>[\"b\"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success)])),(()=>{const Schema=z.union([z.any().refine((val) => typeof val !== 'object' || val === null || globalThis.Array.isArray(val)),z.object({})]);return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;for(const [k,v] of globalThis.Object.entries(o)){if(!([\"a\"].includes(k))){const result=z.int().safeParse(v);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({code:'custom',input:v,path:[k,...issue.path],message:issue.message})}}}}}).pipe(Schema)})())",
+      "z.intersection(z.intersection(z.looseObject({a:z.string().exactOptional()}),z.union([z.any().check((ctx)=>{const val=ctx.value;if(typeof val!=='object'||val===null||globalThis.Array.isArray(val))return;const result=z.looseObject({}).refine((val)=>[\"a\"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}}),z.any().check((ctx)=>{const val=ctx.value;if(typeof val!=='object'||val===null||globalThis.Array.isArray(val))return;const result=z.looseObject({}).refine((val)=>[\"b\"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}})])),(()=>{const Schema=z.union([z.any().refine((val) => typeof val !== 'object' || val === null || globalThis.Array.isArray(val)),z.object({})]);return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;for(const [k,v] of globalThis.Object.entries(o)){if(!([\"a\"].includes(k))){const result=z.int().safeParse(v);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({code:'custom',input:v,path:[k,...issue.path],message:issue.message})}}}}}).pipe(Schema)})())",
     )
     expect(out.startsWith('z.intersection(')).toBe(true)
   })
 
   it('falls back to x-error-message for the refused key', () => {
     expect(zod({ ...node, additionalProperties: false, 'x-error-message': 'bad' })).toBe(
-      'z.intersection(z.intersection(z.looseObject({a:z.string().exactOptional()}),z.union([z.any().refine((val)=>typeof val!==\'object\'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>["a"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success),z.any().refine((val)=>typeof val!==\'object\'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>["b"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success)],{error:"bad"})),(()=>{const Schema=z.union([z.any().refine((val) => typeof val !== \'object\' || val === null || globalThis.Array.isArray(val)),z.object({})]);return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!==\'object\'||o===null||globalThis.Array.isArray(o))return;for(const k of globalThis.Object.keys(o)){if(!(["a"].includes(k))){ctx.issues.push({code:\'custom\',input:o,path:[k],message:"bad"})}}}).pipe(Schema)})())',
+      'z.intersection(z.intersection(z.looseObject({a:z.string().exactOptional()}),z.union([z.any().check((ctx)=>{const val=ctx.value;if(typeof val!==\'object\'||val===null||globalThis.Array.isArray(val))return;const result=z.looseObject({}).refine((val)=>["a"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}}),z.any().check((ctx)=>{const val=ctx.value;if(typeof val!==\'object\'||val===null||globalThis.Array.isArray(val))return;const result=z.looseObject({}).refine((val)=>["b"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}})],{error:"bad"})),(()=>{const Schema=z.union([z.any().refine((val) => typeof val !== \'object\' || val === null || globalThis.Array.isArray(val)),z.object({})]);return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!==\'object\'||o===null||globalThis.Array.isArray(o))return;for(const k of globalThis.Object.keys(o)){if(!(["a"].includes(k))){ctx.issues.push({code:\'custom\',input:o,path:[k],message:"bad"})}}}).pipe(Schema)})())',
     )
   })
 

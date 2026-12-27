@@ -10,7 +10,19 @@ export const KeysSchema = z.object({
         globalThis.Array.isArray(val) ||
         z
           .looseObject({})
-          .refine((val) => globalThis.Object.keys(val).length >= 1)
+          .check((ctx) => {
+            const val = ctx.value
+            if (!(globalThis.Object.keys(val).length >= 1)) {
+              ctx.issues.push({
+                code: 'too_small',
+                origin: 'object',
+                minimum: 1,
+                inclusive: true,
+                input: val,
+                continue: true,
+              })
+            }
+          })
           .safeParse(val).success,
       { error: 'need one' },
     )
@@ -21,23 +33,50 @@ export const KeysSchema = z.object({
         globalThis.Array.isArray(val) ||
         z
           .looseObject({})
-          .refine((val) => globalThis.Object.keys(val).length <= 2)
+          .check((ctx) => {
+            const val = ctx.value
+            if (!(globalThis.Object.keys(val).length <= 2)) {
+              ctx.issues.push({
+                code: 'too_big',
+                origin: 'object',
+                maximum: 2,
+                inclusive: true,
+                input: val,
+                continue: true,
+              })
+            }
+          })
           .safeParse(val).success,
       { error: 'bad keys' },
     )
     .exactOptional(),
   dependent: z
     .any()
-    .refine(
-      (val) =>
-        typeof val !== 'object' ||
-        val === null ||
-        globalThis.Array.isArray(val) ||
-        z
-          .looseObject({})
-          .refine((val) => globalThis.Object.keys(val).length >= 1)
-          .safeParse(val).success,
-    )
+    .check((ctx) => {
+      const val = ctx.value
+      if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
+      const result = z
+        .looseObject({})
+        .check((ctx) => {
+          const val = ctx.value
+          if (!(globalThis.Object.keys(val).length >= 1)) {
+            ctx.issues.push({
+              code: 'too_small',
+              origin: 'object',
+              minimum: 1,
+              inclusive: true,
+              input: val,
+              continue: true,
+            })
+          }
+        })
+        .safeParse(val)
+      if (!result.success) {
+        for (const issue of result.error.issues) {
+          ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+        }
+      }
+    })
     .refine(
       (val) =>
         typeof val !== 'object' ||
@@ -65,29 +104,37 @@ export const KeysSchema = z.object({
             (val) =>
               !z
                 .any()
-                .refine(
-                  (val) =>
-                    typeof val !== 'object' ||
-                    val === null ||
-                    globalThis.Array.isArray(val) ||
-                    z
-                      .looseObject({})
-                      .refine((val) => ['kind'].every((key) => globalThis.Object.hasOwn(val, key)))
-                      .safeParse(val).success,
-                )
+                .check((ctx) => {
+                  const val = ctx.value
+                  if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val))
+                    return
+                  const result = z
+                    .looseObject({})
+                    .refine((val) => ['kind'].every((key) => globalThis.Object.hasOwn(val, key)))
+                    .safeParse(val)
+                  if (!result.success) {
+                    for (const issue of result.error.issues) {
+                      ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                    }
+                  }
+                })
                 .safeParse(val).success ||
               z
                 .any()
-                .refine(
-                  (val) =>
-                    typeof val !== 'object' ||
-                    val === null ||
-                    globalThis.Array.isArray(val) ||
-                    z
-                      .looseObject({})
-                      .refine((val) => ['name'].every((key) => globalThis.Object.hasOwn(val, key)))
-                      .safeParse(val).success,
-                )
+                .check((ctx) => {
+                  const val = ctx.value
+                  if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val))
+                    return
+                  const result = z
+                    .looseObject({})
+                    .refine((val) => ['name'].every((key) => globalThis.Object.hasOwn(val, key)))
+                    .safeParse(val)
+                  if (!result.success) {
+                    for (const issue of result.error.issues) {
+                      ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                    }
+                  }
+                })
                 .safeParse(val).success,
           )
           .safeParse(val).success,
@@ -104,29 +151,49 @@ export const KeysSchema = z.object({
             (val) =>
               z
                 .any()
-                .refine(
-                  (val) =>
-                    typeof val !== 'object' ||
-                    val === null ||
-                    globalThis.Array.isArray(val) ||
-                    z
-                      .looseObject({})
-                      .refine((val) => ['kind'].every((key) => globalThis.Object.hasOwn(val, key)))
-                      .safeParse(val).success,
-                )
+                .check((ctx) => {
+                  const val = ctx.value
+                  if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val))
+                    return
+                  const result = z
+                    .looseObject({})
+                    .refine((val) => ['kind'].every((key) => globalThis.Object.hasOwn(val, key)))
+                    .safeParse(val)
+                  if (!result.success) {
+                    for (const issue of result.error.issues) {
+                      ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                    }
+                  }
+                })
                 .safeParse(val).success ||
               z
                 .any()
-                .refine(
-                  (val) =>
-                    typeof val !== 'object' ||
-                    val === null ||
-                    globalThis.Array.isArray(val) ||
-                    z
-                      .looseObject({})
-                      .refine((val) => globalThis.Object.keys(val).length <= 0)
-                      .safeParse(val).success,
-                )
+                .check((ctx) => {
+                  const val = ctx.value
+                  if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val))
+                    return
+                  const result = z
+                    .looseObject({})
+                    .check((ctx) => {
+                      const val = ctx.value
+                      if (!(globalThis.Object.keys(val).length <= 0)) {
+                        ctx.issues.push({
+                          code: 'too_big',
+                          origin: 'object',
+                          maximum: 0,
+                          inclusive: true,
+                          input: val,
+                          continue: true,
+                        })
+                      }
+                    })
+                    .safeParse(val)
+                  if (!result.success) {
+                    for (const issue of result.error.issues) {
+                      ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                    }
+                  }
+                })
                 .safeParse(val).success,
           )
           .safeParse(val).success,
@@ -142,7 +209,19 @@ export const KeysSchema = z.object({
         globalThis.Array.isArray(val) ||
         z
           .looseObject({})
-          .refine((val) => globalThis.Object.keys(val).length >= 1)
+          .check((ctx) => {
+            const val = ctx.value
+            if (!(globalThis.Object.keys(val).length >= 1)) {
+              ctx.issues.push({
+                code: 'too_small',
+                origin: 'object',
+                minimum: 1,
+                inclusive: true,
+                input: val,
+                continue: true,
+              })
+            }
+          })
           .safeParse(val).success,
       { error: 'bad keys' },
     )
