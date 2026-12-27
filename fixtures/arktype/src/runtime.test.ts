@@ -48,6 +48,7 @@ import { ImageBagSchema as ImageBag } from '../content-encoding-base64/output.ts
 import { StyleBagSchema as StyleBag } from '../content-schema-json/output.ts'
 import { UserSchema as DeepUser } from '../deep-nested-validation/output.ts'
 import { ASchema as DefinitionsA } from '../definitions/output.ts'
+import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
 import { DependentRequiredSchema as DependentRequired } from '../dependent-schemas/output.ts'
 import { AnimalSchema as Animal } from '../discriminated-union/output.ts'
 import { ColorSchema as Color } from '../enum-japanese/output.ts'
@@ -1286,6 +1287,16 @@ describe('parameter serialization', () => {
   it('parses a JSON content parameter without coercing it', () => {
     expect(ParamJsonContentPayload('{"id":1,"tags":["a"]}')).toStrictEqual({ id: 1, tags: ['a'] })
     expect(ParamJsonContentPayload('{"id":"1"}')).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('list-beside-object-keywords: the keywords of every type hold (#737)', () => {
+  it.each([{}, { payload: [{ id: 42 }] }, { payload: { id: 1 } }, { payload: null }, { payload: 'ok' }, { tag: 'ab' }, { tag: 5 }, { tag: { a: 1 } }, { tag: true }, { rule: [1] }, { rule: { a: 1, b: 1 } }, { rule: { c: 1 } }])('accepts %j', (value) => {
+    expect(!(ListBesideObjectKeywords(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ payload: [{}] }, { payload: [{ id: '42' }] }, { payload: [null] }, { payload: {} }, { tag: 'a' }, { tag: 6 }, { tag: {} }, { rule: [] }, { rule: { a: 1 } }])('rejects %j', (value) => {
+    expect(!(ListBesideObjectKeywords(value) instanceof type.errors)).toBe(false)
   })
 })
 

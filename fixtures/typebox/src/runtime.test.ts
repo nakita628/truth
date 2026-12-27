@@ -25,6 +25,7 @@ import { CommandSchema as ConstMember } from '../const-member/output.ts'
 import { AmountSchema as Amount } from '../bigint-bounds/output.ts'
 import { LimitsSchema as Limits } from '../bigint-defaults/output.ts'
 import { KeysSchema as Keys } from '../property-names/output.ts'
+import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
 import { TuplesSchema as Tuples } from '../prefix-items-shape/output.ts'
 import { ListsSchema as Lists } from '../items-list/output.ts'
 import { BesideSchema as AllOfSiblings } from '../allof-siblings/output.ts'
@@ -888,6 +889,16 @@ describe('length-message', () => {
   })
 })
 
+
+describe('list-beside-object-keywords: the keywords of every type hold (#737)', () => {
+  it.each([{}, { payload: [{ id: 42 }] }, { payload: { id: 1 } }, { payload: null }, { payload: 'ok' }, { tag: 'ab' }, { tag: 5 }, { tag: { a: 1 } }, { tag: true }, { rule: [1] }, { rule: { a: 1, b: 1 } }, { rule: { c: 1 } }])('accepts %j', (value) => {
+    expect(Value.Check(ListBesideObjectKeywords, value)).toBe(true)
+  })
+
+  it.each([{ payload: [{}] }, { payload: [{ id: '42' }] }, { payload: [null] }, { payload: {} }, { tag: 'a' }, { tag: 6 }, { tag: {} }, { rule: [] }, { rule: { a: 1 } }])('rejects %j', (value) => {
+    expect(Value.Check(ListBesideObjectKeywords, value)).toBe(false)
+  })
+})
 
 describe('not (TypeBox checks the keyword on the value)', () => {
   it('rejects strings', () => {

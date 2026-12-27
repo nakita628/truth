@@ -657,31 +657,26 @@ export function zod(
     if (typeof current.additionalProperties === 'object') {
       return readonly(zodWrap(object(current, rootName, isZod, options), current))
     }
-    // Keywords that read an object's keys, with no `type`, hold only when the value is one.
-    if (isUntypedObjectCheck(current)) {
-      const refines = untypedObjectChecks(current).map(
-        (check) =>
-          `.refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||${zod(check.schema, rootName, isZod, options)}.safeParse(val).success${zodErrorPart(check.message)})`,
-      )
-      return zodWrap(`z.any()${refines.join('')}`, current)
-    }
-
-    // Keywords of one type, with no `type`, hold only when the value has that type (#465).
-    const untyped = untypedChecks(current)
-    if (untyped.length > 0) {
-      const test = untyped
-        .map(
+    // Keywords of one type, with no `type`, hold only when the value has that type (#170, #465).
+    const objectRefines = isUntypedObjectCheck(current)
+      ? untypedObjectChecks(current).map(
           (check) =>
-            `(${untypedGuard(check.kind, 'val')}||${zod(check.schema, rootName, isZod, options)}.safeParse(val).success)`,
+            `.refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||${zod(check.schema, rootName, isZod, options)}.safeParse(val).success${zodErrorPart(check.message)})`,
         )
-        .join('&&')
-      return zodWrap(
-        `z.any().refine((val)=>${test}${zodErrorPart(current['x-error-message'])})`,
-        current,
+      : []
+    const test = untypedChecks(current)
+      .map(
+        (check) =>
+          `(${untypedGuard(check.kind, 'val')}||${zod(check.schema, rootName, isZod, options)}.safeParse(val).success)`,
       )
-    }
-
-    return zodWrap('z.any()', current)
+      .join('&&')
+    const refines = [
+      ...objectRefines,
+      ...(test === ''
+        ? []
+        : [`.refine((val)=>${test}${zodErrorPart(current['x-error-message'])})`]),
+    ]
+    return zodWrap(`z.any()${refines.join('')}`, current)
   }
 
   // The parameter's serialization reads the root's text; the nodes under it see none.

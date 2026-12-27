@@ -39,6 +39,7 @@ import { UploadSchema as BinaryFileUpload } from '../binary-file-def/output.ts'
 import { HolderSchema as AllOfNullableRefHolder } from '../allof-nullable-ref/output.ts'
 import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.ts'
 import { MergedSchema as Merged } from '../allof-message/output.ts'
+import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
 import { StringOrNumberSchema as StringOrNumber } from '../anyof/output.ts'
 import { BrandedTypesSchema as BrandedTypes } from '../brand/output.ts'
 import { ASchema as CircularA } from '../circular/output.ts'
@@ -885,6 +886,16 @@ describe('if-then-else', () => {
 
   it('rejects JP country missing postalCode', () => {
     expect(Schema.is(IfThenElseAddress)({ country: 'JP' })).toBe(false)
+  })
+})
+
+describe('list-beside-object-keywords: the keywords of every type hold (#737)', () => {
+  it.each([{}, { payload: [{ id: 42 }] }, { payload: { id: 1 } }, { payload: null }, { payload: 'ok' }, { tag: 'ab' }, { tag: 5 }, { tag: { a: 1 } }, { tag: true }, { rule: [1] }, { rule: { a: 1, b: 1 } }, { rule: { c: 1 } }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(ListBesideObjectKeywords)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ payload: [{}] }, { payload: [{ id: '42' }] }, { payload: [null] }, { payload: {} }, { tag: 'a' }, { tag: 6 }, { tag: {} }, { rule: [] }, { rule: { a: 1 } }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(ListBesideObjectKeywords)(value)._tag === 'Success').toBe(false)
   })
 })
 

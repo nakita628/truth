@@ -1,4 +1,4 @@
-import { hasCombinator, hasConditional } from '../guard/index.js'
+import { hasCombinator } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 
 /** The keywords that apply to a value of one type only, by that type. */
@@ -33,8 +33,9 @@ export type UntypedCheck = { readonly kind: UntypedKind; readonly schema: JSONSc
  * Such a node used to be read as "any value", so `{ minItems: 1 }` took an empty list
  * (#465). Each check holds the keywords of one type, with their `x-<keyword>-message`, on a
  * schema of that type: the caller tests a value of that type against it and passes any
- * other. A node with a combinator, a conditional, a `$ref`, `const`, `enum` or `properties`
- * is read elsewhere and has none.
+ * other. The keywords of an object, a conditional among them, are read beside these (#737).
+ * A node with a combinator, a `$ref`, `const`, `enum` or `properties` is read elsewhere and
+ * has none.
  */
 export function untypedChecks(schema: JSONSchema): readonly UntypedCheck[] {
   if (
@@ -43,8 +44,7 @@ export function untypedChecks(schema: JSONSchema): readonly UntypedCheck[] {
     schema.const !== undefined ||
     schema.enum !== undefined ||
     schema.properties !== undefined ||
-    hasCombinator(schema) ||
-    hasConditional(schema)
+    hasCombinator(schema)
   ) {
     return []
   }

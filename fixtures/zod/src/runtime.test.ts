@@ -38,6 +38,7 @@ import { MetadataSchema as Metadata } from '../pattern-hex/output.ts'
 import { CombinedSchema as Combined } from '../allof/output.ts'
 import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.ts'
 import { FilterSchema as ParamDeepObjectFilter } from '../param-deep-object/output.ts'
+import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
 import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/output.ts'
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
 import { FormatsSchema as StringFormats } from '../string-formats/output.ts'
@@ -1088,6 +1089,16 @@ describe('zod fixtures: length-message runtime', () => {
         },
       ])
     }
+  })
+})
+
+describe('list-beside-object-keywords: the keywords of every type hold (#737)', () => {
+  it.each([{}, { payload: [{ id: 42 }] }, { payload: { id: 1 } }, { payload: null }, { payload: 'ok' }, { tag: 'ab' }, { tag: 5 }, { tag: { a: 1 } }, { tag: true }, { rule: [1] }, { rule: { a: 1, b: 1 } }, { rule: { c: 1 } }])('accepts %j', (value) => {
+    expect(ListBesideObjectKeywords.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ payload: [{}] }, { payload: [{ id: '42' }] }, { payload: [null] }, { payload: {} }, { tag: 'a' }, { tag: 6 }, { tag: {} }, { rule: [] }, { rule: { a: 1 } }])('rejects %j', (value) => {
+    expect(ListBesideObjectKeywords.safeParse(value).success).toBe(false)
   })
 })
 

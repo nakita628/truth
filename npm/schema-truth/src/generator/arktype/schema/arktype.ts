@@ -1355,7 +1355,23 @@ export function arktype(
         objectWrapSchema(current),
       )
     }
-    // Keywords that read an object's keys, with no `type`, hold only when the value is one.
+    // Keywords of one type, with no `type`, hold only when the value has that type (#170, #465).
+    const untyped = untypedChecks(current)
+    const check = untyped
+      .map(
+        (item) =>
+          `(${untypedGuard(item.kind, 'data')} || ${callbackType(arktype(item.schema, rootName, isArktype, options), isArktype)}.allows(data))`,
+      )
+      .join(' && ')
+    const message = nonEmptyMessage(current['x-error-message'])
+    const typeNarrow =
+      untyped.length === 0
+        ? ''
+        : `.narrow(${
+            message === undefined
+              ? callbackReturn('(data)', check)
+              : callbackReturn('(data, ctx)', `${check} || ctx.mustBe(${JSON.stringify(message)})`)
+          })`
     if (isUntypedObjectCheck(current)) {
       // The object is read through `.allows()`, so its `x-properties-message` is reported by
       // the narrow, ahead of the node's `description` (#369), and a keyword's own message by
@@ -1363,37 +1379,25 @@ export function arktype(
       const narrows = untypedObjectChecks(
         current,
         nonEmptyMessage(current['x-properties-message']) ?? current['x-error-message'],
-      ).map(({ schema: checked, message }) => {
+      ).map(({ schema: checked, message: ownMessage }) => {
         const objectSchema = callbackType(arktype(checked, rootName, isArktype, options), isArktype)
-        const check = `typeof data !== 'object' || data === null || globalThis.Array.isArray(data) || ${objectSchema}.allows(data)`
+        const objectCheck = `typeof data !== 'object' || data === null || globalThis.Array.isArray(data) || ${objectSchema}.allows(data)`
         return `.narrow(${
-          message === undefined
-            ? callbackReturn('(data)', check)
-            : callbackReturn('(data, ctx)', `${check} || ctx.mustBe(${JSON.stringify(message)})`)
+          ownMessage === undefined
+            ? callbackReturn('(data)', objectCheck)
+            : callbackReturn(
+                '(data, ctx)',
+                `${objectCheck} || ctx.mustBe(${JSON.stringify(ownMessage)})`,
+              )
         })`
       })
-      return arktypeWrap(`type("unknown")${narrows.join('')}`, objectWrapSchema(current))
-    }
-
-    // Keywords of one type, with no `type`, hold only when the value has that type (#465).
-    const untyped = untypedChecks(current)
-    if (untyped.length > 0) {
-      const check = untyped
-        .map(
-          (item) =>
-            `(${untypedGuard(item.kind, 'data')} || ${callbackType(arktype(item.schema, rootName, isArktype, options), isArktype)}.allows(data))`,
-        )
-        .join(' && ')
-      const message = nonEmptyMessage(current['x-error-message'])
       return arktypeWrap(
-        `type("unknown").narrow(${
-          message === undefined
-            ? callbackReturn('(data)', check)
-            : callbackReturn('(data, ctx)', `${check} || ctx.mustBe(${JSON.stringify(message)})`)
-        })`,
-        current,
+        `type("unknown")${narrows.join('')}${typeNarrow}`,
+        objectWrapSchema(current),
       )
     }
+
+    if (untyped.length > 0) return arktypeWrap(`type("unknown")${typeNarrow}`, current)
 
     return arktypeWrap('"unknown"', current)
   }

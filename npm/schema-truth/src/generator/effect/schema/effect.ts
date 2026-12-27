@@ -1082,24 +1082,20 @@ export function effect(
     if (typeof current.additionalProperties === 'object') {
       return effectWrap(object(current, rootName, isEffect, options), current)
     }
-    // Keywords that read an object's keys, with no `type`, hold only when the value is one.
-    if (isUntypedObjectCheck(current)) {
-      return effectWrap(`Schema.Unknown.check(${untypedObjectFilters(current).join(',')})`, current)
-    }
-
-    // Keywords of one type, with no `type`, hold only when the value has that type (#465).
-    const untyped = untypedChecks(current)
-    if (untyped.length > 0) {
-      const test = untyped
-        .map((check) => `(${untypedGuard(check.kind, 'input')}||${takes(check.schema, 'input')})`)
-        .join('&&')
-      return effectWrap(
-        `Schema.Unknown.check(Schema.makeFilter((input)=>${test}${effectErrorPart(current['x-error-message'])}))`,
-        current,
-      )
-    }
-
-    return effectWrap('Schema.Unknown', current)
+    // Keywords of one type, with no `type`, hold only when the value has that type (#170, #465).
+    const test = untypedChecks(current)
+      .map((check) => `(${untypedGuard(check.kind, 'input')}||${takes(check.schema, 'input')})`)
+      .join('&&')
+    const filters = [
+      ...(isUntypedObjectCheck(current) ? untypedObjectFilters(current) : []),
+      ...(test === ''
+        ? []
+        : [`Schema.makeFilter((input)=>${test}${effectErrorPart(current['x-error-message'])})`]),
+    ]
+    return effectWrap(
+      filters.length > 0 ? `Schema.Unknown.check(${filters.join(',')})` : 'Schema.Unknown',
+      current,
+    )
   }
 
   // The parameter's serialization reads the root's text; the nodes under it see none.
