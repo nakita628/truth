@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.27.10
+
+### Patch Changes
+
+- [#787](https://github.com/nakita628/truth/pull/787) [`4718b36`](https://github.com/nakita628/truth/commit/4718b368976b952e087cb52739c42cc5b42f1732) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect, TypeBox: a `type: object` holds beside an `allOf`, an `anyOf` or a `oneOf` whose members take other values, such as `required` alone. `null`, a string and an array were accepted.
+
 ## 0.27.9
 
 ### Patch Changes
