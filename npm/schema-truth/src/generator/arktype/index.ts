@@ -5,6 +5,7 @@ import {
   definitionsOf,
   emitOptionsOf,
   findCodeExtensionKeysInSchema,
+  hasRootSelfReference,
   hoistNestedRefs,
   missingDefinitionComment,
   planDocument,
@@ -57,13 +58,19 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
     ? [`export type ${schemaTypeName(rootName)} = typeof ${rootName}.infer`]
     : []
 
-  if (plan.hasDefinitions) {
-    // A readonly object in a scope is a thunk (`() => $.type({...}).readonly()`). The thunk
-    // of a definition that reaches itself resolves itself again while it is parsed, and
-    // the first use overflows the stack, so such a definition is left as it is written.
-    // `.readonly()` changes the inferred type only; what the schema accepts is the same (#323).
+  // Only a scope can name the root inside it (#726).
+  const isRootCyclic = hasRootSelfReference(schema)
+  if (plan.hasDefinitions || isRootCyclic) {
+    // A readonly object in a scope is a thunk (`() => $.type({...}).readonly()`), and so is a
+    // branded one. The thunk of a schema that reaches itself, a definition or the root (#726),
+    // resolves itself again while it is parsed, and the first use overflows the stack, so such
+    // a schema is written without the two. Both change the inferred type only; what the schema
+    // accepts is the same (#323).
     const cyclic = cyclicDefinitionNames(schema)
-    const mutableOptions = { ...emitOptions, readonly: false }
+    const recursiveEntry = (definition: JSONSchema, name: string) => {
+      const { 'x-readonly': _readonly, 'x-brand': _brand, ...rest } = definition
+      return arktype(rest, name, true, { ...emitOptions, readonly: false })
+    }
     // A union its own members reach again is written ahead of the other entries. ArkType
     // resolves a scope's entries in the order they are written, and when it comes to such a
     // cycle through a member first, it does not check what the later members hold the union
@@ -81,17 +88,18 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
       const def = plan.definitions[name]
       if (def === undefined) return missingDefinitionComment(name)
       const pc = constNameOf(name)
-      const entry = arktype(def, pc, true, cyclic.has(name) ? mutableOptions : emitOptions)
+      const entry = cyclic.has(name) ? recursiveEntry(def, pc) : arktype(def, pc, true, emitOptions)
       // TypeScript infers an entry that is a thunk from `$`, and `$` from its entries, so the
       // scope is `any` as soon as another entry names this one (TS7022). As a member of a tuple
       // the thunk keeps its type, and a union with `never` takes what the thunk takes (#727).
       return `${pc}:${isArktypeScopeThunk(entry) ? `[${entry},"|","never"]` : entry}`
     })
 
+    const rootEntry = isRootCyclic
+      ? recursiveEntry(schema, rootName)
+      : arktype(schema, rootName, true, emitOptions)
     const scopeEntries =
-      plan.rootDefinition === undefined
-        ? [...defEntries, `${rootName}:${arktype(schema, rootName, true, emitOptions)}`]
-        : defEntries
+      plan.rootDefinition === undefined ? [...defEntries, `${rootName}:${rootEntry}`] : defEntries
 
     // Entries may call `type(...)` — `arktypeWrap` reaches for it whenever a
     // bare definition needs a method such as `.describe()` — or read `type.errors`

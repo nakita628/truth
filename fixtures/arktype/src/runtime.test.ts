@@ -113,6 +113,8 @@ import { ProtoSchema as Proto } from '../proto-key/output.ts'
 import { BoxSchema as ReadonlyScope } from '../readonly-scope/output.ts'
 import { OptionalSchema as OptionalInherited } from '../optional-inherited-key/output.ts'
 import { OpenSchema as OpenObjectKeys } from '../open-object-keys/output.ts'
+import { FolderSchema as ReadonlyRootCycle } from '../readonly-root-cycle/output.ts'
+import { Schema as SelfReference } from '../self-reference/output.ts'
 import { KeysSchema as AllofUnicodeKeys } from '../allof-unicode-keys/output.ts'
 import { SiblingsSchema as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { BesideSchema as Beside } from '../combinator-beside/output.ts'
@@ -2107,6 +2109,16 @@ describe('wire-const-union-mixed: a union of consts and other members reads in m
   })
 })
 
+describe('scope-wrapped-definitions: a branded or readonly definition is checked where it is named (#727)', () => {
+  it.each([{}, { tags: ['a'] }, { author: { name: 'n', tags: [] } }, { related: [1] }])('accepts %j', (value) => {
+    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ tags: [''] }, { author: {} }, { author: { name: 'n', tags: [1] } }, { related: ['a'] }])('rejects %j', (value) => {
+    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(false)
+  })
+})
+
 describe('pattern-engines: a pattern written for another engine (#213)', () => {
   it.each([
     ['action', 'PAY', true],
@@ -2377,6 +2389,26 @@ describe('allof-decoded-checks: a keyword beside a 64-bit reference reads the de
 
   it('refuses a name over its length', () => {
     expect(DecodedChecksOrder({ id: 7, name: 'abcd' }) instanceof type.errors).toBe(true)
+  })
+})
+
+describe('readonly-root-cycle: so does one with the readonly option (#726)', () => {
+  it.each([{ name: 'a' }, { name: 'a', folders: [{ name: 'b' }] }])('accepts %j', (value) => {
+    expect(!(ReadonlyRootCycle(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{}, { name: 'a', folders: [{ name: '' }] }])('rejects %j', (value) => {
+    expect(!(ReadonlyRootCycle(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('self-reference: a root that refers to itself loads (#726)', () => {
+  it.each([{}, { children: [] }, { children: [{ children: [] }] }])('accepts %j', (value) => {
+    expect(!(SelfReference(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ children: [1] }, { children: [{ children: 1 }] }])('rejects %j', (value) => {
+    expect(!(SelfReference(value) instanceof type.errors)).toBe(false)
   })
 })
 

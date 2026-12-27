@@ -1,0 +1,24 @@
+{
+  "title": "Folder",
+  "type": "object",
+  "properties": {
+    "name": {
+      "$ref": "#/$defs/Name"
+    },
+    "folders": {
+      "type": "array",
+      "items": {
+        "$ref": "#"
+      }
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "$defs": {
+    "Name": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
