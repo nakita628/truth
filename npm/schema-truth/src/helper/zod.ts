@@ -1,6 +1,8 @@
 import { INTEGER_WIRE_PATTERN, NUMBER_WIRE_PATTERN } from '../constants/index.js'
+import type { KeywordCheck } from './all-of.js'
 import { regexSource } from './format.js'
 import { issueMessageExpression } from './message.js'
+import { regexLiteral } from './regex.js'
 
 /**
  * Zod v4 issue codes, in the order `zod/v4/core/errors.d.ts` declares them. The
@@ -78,4 +80,33 @@ export function zodWireNumber(kind: 'integer' | 'number', inner: string) {
 export function joinChecks(first: string | undefined, second: string | undefined) {
   if (first === undefined) return second
   return second === undefined ? first : `${first}${second}`
+}
+
+/**
+ * A check that reports Zod's own issue in place of the `custom` one of a `.refine()`, so the
+ * failure reads as Zod words it, in the locale that is set (#753). `fields` is the issue but for
+ * its input, and `predicate` tests `val`. As after a `.refine()`, the checks that follow still run.
+ */
+export function zodIssueCheck(predicate: string, fields: string) {
+  return `.check((ctx)=>{const val=ctx.value;if(!(${predicate})){ctx.issues.push({${fields},input:val,continue:true})}})`
+}
+
+/** The check of one keyword of a keyword-only member, with the issue Zod reports for it (#753). */
+export function zodKeywordCheck({ predicate, keyword, value }: KeywordCheck) {
+  const issues = {
+    minimum: `code:'too_small',origin:typeof val,minimum:${value},inclusive:true`,
+    exclusiveMinimum: `code:'too_small',origin:typeof val,minimum:${value},inclusive:false`,
+    maximum: `code:'too_big',origin:typeof val,maximum:${value},inclusive:true`,
+    exclusiveMaximum: `code:'too_big',origin:typeof val,maximum:${value},inclusive:false`,
+    multipleOf: `code:'not_multiple_of',origin:typeof val,divisor:${value}`,
+    minLength: `code:'too_small',origin:'string',minimum:${value},inclusive:true`,
+    maxLength: `code:'too_big',origin:'string',maximum:${value},inclusive:true`,
+    pattern: `code:'invalid_format',origin:'string',format:'regex',pattern:${JSON.stringify(regexLiteral(String(value)))}`,
+  } as const
+  return zodIssueCheck(predicate, issues[keyword])
+}
+
+/** A check that reports the issues of `inner` for a value `guard` does not let through (#753). */
+export function zodForwardCheck(guard: string, inner: string) {
+  return `.check((ctx)=>{const val=ctx.value;if(${guard})return;const result=${inner}.safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}})`
 }

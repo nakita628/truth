@@ -11,14 +11,19 @@ export const Schema = z.object({
           (val) =>
             !z
               .any()
-              .refine(
-                (val) =>
-                  typeof val !== 'string' ||
-                  z
-                    .string()
-                    .regex(/[^A-Za-z0-9_]/u)
-                    .safeParse(val).success,
-              )
+              .check((ctx) => {
+                const val = ctx.value
+                if (typeof val !== 'string') return
+                const result = z
+                  .string()
+                  .regex(/[^A-Za-z0-9_]/u)
+                  .safeParse(val)
+                if (!result.success) {
+                  for (const issue of result.error.issues) {
+                    ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                  }
+                }
+              })
               .safeParse(val).success,
         ),
       z.null(),

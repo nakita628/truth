@@ -88,45 +88,74 @@ function multipleOfCondition(param: string, multipleOf: number) {
 /** One check of a keyword-only member: the predicate and the message it reports. */
 export type ConstraintCheck = { readonly predicate: string; readonly message: string | undefined }
 
+/** One keyword of a keyword-only member: its check, with the bound, step or pattern it holds. */
+export type KeywordCheck = ConstraintCheck & {
+  readonly keyword: keyof typeof KEYWORD_TYPES
+  readonly value: number | string
+}
+
+/** The keywords a keyword-only member is checked by, and the type each applies to. */
+const KEYWORD_TYPES = {
+  minimum: 'number',
+  exclusiveMinimum: 'number',
+  maximum: 'number',
+  exclusiveMaximum: 'number',
+  multipleOf: 'number',
+  minLength: 'string',
+  maxLength: 'string',
+  pattern: 'string',
+} as const
+
 /**
- * The checks that keep a keyword-only member's constraints without forcing a type: one for
- * each message its keywords report (their own, else `x-error-message`), so a value that
- * breaks `maximum` reports `x-maximum-message` (#145), and one that breaks two keywords
- * reporting the same message reports it once.
+ * The check of each keyword of a keyword-only member, in the order they are reported. An
+ * exclusive bound in either spelling is `exclusiveMinimum` / `exclusiveMaximum`.
  *
  * A number that fails `minimum` is rejected; a string is not a number, so `minimum` does
- * not apply to it. `param` is the value name the caller already uses. A member with no
- * check this can express gives one that always holds.
+ * not apply to it. `param` is the value name the caller already uses.
  */
-export function constraintChecks(schema: JSONSchema, param: string): readonly ConstraintCheck[] {
+export function keywordChecks(schema: JSONSchema, param: string): readonly KeywordCheck[] {
   const errorMessage = schema['x-error-message']
   // A numeric keyword reads a bigint too (an int64 the composed schema decodes): JavaScript
   // compares a bigint with a number as values.
-  const check = (type: 'number' | 'string', condition: string, message: string | undefined) => ({
+  const check = (
+    keyword: keyof typeof KEYWORD_TYPES,
+    value: number | string,
+    condition: string,
+    message: string | undefined,
+  ) => ({
+    keyword,
+    value,
     predicate:
-      type === 'number'
+      KEYWORD_TYPES[keyword] === 'number'
         ? `(typeof ${param} !== 'number' && typeof ${param} !== 'bigint' || ${condition})`
         : `(typeof ${param} !== 'string' || ${condition})`,
     message: message ?? errorMessage,
   })
-  const checks: ConstraintCheck[] = []
+  const checks: KeywordCheck[] = []
   // Draft-04 spells an exclusive bound as `minimum` plus a boolean `exclusiveMinimum`; its
   // message is the exclusive keyword's, else the one written on the number's keyword.
   if (typeof schema.minimum === 'number') {
     checks.push(
       schema.exclusiveMinimum === true
         ? check(
-            'number',
+            'exclusiveMinimum',
+            schema.minimum,
             `${param} > ${schema.minimum}`,
             schema['x-exclusiveMinimum-message'] ?? schema['x-minimum-message'],
           )
-        : check('number', `${param} >= ${schema.minimum}`, schema['x-minimum-message']),
+        : check(
+            'minimum',
+            schema.minimum,
+            `${param} >= ${schema.minimum}`,
+            schema['x-minimum-message'],
+          ),
     )
   }
   if (typeof schema.exclusiveMinimum === 'number') {
     checks.push(
       check(
-        'number',
+        'exclusiveMinimum',
+        schema.exclusiveMinimum,
         `${param} > ${schema.exclusiveMinimum}`,
         schema['x-exclusiveMinimum-message'],
       ),
@@ -136,17 +165,24 @@ export function constraintChecks(schema: JSONSchema, param: string): readonly Co
     checks.push(
       schema.exclusiveMaximum === true
         ? check(
-            'number',
+            'exclusiveMaximum',
+            schema.maximum,
             `${param} < ${schema.maximum}`,
             schema['x-exclusiveMaximum-message'] ?? schema['x-maximum-message'],
           )
-        : check('number', `${param} <= ${schema.maximum}`, schema['x-maximum-message']),
+        : check(
+            'maximum',
+            schema.maximum,
+            `${param} <= ${schema.maximum}`,
+            schema['x-maximum-message'],
+          ),
     )
   }
   if (typeof schema.exclusiveMaximum === 'number') {
     checks.push(
       check(
-        'number',
+        'exclusiveMaximum',
+        schema.exclusiveMaximum,
         `${param} < ${schema.exclusiveMaximum}`,
         schema['x-exclusiveMaximum-message'],
       ),
@@ -161,7 +197,8 @@ export function constraintChecks(schema: JSONSchema, param: string): readonly Co
   ) {
     checks.push(
       check(
-        'number',
+        'multipleOf',
+        Math.abs(schema.multipleOf),
         multipleOfCondition(param, Math.abs(schema.multipleOf)),
         schema['x-multipleOf-message'],
       ),
@@ -170,7 +207,8 @@ export function constraintChecks(schema: JSONSchema, param: string): readonly Co
   if (typeof schema.minLength === 'number') {
     checks.push(
       check(
-        'string',
+        'minLength',
+        schema.minLength,
         `globalThis.Array.from(${param}).length >= ${schema.minLength}`,
         schema['x-minLength-message'],
       ),
@@ -179,7 +217,8 @@ export function constraintChecks(schema: JSONSchema, param: string): readonly Co
   if (typeof schema.maxLength === 'number') {
     checks.push(
       check(
-        'string',
+        'maxLength',
+        schema.maxLength,
         `globalThis.Array.from(${param}).length <= ${schema.maxLength}`,
         schema['x-maxLength-message'],
       ),
@@ -188,13 +227,29 @@ export function constraintChecks(schema: JSONSchema, param: string): readonly Co
   if (typeof schema.pattern === 'string') {
     checks.push(
       check(
-        'string',
+        'pattern',
+        schema.pattern,
         `${regexConstructor(schema.pattern)}.test(${param})`,
         schema['x-pattern-message'],
       ),
     )
   }
-  if (checks.length === 0) return [{ predicate: 'true', message: errorMessage }]
+  return checks
+}
+
+/**
+ * The checks that keep a keyword-only member's constraints without forcing a type: one for
+ * each message its keywords report (their own, else `x-error-message`), so a value that
+ * breaks `maximum` reports `x-maximum-message` (#145), and one that breaks two keywords
+ * reporting the same message reports it once.
+ *
+ * A number that fails `minimum` is rejected; a string is not a number, so `minimum` does
+ * not apply to it. `param` is the value name the caller already uses. A member with no
+ * check this can express gives one that always holds.
+ */
+export function constraintChecks(schema: JSONSchema, param: string): readonly ConstraintCheck[] {
+  const checks = keywordChecks(schema, param)
+  if (checks.length === 0) return [{ predicate: 'true', message: schema['x-error-message'] }]
   const messages = [...new Set(checks.map((item) => item.message))]
   return messages.map((message) => ({
     predicate: checks

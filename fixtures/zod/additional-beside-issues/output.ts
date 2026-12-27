@@ -79,26 +79,32 @@ export const ExtrasSchema = z.object({
         z.looseObject({ k: z.string().exactOptional() }),
         z.union(
           [
-            z.any().refine(
-              (val) =>
-                typeof val !== 'object' ||
-                val === null ||
-                globalThis.Array.isArray(val) ||
-                z
-                  .looseObject({})
-                  .refine((val) => ['k'].every((key) => globalThis.Object.hasOwn(val, key)))
-                  .safeParse(val).success,
-            ),
-            z.any().refine(
-              (val) =>
-                typeof val !== 'object' ||
-                val === null ||
-                globalThis.Array.isArray(val) ||
-                z
-                  .looseObject({})
-                  .refine((val) => ['j'].every((key) => globalThis.Object.hasOwn(val, key)))
-                  .safeParse(val).success,
-            ),
+            z.any().check((ctx) => {
+              const val = ctx.value
+              if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
+              const result = z
+                .looseObject({})
+                .refine((val) => ['k'].every((key) => globalThis.Object.hasOwn(val, key)))
+                .safeParse(val)
+              if (!result.success) {
+                for (const issue of result.error.issues) {
+                  ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                }
+              }
+            }),
+            z.any().check((ctx) => {
+              const val = ctx.value
+              if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
+              const result = z
+                .looseObject({})
+                .refine((val) => ['j'].every((key) => globalThis.Object.hasOwn(val, key)))
+                .safeParse(val)
+              if (!result.success) {
+                for (const issue of result.error.issues) {
+                  ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                }
+              }
+            }),
           ],
           { error: 'not this shape' },
         ),

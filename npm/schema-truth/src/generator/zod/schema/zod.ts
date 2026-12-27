@@ -14,6 +14,7 @@ import {
   isArrowExpression,
 } from '../../../guard/index.js'
 import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../../helper/bigint.js'
+import type { CodeExtensionOptions } from '../../../helper/index.js'
 import {
   onBigints,
   onReadValue,
@@ -66,6 +67,10 @@ import {
   makeOwnKey,
   zodError,
   zodErrorPart,
+  zodForwardCheck,
+  zodIssueCheck,
+  zodKeywordCheck,
+  keywordChecks,
   zodInt64Input,
   zodWireNumber,
   forwardIssue,
@@ -74,7 +79,6 @@ import {
   elementRead,
   withHeldObjectType,
 } from '../../../helper/index.js'
-import type { CodeExtensionOptions } from '../../../helper/index.js'
 import type { EmitOptions } from '../../../options/index.js'
 import type { JSONSchema } from '../../../parser/index.js'
 import { normalizeTypes } from '../../../utils/index.js'
@@ -143,9 +147,13 @@ export function zod(
 
   /** A keyword-only `allOf` member: the keywords apply when the value has their type. */
   function keywordRefines(member: JSONSchema) {
-    return constraintChecks(member, 'val')
+    const own = keywordChecks(member, 'val')
+      .filter(({ message }) => message === undefined)
+      .map(zodKeywordCheck)
+    const worded = constraintChecks(member, 'val')
+      .filter(({ message }) => message !== undefined)
       .map(({ predicate, message }) => `.refine((val) => ${predicate}${zodErrorPart(message)})`)
-      .join('')
+    return [...own, ...worded].join('')
   }
 
   /** Push an issue of the key check; a message that is an arrow source is applied to it (#745). */
@@ -614,10 +622,24 @@ export function zod(
         const tupleLength = [
           ...(shape.min === undefined
             ? []
-            : [`.refine((val)=>val.length>=${shape.min}${minError})`]),
+            : [
+                minError === ''
+                  ? zodIssueCheck(
+                      `val.length>=${shape.min}`,
+                      `code:'too_small',origin:'array',minimum:${shape.min},inclusive:true`,
+                    )
+                  : `.refine((val)=>val.length>=${shape.min}${minError})`,
+              ]),
           ...(shape.max === undefined
             ? []
-            : [`.refine((val)=>val.length<=${shape.max}${maxError})`]),
+            : [
+                maxError === ''
+                  ? zodIssueCheck(
+                      `val.length<=${shape.max}`,
+                      `code:'too_big',origin:'array',maximum:${shape.max},inclusive:true`,
+                    )
+                  : `.refine((val)=>val.length<=${shape.max}${maxError})`,
+              ]),
         ].join('')
         const tupleExpr = `z.tuple(${tupleArgs}${tupleError})${tupleLength}${containsChain}`
         const prefixItemsMessage = current['x-prefixItems-message']
@@ -696,22 +718,28 @@ export function zod(
     }
     // Keywords of one type, with no `type`, hold only when the value has that type (#170, #465).
     const objectRefines = isUntypedObjectCheck(current)
-      ? untypedObjectChecks(current).map(
-          (check) =>
-            `.refine((val)=>typeof val!=='object'||val===null||globalThis.Array.isArray(val)||${zod(check.schema, rootName, isZod, options)}.safeParse(val).success${zodErrorPart(check.message)})`,
-        )
+      ? untypedObjectChecks(current).map((check) => {
+          const guard = "typeof val!=='object'||val===null||globalThis.Array.isArray(val)"
+          const inner = zod(check.schema, rootName, isZod, options)
+          return check.message === undefined
+            ? zodForwardCheck(guard, inner)
+            : `.refine((val)=>${guard}||${inner}.safeParse(val).success${zodErrorPart(check.message)})`
+        })
       : []
-    const test = untypedChecks(current)
-      .map(
-        (check) =>
-          `(${untypedGuard(check.kind, 'val')}||${zod(check.schema, rootName, isZod, options)}.safeParse(val).success)`,
-      )
-      .join('&&')
+    const message = current['x-error-message']
+    const valueChecks = untypedChecks(current).map((check) => ({
+      guard: untypedGuard(check.kind, 'val'),
+      inner: zod(check.schema, rootName, isZod, options),
+    }))
     const refines = [
       ...objectRefines,
-      ...(test === ''
-        ? []
-        : [`.refine((val)=>${test}${zodErrorPart(current['x-error-message'])})`]),
+      ...(message === undefined
+        ? valueChecks.map(({ guard, inner }) => zodForwardCheck(guard, inner))
+        : valueChecks.length === 0
+          ? []
+          : [
+              `.refine((val)=>${valueChecks.map(({ guard, inner }) => `(${guard}||${inner}.safeParse(val).success)`).join('&&')}${zodErrorPart(message)})`,
+            ]),
     ]
     return zodWrap(`z.any()${refines.join('')}`, current)
   }

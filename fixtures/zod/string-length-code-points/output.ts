@@ -12,7 +12,19 @@ export const LengthsSchema = z.object({
   member: z
     .intersection(
       TextSchema,
-      z.any().refine((val) => typeof val !== 'string' || globalThis.Array.from(val).length <= 1),
+      z.any().check((ctx) => {
+        const val = ctx.value
+        if (!(typeof val !== 'string' || globalThis.Array.from(val).length <= 1)) {
+          ctx.issues.push({
+            code: 'too_big',
+            origin: 'string',
+            maximum: 1,
+            inclusive: true,
+            input: val,
+            continue: true,
+          })
+        }
+      }),
     )
     .exactOptional(),
 })

@@ -80,7 +80,7 @@ describe('the keywords beside a not, with no type (#653)', () => {
       'zod',
       zod,
       'z.object({name:z.string()}).refine((val) => val !== null)',
-      `z.any().refine((val)=>(typeof val!=='string'||z.string().min(2).safeParse(val).success)).refine((val) => val !== "ab")`,
+      `z.any().check((ctx)=>{const val=ctx.value;if(typeof val!=='string')return;const result=z.string().min(2).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}}).refine((val) => val !== "ab")`,
       'z.any().refine((val) => val !== null).meta({description:"d"})',
     ],
     [

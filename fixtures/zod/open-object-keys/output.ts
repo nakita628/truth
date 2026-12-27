@@ -4,7 +4,19 @@ export const OpenSchema = z.object({
   open: z.looseObject({ a: z.string().exactOptional() }).exactOptional(),
   counted: z
     .looseObject({})
-    .refine((val) => globalThis.Object.keys(val).length >= 2)
+    .check((ctx) => {
+      const val = ctx.value
+      if (!(globalThis.Object.keys(val).length >= 2)) {
+        ctx.issues.push({
+          code: 'too_small',
+          origin: 'object',
+          minimum: 2,
+          inclusive: true,
+          input: val,
+          continue: true,
+        })
+      }
+    })
     .exactOptional(),
   merged: z
     .intersection(z.object({ a: z.string() }), z.looseObject({ b: z.string() }))
@@ -16,16 +28,19 @@ export const OpenSchema = z.object({
         !z.object({ a: z.literal('x') }).safeParse(val).success ||
         z
           .any()
-          .refine(
-            (val) =>
-              typeof val !== 'object' ||
-              val === null ||
-              globalThis.Array.isArray(val) ||
-              z
-                .looseObject({})
-                .refine((val) => ['b'].every((key) => globalThis.Object.hasOwn(val, key)))
-                .safeParse(val).success,
-          )
+          .check((ctx) => {
+            const val = ctx.value
+            if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
+            const result = z
+              .looseObject({})
+              .refine((val) => ['b'].every((key) => globalThis.Object.hasOwn(val, key)))
+              .safeParse(val)
+            if (!result.success) {
+              for (const issue of result.error.issues) {
+                ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+              }
+            }
+          })
           .safeParse(val).success,
     )
     .exactOptional(),

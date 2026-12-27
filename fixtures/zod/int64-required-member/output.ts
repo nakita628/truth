@@ -20,16 +20,20 @@ export const RequestSchema = z.object({
             (val) =>
               !z
                 .any()
-                .refine(
-                  (val) =>
-                    typeof val !== 'object' ||
-                    val === null ||
-                    globalThis.Array.isArray(val) ||
-                    z
-                      .looseObject({})
-                      .refine((val) => ['id'].every((key) => globalThis.Object.hasOwn(val, key)))
-                      .safeParse(val).success,
-                )
+                .check((ctx) => {
+                  const val = ctx.value
+                  if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val))
+                    return
+                  const result = z
+                    .looseObject({})
+                    .refine((val) => ['id'].every((key) => globalThis.Object.hasOwn(val, key)))
+                    .safeParse(val)
+                  if (!result.success) {
+                    for (const issue of result.error.issues) {
+                      ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                    }
+                  }
+                })
                 .safeParse(val).success,
           )
           .safeParse(val).success,
@@ -55,16 +59,20 @@ export const RequestSchema = z.object({
             (val) =>
               !z
                 .any()
-                .refine(
-                  (val) =>
-                    typeof val !== 'object' ||
-                    val === null ||
-                    globalThis.Array.isArray(val) ||
-                    z
-                      .looseObject({})
-                      .refine((val) => ['id'].every((key) => globalThis.Object.hasOwn(val, key)))
-                      .safeParse(val).success,
-                )
+                .check((ctx) => {
+                  const val = ctx.value
+                  if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val))
+                    return
+                  const result = z
+                    .looseObject({})
+                    .refine((val) => ['id'].every((key) => globalThis.Object.hasOwn(val, key)))
+                    .safeParse(val)
+                  if (!result.success) {
+                    for (const issue of result.error.issues) {
+                      ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                    }
+                  }
+                })
                 .safeParse(val).success,
           )
           .safeParse(val).success,
@@ -90,16 +98,20 @@ export const RequestSchema = z.object({
             (val) =>
               !z
                 .any()
-                .refine(
-                  (val) =>
-                    typeof val !== 'object' ||
-                    val === null ||
-                    globalThis.Array.isArray(val) ||
-                    z
-                      .looseObject({})
-                      .refine((val) => ['id'].every((key) => globalThis.Object.hasOwn(val, key)))
-                      .safeParse(val).success,
-                )
+                .check((ctx) => {
+                  const val = ctx.value
+                  if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val))
+                    return
+                  const result = z
+                    .looseObject({})
+                    .refine((val) => ['id'].every((key) => globalThis.Object.hasOwn(val, key)))
+                    .safeParse(val)
+                  if (!result.success) {
+                    for (const issue of result.error.issues) {
+                      ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                    }
+                  }
+                })
                 .safeParse(val).success,
           )
           .safeParse(val).success,
@@ -116,16 +128,32 @@ export const RequestSchema = z.object({
             (val) =>
               !z
                 .any()
-                .refine(
-                  (val) =>
-                    typeof val !== 'object' ||
-                    val === null ||
-                    globalThis.Array.isArray(val) ||
-                    z
-                      .looseObject({})
-                      .refine((val) => globalThis.Object.keys(val).length >= 2)
-                      .safeParse(val).success,
-                )
+                .check((ctx) => {
+                  const val = ctx.value
+                  if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val))
+                    return
+                  const result = z
+                    .looseObject({})
+                    .check((ctx) => {
+                      const val = ctx.value
+                      if (!(globalThis.Object.keys(val).length >= 2)) {
+                        ctx.issues.push({
+                          code: 'too_small',
+                          origin: 'object',
+                          minimum: 2,
+                          inclusive: true,
+                          input: val,
+                          continue: true,
+                        })
+                      }
+                    })
+                    .safeParse(val)
+                  if (!result.success) {
+                    for (const issue of result.error.issues) {
+                      ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                    }
+                  }
+                })
                 .safeParse(val).success,
           )
           .safeParse(val).success,
@@ -142,28 +170,34 @@ export const RequestSchema = z.object({
             (val) =>
               !z
                 .union([
-                  z.any().refine(
-                    (val) =>
-                      typeof val !== 'object' ||
-                      val === null ||
-                      globalThis.Array.isArray(val) ||
-                      z
-                        .looseObject({})
-                        .refine((val) => ['id'].every((key) => globalThis.Object.hasOwn(val, key)))
-                        .safeParse(val).success,
-                  ),
-                  z.any().refine(
-                    (val) =>
-                      typeof val !== 'object' ||
-                      val === null ||
-                      globalThis.Array.isArray(val) ||
-                      z
-                        .looseObject({})
-                        .refine((val) =>
-                          ['name'].every((key) => globalThis.Object.hasOwn(val, key)),
-                        )
-                        .safeParse(val).success,
-                  ),
+                  z.any().check((ctx) => {
+                    const val = ctx.value
+                    if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val))
+                      return
+                    const result = z
+                      .looseObject({})
+                      .refine((val) => ['id'].every((key) => globalThis.Object.hasOwn(val, key)))
+                      .safeParse(val)
+                    if (!result.success) {
+                      for (const issue of result.error.issues) {
+                        ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                      }
+                    }
+                  }),
+                  z.any().check((ctx) => {
+                    const val = ctx.value
+                    if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val))
+                      return
+                    const result = z
+                      .looseObject({})
+                      .refine((val) => ['name'].every((key) => globalThis.Object.hasOwn(val, key)))
+                      .safeParse(val)
+                    if (!result.success) {
+                      for (const issue of result.error.issues) {
+                        ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                      }
+                    }
+                  }),
                 ])
                 .safeParse(val).success,
           )
@@ -181,16 +215,20 @@ export const RequestSchema = z.object({
             (val) =>
               !z
                 .any()
-                .refine(
-                  (val) =>
-                    typeof val !== 'object' ||
-                    val === null ||
-                    globalThis.Array.isArray(val) ||
-                    z
-                      .looseObject({})
-                      .refine((val) => ['name'].every((key) => globalThis.Object.hasOwn(val, key)))
-                      .safeParse(val).success,
-                )
+                .check((ctx) => {
+                  const val = ctx.value
+                  if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val))
+                    return
+                  const result = z
+                    .looseObject({})
+                    .refine((val) => ['name'].every((key) => globalThis.Object.hasOwn(val, key)))
+                    .safeParse(val)
+                  if (!result.success) {
+                    for (const issue of result.error.issues) {
+                      ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                    }
+                  }
+                })
                 .safeParse(val).success,
           )
           .safeParse(val).success,
@@ -206,18 +244,20 @@ export const RequestSchema = z.object({
                 (val) =>
                   !z
                     .any()
-                    .refine(
-                      (val) =>
-                        typeof val !== 'object' ||
-                        val === null ||
-                        globalThis.Array.isArray(val) ||
-                        z
-                          .looseObject({})
-                          .refine((val) =>
-                            ['id'].every((key) => globalThis.Object.hasOwn(val, key)),
-                          )
-                          .safeParse(val).success,
-                    )
+                    .check((ctx) => {
+                      const val = ctx.value
+                      if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val))
+                        return
+                      const result = z
+                        .looseObject({})
+                        .refine((val) => ['id'].every((key) => globalThis.Object.hasOwn(val, key)))
+                        .safeParse(val)
+                      if (!result.success) {
+                        for (const issue of result.error.issues) {
+                          ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                        }
+                      }
+                    })
                     .safeParse(val).success,
               )
               .safeParse(val).success,

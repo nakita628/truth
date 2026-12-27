@@ -13,7 +13,7 @@ describe('an untyped node of object keywords is an object check (#170)', () => {
     [
       'zod',
       zod,
-      'z.any().refine((val)=>typeof val!==\'object\'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>["b"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success)',
+      'z.any().check((ctx)=>{const val=ctx.value;if(typeof val!==\'object\'||val===null||globalThis.Array.isArray(val))return;const result=z.looseObject({}).refine((val)=>["b"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}})',
     ],
     [
       'valibot',
@@ -102,7 +102,7 @@ describe('the untyped object check, second review of #170', () => {
   it('zod: keeps the node wrappers out of the inner object', () => {
     const code = zod({ required: ['b'], 'x-catch': {} })
     expect(code.split('.catch(')).toStrictEqual([
-      'z.any().refine((val)=>typeof val!==\'object\'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>["b"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success)',
+      'z.any().check((ctx)=>{const val=ctx.value;if(typeof val!==\'object\'||val===null||globalThis.Array.isArray(val))return;const result=z.looseObject({}).refine((val)=>["b"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}})',
       '{})',
     ])
   })
@@ -111,7 +111,7 @@ describe('the untyped object check, second review of #170', () => {
     [
       'zod',
       zod,
-      'z.any().refine((val)=>typeof val!==\'object\'||val===null||globalThis.Array.isArray(val)||z.looseObject({}).refine((val)=>["x"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success)',
+      'z.any().check((ctx)=>{const val=ctx.value;if(typeof val!==\'object\'||val===null||globalThis.Array.isArray(val))return;const result=z.looseObject({}).refine((val)=>["x"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}})',
     ],
     [
       'valibot',

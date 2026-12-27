@@ -39,7 +39,19 @@ export const NamedSchema = z.object({
       if (val['constructor'] === undefined) delete val['constructor']
       return val
     })
-    .refine((val) => globalThis.Object.keys(val).length >= 1)
+    .check((ctx) => {
+      const val = ctx.value
+      if (!(globalThis.Object.keys(val).length >= 1)) {
+        ctx.issues.push({
+          code: 'too_small',
+          origin: 'object',
+          minimum: 1,
+          inclusive: true,
+          input: val,
+          continue: true,
+        })
+      }
+    })
     .exactOptional(),
   dependent: z
     .looseObject({ a: z.any().exactOptional() })

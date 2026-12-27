@@ -15,24 +15,36 @@ export const ContactsSchema = z.object({
       (val) =>
         !z
           .any()
-          .refine(
-            (val) =>
-              typeof val !== 'object' ||
-              val === null ||
-              globalThis.Array.isArray(val) ||
-              z
-                .looseObject({})
-                .refine((val) =>
-                  ['email', 'phone'].every((key) => globalThis.Object.hasOwn(val, key)),
-                )
-                .safeParse(val).success,
-          )
+          .check((ctx) => {
+            const val = ctx.value
+            if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
+            const result = z
+              .looseObject({})
+              .refine((val) =>
+                ['email', 'phone'].every((key) => globalThis.Object.hasOwn(val, key)),
+              )
+              .safeParse(val)
+            if (!result.success) {
+              for (const issue of result.error.issues) {
+                ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+              }
+            }
+          })
           .safeParse(val).success,
     )
     .exactOptional(),
   code: z
     .any()
-    .refine((val) => typeof val !== 'string' || z.string().min(2).safeParse(val).success)
+    .check((ctx) => {
+      const val = ctx.value
+      if (typeof val !== 'string') return
+      const result = z.string().min(2).safeParse(val)
+      if (!result.success) {
+        for (const issue of result.error.issues) {
+          ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+        }
+      }
+    })
     .refine((val) => val !== 'ab')
     .exactOptional(),
 })

@@ -19,17 +19,22 @@ export const BatchSchema = z.object({
       (val) =>
         !z
           .any()
-          .refine(
-            (val) =>
-              !globalThis.Array.isArray(val) ||
-              z
-                .array(z.any())
-                .refine((val) => {
-                  const Schema = z.bigint().min(globalThis.BigInt(3)).max(globalThis.BigInt(3))
-                  return val.some((item) => Schema.safeParse(item).success)
-                })
-                .safeParse(val).success,
-          )
+          .check((ctx) => {
+            const val = ctx.value
+            if (!globalThis.Array.isArray(val)) return
+            const result = z
+              .array(z.any())
+              .refine((val) => {
+                const Schema = z.bigint().min(globalThis.BigInt(3)).max(globalThis.BigInt(3))
+                return val.some((item) => Schema.safeParse(item).success)
+              })
+              .safeParse(val)
+            if (!result.success) {
+              for (const issue of result.error.issues) {
+                ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+              }
+            }
+          })
           .safeParse(val).success,
     )
     .exactOptional(),
@@ -42,16 +47,19 @@ export const BatchSchema = z.object({
           .safeParse(val).success ||
         z
           .any()
-          .refine(
-            (val) =>
-              typeof val !== 'object' ||
-              val === null ||
-              globalThis.Array.isArray(val) ||
-              z
-                .looseObject({})
-                .refine((val) => ['name'].every((key) => globalThis.Object.hasOwn(val, key)))
-                .safeParse(val).success,
-          )
+          .check((ctx) => {
+            const val = ctx.value
+            if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
+            const result = z
+              .looseObject({})
+              .refine((val) => ['name'].every((key) => globalThis.Object.hasOwn(val, key)))
+              .safeParse(val)
+            if (!result.success) {
+              for (const issue of result.error.issues) {
+                ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+              }
+            }
+          })
           .safeParse(val).success,
     )
     .exactOptional(),

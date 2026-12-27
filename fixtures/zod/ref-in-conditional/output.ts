@@ -12,7 +12,16 @@ export const ParcelSchema = z.object({
         !ShortSchema.safeParse(val).success ||
         z
           .any()
-          .refine((val) => typeof val !== 'string' || z.string().regex(/^x/).safeParse(val).success)
+          .check((ctx) => {
+            const val = ctx.value
+            if (typeof val !== 'string') return
+            const result = z.string().regex(/^x/).safeParse(val)
+            if (!result.success) {
+              for (const issue of result.error.issues) {
+                ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+              }
+            }
+          })
           .safeParse(val).success,
     )
     .exactOptional(),

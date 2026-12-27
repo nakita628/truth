@@ -11,42 +11,96 @@ export const ProfileSchema = z.object({
   nickname: z
     .intersection(
       NameSchema,
-      z.any().refine((val) => typeof val !== 'string' || globalThis.Array.from(val).length <= 3),
+      z.any().check((ctx) => {
+        const val = ctx.value
+        if (!(typeof val !== 'string' || globalThis.Array.from(val).length <= 3)) {
+          ctx.issues.push({
+            code: 'too_big',
+            origin: 'string',
+            maximum: 3,
+            inclusive: true,
+            input: val,
+            continue: true,
+          })
+        }
+      }),
     )
     .exactOptional(),
   code: z
     .intersection(
       z.union([z.string(), z.null()]),
-      z.any().refine((val) => typeof val !== 'string' || globalThis.Array.from(val).length >= 3),
+      z.any().check((ctx) => {
+        const val = ctx.value
+        if (!(typeof val !== 'string' || globalThis.Array.from(val).length >= 3)) {
+          ctx.issues.push({
+            code: 'too_small',
+            origin: 'string',
+            minimum: 3,
+            inclusive: true,
+            input: val,
+            continue: true,
+          })
+        }
+      }),
     )
     .exactOptional(),
   count: z
     .intersection(
       z.xor([z.number(), z.null()]),
-      z.any().refine((val) => (typeof val !== 'number' && typeof val !== 'bigint') || val <= 3),
+      z.any().check((ctx) => {
+        const val = ctx.value
+        if (!((typeof val !== 'number' && typeof val !== 'bigint') || val <= 3)) {
+          ctx.issues.push({
+            code: 'too_big',
+            origin: typeof val,
+            maximum: 3,
+            inclusive: true,
+            input: val,
+            continue: true,
+          })
+        }
+      }),
     )
     .exactOptional(),
   list: z
     .intersection(
       z.union([z.array(z.any()), z.null()]),
-      z
-        .any()
-        .refine(
-          (val) =>
-            !globalThis.Array.isArray(val) || z.array(z.string()).min(2).safeParse(val).success,
-        ),
+      z.any().check((ctx) => {
+        const val = ctx.value
+        if (!globalThis.Array.isArray(val)) return
+        const result = z.array(z.string()).min(2).safeParse(val)
+        if (!result.success) {
+          for (const issue of result.error.issues) {
+            ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+          }
+        }
+      }),
     )
     .exactOptional(),
   unit: z
     .intersection(
       z.intersection(z.string(), z.enum(['a', 'b'])),
       z.union([
-        z
-          .any()
-          .refine((val) => typeof val !== 'string' || z.string().min(1).safeParse(val).success),
-        z
-          .any()
-          .refine((val) => typeof val !== 'string' || z.string().max(0).safeParse(val).success),
+        z.any().check((ctx) => {
+          const val = ctx.value
+          if (typeof val !== 'string') return
+          const result = z.string().min(1).safeParse(val)
+          if (!result.success) {
+            for (const issue of result.error.issues) {
+              ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+            }
+          }
+        }),
+        z.any().check((ctx) => {
+          const val = ctx.value
+          if (typeof val !== 'string') return
+          const result = z.string().max(0).safeParse(val)
+          if (!result.success) {
+            for (const issue of result.error.issues) {
+              ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+            }
+          }
+        }),
       ]),
     )
     .exactOptional(),
@@ -61,11 +115,16 @@ export const ProfileSchema = z.object({
             (val) =>
               !z
                 .any()
-                .refine(
-                  (val) =>
-                    !globalThis.Array.isArray(val) ||
-                    z.array(z.any()).min(2).safeParse(val).success,
-                )
+                .check((ctx) => {
+                  const val = ctx.value
+                  if (!globalThis.Array.isArray(val)) return
+                  const result = z.array(z.any()).min(2).safeParse(val)
+                  if (!result.success) {
+                    for (const issue of result.error.issues) {
+                      ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+                    }
+                  }
+                })
                 .safeParse(val).success,
           )
           .safeParse(val).success,

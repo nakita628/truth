@@ -15,8 +15,32 @@ export const TuplesSchema = z.object({
   atLeast: z.tuple([z.string(), z.int().optional()], z.unknown()).exactOptional(),
   long: z
     .tuple([z.string()], z.unknown())
-    .refine((val) => val.length >= 2)
-    .refine((val) => val.length <= 3)
+    .check((ctx) => {
+      const val = ctx.value
+      if (!(val.length >= 2)) {
+        ctx.issues.push({
+          code: 'too_small',
+          origin: 'array',
+          minimum: 2,
+          inclusive: true,
+          input: val,
+          continue: true,
+        })
+      }
+    })
+    .check((ctx) => {
+      const val = ctx.value
+      if (!(val.length <= 3)) {
+        ctx.issues.push({
+          code: 'too_big',
+          origin: 'array',
+          maximum: 3,
+          inclusive: true,
+          input: val,
+          continue: true,
+        })
+      }
+    })
     .exactOptional(),
   tree: NodeSchema.exactOptional(),
 })

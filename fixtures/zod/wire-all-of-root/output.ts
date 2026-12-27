@@ -15,41 +15,52 @@ export const SearchSchema = z
     (val) =>
       !z
         .object({
-          page: z
-            .any()
-            .refine((val) => typeof val !== 'number' || z.number().min(2).safeParse(val).success),
+          page: z.any().check((ctx) => {
+            const val = ctx.value
+            if (typeof val !== 'number') return
+            const result = z.number().min(2).safeParse(val)
+            if (!result.success) {
+              for (const issue of result.error.issues) {
+                ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+              }
+            }
+          }),
         })
         .safeParse(val).success ||
       z
         .any()
-        .refine(
-          (val) =>
-            typeof val !== 'object' ||
-            val === null ||
-            globalThis.Array.isArray(val) ||
-            z
-              .looseObject({})
-              .refine((val) => ['sort'].every((key) => globalThis.Object.hasOwn(val, key)))
-              .safeParse(val).success,
-        )
+        .check((ctx) => {
+          const val = ctx.value
+          if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
+          const result = z
+            .looseObject({})
+            .refine((val) => ['sort'].every((key) => globalThis.Object.hasOwn(val, key)))
+            .safeParse(val)
+          if (!result.success) {
+            for (const issue of result.error.issues) {
+              ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+            }
+          }
+        })
         .safeParse(val).success,
   )
   .refine(
     (val) =>
       !z
         .any()
-        .refine(
-          (val) =>
-            typeof val !== 'object' ||
-            val === null ||
-            globalThis.Array.isArray(val) ||
-            z
-              .looseObject({})
-              .refine((val) =>
-                ['cursor', 'page'].every((key) => globalThis.Object.hasOwn(val, key)),
-              )
-              .safeParse(val).success,
-        )
+        .check((ctx) => {
+          const val = ctx.value
+          if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
+          const result = z
+            .looseObject({})
+            .refine((val) => ['cursor', 'page'].every((key) => globalThis.Object.hasOwn(val, key)))
+            .safeParse(val)
+          if (!result.success) {
+            for (const issue of result.error.issues) {
+              ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+            }
+          }
+        })
         .safeParse(val).success,
   )
 

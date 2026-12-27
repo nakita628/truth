@@ -15,6 +15,7 @@ import {
   walkSchema,
   zodError,
   zodErrorPart,
+  zodIssueCheck,
   issueMessageExpression,
 } from '../../../helper/index.js'
 import { propertyEmitOptions } from '../../../helper/parameter.js'
@@ -228,13 +229,24 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
   const propsMessage = schema['x-properties-message']
   const partialBase = propsMessage ? nestedIssueMessageWrap(rawBase, propsMessage) : rawBase
 
+  /** The check of a number of keys, with the issue Zod reports for a size out of bounds. */
+  const sizeCheck = (bound: 'minimum' | 'maximum', size: number, messageArg: string) => {
+    const predicate = `globalThis.Object.keys(val).length${bound === 'minimum' ? '>=' : '<='}${size}`
+    if (messageArg !== '') return `.refine((val)=>${predicate}${messageArg})`
+    const code = bound === 'minimum' ? 'too_small' : 'too_big'
+    return zodIssueCheck(
+      predicate,
+      `code:'${code}',origin:'object',${bound}:${size},inclusive:true`,
+    )
+  }
+
   const minProperties =
     typeof schema.minProperties === 'number'
-      ? `.refine((val)=>globalThis.Object.keys(val).length>=${schema.minProperties}${minErrorArg})`
+      ? sizeCheck('minimum', schema.minProperties, minErrorArg)
       : ''
   const maxProperties =
     typeof schema.maxProperties === 'number'
-      ? `.refine((val)=>globalThis.Object.keys(val).length<=${schema.maxProperties}${maxErrorArg})`
+      ? sizeCheck('maximum', schema.maxProperties, maxErrorArg)
       : ''
   const patternProperties = schema.patternProperties
     ? Object.entries(schema.patternProperties)

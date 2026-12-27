@@ -67,7 +67,9 @@ describe('object', () => {
           'Schema',
           false,
         ),
-      ).toBe('z.looseObject({a:z.string()}).refine((val)=>globalThis.Object.keys(val).length>=2)')
+      ).toBe(
+        "z.looseObject({a:z.string()}).check((ctx)=>{const val=ctx.value;if(!(globalThis.Object.keys(val).length>=2)){ctx.issues.push({code:'too_small',origin:'object',minimum:2,inclusive:true,input:val,continue:true})}})",
+      )
     })
 
     it('emits .refine for maxProperties', () => {
@@ -82,7 +84,9 @@ describe('object', () => {
           'Schema',
           false,
         ),
-      ).toBe('z.looseObject({a:z.string()}).refine((val)=>globalThis.Object.keys(val).length<=5)')
+      ).toBe(
+        "z.looseObject({a:z.string()}).check((ctx)=>{const val=ctx.value;if(!(globalThis.Object.keys(val).length<=5)){ctx.issues.push({code:'too_big',origin:'object',maximum:5,inclusive:true,input:val,continue:true})}})",
+      )
     })
 
     it('emits both with x-minProperties-message / x-maxProperties-message', () => {
@@ -122,7 +126,7 @@ describe('object', () => {
       ],
       [
         { type: 'object', propertyNames: { pattern: '^a' }, minProperties: 1 },
-        'z.looseObject({}).refine((val)=>globalThis.Object.keys(val).length>=1).refine((val)=>((re)=>globalThis.Object.keys(val).every((key)=>re.test(key)))(new globalThis.RegExp("^a")))',
+        "z.looseObject({}).check((ctx)=>{const val=ctx.value;if(!(globalThis.Object.keys(val).length>=1)){ctx.issues.push({code:'too_small',origin:'object',minimum:1,inclusive:true,input:val,continue:true})}}).refine((val)=>((re)=>globalThis.Object.keys(val).every((key)=>re.test(key)))(new globalThis.RegExp(\"^a\")))",
       ],
     ])(
       'checks the keys of an object with no properties or additionalProperties schema (#88): %o → %s',
@@ -311,7 +315,7 @@ describe('object', () => {
           false,
         ),
       ).toBe(
-        '(()=>{const Schema=z.looseObject({a:z.string()});return z.unknown().check((ctx)=>{const result=Schema.safeParse(ctx.value);if(!result.success){for(const issue of result.error.issues){if(issue.code===\'invalid_type\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'too_big\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'too_small\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_format\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'not_multiple_of\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'unrecognized_keys\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_union\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_key\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_element\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'invalid_value\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}else if(issue.code===\'custom\'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?"bad props":issue.message})}}}}).pipe(Schema)})().refine((val)=>globalThis.Object.keys(val).length>=1)',
+        "(()=>{const Schema=z.looseObject({a:z.string()});return z.unknown().check((ctx)=>{const result=Schema.safeParse(ctx.value);if(!result.success){for(const issue of result.error.issues){if(issue.code==='invalid_type'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?\"bad props\":issue.message})}else if(issue.code==='too_big'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?\"bad props\":issue.message})}else if(issue.code==='too_small'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?\"bad props\":issue.message})}else if(issue.code==='invalid_format'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?\"bad props\":issue.message})}else if(issue.code==='not_multiple_of'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?\"bad props\":issue.message})}else if(issue.code==='unrecognized_keys'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?\"bad props\":issue.message})}else if(issue.code==='invalid_union'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?\"bad props\":issue.message})}else if(issue.code==='invalid_key'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?\"bad props\":issue.message})}else if(issue.code==='invalid_element'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?\"bad props\":issue.message})}else if(issue.code==='invalid_value'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?\"bad props\":issue.message})}else if(issue.code==='custom'){ctx.issues.push({...issue,input:issue.input,message:issue.path.length>0?\"bad props\":issue.message})}}}}).pipe(Schema)})().check((ctx)=>{const val=ctx.value;if(!(globalThis.Object.keys(val).length>=1)){ctx.issues.push({code:'too_small',origin:'object',minimum:1,inclusive:true,input:val,continue:true})}})",
       )
     })
   })

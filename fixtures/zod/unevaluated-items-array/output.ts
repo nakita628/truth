@@ -15,11 +15,16 @@ export const OrderSchema = z.object({
   evaluated: z
     .intersection(
       z.array(z.any()),
-      z
-        .any()
-        .refine(
-          (val) => !globalThis.Array.isArray(val) || z.array(z.string()).safeParse(val).success,
-        ),
+      z.any().check((ctx) => {
+        const val = ctx.value
+        if (!globalThis.Array.isArray(val)) return
+        const result = z.array(z.string()).safeParse(val)
+        if (!result.success) {
+          for (const issue of result.error.issues) {
+            ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+          }
+        }
+      }),
     )
     .exactOptional(),
 })

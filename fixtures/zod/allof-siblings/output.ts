@@ -4,7 +4,19 @@ export const BesideSchema = z.object({
   union: z
     .intersection(
       z.union([z.int(), z.string()]),
-      z.any().refine((val) => (typeof val !== 'number' && typeof val !== 'bigint') || val >= 5),
+      z.any().check((ctx) => {
+        const val = ctx.value
+        if (!((typeof val !== 'number' && typeof val !== 'bigint') || val >= 5)) {
+          ctx.issues.push({
+            code: 'too_small',
+            origin: typeof val,
+            minimum: 5,
+            inclusive: true,
+            input: val,
+            continue: true,
+          })
+        }
+      }),
     )
     .exactOptional(),
   filled: z.xor([z.int(), z.string()]).default(1).exactOptional(),
@@ -12,11 +24,16 @@ export const BesideSchema = z.object({
   list: z
     .intersection(
       z.array(z.int()),
-      z
-        .any()
-        .refine(
-          (val) => !globalThis.Array.isArray(val) || z.array(z.any()).min(1).safeParse(val).success,
-        ),
+      z.any().check((ctx) => {
+        const val = ctx.value
+        if (!globalThis.Array.isArray(val)) return
+        const result = z.array(z.any()).min(1).safeParse(val)
+        if (!result.success) {
+          for (const issue of result.error.issues) {
+            ctx.issues.push({ ...issue, input: ctx.value, continue: true })
+          }
+        }
+      }),
     )
     .exactOptional(),
 })
