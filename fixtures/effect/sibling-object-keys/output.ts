@@ -12,12 +12,15 @@ export const SiblingsSchema = Schema.Struct({
       Schema.StructWithRest(Schema.Struct({ a: Schema.optionalKey(Schema.String) }), [
         Schema.Record(Schema.String, Schema.Unknown),
       ]),
-    ]).check(Schema.makeFilter((input) => Schema.is(Schema.Struct({}))(input))),
+    ]).check(
+      Schema.makeFilter((input) => Schema.is(Schema.Record(Schema.String, Schema.Unknown))(input)),
+    ),
   ),
   required: Schema.optionalKey(
-    Schema.StructWithRest(
-      Schema.Struct({ ...Schema.Struct({ a: Schema.String }).fields, ...Schema.Struct({}).fields }),
-      [Schema.Record(Schema.String, Schema.Unknown)],
+    Schema.StructWithRest(Schema.Struct({ a: Schema.String }), [
+      Schema.Record(Schema.String, Schema.Unknown),
+    ]).check(
+      Schema.makeFilter((input) => Schema.is(Schema.Record(Schema.String, Schema.Unknown))(input)),
     ),
   ),
   numberOrObject: Schema.optionalKey(
@@ -33,7 +36,9 @@ export const SiblingsSchema = Schema.Struct({
       ]),
     ]).check(
       Schema.makeFilter((input) =>
-        Schema.is(Schema.Union([Schema.Number, Schema.Struct({})]))(input),
+        Schema.is(Schema.Union([Schema.Number, Schema.Record(Schema.String, Schema.Unknown)]))(
+          input,
+        ),
       ),
     ),
   ),
@@ -50,7 +55,9 @@ export const SiblingsSchema = Schema.Struct({
       ]),
     ]).check(
       Schema.makeFilter((input) =>
-        Schema.is(Schema.Union([Schema.String, Schema.Struct({})]))(input),
+        Schema.is(Schema.Union([Schema.String, Schema.Record(Schema.String, Schema.Unknown)]))(
+          input,
+        ),
       ),
     ),
   ),

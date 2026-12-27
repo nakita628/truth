@@ -51,6 +51,7 @@ import { AddressSchema as IfThenElseAddress } from '../if-then-else/output.ts'
 import { CodeSchema as LengthMessageCode } from '../length-message/output.ts'
 import { BatchSchema as NotAnyValue } from '../not-any-value/output.ts'
 import { UserSchema as MetaUser } from '../meta/output.ts'
+import { RecordSchema as EmptyObject } from '../empty-object/output.ts'
 import { OrderSchema as NestedOrder } from '../nested/output.ts'
 import { NotStringSchema as NotString } from '../not/output.ts'
 import { OrderSchema as Int64InnerChecks } from '../int64-inner-checks/output.ts'
@@ -1122,6 +1123,16 @@ describe('int64-inner-checks: a not, an if and a contains read the bigint (#761)
 
   it.each([{ id: 1 }, { id: '2' }, { size: 15 }, { parent: 3 }, { items: [1, 2] }, { owner: { id: 3 } }])('rejects %j', (value) => {
     expect(Schema.decodeUnknownResult(Int64InnerChecks)(value)._tag === 'Success').toBe(false)
+  })
+})
+
+describe('empty-object: a value that is not an object is refused (#746)', () => {
+  it.each([{}, { meta: {} }, { meta: { a: 1 } }, { empty: {} }, { maybe: null }, { maybe: {} }, { list: [{}] }, { either: 1 }, { either: {} }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(EmptyObject)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ meta: 'x' }, { meta: 1 }, { meta: true }, { meta: [] }, { meta: null }, { empty: 'x' }, { empty: [1] }, { maybe: 'x' }, { list: ['x'] }, { either: 'x' }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(EmptyObject)(value)._tag === 'Success').toBe(false)
   })
 })
 

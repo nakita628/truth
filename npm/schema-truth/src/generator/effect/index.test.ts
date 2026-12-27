@@ -549,7 +549,7 @@ export type N = typeof NSchema.Type`
     })
     const expected = `import { Schema } from "effect"
 
-export const EmptySchema = Schema.Struct({})
+export const EmptySchema = Schema.Record(Schema.String,Schema.Unknown)
 
 export type Empty = typeof EmptySchema.Type`
     expect(result).toBe(expected)

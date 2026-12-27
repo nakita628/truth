@@ -83,7 +83,7 @@ export const LimitsSchema = Schema.Struct({
             ]).check(
               Schema.makeFilter(
                 (input) =>
-                  !Schema.is(Schema.Struct({}))(input) ||
+                  !Schema.is(Schema.Record(Schema.String, Schema.Unknown))(input) ||
                   Schema.is(
                     Schema.Struct({
                       phone: Schema.Unknown.check(

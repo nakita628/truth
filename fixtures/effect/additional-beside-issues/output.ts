@@ -156,7 +156,9 @@ export const ExtrasSchema = Schema.Struct({
           ]),
         ]).check(
           Schema.makeFilter((input) =>
-            Schema.is(Schema.Union([Schema.String, Schema.Struct({})]))(input),
+            Schema.is(Schema.Union([Schema.String, Schema.Record(Schema.String, Schema.Unknown)]))(
+              input,
+            ),
           ),
         ),
       ),
