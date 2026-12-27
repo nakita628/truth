@@ -47,11 +47,16 @@ export function schemaToEffect(input: JSONSchema, options?: GenerateOptions) {
     : withRootDefinition(prepared, rootNameOfDocument, toName)
   const plan = planDocument(schema, rootNameOfDocument, toName)
   const definitions = definitionsOf(baseOptions, plan.definitions)
-  const { rootName } = plan
-  const emitOptions = { ...baseOptions, ...(definitions !== undefined && { definitions }) }
+  const { rootName, constNames } = plan
+  const constNameOf = schemaConstNamer(baseOptions.openapi, constNames)
+  const emitOptions = {
+    ...baseOptions,
+    constNames,
+    ...(definitions !== undefined && { definitions }),
+  }
   // Each definition with the names declared from it on: a reference to one of those is
   // read through `Schema.suspend`, and every other is the `const` declared before it.
-  const names = [...plan.nonRootNames.map(toName), rootName]
+  const names = [...plan.nonRootNames.map(constNameOf), rootName]
   const declarations = [...plan.nonRootNames, rootName].map((key, index) => {
     const name = names[index] ?? key
     const def = index === plan.nonRootNames.length ? plan.root : plan.definitions[key]
@@ -88,14 +93,14 @@ export function schemaToEffect(input: JSONSchema, options?: GenerateOptions) {
   const definitionsCode = declarations.slice(0, -1).map(({ key, name, def, code }) => {
     if (def === undefined || code === undefined) return missingDefinitionComment(key)
     return annotated.has(name)
-      ? `type ${schemaTypeName(name)} = ${type(def, rootName, typeOf)}\n\nconst ${name}: Schema.Schema<${schemaTypeName(name)}> = ${code}`
+      ? `type ${schemaTypeName(name)} = ${type(def, rootName, typeOf, constNames)}\n\nconst ${name}: Schema.Schema<${schemaTypeName(name)}> = ${code}`
       : `const ${name} = ${code}`
   })
   const rootCode = declarations.at(-1)?.code ?? 'Schema.Unknown'
   const rootType = schemaTypeName(rootName)
   const schemaDefsCode = definitionsCode.join('\n\n')
   const rootExport = annotated.has(rootName)
-    ? `${exportType ? 'export ' : ''}type ${rootType} = ${type(plan.root, rootName, typeOf)}\n\nexport const ${rootName}: Schema.Schema<${rootType}> = ${rootCode}`
+    ? `${exportType ? 'export ' : ''}type ${rootType} = ${type(plan.root, rootName, typeOf, constNames)}\n\nexport const ${rootName}: Schema.Schema<${rootType}> = ${rootCode}`
     : `export const ${rootName} = ${rootCode}`
 
   // `Effect` backs decoding defaults, `SchemaGetter` / `SchemaIssue` an intersection that

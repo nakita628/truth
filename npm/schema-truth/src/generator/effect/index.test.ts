@@ -1286,3 +1286,106 @@ export const ZooSchema = Schema.Struct({animal:AnimalSchema})`,
     expect(schemaToEffect(schema, options)).toBe(expected)
   })
 })
+
+// `Order` and `OrderSchema` spell one `const`, and a root that shared it with a definition
+// was left out with all it asserts.
+describe('#717: a definition that spells the const of the root is declared beside it', () => {
+  const wrapper = {
+    type: 'object',
+    properties: { order: { $ref: '#/$defs/Order' } },
+    required: ['order'],
+    $defs: { Order: { type: 'string' } },
+  } as const
+
+  it.concurrent.each([
+    ['OrderSchema', 'OrderSchemaSchema', 'OrderSchema'],
+    ['Order', 'OrderSchemaSchema', 'OrderSchema'],
+    ['Envelope', 'OrderSchema', 'EnvelopeSchema'],
+  ])('titled %s, the definition is %s and the root %s', (title, definition, root) => {
+    expect(schemaToEffect({ title, ...wrapper }, { exportType: false })).toBe(
+      `import { Schema } from "effect"
+
+const ${definition} = Schema.String
+
+export const ${root} = Schema.Struct({order:${definition}})`,
+    )
+  })
+
+  it.concurrent.each<[string, JSONSchema, GenerateOptions | undefined, string]>([
+    [
+      'in a list of a parameter',
+      {
+        title: 'Order',
+        type: 'object',
+        properties: { list: { type: 'array', items: { $ref: '#/$defs/Order' } } },
+        required: ['list'],
+        $defs: { Order: { type: 'string' } },
+      },
+      { exportType: false, paramIn: 'query' },
+      `import { Schema, SchemaTransformation } from "effect"
+
+const OrderSchemaSchema = Schema.String
+
+export const OrderSchema = Schema.Struct({list:Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>(input===undefined||globalThis.Array.isArray(input)?input:[input]),encode:(output)=>output})),Schema.decodeTo(Schema.Array(OrderSchemaSchema)))})`,
+    ],
+    [
+      'of a property read as JSON',
+      { title: 'Order', ...wrapper },
+      {
+        exportType: false,
+        paramIn: 'query',
+        properties: { order: { contentType: 'application/json' } },
+      },
+      `import { Schema, SchemaTransformation } from "effect"
+
+const OrderSchemaSchema = Schema.String
+
+export const OrderSchema = Schema.Struct({order:Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{return input}},encode:(output)=>output})),Schema.decodeTo(OrderSchemaSchema))})`,
+    ],
+    [
+      'on a cycle, in its type as well,',
+      {
+        title: 'Node',
+        type: 'object',
+        properties: { first: { $ref: '#/$defs/Node' } },
+        required: ['first'],
+        $defs: {
+          Node: { type: 'array', items: { anyOf: [{ $ref: '#' }, { $ref: '#/$defs/Node' }] } },
+        },
+      },
+      undefined,
+      `import { Schema } from "effect"
+
+type NodeSchema = readonly (Node | NodeSchema)[]
+
+const NodeSchemaSchema: Schema.Schema<NodeSchema> = Schema.Array(Schema.Union([Schema.suspend(() => NodeSchema),Schema.suspend(() => NodeSchemaSchema)]))
+
+export type Node = {readonly first: NodeSchema}
+
+export const NodeSchema: Schema.Schema<Node> = Schema.Struct({first:NodeSchemaSchema})`,
+    ],
+  ])('a reference %s reads it', (_, schema, options, expected) => {
+    expect(schemaToEffect(schema, options)).toBe(expected)
+  })
+})
+
+describe('a root without a title that a definition refers to', () => {
+  it('is declared once, as its type is', () => {
+    expect(
+      schemaToEffect({
+        type: 'object',
+        properties: { child: { $ref: '#/$defs/Branch' } },
+        required: ['child'],
+        $defs: { Branch: { type: 'array', items: { $ref: '#' } } },
+      }),
+    ).toBe(`import { Schema } from "effect"
+
+type Branch = readonly Schema_[]
+
+const BranchSchema: Schema.Schema<Branch> = Schema.Array(Schema.suspend(() => Schema_))
+
+export type Schema_ = {readonly child: Branch}
+
+export const Schema_: Schema.Schema<Schema_> = Schema.Struct({child:BranchSchema})`)
+  })
+})
