@@ -4,6 +4,7 @@ import { BoundsSchema as LibraryErrors } from '../library-errors/output.ts'
 import { ConditionalsSchema as ScalarConditionals } from '../conditional-scalar/output.ts'
 import { NotsSchema as NotKeywords } from '../not-keywords/output.ts'
 import { OrderSchema as FalseSchema } from '../false-schema/output.ts'
+import { AccountSchema as NotOnlyRef } from '../not-only-ref/output.ts'
 import { ContactsSchema as Contacts } from '../not-beside-keywords/output.ts'
 import { TicketSchema as RefInNot } from '../ref-in-not/output.ts'
 import { ParcelSchema as RefInConditional } from '../ref-in-conditional/output.ts'
@@ -2387,6 +2388,16 @@ describe('conditional-scalar: if / then / else hold on a string, a number and an
 
   it.each([{ code: 'a' }, { code: '' }, { level: 11 }, { level: 4 }, { tags: [] }])('rejects %j', (value) => {
     expect(!(ScalarConditionals(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('not-only-ref: a not that is only a $ref refuses what the definition takes (#725)', () => {
+  it.each([{}, { name: 'abc' }, { level: 'abc' }, { size: 3 }, { size: 'a' }, { owner: { nick: 'abc' } }, { owner: { nick: null } }])('accepts %j', (value) => {
+    expect(!(NotOnlyRef(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ name: 'ab' }, { level: 'a' }, { size: 2 }, { owner: { nick: 'ab' } }])('rejects %j', (value) => {
+    expect(!(NotOnlyRef(value) instanceof type.errors)).toBe(false)
   })
 })
 
