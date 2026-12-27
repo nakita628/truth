@@ -1,5 +1,15 @@
 # schema-truth
 
+## 0.27.2
+
+### Patch Changes
+
+- [#759](https://github.com/nakita628/truth/pull/759) [`d05e7c8`](https://github.com/nakita628/truth/commit/d05e7c8e2fcbd1d71a428888276e1b4021f70b96) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: a root that refers to itself (`"$ref": "#"`) loads. Without definitions its module threw `ParseError: ... is unresolvable`, and with the `readonly` option, an `x-readonly` or an `x-brand` it overflowed the stack. Like a recursive definition, such a root is left mutable and without its brand; the values it takes are the same.
+
+- [#757](https://github.com/nakita628/truth/pull/757) [`5272fc0`](https://github.com/nakita628/truth/commit/5272fc0e1301b86791cef9773a517021b88d090c) Thanks [@nakita628](https://github.com/nakita628)! - Effect: a `not` that is only a `$ref` is checked. It was left out, so `{ "type": "string", "not": { "$ref": "#/$defs/Reserved" } }` took what `Reserved` takes.
+
+- [#764](https://github.com/nakita628/truth/pull/764) [`c7699f3`](https://github.com/nakita628/truth/commit/c7699f37821950e3cd2055243655c34cf5c3a763) Thanks [@nakita628](https://github.com/nakita628)! - A list of types with `array` or `object` beside another type is the union of them. `{ "type": ["array", "string"] }` was a string only, so every array was refused. TypeBox did so for every list, `["string", "number"]` included; a `default` there is written as the document has it (`5`, no longer `"5"`).
+
 ## 0.27.1
 
 ### Patch Changes
