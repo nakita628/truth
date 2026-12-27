@@ -103,8 +103,8 @@ function isSchemaValue(value: unknown) {
   return typeof value === 'boolean' || isPlainObject(value)
 }
 
-function sanitizeNode(node: unknown) {
-  return isPlainObject(node) ? sanitizeObject(node) : node
+function sanitizeNode(node: unknown, hasUnions: boolean) {
+  return isPlainObject(node) ? sanitizeObject(node, hasUnions) : node
 }
 
 function stringMap(value: unknown) {
@@ -118,7 +118,7 @@ function stringMap(value: unknown) {
  * `value` as `shape` has it: the value itself, a cleaned copy, or `undefined` when nothing
  * of it has the shape.
  */
-function conform(shape: Shape, value: unknown): unknown {
+function conform(shape: Shape, value: unknown, hasUnions: boolean): unknown {
   switch (shape) {
     case 'string':
       return typeof value === 'string' ? value : undefined
@@ -152,29 +152,36 @@ function conform(shape: Shape, value: unknown): unknown {
     case 'object':
       return isPlainObject(value) ? value : undefined
     case 'schema':
-      return isSchemaValue(value) ? sanitizeNode(value) : undefined
+      return isSchemaValue(value) ? sanitizeNode(value, hasUnions) : undefined
     case 'schemaOrList':
-      return Array.isArray(value) ? conform('positions', value) : conform('schema', value)
+      return Array.isArray(value)
+        ? conform('positions', value, hasUnions)
+        : conform('schema', value, hasUnions)
     case 'positions':
       // A member that is not a schema says nothing about its position: any value. It is
       // kept, so the positions after it stay where they are.
       return Array.isArray(value)
-        ? value.map((member) => (isSchemaValue(member) ? sanitizeNode(member) : {}))
+        ? value.map((member) => (isSchemaValue(member) ? sanitizeNode(member, hasUnions) : {}))
         : undefined
     case 'schemaList':
-      return Array.isArray(value) ? value.filter(isSchemaValue).map(sanitizeNode) : undefined
+      return Array.isArray(value)
+        ? value.filter(isSchemaValue).map((member) => sanitizeNode(member, hasUnions))
+        : undefined
     case 'schemaMap':
       // A member that is not a schema says nothing about its value: any value.
       return isPlainObject(value)
         ? Object.fromEntries(
-            Object.entries(value).map(([k, v]) => [k, isSchemaValue(v) ? sanitizeNode(v) : {}]),
+            Object.entries(value).map(([k, v]) => [
+              k,
+              isSchemaValue(v) ? sanitizeNode(v, hasUnions) : {},
+            ]),
           )
         : undefined
     case 'dependentRequired':
       return isPlainObject(value)
         ? Object.fromEntries(
             Object.entries(value).flatMap(([k, v]) => {
-              const names = conform('stringList', v)
+              const names = conform('stringList', v, hasUnions)
               return names === undefined ? [] : [[k, names]]
             }),
           )
@@ -183,7 +190,9 @@ function conform(shape: Shape, value: unknown): unknown {
       return isPlainObject(value)
         ? Object.fromEntries(
             Object.entries(value).flatMap(([k, v]) => {
-              const conformed = Array.isArray(v) ? conform('stringList', v) : conform('schema', v)
+              const conformed = Array.isArray(v)
+                ? conform('stringList', v, hasUnions)
+                : conform('schema', v, hasUnions)
               return conformed === undefined ? [] : [[k, conformed]]
             }),
           )
@@ -213,7 +222,7 @@ function conform(shape: Shape, value: unknown): unknown {
   }
 }
 
-function sanitizeObject(schema: { readonly [k: string]: unknown }) {
+function sanitizeObject(schema: { readonly [k: string]: unknown }, hasUnions: boolean) {
   const out: { [k: string]: unknown } = {}
   for (const [key, value] of Object.entries(schema)) {
     // An empty message (an `x-*-message` extension, `x-error-message` included) is no
@@ -225,11 +234,13 @@ function sanitizeObject(schema: { readonly [k: string]: unknown }) {
       out[key] = value
       continue
     }
-    const conformed = conform(shape, value)
+    const conformed = conform(shape, value, hasUnions)
     if (conformed !== undefined) out[key] = conformed
   }
   return withAllOfSiblings(
-    withConditionalMember(withRefSiblings(withTypeMembers(withPrefixItems(out)))),
+    withConditionalMember(
+      withRefSiblings(hasUnions ? withTypeMembers(withPrefixItems(out)) : withPrefixItems(out)),
+    ),
   )
 }
 
@@ -300,11 +311,6 @@ const TYPES_OF_KEYWORD: ReadonlyMap<string, readonly string[]> = new Map(
   ),
 )
 
-/** The types a keyword, or its `x-<keyword>-message`, applies to. */
-function typesOfKeyword(key: string) {
-  return TYPES_OF_KEYWORD.get(/^x-(.+)-message$/u.exec(key)?.[1] ?? key)
-}
-
 /**
  * A list of types read as the `anyOf` of one member for each: `{ type: ['array', 'string'],
  * items, minLength }` is `{ anyOf: [{ type: 'array', items }, { type: 'string', minLength }] }`.
@@ -312,8 +318,9 @@ function typesOfKeyword(key: string) {
  * every member, and what describes or wraps the node stays.
  *
  * With a `const` or an `enum` the values say the type. A list with no keyword of its types
- * beside a `$ref` or a combinator repeats what that says, and is left as it is written, and
- * so is an object beside one, which has a reading of its own (`objectBesideCombinator`).
+ * beside a `$ref`, or a union whose branches say their type, repeats what that says, and is
+ * left as it is written. So is an object beside a combinator, which has a reading of its own
+ * (`objectBesideCombinator`).
  */
 export function typeListUnion(schema: { readonly [k: string]: unknown }) {
   const list = isStringList(schema.type) ? schema.type : []
@@ -322,22 +329,40 @@ export function typeListUnion(schema: { readonly [k: string]: unknown }) {
   )
   if (types.filter((type) => type !== 'null').length < 2) return undefined
   if (schema.const !== undefined || schema.enum !== undefined) return undefined
+  // What a schema beside the list evaluates is no longer seen from a member, so an
+  // `unevaluatedItems` or `unevaluatedProperties` stays on the node there, as it does beside
+  // an `allOf` (`siblingMembers`).
+  const { $ref, if: condition, then: consequent, else: alternative } = schema
+  const isEvaluatedBeside =
+    $ref !== undefined ||
+    [condition, consequent, alternative].some((branch) => branch !== undefined) ||
+    applicatorMembers(schema).some((member) => evaluatesItems(member))
+  const typesOf = (key: string) =>
+    isEvaluatedBeside && key.startsWith('unevaluated')
+      ? undefined
+      : TYPES_OF_KEYWORD.get(/^x-(.+)-message$/u.exec(key)?.[1] ?? key)
   const entries = Object.entries(schema)
   const isHeld = ['$ref', 'allOf', 'anyOf', 'oneOf'].some((key) => schema[key] !== undefined)
-  const applied = entries.flatMap(([key]) => typesOfKeyword(key) ?? [])
-  if (isHeld && (applied.length === 0 || applied.includes('object'))) return undefined
+  const applied = entries.flatMap(([key]) => typesOf(key) ?? [])
+  if (isHeld && applied.includes('object')) return undefined
+  if (isHeld && applied.length === 0) {
+    const branches: readonly unknown[] = applicatorMembers({ ...schema, allOf: undefined })
+    const isRepeated = branches.some(
+      (branch) =>
+        isPlainObject(branch) && ['$ref', 'type', 'const', 'enum'].some((key) => key in branch),
+    )
+    if ($ref !== undefined || isRepeated || types.includes('object')) return undefined
+  }
   const anyOf = types.map((type) =>
     Object.fromEntries([
       ['type', type],
       ...entries.filter(
-        ([key]) => key === 'x-error-message' || typesOfKeyword(key)?.includes(type) === true,
+        ([key]) => key === 'x-error-message' || typesOf(key)?.includes(type) === true,
       ),
     ]),
   )
   const rest = Object.fromEntries(
-    entries.filter(
-      ([key]) => key !== 'type' && key !== 'nullable' && typesOfKeyword(key) === undefined,
-    ),
+    entries.filter(([key]) => key !== 'type' && key !== 'nullable' && typesOf(key) === undefined),
   )
   if (!isHeld) return { ...rest, anyOf }
   const allOf: readonly unknown[] = Array.isArray(schema.allOf) ? schema.allOf : []
@@ -712,8 +737,9 @@ function withRefSiblings(schema: { [k: string]: unknown }) {
 /**
  * The document with every keyword whose value does not have the keyword's type left out,
  * at every schema position. Data keywords (`const`, `default`, `enum` members, `example`)
- * and extensions are kept as they are.
+ * and extensions are kept as they are. A target that writes no union (Ajv, Yup) passes
+ * `hasUnions: false`, and reads a list of types itself.
  */
-export function sanitizeSchema(schema: JSONSchema) {
-  return isPlainObject(schema) ? sanitizeObject(schema) : schema
+export function sanitizeSchema(schema: JSONSchema, options?: { readonly hasUnions: boolean }) {
+  return isPlainObject(schema) ? sanitizeObject(schema, options?.hasUnions ?? true) : schema
 }

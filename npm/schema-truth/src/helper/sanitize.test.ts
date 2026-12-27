@@ -640,8 +640,42 @@ describe('sanitizeSchema: a list of types with an array or an object (#760)', ()
         ],
       },
     ],
+    [
+      'holds a bare list beside an `allOf`, which says nothing of the types',
+      { type: ['array', 'string'], allOf: [{ minLength: 2 }] },
+      { allOf: [{ anyOf: [{ type: 'array' }, { type: 'string' }] }, { minLength: 2 }] },
+    ],
   ])('%s', (_name, schema, expected) => {
     expect(sanitizeSchema(schema)).toStrictEqual(expected)
+  })
+
+  it('leaves the list to a target that writes no union', () => {
+    const schema: JSONSchema = {
+      type: ['object', 'array'],
+      properties: { name: { type: 'string' } },
+      required: ['name'],
+    }
+    expect(sanitizeSchema({ allOf: [schema] }, { hasUnions: false })).toStrictEqual({
+      allOf: [schema],
+    })
+  })
+
+  // The member could not see which elements the schema beside it evaluates.
+  it('keeps an `unevaluatedItems` on the node beside a schema that evaluates elements', () => {
+    expect(
+      sanitizeSchema({
+        type: ['array', 'string'],
+        minItems: 1,
+        unevaluatedItems: false,
+        allOf: [{ prefixItems: [{ type: 'number' }] }],
+      }),
+    ).toStrictEqual({
+      unevaluatedItems: false,
+      allOf: [
+        { anyOf: [{ type: 'array', minItems: 1 }, { type: 'string' }] },
+        { prefixItems: [{ type: 'number' }] },
+      ],
+    })
   })
 
   it.each<JSONSchema>([
