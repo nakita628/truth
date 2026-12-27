@@ -887,6 +887,8 @@ describe('a not or an if that reaches the scope (#721)', () => {
   const integerText =
     'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })'
   const isNoTeam = '(data: unknown): boolean => !$.type("TeamSchema").allows(data)'
+  // A parameter's condition names the value read, so the definition stands in it as it is.
+  const isNoTeamRead = `(data: unknown): boolean => !$.type("'core' | 'docs'").allows(data)`
 
   it.concurrent.each<[string, JSONSchema, GenerateOptions, string]>([
     ['any value, in a chain', { not }, {}, `type("unknown").narrow(${isNoTeam})`],
@@ -925,19 +927,19 @@ describe('a not or an if that reaches the scope (#721)', () => {
       'a const read from text, in a thunk',
       { type: 'integer', const: 5, not },
       { paramIn: 'query' },
-      `() => $.type(${integerText}.to("5")).narrow(${isNoTeam})`,
+      `() => $.type(${integerText}.to("5")).narrow(${isNoTeamRead})`,
     ],
     [
       'an enum read from text, in a thunk',
       { type: 'integer', enum: [1, 2], not },
       { paramIn: 'query' },
-      `() => $.type(${integerText}.to("1 | 2")).narrow(${isNoTeam})`,
+      `() => $.type(${integerText}.to("1 | 2")).narrow(${isNoTeamRead})`,
     ],
     [
       'any integer read from text, in a chain',
       { type: 'integer', not },
       { paramIn: 'query' },
-      `${integerText}.narrow(${isNoTeam})`,
+      `${integerText}.narrow(${isNoTeamRead})`,
     ],
   ])('holds %s', (_, node, options, expected) => {
     const result = schemaToArktype(
