@@ -582,3 +582,20 @@ export const READ_VALUE_KEYWORDS: ReadonlySet<string> = new Set([
   'else',
   'dependentSchemas',
 ])
+
+/** The keys of a schema that say nothing about which values it takes. */
+export const ANNOTATION_KEYS: ReadonlySet<string> = new Set([
+  'title',
+  'description',
+  '$comment',
+  '$id',
+  '$schema',
+  '$defs',
+  'definitions',
+  'default',
+  'deprecated',
+  'example',
+  'examples',
+  'readOnly',
+  'writeOnly',
+])

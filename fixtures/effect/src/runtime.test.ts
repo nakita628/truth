@@ -44,6 +44,7 @@ import { EventSchema as DiscriminatedEvent } from '../discriminated-union/output
 import { UserSchema as ErrorMessagesUser } from '../error-messages/output.ts'
 import { AddressSchema as IfThenElseAddress } from '../if-then-else/output.ts'
 import { CodeSchema as LengthMessageCode } from '../length-message/output.ts'
+import { BatchSchema as NotAnyValue } from '../not-any-value/output.ts'
 import { UserSchema as MetaUser } from '../meta/output.ts'
 import { OrderSchema as NestedOrder } from '../nested/output.ts'
 import { NotStringSchema as NotString } from '../not/output.ts'
@@ -1034,6 +1035,16 @@ describe('property-names-enum runtime', () => {
 
   it.each([{ none: { a: 'x' } }, { mixed: { b: 'x' } }, { record: { a: 'x' } }, { bare: { a: 1 } }, { pattern: { b: 1 } }, { open: { a: 1, b: 2 } }, { both: { b: 1 } }, { both: { B: 1 } }, { closed: { x: 1 } }, { single: { b: 1 } }, { letters: { 'p{L}': 1 } }, { letters: { a1: 1 } }, { short: { abc: 1 } }, { short: { '': 1 } }])('rejects %j, whose key propertyNames does not allow', (value) => {
     expect(() => Schema.decodeUnknownSync(PropertyNamesEnumSchema)(value)).toThrow()
+  })
+})
+
+describe('not-any-value: a not of any value refuses every value (#736)', () => {
+  it.each([{}, { empty: [{ id: 1 }] }, { always: [{ id: 1 }] }, { kept: null }, { kept: 1 }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(NotAnyValue)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ empty: [{}] }, { empty: [null] }, { always: [{}] }, { always: [{ id: 'a' }] }, { gone: 1 }, { gone: null }, { both: 'a' }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(NotAnyValue)(value)._tag === 'Success').toBe(false)
   })
 })
 

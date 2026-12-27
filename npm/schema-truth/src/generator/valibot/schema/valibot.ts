@@ -253,13 +253,16 @@ export function valibot(
   }
 
   function node(current: JSONSchema): string {
-    // The boolean schema `false` matches no value, wherever it sits (a property, a member).
-    if (isFalseSchema(current)) return 'v.never()'
     // Valibot has no codec, so the schema that replaces a node is its `x-transform`: a complete
     // schema there (`v.pipe(v.date(), v.transform(...))`) replaces the node, whatever the node
     // is, and a bare `v.transform(...)` action is appended to the node's pipe, as before (#610).
     const replacement = readCodeExtension(current, 'x-transform', options)
     if (replacement !== undefined && !isValibotTransformAction(replacement)) return replacement
+    // The boolean schema `false` matches no value, wherever it sits (a property, a member).
+    if (isFalseSchema(current)) {
+      const message = current['x-not-message'] ?? current['x-error-message']
+      return message === undefined ? 'v.never()' : `v.never(${valibotError(message)})`
+    }
     // A conditional on a node that is not an object is checked on the value the node read.
     // `v.object({})` takes an array, so a branch that asks for an object alone rules it out.
     const conditional = conditionalOutsideObject(current, options, {

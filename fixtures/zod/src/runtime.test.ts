@@ -43,6 +43,7 @@ import { QuerySchema as WireAllOfDefault } from '../wire-allof-default/output.ts
 import { QuerySchema as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { QuerySchema as WireConstUnion } from '../wire-const-union/output.ts'
 import { QuerySchema as WireConstUnionMixed } from '../wire-const-union-mixed/output.ts'
+import { BatchSchema as NotAnyValue } from '../not-any-value/output.ts'
 import { QuerySchema as WireDefaultReader } from '../wire-default-reader/output.ts'
 import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
 import { QuerySchema as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
@@ -1256,6 +1257,16 @@ describe('zod fixtures: property-names-enum runtime', () => {
 
   it.each([{ none: { a: 'x' } }, { mixed: { b: 'x' } }, { record: { a: 'x' } }, { bare: { a: 1 } }, { pattern: { b: 1 } }, { open: { a: 1, b: 2 } }, { both: { b: 1 } }, { both: { B: 1 } }, { closed: { x: 1 } }, { single: { b: 1 } }, { letters: { 'p{L}': 1 } }, { letters: { a1: 1 } }, { short: { abc: 1 } }, { short: { '': 1 } }])('rejects %j, whose key propertyNames does not allow', (value) => {
     expect(PropertyNamesEnumSchema.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('not-any-value: a not of any value refuses every value (#736)', () => {
+  it.each([{}, { empty: [{ id: 1 }] }, { always: [{ id: 1 }] }, { kept: null }, { kept: 1 }])('accepts %j', (value) => {
+    expect(NotAnyValue.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ empty: [{}] }, { empty: [null] }, { always: [{}] }, { always: [{ id: 'a' }] }, { gone: 1 }, { gone: null }, { both: 'a' }])('rejects %j', (value) => {
+    expect(NotAnyValue.safeParse(value).success).toBe(false)
   })
 })
 
