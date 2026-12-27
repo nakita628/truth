@@ -1107,9 +1107,12 @@ describe('typebox default read by the node TypeBox emits (#86)', () => {
     ],
     [
       { type: ['integer', 'string'], format: 'bigint', default: 5 },
-      'Type.Optional(Type.String({default:"5"}))',
+      'Type.Optional(Type.Union([Type.BigInt(),Type.String()],{default:"5"}))',
     ],
-    [{ type: ['integer', 'string'], default: 5 }, 'Type.Optional(Type.String({default:"5"}))'],
+    [
+      { type: ['integer', 'string'], default: 5 },
+      'Type.Optional(Type.Union([Type.Integer(),Type.String()],{default:5}))',
+    ],
     [
       { type: ['integer', 'number'], format: 'bigint', default: 5 },
       'Type.Optional(Type.Number({default:5}))',
@@ -1119,7 +1122,7 @@ describe('typebox default read by the node TypeBox emits (#86)', () => {
         anyOf: [{ type: ['integer', 'string'], format: 'bigint' }, { type: 'boolean' }],
         default: 'abc',
       },
-      'Type.Optional(Type.Union([Type.String(),Type.Boolean()],{default:"abc"}))',
+      'Type.Optional(Type.Union([Type.Union([Type.BigInt(),Type.String()]),Type.Boolean()],{default:"abc"}))',
     ],
     [
       { anyOf: [{ $ref: '#/$defs/Text' }, { type: 'null' }], default: 'abc' },
@@ -1150,7 +1153,7 @@ describe('typebox default read by the node TypeBox emits (#86)', () => {
     ],
     [
       { anyOf: [{ type: ['integer', 'string'] }, { type: 'boolean' }], default: 5 },
-      'Type.Optional(Type.Union([Type.String(),Type.Boolean()],{default:"5"}))',
+      'Type.Optional(Type.Union([Type.Union([Type.Integer(),Type.String()]),Type.Boolean()],{default:5}))',
     ],
     [{ $ref: '#/$defs/Big', anyOf: [{ type: 'string' }], default: 5 }, 'BigSchema'],
     [
@@ -1169,10 +1172,13 @@ describe('typebox default read by the node TypeBox emits (#86)', () => {
       { type: ['integer', 'string'], properties: { a: { type: 'string' } }, default: 'x' },
       'Type.Object({a:Type.Optional(Type.String())})',
     ],
-    [{ type: ['array', 'object'], default: {} }, 'Type.Array(Type.Any())'],
+    [
+      { type: ['array', 'object'], default: {} },
+      'Type.Optional(Type.Union([Type.Array(Type.Any()),Type.Object({})],{default:{}}))',
+    ],
     [
       { allOf: [{ type: ['integer', 'string'] }], default: 5 },
-      'Type.Optional(Type.Intersect([Type.String()],{default:"5"}))',
+      'Type.Optional(Type.Intersect([Type.Union([Type.Integer(),Type.String()])],{default:5}))',
     ],
   ] satisfies [JSONSchema, string][])('%o → %s', (schema, expected) => {
     expect(typebox(schema, 'Schema', false, { definitions })).toBe(expected)

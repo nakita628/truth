@@ -62,6 +62,7 @@ import { AmountsSchema as Amounts } from '../allof-int64-integer/output.ts'
 import { SettingsSchema as AllOfMemberDefault } from '../allof-member-default/output.ts'
 import { IdsSchema as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { DigitsSchema as DigitDefaults } from '../int64-digit-default/output.ts'
+import { SearchSchema as TypeList } from '../type-list/output.ts'
 import { BatchSchema as Batch } from '../ref-array-items/output.ts'
 import { QuerySchema as WireDefaultReader } from '../wire-default-reader/output.ts'
 import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
@@ -1339,6 +1340,16 @@ describe('additional-beside-allof: additionalProperties beside a combinator (#17
   it('reports x-additionalProperties-message', () => {
     const result = decode(Closed, { messaged: { c: 1 } })
     expect(Result.isFailure(result) && result.failure.message.includes('no extra keys')).toBe(true)
+  })
+})
+
+describe('type-list: a list of types with an array or an object takes each of them (#760)', () => {
+  it.each([{}, { tags: 'ab' }, { tags: ['a'] }, { owner: { name: 'a' } }, { owner: 'a' }, { owner: null }, { limit: 1 }, { limit: '' }, { node: [1] }, { node: { id: 1 } }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(TypeList)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ tags: 'a' }, { tags: [1] }, { tags: 1 }, { owner: {} }, { owner: 1 }, { limit: 0 }, { limit: true }, { node: ['a'] }, { node: {} }, { node: 'a' }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(TypeList)(value)._tag === 'Success').toBe(false)
   })
 })
 
