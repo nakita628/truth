@@ -1,8 +1,7 @@
 import * as v from 'valibot'
 
-export const TransformedSchema = v.pipe(
-  v.any(),
-  v.check((input) => v.safeParse(v.looseObject({ a: v.string() }), input).success),
+export const TransformedSchema = v.intersect([
+  v.object({ a: v.string() }),
   v.union([
     v.object({
       id: v.exactOptional(
@@ -19,6 +18,6 @@ export const TransformedSchema = v.pipe(
       ),
     }),
   ]),
-)
+])
 
 export type Transformed = v.InferOutput<typeof TransformedSchema>

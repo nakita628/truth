@@ -222,7 +222,7 @@ describe('effect: a schema that holds a not beside a combinator (#723)', () => {
         ],
       }),
     ).toBe(
-      'Schema.Unknown.check(Schema.makeFilter((input) => !Schema.is(Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>["moo"].every((key)=>globalThis.Object.hasOwn(input,key)))))(input),{message:"no cow"})).pipe(Schema.decodeTo(Schema.Struct({meow:Schema.optionalKey(Schema.String)}).check(Schema.makeFilter((input)=>Schema.is(Schema.Union([Schema.Struct({bark:Schema.optionalKey(Schema.String)})]))(input)))))',
+      'Schema.Unknown.check(Schema.makeFilter((input) => !Schema.is(Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>["moo"].every((key)=>globalThis.Object.hasOwn(input,key)))))(input),{message:"no cow"})).pipe(Schema.decodeTo(Schema.Union([Schema.Struct({...Schema.Struct({meow:Schema.optionalKey(Schema.String)}).fields,...Schema.Struct({bark:Schema.optionalKey(Schema.String)}).fields})])))',
     )
   })
 

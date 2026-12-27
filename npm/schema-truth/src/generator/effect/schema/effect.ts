@@ -60,6 +60,7 @@ import {
   additionalBesideCombinator,
   objectBesideCombinator,
   checkOnlySplit,
+  distributedUnion,
   isReadAsSent,
   effectDecodes,
   effectEncoded,
@@ -825,7 +826,8 @@ export function effect(
         (member) => bigintFormatOf(member, options?.definitions, isBigintSchema) !== undefined,
         options?.definitions,
       )
-      const schemas = members.map((s) =>
+      const distributed = distributedUnion(members, options?.definitions)
+      const schemas = (distributed === undefined ? members : [distributed]).map((s) =>
         isKeywordOnlyMember(s) ? keywordConstraint(s) : effect(s, rootName, isEffect, options),
       )
       if (schemas.length === 0) {

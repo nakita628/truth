@@ -44,6 +44,7 @@ import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.t
 import { DefaultsSchema as Defaults } from '../default-emitted/output.ts'
 import { GlyphSchema as PatternCodePoints } from '../pattern-code-points/output.ts'
 import { SizesSchema as Sizes } from '../fixed-width-range/output.ts'
+import { RequestSchema as Int64BesideCombinator } from '../int64-beside-combinator/output.ts'
 import { MetadataSchema as Metadata } from '../pattern-hex/output.ts'
 import { CombinedSchema as AllofCombined } from '../allof/output.ts'
 import { StringOrNumberSchema as AnyofStringOrNumber } from '../anyof/output.ts'
@@ -1232,6 +1233,16 @@ describe('proto-key (#161)', () => {
 
   it('keeps __proto__ an own key of an object default', () => {
     expect(Object.hasOwn(Proto.properties.opts.default, '__proto__')).toBe(true)
+  })
+})
+
+describe('int64-beside-combinator: an int64 beside a combinator stays in the result', () => {
+  it.each([{ all: { id: 1, limit: 2 } }, { any: { id: 1, cursor: 'a' } }, { one: { id: 1, limit: 2 } }, { member: { id: 1, limit: 2 } }])('accepts %j', (value) => {
+    expect(Value.Check(Int64BesideCombinator, value)).toBe(true)
+  })
+
+  it.each([{ all: { id: 1 } }, { all: { limit: 2 } }, { any: { id: 1 } }, { one: { limit: 2 } }, { member: { id: 'x', limit: 2 } }])('rejects %j', (value) => {
+    expect(Value.Check(Int64BesideCombinator, value)).toBe(false)
   })
 })
 

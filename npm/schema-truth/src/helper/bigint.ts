@@ -330,6 +330,25 @@ export function bigintDefaultLiteral(
     const { $ref, ...beside } = node
     return resolve({ ...target, ...beside }, new Set([...reading, $ref]))
   }
+  /** The schemas that read an object: `node`, its `allOf` members and the union member taking it. */
+  const readersOf = (
+    node: DefaultSchema,
+    item: unknown,
+    reading: ReadonlySet<string>,
+  ): readonly DefaultSchema[] => {
+    const read = resolve(node, reading)
+    if (read === undefined) return []
+    const next = node.$ref === undefined ? reading : new Set([...reading, node.$ref])
+    const union = read.oneOf ?? read.anyOf ?? []
+    const results = union.map((member) => coerceDefault(member, item, definitions))
+    const taker = union[keptMemberIndex(results, item)]
+    return [
+      read,
+      ...[...(read.allOf ?? []), ...(taker === undefined ? [] : [taker])].flatMap((member) =>
+        readersOf(member, item, next),
+      ),
+    ]
+  }
   function write(
     node: DefaultSchema | undefined,
     item: unknown,
@@ -383,7 +402,7 @@ export function bigintDefaultLiteral(
       return joined(parts, `[${parts.map((part) => part.text).join(',')}]`)
     }
     if (isPlainObject(item)) {
-      const sources = holders.filter(
+      const sources = readersOf(node, item, reading).filter(
         (holder) =>
           holder.properties !== undefined ||
           holder.patternProperties !== undefined ||
