@@ -2019,6 +2019,16 @@ describe('wire-default-reader: a default beside a $ref, an allOf or an array (#4
   })
 })
 
+describe('scope-wrapped-definitions: a branded or readonly definition is checked where it is named (#727)', () => {
+  it.each([{}, { tags: ['a'] }, { author: { name: 'n', tags: [] } }, { related: [1] }])('accepts %j', (value) => {
+    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ tags: [''] }, { author: {} }, { author: { name: 'n', tags: [1] } }, { related: ['a'] }])('rejects %j', (value) => {
+    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(false)
+  })
+})
+
 describe('wire-const-union-ref-enum: a $ref or one-value enum member reads as its const (#421)', () => {
   it('reads each text as the first member that takes it', () => {
     expect(
