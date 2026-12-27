@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.27.15
+
+### Patch Changes
+
+- [#797](https://github.com/nakita628/truth/pull/797) [`aea5284`](https://github.com/nakita628/truth/commit/aea5284b81a95a9df6d0be82921bca00d46d2fd4) Thanks [@nakita628](https://github.com/nakita628)! - Zod: an `x-required-message`, an `x-additionalProperties-message` or an `x-unevaluatedProperties-message` written as an arrow function is applied to the issue, and so is an `x-error-message` beside one. The source text of the function was reported.
+
 ## 0.27.14
 
 ### Patch Changes
