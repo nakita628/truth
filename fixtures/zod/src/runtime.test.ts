@@ -336,6 +336,18 @@ describe('additional-beside-issues: a key refused beside a combinator is reporte
   })
 })
 
+describe('an unknown key beside a combinator is the issue Zod reports for one (#751)', () => {
+  it.each([
+    [z.locales.en(), 'Unrecognized key: "c"'],
+    [z.locales.ja(), '認識されていないキー: "c"'],
+  ])('in the locale it is set to, %#', (locale, message) => {
+    z.config(locale)
+    const issues = Beside.safeParse({ closed: { b: 'y', c: 1 } }).error?.issues
+    z.config(z.locales.en())
+    expect(issues).toStrictEqual([{ code: 'unrecognized_keys', keys: ['c'], path: ['closed', 'c'], message }])
+  })
+})
+
 describe('inherited-name-keys', () => {
   const read = (value: unknown) => {
     const result = InheritedNameKeys.safeParse(value)

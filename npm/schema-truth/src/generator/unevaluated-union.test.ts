@@ -19,8 +19,8 @@ describe('unevaluatedProperties beside a union (#381)', () => {
     [
       'zod',
       zod,
-      '(()=>{const Schema=z.xor([z.object({a:z.string().exactOptional()}),z.object({d:z.number().exactOptional()})]);return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!==\'object\'||o===null||globalThis.Array.isArray(o))return;for(const k of globalThis.Object.keys(o)){if(!(["a","d"].includes(k))){ctx.issues.push({code:\'custom\',input:o,path:[k],message:`Unrecognized key: "${k}"`})}}}).pipe(Schema)})()',
-      '(()=>{const Schema=z.union([z.object({a:z.string().exactOptional()}),z.object({d:z.number().exactOptional()})]);return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!==\'object\'||o===null||globalThis.Array.isArray(o))return;for(const k of globalThis.Object.keys(o)){if(!(["a","d"].includes(k))){ctx.issues.push({code:\'custom\',input:o,path:[k],message:`Unrecognized key: "${k}"`})}}}).pipe(Schema)})()',
+      '(()=>{const Schema=z.xor([z.object({a:z.string().exactOptional()}),z.object({d:z.number().exactOptional()})]);return z.codec(z.any().check((ctx)=>{const o=ctx.value;if(typeof o!==\'object\'||o===null||globalThis.Array.isArray(o))return;for(const k of globalThis.Object.keys(o)){if(!(["a","d"].includes(k))){ctx.issues.push({code:\'unrecognized_keys\',keys:[k],input:{...o},path:[k]})}}}),Schema,{decode:(input)=>input,encode:(output)=>output})})()',
+      '(()=>{const Schema=z.union([z.object({a:z.string().exactOptional()}),z.object({d:z.number().exactOptional()})]);return z.codec(z.any().check((ctx)=>{const o=ctx.value;if(typeof o!==\'object\'||o===null||globalThis.Array.isArray(o))return;for(const k of globalThis.Object.keys(o)){if(!(["a","d"].includes(k))){ctx.issues.push({code:\'unrecognized_keys\',keys:[k],input:{...o},path:[k]})}}}),Schema,{decode:(input)=>input,encode:(output)=>output})})()',
     ],
     [
       'valibot',

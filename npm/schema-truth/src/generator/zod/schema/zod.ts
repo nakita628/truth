@@ -149,20 +149,21 @@ export function zod(
   }
 
   /** Push an issue of the key check; a message that is an arrow source is applied to it (#745). */
-  function pushIssue(fields: string, message: string | undefined, fallback: string) {
-    if (message !== undefined && isArrowExpression(message)) {
-      return `const issue={code:'custom' as const,${fields}};ctx.issues.push({...issue,message:${issueMessageExpression(message)}})`
-    }
-    const text = message === undefined ? fallback : JSON.stringify(message)
-    return `ctx.issues.push({code:'custom',${fields},message:${text}})`
+  function pushIssue(fields: string, message: string) {
+    return isArrowExpression(message)
+      ? `const issue={code:'custom' as const,${fields}};ctx.issues.push({...issue,message:${issueMessageExpression(message)}})`
+      : `ctx.issues.push({code:'custom',${fields},message:${JSON.stringify(message)}})`
   }
 
   /** Push a key's issues (`result`, for the value `v` under key `k`) under that key. */
   function forwardKeyIssues(message: string | undefined) {
-    const isArrow = message !== undefined && isArrowExpression(message)
+    if (message === undefined) {
+      return "for(const issue of result.error.issues){ctx.issues.push({code:'custom',input:v,path:[k,...issue.path],message:issue.message})}"
+    }
+    const isArrow = isArrowExpression(message)
     const inner = isArrow ? '{path}' : 'issue'
     const path = isArrow ? 'path' : 'issue.path'
-    return `for(const ${inner} of result.error.issues){${pushIssue(`input:v,path:[k,...${path}]`, message, 'issue.message')}}`
+    return `for(const ${inner} of result.error.issues){${pushIssue(`input:v,path:[k,...${path}]`, message)}}`
   }
 
   /**
@@ -191,13 +192,20 @@ export function zod(
       )
       .join('')
     const message = owner['x-unevaluatedProperties-message'] ?? owner['x-error-message']
+    // With no message of its own an unknown key is the issue Zod reports for one, in the locale it
+    // is set to (#751). It stands at the key (#333): an intersection drops one with no path that
+    // the other side does not report too.
+    const refusal =
+      message === undefined
+        ? "ctx.issues.push({code:'unrecognized_keys',keys:[k],input:{...o},path:[k]})"
+        : pushIssue('input:o,path:[k]', message)
     const unevaluatedCheck =
       evaluated === undefined
         ? ''
         : unlessEvaluated(
             isEvaluatedKeyExpression(evaluated, 'k', regexes),
             unevaluatedSchema === undefined
-              ? pushIssue('input:o,path:[k]', message, '`Unrecognized key: "${k}"`')
+              ? refusal
               : `const result=${zod(unevaluatedSchema, rootName, isZod, options)}.safeParse(v);if(!result.success){${forwardKeyIssues(message)}}`,
           )
     // A loop that reads no value walks the keys alone: an unread `v` is reported by a linter
@@ -206,7 +214,14 @@ export function zod(
     const entries = /\bv\b/.test(body)
       ? 'const [k,v] of globalThis.Object.entries(o)'
       : 'const k of globalThis.Object.keys(o)'
-    return `(()=>{const Schema=${inner};return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;${regexes.declare()}for(${entries}){${body}}}).pipe(Schema)})()`
+    const check = `.check((ctx)=>{const o=ctx.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;${regexes.declare()}for(${entries}){${body}}})`
+    // A pipe goes on past an `unrecognized_keys`, and a union after it drops the issue. A codec
+    // stops at any.
+    const checked =
+      evaluated !== undefined && unevaluatedSchema === undefined && message === undefined
+        ? `z.codec(z.any()${check},Schema,{decode:(input)=>input,encode:(output)=>output})`
+        : `z.unknown()${check}.pipe(Schema)`
+    return `(()=>{const Schema=${inner};return ${checked}})()`
   }
 
   function node(current: JSONSchema): string {

@@ -2,9 +2,8 @@ import * as z from 'zod'
 
 export const ExtendedSchema = (() => {
   const Schema = z.object({ a: z.string().exactOptional() })
-  return z
-    .unknown()
-    .check((ctx) => {
+  return z.codec(
+    z.any().check((ctx) => {
       const o = ctx.value
       if (typeof o !== 'object' || o === null || globalThis.Array.isArray(o)) return
       let $re0: globalThis.RegExp | undefined
@@ -23,16 +22,13 @@ export const ExtendedSchema = (() => {
           }
         }
         if (!(['a'].includes(k) || ($re0 ??= new globalThis.RegExp('^x-')).test(k))) {
-          ctx.issues.push({
-            code: 'custom',
-            input: o,
-            path: [k],
-            message: `Unrecognized key: "${k}"`,
-          })
+          ctx.issues.push({ code: 'unrecognized_keys', keys: [k], input: { ...o }, path: [k] })
         }
       }
-    })
-    .pipe(Schema)
+    }),
+    Schema,
+    { decode: (input) => input, encode: (output) => output },
+  )
 })()
 
 export type Extended = z.infer<typeof ExtendedSchema>
