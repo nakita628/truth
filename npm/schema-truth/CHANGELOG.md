@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.27.20
+
+### Patch Changes
+
+- [#809](https://github.com/nakita628/truth/pull/809) [`62cfca3`](https://github.com/nakita628/truth/commit/62cfca338921e31946df68b293d957c1dcb6f590) Thanks [@nakita628](https://github.com/nakita628)! - An `x-error-message` on an object is reported for a value that is not an object, and for `minProperties`, `maxProperties`, `propertyNames`, `patternProperties`, an unknown key and an `if` that have no message of their own. So is one on a list of types in Zod, Valibot and Effect, and on an array or a nullable schema in Effect. In Valibot a missing key takes it too, as Valibot reports that key with the message of the object.
+
 ## 0.27.19
 
 ### Patch Changes
