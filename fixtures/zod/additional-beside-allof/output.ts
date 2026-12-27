@@ -27,23 +27,24 @@ export const ClosedSchema = z.object({
             ),
           z.object({}),
         ])
-        return z
-          .unknown()
-          .check((ctx) => {
+        return z.codec(
+          z.any().check((ctx) => {
             const o = ctx.value
             if (typeof o !== 'object' || o === null || globalThis.Array.isArray(o)) return
             for (const k of globalThis.Object.keys(o)) {
               if (!['a', 'b'].includes(k)) {
                 ctx.issues.push({
-                  code: 'custom',
-                  input: o,
+                  code: 'unrecognized_keys',
+                  keys: [k],
+                  input: { ...o },
                   path: [k],
-                  message: `Unrecognized key: "${k}"`,
                 })
               }
             }
-          })
-          .pipe(Schema)
+          }),
+          Schema,
+          { decode: (input) => input, encode: (output) => output },
+        )
       })(),
     )
     .exactOptional(),
@@ -70,23 +71,24 @@ export const ClosedSchema = z.object({
             ),
           z.object({}),
         ])
-        return z
-          .unknown()
-          .check((ctx) => {
+        return z.codec(
+          z.any().check((ctx) => {
             const o = ctx.value
             if (typeof o !== 'object' || o === null || globalThis.Array.isArray(o)) return
             for (const k of globalThis.Object.keys(o)) {
               if (!['a'].includes(k)) {
                 ctx.issues.push({
-                  code: 'custom',
-                  input: o,
+                  code: 'unrecognized_keys',
+                  keys: [k],
+                  input: { ...o },
                   path: [k],
-                  message: `Unrecognized key: "${k}"`,
                 })
               }
             }
-          })
-          .pipe(Schema)
+          }),
+          Schema,
+          { decode: (input) => input, encode: (output) => output },
+        )
       })(),
     )
     .exactOptional(),
@@ -102,21 +104,17 @@ export const ClosedSchema = z.object({
             ),
           z.object({}),
         ])
-        return z
-          .unknown()
-          .check((ctx) => {
+        return z.codec(
+          z.any().check((ctx) => {
             const o = ctx.value
             if (typeof o !== 'object' || o === null || globalThis.Array.isArray(o)) return
             for (const k of globalThis.Object.keys(o)) {
-              ctx.issues.push({
-                code: 'custom',
-                input: o,
-                path: [k],
-                message: `Unrecognized key: "${k}"`,
-              })
+              ctx.issues.push({ code: 'unrecognized_keys', keys: [k], input: { ...o }, path: [k] })
             }
-          })
-          .pipe(Schema)
+          }),
+          Schema,
+          { decode: (input) => input, encode: (output) => output },
+        )
       })(),
     )
     .default({}),

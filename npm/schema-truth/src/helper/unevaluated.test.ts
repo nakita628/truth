@@ -399,7 +399,7 @@ describe('evaluated-key checks read \\p{…} with the u flag (#135)', () => {
     [
       'zod',
       zod,
-      '(()=>{const Schema=z.object({});return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!==\'object\'||o===null||globalThis.Array.isArray(o))return;let $re0:globalThis.RegExp|undefined;for(const [k,v] of globalThis.Object.entries(o)){if(($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(k)){const result=z.number().safeParse(v);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({code:\'custom\',input:v,path:[k,...issue.path],message:issue.message})}}}if(!(($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(k))){ctx.issues.push({code:\'custom\',input:o,path:[k],message:`Unrecognized key: "${k}"`})}}}).pipe(Schema)})()',
+      '(()=>{const Schema=z.object({});return z.codec(z.any().check((ctx)=>{const o=ctx.value;if(typeof o!==\'object\'||o===null||globalThis.Array.isArray(o))return;let $re0:globalThis.RegExp|undefined;for(const [k,v] of globalThis.Object.entries(o)){if(($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(k)){const result=z.number().safeParse(v);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({code:\'custom\',input:v,path:[k,...issue.path],message:issue.message})}}}if(!(($re0??=new globalThis.RegExp("^\\\\p{L}+$","u")).test(k))){ctx.issues.push({code:\'unrecognized_keys\',keys:[k],input:{...o},path:[k]})}}}),Schema,{decode:(input)=>input,encode:(output)=>output})})()',
     ],
     [
       'valibot',
@@ -447,7 +447,7 @@ describe('each pattern compiled once per check (#257)', () => {
     [
       'zod',
       () => zod({ ...beside, allOf: [{ type: 'object' }] }),
-      '(()=>{const Schema=z.object({});return z.unknown().check((ctx)=>{const o=ctx.value;if(typeof o!==\'object\'||o===null||globalThis.Array.isArray(o))return;let $re0:globalThis.RegExp|undefined;for(const [k,v] of globalThis.Object.entries(o)){if(($re0??=new globalThis.RegExp("^x-")).test(k)){const result=z.string().safeParse(v);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({code:\'custom\',input:v,path:[k,...issue.path],message:issue.message})}}}if(!(($re0??=new globalThis.RegExp("^x-")).test(k))){ctx.issues.push({code:\'custom\',input:o,path:[k],message:`Unrecognized key: "${k}"`})}}}).pipe(Schema)})()',
+      "(()=>{const Schema=z.object({});return z.codec(z.any().check((ctx)=>{const o=ctx.value;if(typeof o!=='object'||o===null||globalThis.Array.isArray(o))return;let $re0:globalThis.RegExp|undefined;for(const [k,v] of globalThis.Object.entries(o)){if(($re0??=new globalThis.RegExp(\"^x-\")).test(k)){const result=z.string().safeParse(v);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({code:'custom',input:v,path:[k,...issue.path],message:issue.message})}}}if(!(($re0??=new globalThis.RegExp(\"^x-\")).test(k))){ctx.issues.push({code:'unrecognized_keys',keys:[k],input:{...o},path:[k]})}}}),Schema,{decode:(input)=>input,encode:(output)=>output})})()",
     ],
     [
       'valibot',

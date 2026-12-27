@@ -14,23 +14,24 @@ export const BesideSchema = z.object({
       ]),
       (() => {
         const Schema = z.object({ a: z.string().exactOptional() })
-        return z
-          .unknown()
-          .check((ctx) => {
+        return z.codec(
+          z.any().check((ctx) => {
             const o = ctx.value
             if (typeof o !== 'object' || o === null || globalThis.Array.isArray(o)) return
             for (const k of globalThis.Object.keys(o)) {
               if (!['b', 'a'].includes(k)) {
                 ctx.issues.push({
-                  code: 'custom',
-                  input: o,
+                  code: 'unrecognized_keys',
+                  keys: [k],
+                  input: { ...o },
                   path: [k],
-                  message: `Unrecognized key: "${k}"`,
                 })
               }
             }
-          })
-          .pipe(Schema)
+          }),
+          Schema,
+          { decode: (input) => input, encode: (output) => output },
+        )
       })(),
     )
     .exactOptional(),
