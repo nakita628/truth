@@ -52,6 +52,7 @@ import { UserSchema as DeepUser } from '../deep-nested-validation/output.ts'
 import { ASchema as DefinitionsA } from '../definitions/output.ts'
 import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
 import { RequestSchema as TupleItemsMessage } from '../tuple-items-message/output.ts'
+import { RequestSchema as RequiredUndeclaredKey } from '../required-undeclared-key/output.ts'
 import { DependentRequiredSchema as DependentRequired } from '../dependent-schemas/output.ts'
 import { AnimalSchema as Animal } from '../discriminated-union/output.ts'
 import { ColorSchema as Color } from '../enum-japanese/output.ts'
@@ -1365,6 +1366,21 @@ describe('tuple-items-message: an element after the prefix reports its message (
 
   it.each([{ closed: 'x' }, { closed: [1] }, { rest: [1] }])('rejects %j', (value) => {
     expect(!(TupleItemsMessage(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('required-undeclared-key: a key only a check asks for stays in the object (#816)', () => {
+  it('gives the key back, with and without the int64', () => {
+    const input = { first: { code: 'a' }, last: { code: 'a', seq: 1 }, named: { code: 'a', seq: 1 }, either: { name: 'a' } }
+    expect(RequiredUndeclaredKey(input)).toStrictEqual({ first: { code: 'a' }, last: { code: 'a', seq: 1n }, named: { code: 'a', seq: 1n }, either: { name: 'a' } })
+  })
+
+  it.each([{ first: { code: 'a' } }, { first: { code: 'a', seq: 1 } }, { last: { code: 'a' } }, { named: { code: 'a' } }, { either: { name: 'a' } }])('accepts %j', (value) => {
+    expect(!(RequiredUndeclaredKey(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ first: {} }, { first: { seq: 1 } }, { last: {} }, { named: { seq: 1 } }, { either: {} }])('rejects %j', (value) => {
+    expect(!(RequiredUndeclaredKey(value) instanceof type.errors)).toBe(false)
   })
 })
 

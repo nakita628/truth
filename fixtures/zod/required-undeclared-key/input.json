@@ -1,0 +1,95 @@
+{
+  "title": "Request",
+  "type": "object",
+  "$defs": {
+    "Seq": {
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "Code": {
+      "required": [
+        "code"
+      ]
+    }
+  },
+  "properties": {
+    "first": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        },
+        {
+          "required": [
+            "code"
+          ]
+        }
+      ]
+    },
+    "last": {
+      "allOf": [
+        {
+          "required": [
+            "code"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      ]
+    },
+    "named": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Seq"
+        },
+        {
+          "$ref": "#/$defs/Code"
+        }
+      ]
+    },
+    "either": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        },
+        {
+          "anyOf": [
+            {
+              "required": [
+                "code"
+              ]
+            },
+            {
+              "required": [
+                "name"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

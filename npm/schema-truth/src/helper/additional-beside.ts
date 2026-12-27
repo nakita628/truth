@@ -464,7 +464,7 @@ const COMBINING_KEYS: ReadonlySet<string> = new Set(['allOf', 'anyOf', 'oneOf', 
  * Each key `schema` declares with its schema, or `undefined` when it may give back a key it does
  * not declare, a value that is not an object, or one replaced as a whole.
  */
-function declaredBy(
+export function declaredBy(
   schema: JSONSchema,
   definitions: SchemaDefinitions | undefined,
   reading: ReadonlySet<string>,
