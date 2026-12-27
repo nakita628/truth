@@ -26,6 +26,7 @@ import {
   effectPreprocess,
   effectWrap as _effectWrap,
   foldAllOfMembers,
+  onReadValue,
   hasParameterSerialization,
   impliedWireType,
   isKeywordOnlyMember,
@@ -470,13 +471,14 @@ export function effect(
     // Anything else is refused when the inner schema, read whole, takes the value. An
     // inner schema read as any value (an unknown keyword, a `format` with no type) is
     // left out: refusing every value for a keyword it cannot check would be worse.
-    const whole = effect(inner, rootName, isEffect, options)
+    const [read, readOptions] = onReadValue(inner, options)
+    const whole = effect(read, rootName, isEffect, readOptions)
     if (whole === 'Schema.Unknown') return undefined
     // Beside a combinator `input` is the value that was sent, which a schema that transforms
     // takes by decoding it.
     return hasCombinator(beside) && transformsValues(inner, options?.definitions)
       ? `(input) => !${effectDecodes(whole, 'input')}`
-      : `(input) => !${effectTakes(inner, whole, 'input', options)}`
+      : `(input) => !${effectTakes(read, whole, 'input', readOptions)}`
   }
 
   /** The source that asks whether `member` takes the value `input`. */
@@ -724,15 +726,16 @@ export function effect(
     // out a key of it or read it into another value, so there the input is checked ahead of the
     // combinator, as it is ahead of a `Schema.suspend`, which takes no check. Where reading hands
     // the value back it is checked after, and the schema keeps its encoded type. On the string
-    // wire the input is text, which no `not` speaks of (#724).
+    // wire the input is text, so the value read from it is checked (#724).
     const notCheck = (
       combinator: string,
       members: readonly JSONSchema[],
       owners: readonly JSONSchema[] = [current],
     ) => {
-      if (isStringWireParam) return combinator
+      const isSuspended = combinator.startsWith('Schema.suspend(')
+      if (isStringWireParam && isSuspended) return combinator
       const isJoined =
-        !combinator.startsWith('Schema.suspend(') && isReadAsSent(members, options?.definitions)
+        !isSuspended && (isStringWireParam || isReadAsSent(members, options?.definitions))
       const filters = owners.flatMap((owner) => {
         const { not: inner, ...beside } = owner
         const isNullTaken = owner !== current && isNullable(owner)

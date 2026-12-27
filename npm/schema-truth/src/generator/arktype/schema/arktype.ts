@@ -27,6 +27,7 @@ import {
 } from '../../../guard/index.js'
 import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../../helper/bigint.js'
 import {
+  onReadValue,
   additionalBesideCombinator,
   objectBesideCombinator,
   checkOnlySplit,
@@ -355,6 +356,12 @@ export function arktype(
     return `type("object").narrow(${callbackReturn('(data, ctx)', check)})`
   }
 
+  /** A schema that checks a value the node has read, a parameter's text included. */
+  function readValue(schemaOfValue: JSONSchema) {
+    const [member, memberOptions] = onReadValue(schemaOfValue, options)
+    return callbackType(arktype(member, rootName, isArktype, memberOptions), isArktype)
+  }
+
   /** The value types other than an object, which a key check beside a union lets through. */
   const NON_OBJECT_TYPES = '"string | number | boolean | null | unknown[] | bigint"'
 
@@ -478,6 +485,27 @@ export function arktype(
         )
   }
 
+  /**
+   * In a scope a list or an object that reads a parameter's text is a tuple definition, and a
+   * predicate on it (`[definition, ":", predicate]`) sees the text, or fails to load. So a
+   * keyword that checks the value read stands in a definition of that value, which the read
+   * value goes to (#724). `undefined` where the node needs none.
+   */
+  function checkedReadValue(current: JSONSchema) {
+    if (!isArktype || !isStringWireLocation(options?.paramIn)) return undefined
+    // The value read has its default already.
+    const { default: _default, ...value } = current
+    const { not, if: condition, then: _then, else: _else, dependentSchemas, ...open } = value
+    if (not === undefined && condition === undefined && dependentSchemas === undefined) {
+      return undefined
+    }
+    if (open.$ref !== undefined || (hasCombinator(open) && not === undefined)) return undefined
+    const base = node(open)
+    if (!isArktypeDefinition(base) || !/^[[{]/u.test(base)) return undefined
+    const [member, memberOptions] = onReadValue(value, options)
+    return `[${base},"|>",${arktype(member, rootName, isArktype, memberOptions)}]`
+  }
+
   function node(current: JSONSchema): string {
     // The boolean schema `false` matches no value, wherever it sits (a property, a member).
     if (isFalseSchema(current)) return '"never"'
@@ -486,12 +514,13 @@ export function arktype(
     // fragment (`.pipe(...)`, which starts with a dot) is appended to the node, as before (#610).
     const replacement = readCodeExtension(current, 'x-morph', options)
     if (replacement !== undefined && !isChainFragment(replacement)) return replacement
+    const checkedValue = replacement === undefined ? checkedReadValue(current) : undefined
+    if (checkedValue !== undefined) return checkedValue
     // A conditional on a node that is not an object is checked on the value the node read.
     const conditional = conditionalOutsideObject(current, options)
     if (conditional !== undefined) {
       const { rest, condition, consequent, alternative } = conditional
-      const member = (s: JSONSchema) =>
-        callbackType(arktype(s, rootName, isArktype, options), isArktype)
+      const member = readValue
       const ifS = member(condition)
       const narrows = [
         ...(consequent === undefined
@@ -711,9 +740,8 @@ export function arktype(
     const typed = isStringWireParam ? undefined : typeBesideUnion(current, options?.definitions)
     if (typed !== undefined) return node(typed)
 
-    // A `not` beside a combinator narrows what the combinator takes, below (#723). On the string
-    // wire that is what the text was read into, and the inner schema would read text (#724).
-    const isNarrowed = isPlainObject(current.not) && !isStringWireParam
+    // A `not` beside a combinator narrows what the combinator takes, below (#723).
+    const isNarrowed = isPlainObject(current.not)
     if (current.oneOf && !isNarrowed) {
       if (current.oneOf.length === 0) return arktypeWrap('"unknown"', current)
       // A referenced member is held to the discriminator values that select it, so members
@@ -818,7 +846,8 @@ export function arktype(
       if (typeof inner !== 'object' || inner === null) return arktypeWrap('"unknown"', current)
       const notMessage = current['x-not-message']
       // Beside a combinator the `not` holds for the value that was sent (#723): where a member
-      // reads it into another one, an int64 into a bigint, say, it is checked ahead of them.
+      // reads it into another one, an int64 into a bigint, say, it is checked ahead of them. On
+      // the string wire the value read is checked, as the input is text (#724).
       const members = current.oneOf ?? current.anyOf ?? current.allOf
       const predicate = (() => {
         const bigint = isBigintFormat(withoutNot)
@@ -831,7 +860,8 @@ export function arktype(
         // Anything else is refused when the inner schema, read whole, takes the value. An
         // inner schema read as any value (an unknown keyword, a `format` with no type) is
         // left out: refusing every value for a keyword it cannot check would be worse.
-        const whole = arktype(inner, rootName, isArktype, options)
+        const [read, readOptions] = onReadValue(inner, options)
+        const whole = arktype(read, rootName, isArktype, readOptions)
         // `.allows` reads the input of a transform alone, so the value that was sent is run
         // through a schema that holds one.
         if (members && whole !== '"unknown"' && transformsValues(inner, options?.definitions)) {
@@ -848,7 +878,7 @@ export function arktype(
       // predicate narrows what they take, not any value. Beside nothing that takes fewer values
       // than any, the node is the predicate alone.
       const base = arktype(withoutNot, rootName, isArktype, options)
-      if (predicate && transformsValues(members, options?.definitions)) {
+      if (predicate && !isStringWireParam && transformsValues(members, options?.definitions)) {
         const checked = isArktype
           ? `["unknown",":",${predicate}]`
           : `type("unknown").narrow(${predicate})`
@@ -1137,10 +1167,7 @@ export function arktype(
             )
           : lengthExpr
       // `contains: false` is a schema too: no element meets it.
-      const containsRt =
-        current.contains === undefined
-          ? undefined
-          : callbackType(arktype(current.contains, rootName, isArktype, options), isArktype)
+      const containsRt = current.contains === undefined ? undefined : readValue(current.contains)
       const unevalItemsMessage = nonEmptyMessage(current['x-unevaluatedItems-message'])
       const unevaluatedNarrows = (() => {
         if (!isContainsRestNarrowed || containsRt === undefined) return []

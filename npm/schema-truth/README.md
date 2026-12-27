@@ -244,7 +244,7 @@ A `not` written beside an `allOf`, an `anyOf` or a `oneOf` applies together with
 
 The `not` holds for the value that was sent, and a combinator may change that value: an object leaves out an undeclared key, and an int64 is read into a bigint. Where it does, the Zod, Valibot, Effect and ArkType outputs check the `not` before the combinator reads the value, so the input type of that schema is `unknown`.
 
-In a query, header, path or cookie parameter, which is read from text, a `not` beside a combinator is not applied, and an `if` with no `type` beside it holds for an object alone (#724).
+A query, header, path or cookie parameter is read from text, and a `not`, an `if` / `then` / `else`, a `contains` or a `dependentSchemas` checks the value read from it: with `{ "type": "integer", "not": { "type": "integer", "maximum": 2 } }`, `page=1` is refused and `page=3` is accepted (#724). There an `if` with no `type` beside it holds for an object alone.
 
 ## Discriminator values
 

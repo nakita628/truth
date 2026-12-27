@@ -20,6 +20,7 @@ import {
 } from '../../../guard/index.js'
 import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../../helper/bigint.js'
 import {
+  onReadValue,
   additionalBesideCombinator,
   objectBesideCombinator,
   checkOnlySplit,
@@ -226,10 +227,16 @@ export function valibot(
     }
     // An inner schema read as any value (an unknown keyword, a `format` with no type) is
     // left out: refusing every value for a keyword it cannot check would be worse.
-    const innerExpr = valibot(inner, rootName, isValibot, options)
+    const innerExpr = readValue(inner)
     return innerExpr === 'v.any()'
       ? undefined
       : `(input) => !v.safeParse(${innerExpr},input).success`
+  }
+
+  /** A schema that checks a value the node has read, a parameter's text included. */
+  function readValue(schemaOfValue: JSONSchema) {
+    const [member, memberOptions] = onReadValue(schemaOfValue, options)
+    return valibot(member, rootName, isValibot, memberOptions)
   }
 
   /** A keyword-only `allOf` member: the keywords apply when the value has their type. */
@@ -254,17 +261,17 @@ export function valibot(
     })
     if (conditional !== undefined) {
       const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
-      const ifSchema = valibot(condition, rootName, isValibot, options)
+      const ifSchema = readValue(condition)
       const checks = [
         ...(consequent === undefined
           ? []
           : [
-              `v.check((input)=>!v.safeParse(${ifSchema},input).success||v.safeParse(${valibot(consequent, rootName, isValibot, options)},input).success${valibotErrorPart(thenMessage)})`,
+              `v.check((input)=>!v.safeParse(${ifSchema},input).success||v.safeParse(${readValue(consequent)},input).success${valibotErrorPart(thenMessage)})`,
             ]),
         ...(alternative === undefined
           ? []
           : [
-              `v.check((input)=>v.safeParse(${ifSchema},input).success||v.safeParse(${valibot(alternative, rootName, isValibot, options)},input).success${valibotErrorPart(elseMessage)})`,
+              `v.check((input)=>v.safeParse(${ifSchema},input).success||v.safeParse(${readValue(alternative)},input).success${valibotErrorPart(elseMessage)})`,
             ]),
       ]
       // `x-fallback` stands in for a value a branch refuses too, so it goes around the checks.
@@ -483,11 +490,11 @@ export function valibot(
     // The `not` beside a combinator holds for the value that was sent (#723). A member may leave
     // out a key of it or read it into another value, so there the input is checked ahead of the
     // combinator. Where reading hands the value back it is checked after, and the schema keeps
-    // its input type. On the string wire the input is text, which no `not` speaks of (#724).
+    // its input type. On the string wire the input is text, so the value read from it is checked (#724).
     const notCheck = (combinator: string, members: readonly JSONSchema[]) => {
       const { not: inner, ...beside } = current
-      if (!isPlainObject(inner) || isStringWireParam) return combinator
-      const isJoined = isReadAsSent(members, options?.definitions)
+      if (!isPlainObject(inner)) return combinator
+      const isJoined = isStringWireParam || isReadAsSent(members, options?.definitions)
       const predicate = valibotNotPredicate(inner, beside, isJoined)
       if (predicate === undefined) return combinator
       const check = `v.check(${predicate}${valibotErrorPart(current['x-not-message'])})`
@@ -787,7 +794,7 @@ export function valibot(
         const contains = current.contains
         // `contains: false` is a schema too: no element meets it.
         if (contains === undefined) return []
-        const containsSchema = valibot(contains, rootName, isValibot, options)
+        const containsSchema = readValue(contains)
         const minC = current.minContains
         const maxC = current.maxContains
         const errorMessage = current['x-error-message']
