@@ -1,0 +1,93 @@
+{
+  "title": "Profile",
+  "type": "object",
+  "$defs": {
+    "Name": {
+      "type": "string"
+    },
+    "Id": {
+      "type": "integer",
+      "format": "int64"
+    }
+  },
+  "properties": {
+    "nickname": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Name"
+        }
+      ],
+      "maxLength": 3
+    },
+    "code": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "minLength": 3
+    },
+    "count": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "maximum": 3
+    },
+    "list": {
+      "anyOf": [
+        {
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "minItems": 2,
+      "items": {
+        "type": "string"
+      }
+    },
+    "unit": {
+      "type": "string",
+      "anyOf": [
+        {
+          "minLength": 1
+        },
+        {
+          "maxLength": 0
+        }
+      ],
+      "enum": [
+        "a",
+        "b"
+      ]
+    },
+    "kind": {
+      "allOf": [
+        {
+          "type": "string"
+        }
+      ],
+      "const": "a"
+    },
+    "owner": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Id"
+        },
+        {
+          "type": "array"
+        }
+      ],
+      "minItems": 2
+    }
+  }
+}

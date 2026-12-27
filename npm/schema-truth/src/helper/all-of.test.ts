@@ -470,3 +470,45 @@ describe('a const or an enum in a member of its own (#739)', () => {
     expect(foldAllOfMembers(members, isWire, isId, definitions)).toStrictEqual(expected)
   })
 })
+
+describe('a member that only checks a value (#740)', () => {
+  const id: JSONSchema = { type: 'integer', format: 'int64' }
+  const isId = (member: JSONSchema) => member.format === 'int64'
+  const union: JSONSchema = { anyOf: [id, { type: 'string' }] }
+
+  it.each<[string, readonly JSONSchema[], readonly JSONSchema[]]>([
+    [
+      'is left out where no value of the type is held',
+      [{ type: 'string' }, { minItems: 1, maxLength: 3 }],
+      [{ type: 'string', maxLength: 3 }],
+    ],
+    [
+      'leaves no value where its own is of another type',
+      [{ type: 'string' }, { const: 1 }],
+      [{ not: {} }],
+    ],
+    [
+      'holds null beside a nullable member',
+      [{ type: 'string', nullable: true }, { enum: [null] }],
+      [{ type: 'string', nullable: true }, { enum: [null] }],
+    ],
+    [
+      'holds a null const beside a member that takes null',
+      [{ type: ['string', 'null'] }, { const: null }],
+      [{ type: ['string', 'null'] }, { const: null }],
+    ],
+    [
+      'is read on what was sent beside a member that transforms it',
+      [union, { minLength: 3, 'x-minLength-message': 'short' }],
+      [
+        {
+          allOf: [union],
+          not: { not: { minLength: 3, 'x-minLength-message': 'short' } },
+          'x-not-message': 'short',
+        },
+      ],
+    ],
+  ])('%s', (_, members, expected) => {
+    expect(foldAllOfMembers(members, false, isId, {})).toStrictEqual(expected)
+  })
+})

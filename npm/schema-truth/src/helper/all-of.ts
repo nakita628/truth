@@ -10,12 +10,15 @@ import {
 } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { normalizeTypes } from '../utils/index.js'
+import { transformsValues } from './additional-beside.js'
 import { bigintDivisor, bigintLiteral } from './bigint.js'
 import { definitionOf } from './default.js'
 import { fractionalMultipleOfTest } from './multiple-of.js'
 import { decidingKeywords } from './not.js'
 import { regexConstructor } from './regex.js'
+import { isWithinTypes } from './sanitize.js'
 import type { SchemaDefinitions } from './schema.js'
+import { TYPED_KEYWORDS } from './untyped.js'
 
 /**
  * An `allOf` member that only carries keywords (`{ minimum: 5 }`, `{ maxLength: 10 }`).
@@ -219,7 +222,8 @@ export function foldAllOfMembers(
   holdsBigint?: (member: JSONSchema) => boolean,
   definitions?: SchemaDefinitions,
 ) {
-  const parted = isWire ? written.flatMap(withoutNesting).flatMap(partCondition) : written
+  const applied = withoutVacuous(written, definitions)
+  const parted = isWire ? applied.flatMap(withoutNesting).flatMap(partCondition) : applied
   const members = holdsBigint === undefined ? parted : besideBigint(parted, holdsBigint)
   let numericAt = -1
   let stringAt = -1
@@ -262,7 +266,95 @@ export function foldAllOfMembers(
     isWire || (holdsBigint !== undefined && folded.some(holdsBigint))
       ? withValues(folded, definitions)
       : folded
-  return isWire ? onReader(valued, definitions) : valued
+  return isWire ? onReader(valued, definitions) : onSentValue(valued, definitions)
+}
+
+/** The keywords of a list, a string or a number in a member that names no type, by that type. */
+function untypedKeywordOf(key: string) {
+  const keyword = /^x-(.+)-message$/u.exec(key)?.[1] ?? key
+  return Object.entries(TYPED_KEYWORDS).find(([, keywords]) =>
+    keywords.some((item) => item === keyword),
+  )?.[0]
+}
+
+/** Whether an `allOf` member only checks a value: a `const`, an `enum` or keywords with no type. */
+function isCheckMember(member: JSONSchema) {
+  const keywords = decidingKeywords(member)
+  return (
+    keywords.length > 0 &&
+    keywords.every(
+      (key) => key === 'const' || key === 'enum' || untypedKeywordOf(key) !== undefined,
+    )
+  )
+}
+
+/**
+ * The members without the keywords that hold no value the others take: a `minItems` beside a
+ * member of type `string` lets every string through (Validation 2020-12 §6.4).
+ */
+function withoutVacuous(
+  members: readonly JSONSchema[],
+  definitions: SchemaDefinitions | undefined,
+): readonly JSONSchema[] {
+  const types = members.flatMap((member) => {
+    const { type, nullable } = resolved(member, definitions) ?? {}
+    // `date` and `bigint` are types of the libraries, whose values JSON writes as another type.
+    const list = type === undefined ? [] : normalizeTypes(type)
+    if (list.length === 0 || list.some((item) => item === 'date' || item === 'bigint')) return []
+    return [nullable === true ? [...list, 'null'] : list]
+  })
+  if (types.length === 0) return members
+  // A value of a type the others do not take leaves no value at all: ArkType does not load such
+  // an intersection.
+  const isMet = (member: JSONSchema) => {
+    if (!isValueMember(member)) return true
+    const values = member.enum ?? (member.const === undefined ? [] : [member.const])
+    return values.some((value) =>
+      types.every((list) => isWithinTypes({ enum: [value] }, list, definitions)),
+    )
+  }
+  if (!members.every(isMet)) return [{ not: {} }]
+  const isVacuous = (key: string) => {
+    const kind = untypedKeywordOf(key)
+    return (
+      kind !== undefined &&
+      types.some(
+        (list) => !list.some((type) => type === kind || (type === 'integer' && kind === 'number')),
+      )
+    )
+  }
+  return members.flatMap((member) => {
+    if (!isCheckMember(member) || !Object.keys(member).some(isVacuous)) return [member]
+    const held: JSONSchema = Object.fromEntries(
+      Object.entries(member).filter(([key]) => !isVacuous(key)),
+    )
+    return decidingKeywords(held).length === 0 ? [] : [held]
+  })
+}
+
+/**
+ * The members with the ones that only check a value read as a `not` of their `not` beside the
+ * others, where one of the others gives another value than it was sent, a bigint or a default
+ * say. A `not` beside a combinator is checked on what was sent (#723), and a member that gives
+ * the value as it was sent cannot be merged with one that does not. A number that is read as a
+ * bigint is checked by its own reader.
+ */
+function onSentValue(members: readonly JSONSchema[], definitions: SchemaDefinitions | undefined) {
+  const checks = members.filter(isCheckMember)
+  const readers = members.filter((member) => !isCheckMember(member))
+  const isScalar = readers.every((reader) => {
+    const type = resolved(reader, definitions)?.type
+    return type === 'integer' || type === 'number'
+  })
+  if (checks.length === 0 || isScalar || !transformsValues(readers, definitions)) return members
+  return [checks.map(asCondition).reduce(withCondition, { allOf: readers })]
+}
+
+/** A member that checks a value as a condition: the `not` of its `not`, with its message. */
+function asCondition(member: JSONSchema): JSONSchema {
+  const message = Object.entries(member).find(([key]) => /^x-.+-message$/u.test(key))?.[1]
+  const not = { not: member }
+  return typeof message === 'string' ? { not, 'x-not-message': message } : { not }
 }
 
 /** Whether an `allOf` member is a `const` or an `enum` of scalars with nothing but annotations. */
@@ -303,13 +395,14 @@ function withValues(members: readonly JSONSchema[], definitions: SchemaDefinitio
   )
   const host = targets[at]
   if (host === undefined) return members
-  const isPlain = decidingKeywords(host).every((key) => key === 'type' || key === 'format')
-  const conditions = values.slice(isPlain ? 1 : 0).map((value): JSONSchema => {
-    const message = value['x-const-message'] ?? value['x-enum-message'] ?? value['x-error-message']
-    const not = { not: value }
-    return message === undefined ? { not } : { not, 'x-not-message': message }
-  })
-  const held = conditions.reduce(withCondition, isPlain ? { ...host, ...values[0] } : host)
+  const [first] = values
+  // A value of another type is refused by the condition, where the node would take it.
+  const isPlain =
+    decidingKeywords(host).every((key) => key === 'type' || key === 'format') &&
+    first !== undefined &&
+    isWithinTypes(first, normalizeTypes(host.type), definitions)
+  const conditions = values.slice(isPlain ? 1 : 0).map(asCondition)
+  const held = conditions.reduce(withCondition, isPlain ? { ...host, ...first } : host)
   return readers.map((reader, index) => (index === at ? held : reader))
 }
 

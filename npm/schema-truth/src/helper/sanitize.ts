@@ -2,6 +2,7 @@ import { isPlainObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { normalizeTypes, ownValue } from '../utils/index.js'
 import { definitionOf } from './default.js'
+import { TYPED_KEYWORDS } from './untyped.js'
 
 /**
  * What a keyword's value has to be. A document read from the wild carries values of the
@@ -439,6 +440,13 @@ const TYPE_KEYWORDS: ReadonlySet<string> = new Set([
   'uniqueItems',
 ])
 
+/** The keywords above that hold a value of their type where the node names none. */
+const UNTYPED_KEYWORDS: ReadonlySet<string> = new Set(
+  Object.values(TYPED_KEYWORDS)
+    .flat()
+    .filter((key) => TYPE_KEYWORDS.has(key)),
+)
+
 /** The types whose keywords the generators already read beside a combinator, or not as a member. */
 function isOwnType(type: unknown) {
   if (type === undefined) return false
@@ -483,6 +491,9 @@ function applicatorMembers(schema: { readonly [k: string]: unknown }) {
  *
  * - A `type` that is not `object`, with the keywords of its type. Object keywords beside a
  *   combinator have their own reading (`objectBesideCombinator`), and are left where they are.
+ *   With no `type`, the keywords of a list, a string and a number, which hold a value of that
+ *   type alone (#740).
+ * - A `const` and an `enum`, each a member of its own (`values`), with a `type` or not (#740).
  * - A `oneOf` and an `anyOf`, each a member of its own (`unions`), with the `discriminator` and
  *   the `x-implication-message` that go with it: both apply to the value (Core 2020-12
  *   §10.2.1), so neither is read in place of the other (#643).
@@ -497,6 +508,7 @@ function siblingMembers(schema: { readonly [k: string]: unknown }) {
   const isAnyOfKey = (key: string) =>
     key === 'anyOf' || (key === 'x-implication-message' && schema.anyOf !== undefined)
   const isTyped = isOwnType(schema.type)
+  const isUntyped = schema.type === undefined
   // `unevaluatedItems` holds the elements nothing beside it evaluates. In the typed member it
   // would hold those a member beside it evaluates too, so beside such a member it stays on
   // the node, which no generator reads it from (#640).
@@ -509,7 +521,8 @@ function siblingMembers(schema: { readonly [k: string]: unknown }) {
   const isUnion = withMessage((key) => isOneOfKey(key) || isAnyOfKey(key))
   const isType = withMessage(
     (key) =>
-      isTyped && TYPE_KEYWORDS.has(key) && (key !== 'unevaluatedItems' || isUnevaluatedMoved),
+      (isTyped ? TYPE_KEYWORDS.has(key) : isUntyped && UNTYPED_KEYWORDS.has(key)) &&
+      (key !== 'unevaluatedItems' || isUnevaluatedMoved),
   )
   const keys = Object.keys(schema)
   const message = schema['x-error-message']
@@ -521,12 +534,16 @@ function siblingMembers(schema: { readonly [k: string]: unknown }) {
   }
   const typed = member(isType)
   const unions = [...member(withMessage(isOneOfKey)), ...member(withMessage(isAnyOfKey))]
-  const members = [...typed, ...unions]
+  const values = ['const', 'enum'].flatMap((keyword) =>
+    member(withMessage((key) => key === keyword)),
+  )
+  const members = [...typed, ...values, ...unions]
   const moved = new Set(members.flatMap((item) => Object.keys(item)))
   moved.delete('x-error-message')
   return {
     members,
     typed,
+    values,
     unions,
     rest: Object.fromEntries(
       keys.filter((key) => !moved.has(key)).map((key) => [key, schema[key]]),
@@ -612,11 +629,17 @@ export function typeBesideUnion(
   if (!isPlainObject(schema) || schema.allOf !== undefined) return undefined
   const {
     typed: [typed],
+    values,
     unions,
     rest,
   } = siblingMembers(schema)
   const [union, otherUnion] = unions
-  if (union === undefined || (typed === undefined && otherUnion === undefined)) return undefined
+  if (
+    union === undefined ||
+    (typed === undefined && values.length === 0 && otherUnion === undefined)
+  ) {
+    return undefined
+  }
   const types = [...normalizeTypes(schema.type), ...(schema.nullable === true ? ['null'] : [])]
   const branches = [...(schema.oneOf ?? []), ...(schema.anyOf ?? [])]
   const isTypeOnly =
@@ -624,6 +647,7 @@ export function typeBesideUnion(
     Object.keys(typed).every((key) => key === 'type' || key === 'x-error-message')
   if (
     otherUnion === undefined &&
+    values.length === 0 &&
     isTypeOnly &&
     branches.every((branch) => isWithinTypes(branch, types, definitions))
   ) {
@@ -644,7 +668,7 @@ export function typeBesideUnion(
       branch.anyOf !== undefined ||
       branch.allOf !== undefined,
   )
-  const typedMembers = typed === undefined ? [] : [typed]
+  const typedMembers = [...(typed === undefined ? [] : [typed]), ...values]
   return {
     ...rest,
     allOf: isUnionFirst ? [...unions, ...typedMembers] : [...typedMembers, ...unions],
