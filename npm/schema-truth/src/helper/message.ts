@@ -39,12 +39,9 @@ export function zodErrorPart(message: string | undefined) {
  * (`issue.input === undefined`) are present.
  */
 export function zodBaseError(typeMessage: string | undefined, requiredMessage: string | undefined) {
-  if (typeMessage === undefined && requiredMessage === undefined) return ''
-  if (requiredMessage === undefined && typeMessage !== undefined) return zodError(typeMessage)
-  if (requiredMessage !== undefined && typeMessage === undefined) {
-    return `{error:(issue)=>issue.input===undefined?${JSON.stringify(requiredMessage)}:undefined}`
-  }
-  return `{error:(issue)=>issue.input===undefined?${JSON.stringify(requiredMessage)}:${JSON.stringify(typeMessage)}}`
+  if (requiredMessage === undefined) return typeMessage === undefined ? '' : zodError(typeMessage)
+  const otherwise = typeMessage === undefined ? 'undefined' : issueMessageExpression(typeMessage)
+  return `{error:(issue)=>issue.input===undefined?${issueMessageExpression(requiredMessage)}:${otherwise}}`
 }
 
 /**

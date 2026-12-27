@@ -15,6 +15,7 @@ import {
   walkSchema,
   zodError,
   zodErrorPart,
+  issueMessageExpression,
 } from '../../../helper/index.js'
 import { propertyEmitOptions } from '../../../helper/parameter.js'
 import { withRegex } from '../../../helper/regex.js'
@@ -220,7 +221,7 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
     (schema.unevaluatedProperties === false ? schema['x-unevaluatedProperties-message'] : undefined)
   const objectParams =
     objectType === 'strictObject' && strictMessage
-      ? `,{error:(issue)=>issue.code==='unrecognized_keys'?${JSON.stringify(strictMessage)}:${errorMessage ? JSON.stringify(errorMessage) : 'undefined'}}`
+      ? `,{error:(issue)=>issue.code==='unrecognized_keys'?${issueMessageExpression(strictMessage)}:${errorMessage ? issueMessageExpression(errorMessage) : 'undefined'}}`
       : ''
 
   const rawBase = `z.${objectType}({${props.join(',')}}${objectParams})${withoutAbsent}`
