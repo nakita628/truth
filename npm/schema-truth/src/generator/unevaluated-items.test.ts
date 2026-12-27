@@ -68,7 +68,11 @@ describe('the element of an array without items (#640)', () => {
       effect,
       'Schema.Array(Schema.Union([Schema.String,Schema.Number])).check(Schema.makeFilter((input)=>input.some((item)=>Schema.is(Schema.String)(item))))',
     ],
-    ['typebox', typebox, 'Type.Array(Type.Union([Type.String(),Type.Number()]))'],
+    [
+      'typebox',
+      typebox,
+      'Type.Array(Type.Union([Type.String(),Type.Number()]),{contains:Type.String()})',
+    ],
     [
       'arktype',
       arktype,

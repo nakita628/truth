@@ -91,6 +91,7 @@ import {
   isKeywordDefinition,
   rejectKey,
   objectGuardMember,
+  elementRead,
 } from '../../../helper/index.js'
 import type { ArktypeWrapOptions } from '../../../helper/index.js'
 import { literalBody, regexParts, regexScope, withRegex } from '../../../helper/regex.js'
@@ -1213,7 +1214,7 @@ export function arktype(
       const containsRt =
         current.contains === undefined
           ? undefined
-          : readValue(current.contains, itemsSchemaOf(current.items) ?? {}, uniqueExpr)
+          : readValue(current.contains, elementRead(current, options?.definitions), uniqueExpr)
       const unevalItemsMessage = nonEmptyMessage(current['x-unevaluatedItems-message'])
       const unevaluatedNarrows = (() => {
         if (!isContainsRestNarrowed || containsRt === undefined) return []

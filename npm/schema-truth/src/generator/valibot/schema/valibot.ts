@@ -87,6 +87,7 @@ import {
   valibotInt64Input,
   valibotWireNumberMetadata,
   withKeysOfNot,
+  elementRead,
 } from '../../../helper/index.js'
 import type { ValibotWrapOptions } from '../../../helper/index.js'
 import { regexScope } from '../../../helper/regex.js'
@@ -722,6 +723,41 @@ export function valibot(
     }
 
     if (types.includes('array')) {
+      // v3.0: contains / minContains / maxContains as separate checks
+      const containsActions = (() => {
+        const contains = current.contains
+        // `contains: false` is a schema too: no element meets it.
+        if (contains === undefined) return []
+        const containsSchema = readValue(contains, elementRead(current, options?.definitions))
+        const minC = current.minContains
+        const maxC = current.maxContains
+        const errorMessage = current['x-error-message']
+        const fallback = current['x-contains-message'] ?? errorMessage
+        const out: string[] = []
+        if (minC === undefined && maxC === undefined) {
+          const containsArg = valibotErrorPart(fallback)
+          out.push(
+            `v.check((input)=>input.some((item)=>v.safeParse(${containsSchema},item).success)${containsArg})`,
+          )
+        } else {
+          const effectiveMin = minC ?? 1
+          if (effectiveMin > 0) {
+            const minContainsMessage = current['x-minContains-message'] ?? fallback
+            const minContainsArg = valibotErrorPart(minContainsMessage)
+            out.push(
+              `v.check((input)=>input.filter((item)=>v.safeParse(${containsSchema},item).success).length>=${effectiveMin}${minContainsArg})`,
+            )
+          }
+          if (maxC !== undefined) {
+            const maxContainsMessage = current['x-maxContains-message'] ?? fallback
+            const maxContainsArg = valibotErrorPart(maxContainsMessage)
+            out.push(
+              `v.check((input)=>input.filter((item)=>v.safeParse(${containsSchema},item).success).length<=${maxC}${maxContainsArg})`,
+            )
+          }
+        }
+        return out
+      })()
       if (current.prefixItems !== undefined && current.prefixItems.length > 0) {
         // The elements after the prefix are the rest (`items`, `unevaluatedItems`, or any
         // value): `v.strictTuple` allows none, `v.looseTuple` any, `v.tupleWithRest` a schema.
@@ -754,6 +790,7 @@ export function valibot(
             : [
                 `v.maxLength(${shape.max}${valibotErrorPart(current['x-maxItems-message'] ?? current['x-length-message'])})`,
               ]),
+          ...containsActions,
         ]
         const tupleExpr =
           lengths.length === 0 ? positions : `v.pipe(${positions},${lengths.join(',')})`
@@ -795,41 +832,6 @@ export function valibot(
       const uniqueTest = hasScalarItems(current, options?.definitions)
         ? 'new globalThis.Set(input).size === input.length'
         : uniqueElementsTest('input')
-      // v3.0: contains / minContains / maxContains as separate checks
-      const containsActions = (() => {
-        const contains = current.contains
-        // `contains: false` is a schema too: no element meets it.
-        if (contains === undefined) return []
-        const containsSchema = readValue(contains, itemsSchemaOf(current.items) ?? {})
-        const minC = current.minContains
-        const maxC = current.maxContains
-        const errorMessage = current['x-error-message']
-        const fallback = current['x-contains-message'] ?? errorMessage
-        const out: string[] = []
-        if (minC === undefined && maxC === undefined) {
-          const containsArg = valibotErrorPart(fallback)
-          out.push(
-            `v.check((input)=>input.some((item)=>v.safeParse(${containsSchema},item).success)${containsArg})`,
-          )
-        } else {
-          const effectiveMin = minC ?? 1
-          if (effectiveMin > 0) {
-            const minContainsMessage = current['x-minContains-message'] ?? fallback
-            const minContainsArg = valibotErrorPart(minContainsMessage)
-            out.push(
-              `v.check((input)=>input.filter((item)=>v.safeParse(${containsSchema},item).success).length>=${effectiveMin}${minContainsArg})`,
-            )
-          }
-          if (maxC !== undefined) {
-            const maxContainsMessage = current['x-maxContains-message'] ?? fallback
-            const maxContainsArg = valibotErrorPart(maxContainsMessage)
-            out.push(
-              `v.check((input)=>input.filter((item)=>v.safeParse(${containsSchema},item).success).length<=${maxC}${maxContainsArg})`,
-            )
-          }
-        }
-        return out
-      })()
       // unevaluatedItems is handled in the prefixItems branch; with `items` alone,
       // JSON Schema 2020-12 §11.3 makes the keyword redundant.
       const actions = [

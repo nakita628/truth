@@ -62,6 +62,7 @@ import { ASchema as DefinitionsA } from '../definitions/output.ts'
 import { AnimalSchema as DiscriminatedAnimal } from '../discriminated-union/output.ts'
 import { UserSchema as ErrorMessagesUser } from '../error-messages/output.ts'
 import { CodeSchema as LengthMessageCode } from '../length-message/output.ts'
+import { RowSchema as PrefixItemsContains } from '../prefix-items-contains/output.ts'
 import { UserSchema as MetaUser } from '../meta/output.ts'
 import { OrderSchema as NestedOrder } from '../nested/output.ts'
 import { NotStringSchema as NotString } from '../not/output.ts'
@@ -1535,6 +1536,16 @@ describe('type-list: a list of types with an array or an object takes each of th
 
   it.each([{ tags: 'a' }, { tags: [1] }, { tags: 1 }, { owner: {} }, { owner: 1 }, { limit: 0 }, { limit: true }, { node: ['a'] }, { node: {} }, { node: 'a' }])('rejects %j', (value) => {
     expect(TypeList.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('prefix-items-contains: a contains checks a tuple too (#768)', () => {
+  it.each([{}, { open: [3] }, { open: [1, 3] }, { rest: [5, 1, 6] }, { closed: [0, 1] }, { ids: [1, 3] }])('accepts %j', (value) => {
+    expect(PrefixItemsContains.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ open: [] }, { open: [1, 2] }, { rest: [5, 1] }, { closed: [1, 2] }, { closed: [0, 0] }, { ids: [1, 2] }])('rejects %j', (value) => {
+    expect(PrefixItemsContains.safeParse(value).success).toBe(false)
   })
 })
 
