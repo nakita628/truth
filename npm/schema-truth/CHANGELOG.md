@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.28.2
+
+### Patch Changes
+
+- [#820](https://github.com/nakita628/truth/pull/820) [`e95d923`](https://github.com/nakita628/truth/commit/e95d92324196af471ad13dec04bf8c0224337e23) Thanks [@nakita628](https://github.com/nakita628)! - Effect: an `allOf` member that asks for a key, counts the keys or checks their names reads the object as it was sent. `{"allOf":[{"type":"object","properties":{"name":{"type":"string"}}},{"required":["code"]}]}` refused every object with a `code`, and a `maxProperties` or a `propertyNames` let an undeclared key through. A key asked for is part of the decoded object.
+
 ## 0.28.1
 
 ### Patch Changes
