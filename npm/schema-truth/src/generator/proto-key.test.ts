@@ -138,7 +138,7 @@ export type P = typeof PSchema.Type`,
       'typebox',
       `import { Type, type Static } from 'typebox'
 
-export const PSchema = Type.Optional(Type.Any({default:{["__proto__"]:{"x":1}}}))
+export const PSchema = Type.Optional(Type.Record(Type.String(),Type.Any(),{default:{["__proto__"]:{"x":1}}}))
 
 export type P = Static<typeof PSchema>`,
     ],

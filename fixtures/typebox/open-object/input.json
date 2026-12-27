@@ -1,0 +1,23 @@
+{
+  "title": "Event",
+  "type": "object",
+  "properties": {
+    "extra": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "note": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Anything",
+      "default": {}
+    },
+    "either": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    }
+  }
+}
