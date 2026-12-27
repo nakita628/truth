@@ -1,18 +1,22 @@
 import { scope } from 'arktype'
 
 const $ = scope({
-  LabelSchema: () =>
-    $.type([
-      { 'text?': 'string' },
-      '&',
-      [
-        'object',
-        ':',
-        (data, ctx) =>
-          (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-          ctx.mustBe('an object'),
-      ],
-    ]).readonly(),
+  LabelSchema: [
+    () =>
+      $.type([
+        { 'text?': 'string' },
+        '&',
+        [
+          'object',
+          ':',
+          (data, ctx) =>
+            (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+            ctx.mustBe('an object'),
+        ],
+      ]).readonly(),
+    '|',
+    'never',
+  ],
   NodeSchema: [
     { name: 'string', 'children?': 'NodeSchema[]' },
     '&',

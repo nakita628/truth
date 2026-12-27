@@ -1,0 +1,51 @@
+{
+  "title": "Post",
+  "type": "object",
+  "properties": {
+    "tags": {
+      "$ref": "#/$defs/Tags"
+    },
+    "author": {
+      "$ref": "#/$defs/Author"
+    },
+    "related": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PostId"
+      }
+    }
+  },
+  "$defs": {
+    "Tag": {
+      "type": "string",
+      "minLength": 1
+    },
+    "Tags": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Tag"
+      },
+      "x-readonly": true
+    },
+    "PostId": {
+      "type": "integer",
+      "x-brand": "PostId"
+    },
+    "Author": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "tags": {
+          "$ref": "#/$defs/Tags"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "x-brand": "Author",
+      "x-readonly": true
+    }
+  }
+}
