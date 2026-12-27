@@ -33,6 +33,7 @@ type Shape =
   | 'dependencies'
   | 'discriminator'
   | 'examples'
+  | 'normalizationForm'
 
 const SHAPES = {
   $schema: 'string',
@@ -98,7 +99,11 @@ const SHAPES = {
   discriminator: 'discriminator',
   xml: 'object',
   externalDocs: 'object',
+  'x-normalize': 'normalizationForm',
 } as const satisfies { readonly [keyword: string]: Shape }
+
+/** The forms `String.prototype.normalize` takes; it throws for any other (#750). */
+const NORMALIZATION_FORMS: ReadonlySet<unknown> = new Set(['NFC', 'NFD', 'NFKC', 'NFKD'])
 
 /** A schema position holds an object or a boolean schema. */
 function isSchemaValue(value: unknown) {
@@ -124,6 +129,8 @@ function conform(shape: Shape, value: unknown, hasUnions: boolean): unknown {
   switch (shape) {
     case 'string':
       return typeof value === 'string' ? value : undefined
+    case 'normalizationForm':
+      return NORMALIZATION_FORMS.has(value) ? value : undefined
     case 'boolean':
       return typeof value === 'boolean' ? value : undefined
     case 'number':
@@ -746,7 +753,10 @@ const BESIDE_REF_KEYS: ReadonlySet<string> = new Set([
 
 /** Whether `key` states something a value has to meet: a keyword with a shape, or `const`. */
 export function isAssertion(key: string) {
-  return key === 'const' || (Object.hasOwn(SHAPES, key) && !BESIDE_REF_KEYS.has(key))
+  return (
+    key === 'const' ||
+    (Object.hasOwn(SHAPES, key) && !key.startsWith('x-') && !BESIDE_REF_KEYS.has(key))
+  )
 }
 
 /**

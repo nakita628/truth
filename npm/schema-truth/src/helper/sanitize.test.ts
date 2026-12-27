@@ -285,6 +285,17 @@ describe('sanitizeSchema keywords beside an allOf', () => {
     })
   })
 
+  it.each(['NFC', 'NFD', 'NFKC', 'NFKD'])('keeps x-normalize %s', (form) => {
+    const schema = wild({ type: 'string', 'x-normalize': form })
+    expect(sanitizeSchema(schema)).toStrictEqual(schema)
+  })
+
+  it.each(['nfkc', 'NFX', '', true])('leaves out x-normalize %j (#750)', (form) => {
+    expect(
+      sanitizeSchema(wild({ type: 'string', 'x-normalize': form, maxLength: 20 })),
+    ).toStrictEqual({ type: 'string', maxLength: 20 })
+  })
+
   it('reads a type and the keywords of its type as a member', () => {
     expect(
       sanitizeSchema({
