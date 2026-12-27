@@ -23,7 +23,7 @@ export function schemaToAjv(
   schema: JSONSchema,
   _options?: { exportType?: boolean; readonly?: boolean },
 ) {
-  const expression = ajv(sanitizeSchema(schema))
+  const expression = ajv(sanitizeSchema(schema, { hasUnions: false }))
   const withFormats = expression.includes("format:'email'")
   const importBlock = withFormats
     ? `import Ajv from 'ajv'\nimport addFormats from 'ajv-formats'`

@@ -1,0 +1,109 @@
+{
+  "title": "Filter",
+  "type": "object",
+  "properties": {
+    "page": {
+      "allOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "not": {
+            "const": 3
+          }
+        }
+      ]
+    },
+    "size": {
+      "allOf": [
+        {
+          "not": {
+            "const": 3
+          }
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "if": {
+            "minimum": 10
+          },
+          "then": {
+            "multipleOf": 5
+          }
+        }
+      ]
+    },
+    "from": {
+      "type": "integer",
+      "allOf": [
+        {
+          "if": {
+            "minimum": 10
+          },
+          "then": {
+            "multipleOf": 5
+          }
+        },
+        {
+          "minimum": 2,
+          "not": {
+            "const": 5
+          }
+        }
+      ]
+    },
+    "id": {
+      "allOf": [
+        {
+          "type": "integer",
+          "format": "int64"
+        },
+        {
+          "not": {
+            "maximum": 2
+          }
+        }
+      ]
+    },
+    "level": {
+      "allOf": [
+        {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "if": {
+            "minimum": 10
+          },
+          "then": {
+            "multipleOf": 5
+          }
+        }
+      ]
+    },
+    "tags": {
+      "allOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        {
+          "not": {
+            "contains": {
+              "const": 3
+            }
+          }
+        }
+      ]
+    }
+  }
+}

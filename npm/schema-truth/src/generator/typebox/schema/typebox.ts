@@ -20,6 +20,7 @@ import {
   isRecord,
   isStringWireLocation,
   isUntypedObjectCheck,
+  isSchemaNode,
 } from '../../../guard/index.js'
 import {
   bigintBounds,
@@ -42,6 +43,7 @@ import {
   untypedChecks,
   additionalBesideCombinator,
   conditionalOutsideObject,
+  OTHER_TYPES,
   objectBesideCombinator,
   combinatorTakesObjectsOnly,
   evaluatedProperties,
@@ -50,6 +52,7 @@ import {
   sanitizeSchema,
   readCodeExtension,
   typeBesideUnion,
+  typeListUnion,
   arrayElementOf,
   makeOwnKey,
   resolveOpenAPIRef,
@@ -466,7 +469,10 @@ export function typebox(
   if (additional !== undefined) return typebox(additional, rootName, isTypebox, options)
   // A conditional on a node that is not an object: the node and its conditional are the
   // two members of an intersection (`allOf`), which TypeBox checks as JSON Schema reads it.
-  const conditional = conditionalOutsideObject(schema)
+  // TypeBox has no `not`, so "not an object" is every other type.
+  const conditional = conditionalOutsideObject(schema, options, {
+    others: OTHER_TYPES.map((type) => ({ type })),
+  })
   if (conditional !== undefined) {
     const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
     const branchOptions = nestedTypeboxOptions(options)
@@ -516,7 +522,7 @@ export function typebox(
         const resolved = resolveOpenAPIRef(s.$ref)
         if (resolved) return resolved === rootName ? byName(resolved, s) : named(resolved, s)
       }
-      const toName = schemaConstNamer(options?.openapi)
+      const toName = schemaConstNamer(options?.openapi, options?.constNames)
       for (const prefix of DEFINITION_REF_PREFIXES) {
         if (s.$ref?.startsWith(prefix)) {
           return named(toName(safeDecode(s.$ref.slice(prefix.length))), s)
@@ -778,6 +784,10 @@ export function typebox(
   if (schema.properties) {
     return readonly(typeboxWrap(object(schema, rootName, isTypebox, options), schema, definitions))
   }
+
+  // Every branch below writes one type, so a list of them is the union of its types (#760).
+  const listed = typeListUnion(schema)
+  if (isSchemaNode(listed)) return typebox(listed, rootName, isTypebox, options)
 
   const types = normalizeTypes(schema.type)
   if (types.includes('string')) return typeboxWrap(string(schema, hostRef), schema)

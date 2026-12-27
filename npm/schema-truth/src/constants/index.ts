@@ -571,3 +571,14 @@ export const ISO_4217_CURRENCY_CODES = [
   'ZMW',
   'ZWG',
 ] as const
+
+/** What is checked on the value a parameter's text was read as, with the type it applies to. */
+export const READ_VALUE_KEYWORDS: ReadonlySet<string> = new Set([
+  'type',
+  'nullable',
+  'not',
+  'if',
+  'then',
+  'else',
+  'dependentSchemas',
+])

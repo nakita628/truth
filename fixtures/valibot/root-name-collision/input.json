@@ -1,0 +1,9 @@
+{
+  "title": "OrderSchema",
+  "type": "object",
+  "properties": { "order": { "$ref": "#/$defs/Order" } },
+  "required": ["order"],
+  "$defs": {
+    "Order": { "type": "object", "properties": { "note": { "type": "string" } } }
+  }
+}

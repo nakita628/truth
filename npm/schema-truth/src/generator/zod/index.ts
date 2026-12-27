@@ -12,6 +12,7 @@ import {
   schemaTypeName,
   shadowedWireMemberComments,
   typeDeclaration,
+  walkSchema,
   withPolymorphicBases,
   withRootDefinition,
 } from '../../helper/index.js'
@@ -40,12 +41,17 @@ export function schemaToZod(input: JSONSchema, options?: GenerateOptions) {
     : withRootDefinition(prepared, rootNameOfDocument, toName)
   const plan = planDocument(schema, rootNameOfDocument, toName)
   const definitions = definitionsOf(baseOptions, plan.definitions)
-  const { rootName } = plan
-  const emitOptions = { ...baseOptions, ...(definitions !== undefined && { definitions }) }
+  const { rootName, constNames } = plan
+  const constNameOf = schemaConstNamer(baseOptions.openapi, constNames)
+  const emitOptions = {
+    ...baseOptions,
+    constNames,
+    ...(definitions !== undefined && { definitions }),
+  }
   // Each definition with the names declared from it on: a reference to one of those is
   // read in a getter, the form Zod writes a recursive object in, and every other is the
   // `const` declared before it.
-  const names = [...plan.nonRootNames.map(toName), rootName]
+  const names = [...plan.nonRootNames.map(constNameOf), rootName]
   const declarations = [...plan.nonRootNames, rootName].map((key, index) => {
     const name = names[index] ?? key
     const def = index === plan.nonRootNames.length ? plan.root : plan.definitions[key]
@@ -62,21 +68,29 @@ export function schemaToZod(input: JSONSchema, options?: GenerateOptions) {
   // A cycle no object property closes, as a tuple holding itself does, is read through
   // `z.lazy`, and TypeScript needs the types of what it joins written out (TS7022): the
   // `const` that reads another through it and the one it reads, each under the name of the
-  // type the module exports for it. An OpenAPI component's cycle is the host's to close and
-  // to type.
+  // type the module exports for it. So does a `const` whose getters stand in the argument of
+  // the `.pipe(...)` a `not` beside a combinator is checked ahead of (#723). An OpenAPI
+  // component's cycle is the host's to close and to type.
   const annotated = new Set(
     baseOptions.openapi
       ? []
-      : declarations.flatMap(({ name, code }) => {
-          const read = [...(code ?? '').matchAll(/z\.lazy\(\(\) => ([\w$]+)\)/gu)].map(
+      : declarations.flatMap(({ name, def, code = '' }) => {
+          const read = [...code.matchAll(/z\.lazy\(\(\) => ([\w$]+)\)/gu)].map(
             ([, target]) => target ?? name,
           )
-          return read.length === 0 ? [] : [name, ...read]
+          const isPiped = [
+            ...walkSchema(def, { skipDefinitions: true, skipProperties: true }),
+          ].some(
+            ({ not, allOf, anyOf, oneOf }) =>
+              not !== undefined && (allOf ?? anyOf ?? oneOf) !== undefined,
+          )
+          const pipesGetter = isPiped && /\bget [^(]+\(\)\{/u.test(code)
+          return read.length === 0 && !pipesGetter ? [] : [name, ...read]
         }),
   )
   const typeOf = (name: string) =>
     annotated.has(name) ? schemaTypeName(name) : `z.infer<typeof ${name}>`
-  const flavour = { inferRoot: typeOf, readonly: false, refType: typeOf }
+  const flavour = { inferRoot: typeOf, readonly: false, refType: typeOf, constNames }
   const definitionsCode = declarations.slice(0, -1).map(({ key, name, def, code }) => {
     if (def === undefined || code === undefined) return missingDefinitionComment(key)
     return annotated.has(name)

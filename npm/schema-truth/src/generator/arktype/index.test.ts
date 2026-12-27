@@ -22,12 +22,16 @@ const types = $.export()
 
 export const NameSchema = types.NameSchema`,
     ],
-    // Nothing names the root of a document with no definitions.
+    // The root names itself, so it is in the scope too.
     [
-      { title: 'Name', type: 'string', not: { $ref: '#' } },
-      `import { type } from "arktype"
+      { title: 'Node', type: 'object', properties: { leaf: { not: { $ref: '#' } } } },
+      `import { scope, type } from "arktype"
 
-export const NameSchema = type("string")`,
+const $ = scope({NodeSchema:[{"leaf?":type("unknown").narrow((data: unknown): boolean => !$.type("NodeSchema").allows(data))},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]})
+
+const types = $.export()
+
+export const NodeSchema = types.NodeSchema`,
     ],
   ])('schemaToArktype(%o)', (schema, expected) => {
     expect(schemaToArktype(schema, { exportType: false })).toBe(expected)
@@ -593,7 +597,7 @@ export type AnyObj = typeof AnyObjSchema.infer`
       )
       expect(code).toBe(`import { scope } from "arktype"
 
-const $ = scope({LabelSchema:() => $.type([{"text?":"string"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly(),NodeSchema:[{"children?":"NodeSchema[]"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],TreeSchema:() => $.type([{"root?":"NodeSchema","label?":"LabelSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly()})
+const $ = scope({LabelSchema:[() => $.type([{"text?":"string"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly(),"|","never"],NodeSchema:[{"children?":"NodeSchema[]"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],TreeSchema:() => $.type([{"root?":"NodeSchema","label?":"LabelSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly()})
 
 const types = $.export()
 
@@ -805,6 +809,57 @@ describe('#292: an enum member no wire text reads as', () => {
   })
 })
 
+// The second stage of a parameter in a scope wrote the members again, so a transform ran twice.
+describe('a transform beside a check on the value read (#724)', () => {
+  it('runs once', () => {
+    expect(
+      schemaToArktype(
+        {
+          title: 'Query',
+          type: 'object',
+          properties: {
+            a: { type: 'string', 'x-morph': '.pipe((s) => s + "!")' },
+            b: { $ref: '#/$defs/B' },
+          },
+          not: { required: ['a', 'b'] },
+          $defs: { B: { type: 'string' } },
+        },
+        { paramIn: 'query', unsafeCodeExtensions: true, exportType: false },
+      ),
+    ).toBe(`// @generated-with-unsafe-code-extensions
+
+import { scope, type } from "arktype"
+
+const $ = scope({BSchema:"string",QuerySchema:[{"a?":() => $.type("string").pipe((s) => s + "!"),"b?":"BSchema"},"=>",(data) => { const result: unknown = $.type([[{},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],":",(data: unknown): boolean => !type("unknown").narrow((data): boolean => typeof data !== 'object' || data === null || globalThis.Array.isArray(data) || $.type({a:"unknown",b:"unknown"}).allows(data)).allows(data)])(data); return result instanceof type.errors ? result : data }]})
+
+const types = $.export()
+
+export const QuerySchema = types.QuerySchema`)
+  })
+
+  it('reads a referenced int64 in a list as the bigint it is (#761)', () => {
+    expect(
+      schemaToArktype(
+        {
+          title: 'Query',
+          type: 'object',
+          properties: {
+            ids: { type: 'array', items: { $ref: '#/$defs/Id' }, contains: { const: 3 } },
+          },
+          $defs: { Id: { type: 'integer', format: 'int64' } },
+        },
+        { paramIn: 'query', exportType: false },
+      ),
+    ).toBe(`import { scope, type } from "arktype"
+
+const $ = scope({IdSchema:type("string").pipe((data, ctx) => (/^-?\\d+$/.test(data) ? globalThis.BigInt(data) : ctx.error("an integer"))).narrow((data) => (data >= -9223372036854775808n && data <= 9223372036854775807n)),QuerySchema:{"ids?":[[["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","IdSchema[]"],"=>",(data: bigint[]) => { const result: unknown = $.type(["unknown[]",":",(data: unknown[]) => data.some((item) => type("bigint").narrow((data, ctx) => data >= globalThis.BigInt(3) || ctx.reject({ code: "min", rule: 3 })).narrow((data, ctx) => data <= globalThis.BigInt(3) || ctx.reject({ code: "max", rule: 3 })).allows(item))])(data); return result instanceof type.errors ? result : data }]}})
+
+const types = $.export()
+
+export const QuerySchema = types.QuerySchema`)
+  })
+})
+
 describe('#409: a union member no wire text reads as', () => {
   it('is named in a comment above the import', () => {
     const result = schemaToArktype(
@@ -866,6 +921,8 @@ describe('a not or an if that reaches the scope (#721)', () => {
   const integerText =
     'type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })'
   const isNoTeam = '(data: unknown): boolean => !$.type("TeamSchema").allows(data)'
+  // A parameter's condition names the value read, so the definition stands in it as it is.
+  const isNoTeamRead = `(data: unknown): boolean => !$.type("'core' | 'docs'").allows(data)`
 
   it.concurrent.each<[string, JSONSchema, GenerateOptions, string]>([
     ['any value, in a chain', { not }, {}, `type("unknown").narrow(${isNoTeam})`],
@@ -904,19 +961,19 @@ describe('a not or an if that reaches the scope (#721)', () => {
       'a const read from text, in a thunk',
       { type: 'integer', const: 5, not },
       { paramIn: 'query' },
-      `() => $.type(${integerText}.to("5")).narrow(${isNoTeam})`,
+      `() => $.type(${integerText}.to("5")).narrow(${isNoTeamRead})`,
     ],
     [
       'an enum read from text, in a thunk',
       { type: 'integer', enum: [1, 2], not },
       { paramIn: 'query' },
-      `() => $.type(${integerText}.to("1 | 2")).narrow(${isNoTeam})`,
+      `() => $.type(${integerText}.to("1 | 2")).narrow(${isNoTeamRead})`,
     ],
     [
       'any integer read from text, in a chain',
       { type: 'integer', not },
       { paramIn: 'query' },
-      `${integerText}.narrow(${isNoTeam})`,
+      `${integerText}.narrow(${isNoTeamRead})`,
     ],
   ])('holds %s', (_, node, options, expected) => {
     const result = schemaToArktype(
@@ -1079,5 +1136,132 @@ export type Both = typeof BothSchemaInner.infer`,
     ],
   ])('schemaToArktype(%o, %o)', (schema, options, expected) => {
     expect(schemaToArktype(schema, options)).toBe(expected)
+  })
+})
+
+// `Order` and `OrderSchema` spell one `const`, and a root that shared it with a definition
+// was left out with all it asserts.
+describe('#717: a definition that spells the const of the root is declared beside it', () => {
+  const wrapper = {
+    type: 'object',
+    properties: { order: { $ref: '#/$defs/Order' } },
+    required: ['order'],
+    $defs: { Order: { type: 'string' } },
+  } as const
+
+  it.concurrent.each([
+    ['OrderSchema', 'OrderSchemaSchema', 'OrderSchema'],
+    ['Order', 'OrderSchemaSchema', 'OrderSchema'],
+    ['Envelope', 'OrderSchema', 'EnvelopeSchema'],
+  ])('titled %s, the definition is %s and the root %s', (title, definition, root) => {
+    expect(schemaToArktype({ title, ...wrapper }, { exportType: false })).toBe(
+      `import { scope } from "arktype"
+
+const types = scope({${definition}:"string",${root}:{order:"${definition}"}}).export()
+
+export const ${root} = types.${root}`,
+    )
+  })
+
+  it.concurrent.each<[string, JSONSchema, GenerateOptions | undefined, string]>([
+    [
+      'in a list of a parameter',
+      {
+        title: 'Order',
+        type: 'object',
+        properties: { list: { type: 'array', items: { $ref: '#/$defs/Order' } } },
+        required: ['list'],
+        $defs: { Order: { type: 'string' } },
+      },
+      { exportType: false, paramIn: 'query' },
+      `import { scope } from "arktype"
+
+const types = scope({OrderSchemaSchema:"string",OrderSchema:{list:[["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","OrderSchemaSchema[]"]}}).export()
+
+export const OrderSchema = types.OrderSchema`,
+    ],
+    [
+      'of a property read as JSON',
+      { title: 'Order', ...wrapper },
+      {
+        exportType: false,
+        paramIn: 'query',
+        properties: { order: { contentType: 'application/json' } },
+      },
+      `import { scope } from "arktype"
+
+const types = scope({OrderSchemaSchema:"string",OrderSchema:{order:[["unknown","=>",(data)=>{if(typeof data!=='string')return data;try{return globalThis.JSON.parse(data)}catch{return data}}],"|>","OrderSchemaSchema"]}}).export()
+
+export const OrderSchema = types.OrderSchema`,
+    ],
+    [
+      'on a cycle',
+      {
+        title: 'Node',
+        type: 'object',
+        properties: { first: { $ref: '#/$defs/Node' } },
+        required: ['first'],
+        $defs: {
+          Node: { type: 'array', items: { anyOf: [{ $ref: '#' }, { $ref: '#/$defs/Node' }] } },
+        },
+      },
+      undefined,
+      `import { scope } from "arktype"
+
+const types = scope({NodeSchema:{first:"NodeSchemaSchema"},NodeSchemaSchema:["NodeSchema | NodeSchemaSchema","[]"]}).export()
+
+export const NodeSchema = types.NodeSchema
+
+export type Node = typeof NodeSchema.infer`,
+    ],
+  ])('a reference %s reads it', (_, schema, options, expected) => {
+    expect(schemaToArktype(schema, options)).toBe(expected)
+  })
+})
+
+// An entry that is a thunk is typed through `$`, so naming it made the scope `any` (#727).
+describe('a definition with a brand or readonly (#727)', () => {
+  it.concurrent.each<[JSONSchema, string]>([
+    [
+      { type: 'array', items: { type: 'string' }, 'x-readonly': true },
+      '[() => $.type("string[]").readonly(),"|","never"]',
+    ],
+    [{ type: 'string', 'x-brand': 'Tag' }, '[() => $.type("string").brand("Tag"),"|","never"]'],
+  ])('%o is a member of a tuple', (definition, expected) => {
+    expect(
+      schemaToArktype(
+        {
+          title: 'Post',
+          type: 'array',
+          items: { $ref: '#/$defs/Tag' },
+          $defs: { Tag: definition },
+        },
+        { exportType: false },
+      ),
+    ).toBe(`import { scope } from "arktype"
+
+const $ = scope({TagSchema:${expected},PostSchema:"TagSchema[]"})
+
+const types = $.export()
+
+export const PostSchema = types.PostSchema`)
+  })
+})
+
+// A bare `type(...)` cannot name itself, and a thunk of the root overflows the stack (#726).
+describe('a root that refers to itself (#726)', () => {
+  const tree: JSONSchema = { title: 'Tree', type: 'array', items: { $ref: '#' } }
+
+  it.concurrent.each<[JSONSchema, GenerateOptions]>([
+    [tree, {}],
+    [tree, { readonly: true }],
+    [{ ...tree, 'x-readonly': true, 'x-brand': 'Tree' }, {}],
+  ])('schemaToArktype(%o, %o) is an entry of a scope', (schema, options) => {
+    expect(schemaToArktype(schema, { ...options, exportType: false }))
+      .toBe(`import { scope } from "arktype"
+
+const types = scope({TreeSchema:"TreeSchema[]"}).export()
+
+export const TreeSchema = types.TreeSchema`)
   })
 })

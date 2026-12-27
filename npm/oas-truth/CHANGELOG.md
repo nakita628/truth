@@ -1,5 +1,13 @@
 # oas-truth
 
+## 0.25.1
+
+### Patch Changes
+
+- [#728](https://github.com/nakita628/truth/pull/728) [`5430ae0`](https://github.com/nakita628/truth/commit/5430ae02f4c1083aa9667e0e9068c46f881f4e4c) Thanks [@nakita628](https://github.com/nakita628)! - A recursive Valibot component type-checks when a `not`, an `unevaluatedProperties` or a `patternProperties` stands beside its `allOf`, `anyOf` or `oneOf`. The input is checked before the combinator reads it, so the input type of the schema is `unknown`, and the type written for the component now says so. It named what the combinator takes, which TypeScript refused.
+- Updated dependencies [[`5430ae0`](https://github.com/nakita628/truth/commit/5430ae02f4c1083aa9667e0e9068c46f881f4e4c), [`8738490`](https://github.com/nakita628/truth/commit/873849095bb5f633d317eaeb956d215df6177337)]:
+  - schema-truth@0.27.0
+
 ## 0.25.0
 
 ### Minor Changes

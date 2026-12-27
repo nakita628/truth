@@ -564,12 +564,128 @@ describe('sanitizeSchema conditional beside a combinator', () => {
     ).toStrictEqual({ allOf: [{ type: 'object' }, { ...conditional, else: false }] })
   })
 
+  it('moves its messages with it, and hands it the message of the node', () => {
+    const messages = {
+      'x-if-message': 'a goes with b',
+      'x-then-message': 'b is missing',
+      'x-else-message': 'a is missing',
+    }
+    const node = { 'x-error-message': 'no pair' }
+    expect(
+      sanitizeSchema(
+        wild({ oneOf: [{ type: 'object' }], ...conditional, ...messages, ...node, title: 'Pair' }),
+      ),
+    ).toStrictEqual({
+      title: 'Pair',
+      ...node,
+      allOf: [
+        { oneOf: [{ type: 'object' }], ...node },
+        { ...conditional, ...messages, ...node },
+      ],
+    })
+  })
+
   it.each([
     [{ type: 'object', ...conditional }],
     [{ oneOf: [{ type: 'object' }], if: { required: ['a'] } }],
     [{ oneOf: [{ type: 'object' }], ...conditional, unevaluatedProperties: false }],
   ])('leaves %j as it is', (schema) => {
     expect(sanitizeSchema(wild(schema))).toStrictEqual(schema)
+  })
+})
+
+describe('sanitizeSchema: a list of types with an array or an object (#760)', () => {
+  it.each<[string, JSONSchema, JSONSchema]>([
+    [
+      'gives each keyword to the types it applies to, and keeps the rest on the node',
+      {
+        title: 'T',
+        type: ['array', 'string', 'null'],
+        items: { type: 'string' },
+        minLength: 2,
+        'x-minLength-message': 'short',
+        'x-error-message': 'bad',
+        default: 'ab',
+        not: { const: 'no' },
+      },
+      {
+        title: 'T',
+        'x-error-message': 'bad',
+        default: 'ab',
+        not: { const: 'no' },
+        anyOf: [
+          { type: 'array', items: { type: 'string' }, 'x-error-message': 'bad' },
+          {
+            type: 'string',
+            minLength: 2,
+            'x-minLength-message': 'short',
+            'x-error-message': 'bad',
+          },
+          { type: 'null', 'x-error-message': 'bad' },
+        ],
+      },
+    ],
+    [
+      'reads `nullable` as a type, and an integer as a number',
+      { type: ['object', 'number', 'integer'], minimum: 1, nullable: true },
+      { anyOf: [{ type: 'object' }, { type: 'number', minimum: 1 }, { type: 'null' }] },
+    ],
+    [
+      'holds the list beside a combinator',
+      { type: ['array', 'string'], minItems: 1, anyOf: [{ minLength: 2 }] },
+      {
+        allOf: [
+          { anyOf: [{ minLength: 2 }] },
+          { anyOf: [{ type: 'array', minItems: 1 }, { type: 'string' }] },
+        ],
+      },
+    ],
+    [
+      'holds a bare list beside an `allOf`, which says nothing of the types',
+      { type: ['array', 'string'], allOf: [{ minLength: 2 }] },
+      { allOf: [{ anyOf: [{ type: 'array' }, { type: 'string' }] }, { minLength: 2 }] },
+    ],
+  ])('%s', (_name, schema, expected) => {
+    expect(sanitizeSchema(schema)).toStrictEqual(expected)
+  })
+
+  it('leaves the list to a target that writes no union', () => {
+    const schema: JSONSchema = {
+      type: ['object', 'array'],
+      properties: { name: { type: 'string' } },
+      required: ['name'],
+    }
+    expect(sanitizeSchema({ allOf: [schema] }, { hasUnions: false })).toStrictEqual({
+      allOf: [schema],
+    })
+  })
+
+  // The member could not see which elements the schema beside it evaluates.
+  it('keeps an `unevaluatedItems` on the node beside a schema that evaluates elements', () => {
+    expect(
+      sanitizeSchema({
+        type: ['array', 'string'],
+        minItems: 1,
+        unevaluatedItems: false,
+        allOf: [{ prefixItems: [{ type: 'number' }] }],
+      }),
+    ).toStrictEqual({
+      unevaluatedItems: false,
+      allOf: [
+        { anyOf: [{ type: 'array', minItems: 1 }, { type: 'string' }] },
+        { prefixItems: [{ type: 'number' }] },
+      ],
+    })
+  })
+
+  it.each<JSONSchema>([
+    { type: ['array', 'null'], items: { type: 'string' } },
+    { type: ['string', 'number'], minLength: 2 },
+    { type: ['array', 'string'], enum: ['a', ['b']] },
+    { type: ['object', 'string'], anyOf: [{ type: 'object' }, { const: 'a' }] },
+    { type: ['object', 'string'], properties: { a: { type: 'string' } }, anyOf: [{}] },
+  ])('leaves %o as it is', (schema) => {
+    expect(sanitizeSchema(schema)).toStrictEqual(schema)
   })
 })
 

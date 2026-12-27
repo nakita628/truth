@@ -1252,6 +1252,68 @@ export const NodeSchema:v.GenericSchema<NodeInput,Node>=v.object({size:v.exactOp
   )
 })
 
+// A `not` beside a combinator is checked on the value that was sent, whatever it is, so the
+// input of a Valibot declaration is any value there. Annotated with the types of the members,
+// a recursive one failed the type check (#723).
+describe('a recursive schema with a not beside its combinator (#723)', () => {
+  beforeEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+    fs.mkdirSync(tmpDir, { recursive: true })
+  })
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+
+  const friend = { $ref: '#/components/schemas/Pet' }
+  const schemas = {
+    Pet: {
+      anyOf: [
+        { type: 'object', properties: { meow: { type: 'string' }, friend }, required: ['meow'] },
+        { type: 'object', properties: { bark: { type: 'string' }, friend }, required: ['bark'] },
+      ],
+      not: { type: 'object', required: ['moo'] },
+    },
+  } as unknown as { [key: string]: Schema }
+
+  const rows = [
+    [{ meow: 'a', friend: { bark: 'b' } }, true],
+    [{ friend: { bark: 'b' } }, false],
+    [{ meow: 'a', moo: 1 }, false],
+    [{ meow: 'a', friend: { bark: 'b', moo: 1 } }, false],
+  ] as const
+
+  it.each(helperLibs)(
+    '%s: type-checks, and refuses what the not takes at any depth',
+    { timeout: 30_000 },
+    async (lib) => {
+      const calls = rows.map(([value]) => `(${checks[lib]('PetSchema')})(${JSON.stringify(value)})`)
+      const source = `${makeSchemasCode({ schemas }, makeAdapter(lib))}
+export const pet: Pet = { meow: 'a', friend: { bark: 'b' } }
+export const results = [${calls.join(',')}]
+`
+      expect(typecheck(`${lib}-not-cycle.ts`, source, exactOptional)).toBe('')
+      const file = path.join(tmpDir, `${lib}-not-cycle.mts`)
+      fs.writeFileSync(file, source)
+      const { results } = (await import(pathToFileURL(file).href)) as {
+        results: readonly boolean[]
+      }
+      expect(results).toStrictEqual(rows.map((row) => row[1]))
+    },
+  )
+
+  it('valibot: the input type of the declaration is any value', () => {
+    expect(makeSchemasCode({ schemas }, makeAdapter('valibot'))).toBe(`import * as v from 'valibot'
+
+type Pet=({"meow":string;"friend"?:Pet|undefined}|{"bark":string;"friend"?:Pet|undefined})
+
+type PetInput=unknown
+
+export const PetSchema:v.GenericSchema<PetInput,Pet>=v.pipe(v.unknown(),v.check((input) => !v.safeParse(v.pipe(v.looseObject({}),v.check((input)=>["moo"].every((key)=>globalThis.Object.hasOwn(input,key)))),input).success),v.union([v.object({meow:v.string(),friend:v.exactOptional(v.lazy(() => PetSchema))}),v.object({bark:v.string(),friend:v.exactOptional(v.lazy(() => PetSchema))})]))
+`)
+  })
+})
+
 describe('discriminators across collision renames and cycles (#103)', () => {
   const renamed = {
     'Foo-Bar': { type: 'object', properties: { type: { type: 'string' } } },

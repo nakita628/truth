@@ -4,12 +4,15 @@ import {
   STRINGBOOL_TRUTHY_PATTERN,
 } from '../../../constants/index.js'
 import {
+  hasCombinator,
   hasFixedItemCount,
   isComposite,
   isDefaultOnlyMember,
   isFalseSchema,
   isNullable,
   isNullTypeMember,
+  isPlainObject,
+  isPrimitive,
   isShapelessMember,
   isStringWireLocation,
   isUntypedObjectCheck,
@@ -23,6 +26,8 @@ import {
   effectPreprocess,
   effectWrap as _effectWrap,
   foldAllOfMembers,
+  onBigints,
+  onReadValue,
   hasParameterSerialization,
   impliedWireType,
   isKeywordOnlyMember,
@@ -33,6 +38,7 @@ import {
   conditionalOutsideObject,
   notPredicate,
   soleKeyword,
+  splitMemberNots,
   valueListLiteral,
   parameterReaders,
   refTarget,
@@ -54,6 +60,10 @@ import {
   additionalBesideCombinator,
   objectBesideCombinator,
   checkOnlySplit,
+  isReadAsSent,
+  effectDecodes,
+  effectEncoded,
+  effectTakes,
   combinatorWithObjectKeys,
   keepsUnevaluated,
   transformsValues,
@@ -186,7 +196,7 @@ export function effect(
     schemas: readonly string[],
     shadowChecks: readonly string[] = [],
     shadowFields?: string,
-    messages: readonly (string | undefined)[] = [],
+    sources: readonly JSONSchema[] = [],
     readsDeclaration = false,
   ) {
     const [first, ...rest] = schemas
@@ -205,7 +215,7 @@ export function effect(
       // still checked on the merged value against the earlier member's schema (#378).
       const checks = [
         ...structs.flatMap((s) => s.checks),
-        ...shadowChecks.map((s) => `Schema.makeFilter((input)=>Schema.is(${s})(input))`),
+        ...shadowChecks.map((test) => `Schema.makeFilter((input)=>${test})`),
       ]
       return checks.length === 0 ? open : `${open}.check(${checks.join(',')})`
     }
@@ -231,11 +241,19 @@ export function effect(
       return `(()=>{${members};const isAll=(input:unknown):input is ${type}=>${test};return Schema.Unknown.pipe(Schema.decodeTo(Schema.declare(isAll),{decode:${decode},encode:SchemaGetter.passthrough({strict:false})}))})()`
     }
     // A member checked on the first one's value reports its own message there: the check only
-    // says whether the member takes the value, so a message inside it would go unseen.
-    const checks = rest.map(
-      (s, i) =>
-        `Schema.makeFilter((input)=>Schema.is(${s})(input)${effectErrorPart(messages[i + 1])})`,
-    )
+    // says whether the member takes the value, so a message inside it would go unseen. A
+    // conditional is checks alone, each with the message of its branch, so they are made there.
+    const checks = rest.flatMap((s, i) => {
+      const member = sources[i + 1] ?? {}
+      const own =
+        member.if === undefined
+          ? []
+          : (conditionalOf(member)?.checks ?? untypedObjectFilters(member))
+      if (s === `Schema.Unknown.check(${own.join(',')})`) return own
+      return [
+        `Schema.makeFilter((input)=>${effectTakes(member, s, 'input', options)}${effectErrorPart(memberMessage(member))})`,
+      ]
+    })
     return `${first}.check(${checks.join(',')})`
   }
 
@@ -401,7 +419,7 @@ export function effect(
         : undefined
     // The value `v` of the key `k` is held to the schema's encoded side, the side it is read from.
     const held = (s: JSONSchema, message: string | undefined) =>
-      `const result=Schema.decodeUnknownResult(Schema.toEncoded(${effect(s, rootName, isEffect, options)}))(v);if(result._tag==='Failure')return {path:[k],issue:${message === undefined ? 'result.failure.issue' : JSON.stringify(message)}}`
+      `const result=Schema.decodeUnknownResult(${effectEncoded(s, effect(s, rootName, isEffect, options), options)})(v);if(result._tag==='Failure')return {path:[k],issue:${message === undefined ? 'result.failure.issue' : JSON.stringify(message)}}`
     const patternMessage = owner['x-patternProperties-message'] ?? owner['x-error-message']
     const message = owner['x-unevaluatedProperties-message'] ?? owner['x-error-message']
     return [
@@ -433,6 +451,78 @@ export function effect(
     ]
   }
 
+  /**
+   * The `not` predicate of an inner schema beside the keywords of `beside`, as the source of an
+   * `(input) => ...` arrow, or `undefined` when the inner schema has none this generator can
+   * express.
+   */
+  function effectNotPredicate(inner: JSONSchema, beside: JSONSchema, isJoined = false) {
+    const bigint = isBigintFormat(beside)
+    // What a combinator reads (`isJoined`) has the types of its members, and TypeScript refuses
+    // to compare it with a value none of them has, so `input` is read as `unknown` there.
+    const parameter = isJoined ? 'input: unknown' : 'input'
+    const shared = notPredicate(inner, 'input', parameter, bigint)
+    if (shared !== undefined) return shared
+    if (soleKeyword(inner) === 'enum' && inner.enum?.every(isPrimitive) === true) {
+      // `Array<string>.includes(unknown)` is a type error (the predicate's `input`
+      // is `unknown`); compare via `.some(===)` which accepts any operand.
+      return `(${parameter}) => !${valueListLiteral(inner.enum, bigint)}.some((item) => item === input)`
+    }
+    // Anything else is refused when the inner schema, read whole, takes the value. An
+    // inner schema read as any value (an unknown keyword, a `format` with no type) is
+    // left out: refusing every value for a keyword it cannot check would be worse.
+    const [read, readOptions] = onReadValue(onBigints(inner, beside, options?.definitions), options)
+    const whole = effect(read, rootName, isEffect, readOptions)
+    if (whole === 'Schema.Unknown') return undefined
+    // Beside a combinator `input` is the value that was sent, which a schema that transforms
+    // takes by decoding it.
+    return hasCombinator(beside) && transformsValues(inner, options?.definitions)
+      ? `(input) => !${effectDecodes(whole, 'input')}`
+      : `(input) => !${effectTakes(read, whole, 'input', readOptions)}`
+  }
+
+  /** The source that asks whether `member` takes the value `input`. */
+  function takes(schemaOfValue: JSONSchema, input: string, read: JSONSchema = {}) {
+    const member = onBigints(schemaOfValue, read, options?.definitions)
+    return effectTakes(member, effect(member, rootName, isEffect, options), input, options)
+  }
+
+  /**
+   * The conditional of a node that may hold a value that is not an object: the node without it,
+   * and a check on the value the node read for each branch, with the message of the branch.
+   */
+  function conditionalOf(source: JSONSchema) {
+    // `Schema.Struct({})` takes any value but `null`, so a branch that asks for an object alone
+    // is a record.
+    const conditional = conditionalOutsideObject(source, options, {
+      object: { type: 'object', additionalProperties: true },
+    })
+    if (conditional === undefined) return undefined
+    const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
+    const isMet = takes(condition, 'input', rest)
+    const checks = [
+      ...(consequent === undefined
+        ? []
+        : [
+            `Schema.makeFilter((input)=>!${isMet}||${takes(consequent, 'input', rest)}${effectErrorPart(thenMessage)})`,
+          ]),
+      ...(alternative === undefined
+        ? []
+        : [
+            `Schema.makeFilter((input)=>${isMet}||${takes(alternative, 'input', rest)}${effectErrorPart(elseMessage)})`,
+          ]),
+    ]
+    return { rest, checks }
+  }
+
+  /** The checks of keywords that read an object's keys, which hold when the value is one. */
+  function untypedObjectFilters(source: JSONSchema) {
+    return untypedObjectChecks(source).map(
+      (check) =>
+        `Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||${takes(check.schema, 'input')}${effectErrorPart(check.message)})`,
+    )
+  }
+
   /** A keyword-only `allOf` member: the keywords apply when the value has their type. */
   function keywordConstraint(member: JSONSchema) {
     const filters = constraintChecks(member, 'input').map(
@@ -450,23 +540,9 @@ export function effect(
     const codec = readCodeExtension(current, 'x-codec', options)
     if (codec !== undefined) return codec
     // A conditional on a node that is not an object is checked on the value the node read.
-    const conditional = conditionalOutsideObject(current)
+    const conditional = conditionalOf(current)
     if (conditional !== undefined) {
-      const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
-      const ifSchema = effect(condition, rootName, isEffect, options)
-      const filters = [
-        ...(consequent === undefined
-          ? []
-          : [
-              `Schema.makeFilter((input)=>!Schema.is(${ifSchema})(input)||Schema.is(${effect(consequent, rootName, isEffect, options)})(input)${effectErrorPart(thenMessage)})`,
-            ]),
-        ...(alternative === undefined
-          ? []
-          : [
-              `Schema.makeFilter((input)=>Schema.is(${ifSchema})(input)||Schema.is(${effect(alternative, rootName, isEffect, options)})(input)${effectErrorPart(elseMessage)})`,
-            ]),
-      ]
-      return `${node(rest)}.check(${filters.join(',')})`
+      return `${node(conditional.rest)}.check(${conditional.checks.join(',')})`
     }
     const isStringWireParam = isStringWireLocation(options?.paramIn)
     const isWireCoerced = isStringWireParam && current['x-coerce'] !== false
@@ -565,14 +641,14 @@ export function effect(
       const { allOf: members = [], ...outer } = split
       const [objectMember, combinator] = members
       if (objectMember !== undefined && combinator !== undefined) {
-        const check = node(objectMember)
+        const check = effectEncoded(objectMember, node(objectMember), options)
         // Only the combinator is decoded, so the keys the node names join it where they can.
         const joined = keepsUnevaluated(split)
           ? combinatorWithObjectKeys(split, options?.definitions)
           : undefined
         const decoded = node(joined ?? combinator)
         return effectWrap(
-          `Schema.Unknown.check(Schema.makeFilter((input)=>Schema.is(Schema.toEncoded(${check}))(input))).pipe(Schema.decodeTo(${decoded}))`,
+          `Schema.Unknown.check(Schema.makeFilter((input)=>${effectTakes(objectMember, check, 'input', options)})).pipe(Schema.decodeTo(${decoded}))`,
           outer,
         )
       }
@@ -610,7 +686,7 @@ export function effect(
       // itself carries, a `default` or `nullable` beside the `$ref` included.
       const ref = (s: JSONSchema) => {
         if (s.$ref === undefined) return 'Schema.Unknown'
-        const target = refTarget(s.$ref, rootName, isEffect, options?.openapi)
+        const target = refTarget(s.$ref, rootName, isEffect, options)
         if (target.kind === 'lazy') {
           // In a document only a name declared after this one is read through a suspension.
           const bare = options?.cyclicRefs !== undefined && !options.cyclicRefs.has(target.name)
@@ -644,8 +720,38 @@ export function effect(
     // A member that refers to a declaration of the document, read by its `const` or through
     // `Schema.suspend` alike.
     const readsDeclaration = (s: JSONSchema) =>
-      s.$ref !== undefined &&
-      refTarget(s.$ref, rootName, isEffect, options?.openapi).kind === 'lazy'
+      s.$ref !== undefined && refTarget(s.$ref, rootName, isEffect, options).kind === 'lazy'
+
+    // The `not` beside a combinator holds for the value that was sent (#723). A member may leave
+    // out a key of it or read it into another value, so there the input is checked ahead of the
+    // combinator, as it is ahead of a `Schema.suspend`, which takes no check. Where reading hands
+    // the value back it is checked after, and the schema keeps its encoded type. On the string
+    // wire the input is text, so the value read from it is checked (#724).
+    const notCheck = (
+      combinator: string,
+      members: readonly JSONSchema[],
+      owners: readonly JSONSchema[] = [current],
+    ) => {
+      const isSuspended = combinator.startsWith('Schema.suspend(')
+      if (isStringWireParam && isSuspended) return combinator
+      const isJoined =
+        !isSuspended && (isStringWireParam || isReadAsSent(members, options?.definitions))
+      const filters = owners.flatMap((owner) => {
+        const { not: inner, ...beside } = owner
+        const isNullTaken = owner !== current && isNullable(owner)
+        if (!isPlainObject(inner)) return []
+        const written = effectNotPredicate(inner, beside, isJoined)
+        // The `null` of a nullable member passes; this node's own stands outside the check.
+        const predicate = isNullTaken ? written?.replace(' => ', ' => input === null || ') : written
+        return predicate === undefined
+          ? []
+          : [`Schema.makeFilter(${predicate}${effectErrorPart(beside['x-not-message'])})`]
+      })
+      if (filters.length === 0) return combinator
+      return isJoined
+        ? `${combinator}.check(${filters.join(',')})`
+        : `Schema.Unknown.check(${filters.join(',')}).pipe(Schema.decodeTo(${combinator}))`
+    }
 
     if (current.oneOf) {
       if (current.oneOf.length === 0) return effectWrap('Schema.Unknown', current)
@@ -671,9 +777,12 @@ export function effect(
       const oneOfMessage = current['x-oneOf-message'] ?? current['x-error-message']
       const expr = `Schema.Union([${schemas.join(',')}])`
       return effectWrap(
-        objectKeysCheck(
-          oneOfMessage ? `${expr}.annotate(${effectError(oneOfMessage)})` : expr,
-          current,
+        notCheck(
+          objectKeysCheck(
+            oneOfMessage ? `${expr}.annotate(${effectError(oneOfMessage)})` : expr,
+            current,
+          ),
+          current.oneOf,
         ),
         current,
       )
@@ -686,9 +795,12 @@ export function effect(
         current['x-implication-message'] ?? current['x-anyOf-message'] ?? current['x-error-message']
       const expr = `Schema.Union([${schemas.join(',')}])`
       return effectWrap(
-        objectKeysCheck(
-          anyOfMessage ? `${expr}.annotate(${effectError(anyOfMessage)})` : expr,
-          current,
+        notCheck(
+          objectKeysCheck(
+            anyOfMessage ? `${expr}.annotate(${effectError(anyOfMessage)})` : expr,
+            current,
+          ),
+          current.anyOf,
         ),
         current,
       )
@@ -698,15 +810,20 @@ export function effect(
       if (current.allOf.length === 0) return effectWrap('Schema.Unknown', current)
       const nullable = isNullable(current) || current.allOf.some(isNullTypeMember)
       const defaultValue = current.allOf.find(isDefaultOnlyMember)?.default
+      const lifted = splitMemberNots(current.allOf)
+      const owners = [current, ...lifted.owners]
       const members = foldAllOfMembers(
-        current.allOf.filter((s) => !isShapelessMember(s)),
+        lifted.members.filter((s) => !isShapelessMember(s)),
         isWireCoerced,
         (member) => bigintFormatOf(member, options?.definitions, isBigintSchema) !== undefined,
+        options?.definitions,
       )
       const schemas = members.map((s) =>
         isKeywordOnlyMember(s) ? keywordConstraint(s) : effect(s, rootName, isEffect, options),
       )
-      if (schemas.length === 0) return effectWrap('Schema.Unknown', { ...current, nullable })
+      if (schemas.length === 0) {
+        return effectWrap(notCheck('Schema.Unknown', members, owners), { ...current, nullable })
+      }
       const shadowFieldsOf = (all: readonly JSONSchema[]) => {
         const shadows = transformedShadows(all, options?.definitions, isWireCoerced)
         const emitted =
@@ -725,15 +842,15 @@ export function effect(
               isWireCoerced
                 ? []
                 : shadowedKeys(members, options?.definitions).flatMap((keys) =>
-                    keys === undefined ? [] : [effect(keys, rootName, isEffect, options)],
+                    keys === undefined ? [] : [takes(keys, 'input')],
                   ),
               shadowFieldsOf(members),
-              members.map(memberMessage),
+              members,
               members.some(readsDeclaration),
             )
       const allOfMessage = current['x-allOf-message']
       const messaged = allOfMessage ? wholeValueMessage(intersected, allOfMessage) : intersected
-      const baseResult = objectKeysCheck(messaged, current)
+      const baseResult = notCheck(objectKeysCheck(messaged, current), members, owners)
       // A default in a member of its own is the node's default (it wins over one beside the
       // `allOf`, as in Zod and Valibot), so it is wrapped as any default is: with the
       // annotations beside the `allOf`, read for the type the members give (#438).
@@ -749,22 +866,7 @@ export function effect(
       if (typeof inner !== 'object' || inner === null) return effectWrap('Schema.Unknown', current)
       const notMessage = current['x-not-message']
       const filterOpts = effectErrorPart(notMessage)
-      const predicate = (() => {
-        const bigint = isBigintFormat(withoutNot)
-        const shared = notPredicate(inner, 'input', 'input', bigint)
-        if (shared !== undefined) return shared
-        if (soleKeyword(inner) === 'enum' && Array.isArray(inner.enum)) {
-          // `Array<string>.includes(unknown)` is a type error (the predicate's `input`
-          // is `unknown`); compare via `.some(===)` which accepts any operand.
-          return `(input) => !${valueListLiteral(inner.enum, bigint)}.some((item) => item === input)`
-        }
-        if (inner.$ref) return undefined
-        // Anything else is refused when the inner schema, read whole, takes the value. An
-        // inner schema read as any value (an unknown keyword, a `format` with no type) is
-        // left out: refusing every value for a keyword it cannot check would be worse.
-        const whole = effect(inner, rootName, isEffect, options)
-        return whole === 'Schema.Unknown' ? undefined : `(input) => !Schema.is(${whole})(input)`
-      })()
+      const predicate = effectNotPredicate(inner, withoutNot)
       // The keywords beside `not` still hold, with or without a `type` among them (#653): the
       // predicate narrows what they take, not any value. Beside nothing that takes fewer values
       // than any, the node is the predicate alone.
@@ -901,7 +1003,7 @@ export function effect(
         const contains = current.contains
         // `contains: false` is a schema too: no element meets it.
         if (contains === undefined) return []
-        const containsSchema = effect(contains, rootName, isEffect, options)
+        const isFound = takes(contains, 'item', itemsSchemaOf(current.items) ?? {})
         const minC = current.minContains
         const maxC = current.maxContains
         const errorMessage = current['x-error-message']
@@ -909,23 +1011,21 @@ export function effect(
         const out: string[] = []
         if (minC === undefined && maxC === undefined) {
           const containsArg = effectErrorPart(fallback)
-          out.push(
-            `Schema.makeFilter((input)=>input.some((item)=>Schema.is(${containsSchema})(item))${containsArg})`,
-          )
+          out.push(`Schema.makeFilter((input)=>input.some((item)=>${isFound})${containsArg})`)
         } else {
           const effectiveMin = minC ?? 1
           if (effectiveMin > 0) {
             const minContainsMessage = current['x-minContains-message'] ?? fallback
             const minContainsArg = effectErrorPart(minContainsMessage)
             out.push(
-              `Schema.makeFilter((input)=>input.filter((item)=>Schema.is(${containsSchema})(item)).length>=${effectiveMin}${minContainsArg})`,
+              `Schema.makeFilter((input)=>input.filter((item)=>${isFound}).length>=${effectiveMin}${minContainsArg})`,
             )
           }
           if (maxC !== undefined) {
             const maxContainsMessage = current['x-maxContains-message'] ?? fallback
             const maxContainsArg = effectErrorPart(maxContainsMessage)
             out.push(
-              `Schema.makeFilter((input)=>input.filter((item)=>Schema.is(${containsSchema})(item)).length<=${maxC}${maxContainsArg})`,
+              `Schema.makeFilter((input)=>input.filter((item)=>${isFound}).length<=${maxC}${maxContainsArg})`,
             )
           }
         }
@@ -974,21 +1074,14 @@ export function effect(
     }
     // Keywords that read an object's keys, with no `type`, hold only when the value is one.
     if (isUntypedObjectCheck(current)) {
-      const filters = untypedObjectChecks(current).map(
-        (check) =>
-          `Schema.makeFilter((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||Schema.is(${effect(check.schema, rootName, isEffect, options)})(input)${effectErrorPart(check.message)})`,
-      )
-      return effectWrap(`Schema.Unknown.check(${filters.join(',')})`, current)
+      return effectWrap(`Schema.Unknown.check(${untypedObjectFilters(current).join(',')})`, current)
     }
 
     // Keywords of one type, with no `type`, hold only when the value has that type (#465).
     const untyped = untypedChecks(current)
     if (untyped.length > 0) {
       const test = untyped
-        .map(
-          (check) =>
-            `(${untypedGuard(check.kind, 'input')}||Schema.is(${effect(check.schema, rootName, isEffect, options)})(input))`,
-        )
+        .map((check) => `(${untypedGuard(check.kind, 'input')}||${takes(check.schema, 'input')})`)
         .join('&&')
       return effectWrap(
         `Schema.Unknown.check(Schema.makeFilter((input)=>${test}${effectErrorPart(current['x-error-message'])}))`,

@@ -7,6 +7,8 @@ import {
   readsRecordKeys,
 } from '../../../guard/index.js'
 import {
+  onBigints,
+  onReadValue,
   arktypePreprocess,
   callbackReturn,
   callbackType,
@@ -56,6 +58,14 @@ export function object(
     if (isArktype && isArktypeDefinition(expr)) return `[${expr},"&",["object",":",${check}]]`
     const wrapped = isArktypeDefinition(expr) ? `type(${expr})` : expr
     return `${wrapped}.and(type("object").narrow(${check}))`
+  }
+
+  /** A schema that checks a value the object has read, a parameter's text included. */
+  function readValue(schemaOfValue: JSONSchema) {
+    // In a scope the check sees the value that was sent, whose `int64` is not a bigint yet.
+    const held = isArktype ? schemaOfValue : onBigints(schemaOfValue, input, options?.definitions)
+    const [member, memberOptions] = onReadValue(held, options)
+    return callbackType(arktype(member, rootName, isArktype, memberOptions), isArktype)
   }
 
   function objectBody(schema: JSONSchema, guard: string | undefined) {
@@ -151,9 +161,7 @@ export function object(
         'key',
         'data',
         () =>
-          conditionSchema === undefined
-            ? 'false'
-            : `${callbackType(arktype(conditionSchema, rootName, isArktype, options), isArktype)}.allows(data)`,
+          conditionSchema === undefined ? 'false' : `${readValue(conditionSchema)}.allows(data)`,
         check,
       )
     const onlyEvaluatedKeys = keysCheck((isEvaluated) =>
@@ -283,7 +291,7 @@ export function object(
     // additionally satisfy the named sub-schema.
     const dependentSchemasNarrows: readonly string[] = schema.dependentSchemas
       ? Object.entries(schema.dependentSchemas).map(([key, subSchema]) => {
-          const s = callbackType(arktype(subSchema, rootName, isArktype, options), isArktype)
+          const s = readValue(subSchema)
           return narrowPredicate(
             `!globalThis.Object.hasOwn(data,${JSON.stringify(key)}) || ${s}.allows(data)`,
             depSchMessage,
@@ -336,15 +344,9 @@ export function object(
     const ifThenElseNarrows = (() => {
       // A `false` branch is a schema too: one no value meets.
       if (schema.if === undefined) return []
-      const ifS = callbackType(arktype(schema.if, rootName, isArktype, options), isArktype)
-      const thenS =
-        schema.then === undefined
-          ? undefined
-          : callbackType(arktype(schema.then, rootName, isArktype, options), isArktype)
-      const elseS =
-        schema.else === undefined
-          ? undefined
-          : callbackType(arktype(schema.else, rootName, isArktype, options), isArktype)
+      const ifS = readValue(schema.if)
+      const thenS = schema.then === undefined ? undefined : readValue(schema.then)
+      const elseS = schema.else === undefined ? undefined : readValue(schema.else)
       if (!thenS && !elseS) return []
       const ifMessage = nonEmptyMessage(schema['x-if-message'])
       const thenMessage = nonEmptyMessage(schema['x-then-message']) ?? ifMessage

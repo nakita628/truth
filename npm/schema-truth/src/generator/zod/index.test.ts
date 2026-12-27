@@ -1292,4 +1292,137 @@ ${declaration} = [(string | undefined)?, (Pair | undefined)?]
 
 export const PairSchema: z.ZodType<Pair> = z.tuple([z.string().optional(),z.lazy(() => PairSchema).optional()])`)
   })
+
+  // The getters of a cycle stand in the argument of the `.pipe(...)` its own `not` is checked
+  // ahead of, where TypeScript needs the type of the `const` written out. In a property the
+  // same pipe is read when the getter runs, and the type is inferred (#723).
+  it('writes out the type of a cycle that a not beside a combinator is checked ahead of', () => {
+    const node: JSONSchema = { $ref: '#/$defs/Node' }
+    const cow: JSONSchema = { type: 'object', required: ['moo'] }
+    const next: JSONSchema = { type: 'object', properties: { next: node } }
+    const tree = (definition: JSONSchema) =>
+      schemaToZod(
+        { title: 'Tree', type: 'array', items: node, $defs: { Node: definition } },
+        { exportType: false },
+      )
+    expect(tree({ anyOf: [next, { type: 'null' }], not: cow })).toBe(`import * as z from 'zod'
+
+type Node = ({next?: Node} | null)
+
+const NodeSchema: z.ZodType<Node> = z.unknown().refine((val) => !z.looseObject({}).refine((val)=>["moo"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success).pipe(z.union([z.object({get next(){return NodeSchema.exactOptional()}}),z.null()]))
+
+export const TreeSchema = z.array(NodeSchema)`)
+    expect(tree({ type: 'object', properties: { next: { anyOf: [node], not: cow } } }))
+      .toBe(`import * as z from 'zod'
+
+const NodeSchema = z.object({get next(){return z.unknown().refine((val) => !z.looseObject({}).refine((val)=>["moo"].every((key)=>globalThis.Object.hasOwn(val,key))).safeParse(val).success).pipe(z.union([NodeSchema])).exactOptional()}})
+
+export const TreeSchema = z.array(NodeSchema)`)
+  })
+})
+
+// `Order` and `OrderSchema` spell one `const`, and a root that shared it with a definition
+// was left out with all it asserts.
+describe('#717: a definition that spells the const of the root is declared beside it', () => {
+  const wrapper = {
+    type: 'object',
+    properties: { order: { $ref: '#/$defs/Order' } },
+    required: ['order'],
+    $defs: { Order: { type: 'string' } },
+  } as const
+
+  it.concurrent.each([
+    ['OrderSchema', 'OrderSchemaSchema', 'OrderSchema'],
+    ['Order', 'OrderSchemaSchema', 'OrderSchema'],
+    ['Envelope', 'OrderSchema', 'EnvelopeSchema'],
+  ])('titled %s, the definition is %s and the root %s', (title, definition, root) => {
+    expect(schemaToZod({ title, ...wrapper }, { exportType: false })).toBe(
+      `import * as z from 'zod'
+
+const ${definition} = z.string()
+
+export const ${root} = z.object({order:${definition}})`,
+    )
+  })
+
+  it.concurrent.each<[string, JSONSchema, GenerateOptions | undefined, string]>([
+    [
+      'in a list of a parameter',
+      {
+        title: 'Order',
+        type: 'object',
+        properties: { list: { type: 'array', items: { $ref: '#/$defs/Order' } } },
+        required: ['list'],
+        $defs: { Order: { type: 'string' } },
+      },
+      { exportType: false, paramIn: 'query' },
+      `import * as z from 'zod'
+
+const OrderSchemaSchema = z.string()
+
+export const OrderSchema = z.object({list:z.preprocess((val)=>(val===undefined||globalThis.Array.isArray(val)?val:[val]),z.array(OrderSchemaSchema))})`,
+    ],
+    [
+      'of a property read as JSON',
+      { title: 'Order', ...wrapper },
+      {
+        exportType: false,
+        paramIn: 'query',
+        properties: { order: { contentType: 'application/json' } },
+      },
+      `import * as z from 'zod'
+
+const OrderSchemaSchema = z.string()
+
+export const OrderSchema = z.object({order:z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},OrderSchemaSchema)})`,
+    ],
+    [
+      'inside a not',
+      {
+        title: 'Order',
+        type: 'object',
+        properties: {
+          held: {
+            not: {
+              type: 'object',
+              properties: { order: { $ref: '#/$defs/Order' } },
+              required: ['order'],
+            },
+          },
+        },
+        required: ['held'],
+        $defs: { Order: { type: 'string' } },
+      },
+      { exportType: false },
+      `import * as z from 'zod'
+
+const OrderSchemaSchema = z.string()
+
+export const OrderSchema = z.object({held:z.any().refine((val) => !z.object({order:OrderSchemaSchema}).safeParse(val).success)})`,
+    ],
+    [
+      'on a cycle, in its type as well,',
+      {
+        title: 'Node',
+        type: 'object',
+        properties: { first: { $ref: '#/$defs/Node' } },
+        required: ['first'],
+        $defs: {
+          Node: { type: 'array', items: { anyOf: [{ $ref: '#' }, { $ref: '#/$defs/Node' }] } },
+        },
+      },
+      undefined,
+      `import * as z from 'zod'
+
+type NodeSchema = (Node | NodeSchema)[]
+
+const NodeSchemaSchema: z.ZodType<NodeSchema> = z.array(z.union([z.lazy(() => NodeSchema),z.lazy(() => NodeSchemaSchema)]))
+
+export type Node = {first: NodeSchema}
+
+export const NodeSchema: z.ZodType<Node> = z.object({first:NodeSchemaSchema})`,
+    ],
+  ])('a reference %s reads it', (_, schema, options, expected) => {
+    expect(schemaToZod(schema, options)).toBe(expected)
+  })
 })

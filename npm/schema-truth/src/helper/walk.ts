@@ -1,9 +1,23 @@
 import { isDefinitionKeyword, isRecord } from '../guard/index.js'
+import { DATA_KEYWORDS } from './hoist-refs.js'
+
+/** Keywords whose value maps names to schemas, so a name in it is no keyword. */
+const NAMED_SCHEMAS: ReadonlySet<string> = new Set([
+  '$defs',
+  'definitions',
+  'dependentSchemas',
+  'patternProperties',
+  'properties',
+])
 
 /** What a walk descends into, and what it yields. */
 export type WalkOptions = {
+  /** Leave data alone: what a `const`, `default`, `enum` or `example` holds is no schema. */
+  readonly skipData?: boolean
   /** Leave `definitions` / `$defs` alone: only the body of each node is walked. */
   readonly skipDefinitions?: boolean
+  /** Leave `properties` alone: what an object's keys hold is not walked. */
+  readonly skipProperties?: boolean
   /** Descend into the root without yielding it. */
   readonly skipRoot?: boolean
   /** A node the walk yields but does not descend into. */
@@ -21,6 +35,7 @@ export type WalkOptions = {
  */
 export function* walkSchema(root: unknown, options?: WalkOptions) {
   const stack: unknown[] = [root]
+  const maps = new Set<unknown>()
   let isRoot = true
   while (stack.length > 0) {
     const node = stack.pop()
@@ -35,8 +50,12 @@ export function* walkSchema(root: unknown, options?: WalkOptions) {
       yield node
       if (options?.prune?.(node) === true) continue
     }
+    const isMap = maps.has(node)
     for (const [key, value] of Object.entries(node)) {
+      if (options?.skipData === true && !isMap && DATA_KEYWORDS.has(key)) continue
+      if (!isMap && NAMED_SCHEMAS.has(key)) maps.add(value)
       if (options?.skipDefinitions === true && isDefinitionKeyword(key)) continue
+      if (options?.skipProperties === true && key === 'properties') continue
       if (isRecord(value)) stack.push(value)
     }
   }

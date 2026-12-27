@@ -1,0 +1,72 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "page": {
+      "type": "integer",
+      "not": {
+        "type": "integer",
+        "maximum": 2
+      }
+    },
+    "size": {
+      "type": "integer",
+      "if": {
+        "minimum": 10
+      },
+      "then": {
+        "multipleOf": 5
+      },
+      "x-then-message": "step of 5"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "not": {
+        "type": "array",
+        "maxItems": 1
+      }
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "contains": {
+        "type": "integer",
+        "minimum": 5
+      }
+    },
+    "limit": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "boolean"
+        }
+      ],
+      "not": {
+        "const": 0
+      }
+    },
+    "from": {
+      "type": "integer"
+    },
+    "to": {
+      "type": "integer"
+    }
+  },
+  "dependentSchemas": {
+    "from": {
+      "properties": {
+        "to": {
+          "type": "integer",
+          "minimum": 5
+        }
+      }
+    }
+  }
+}

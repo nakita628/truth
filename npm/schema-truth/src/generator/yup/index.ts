@@ -16,7 +16,7 @@ import { yup } from './schema/index.js'
  * @returns Generated TypeScript/Yup code string
  */
 export function schemaToYup(input: JSONSchema, options?: GenerateOptions) {
-  const schema = sanitizeSchema(input)
+  const schema = sanitizeSchema(input, { hasUnions: false })
   const exportType = options?.exportType ?? true
   const rootName = rootNameOf(schema, schemaNamer(options?.openapi))
 

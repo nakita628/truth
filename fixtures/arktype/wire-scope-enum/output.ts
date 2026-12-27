@@ -14,7 +14,7 @@ const $ = scope({
             return globalThis.Number.isSafeInteger(value) ? value : ctx.error('an integer')
           })
           .to('1 | 2 | 3'),
-      ).narrow((data: unknown): boolean => !$.type('LowSchema').allows(data)),
+      ).narrow((data: unknown): boolean => !$.type('number.integer <= 2').allows(data)),
     'step?': () =>
       $.type(
         type('string')
@@ -27,7 +27,7 @@ const $ = scope({
           .to('1 | 2 | 15'),
       ).narrow(
         (data: unknown): boolean =>
-          !$.type('LowSchema').allows(data) || $.type('EvenSchema').allows(data),
+          !$.type('number.integer <= 2').allows(data) || $.type('number.integer % 2').allows(data),
       ),
   },
 })
