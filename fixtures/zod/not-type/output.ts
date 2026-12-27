@@ -16,7 +16,7 @@ export const Schema = z.object({
                   typeof val !== 'string' ||
                   z
                     .string()
-                    .regex(/[^A-Za-z0-9_]/)
+                    .regex(/[^A-Za-z0-9_]/u)
                     .safeParse(val).success,
               )
               .safeParse(val).success,

@@ -64,6 +64,7 @@ import { PatternsSchema as PatternEngines } from '../pattern-engines/output.ts'
 import { TuplesSchema as Tuples } from '../prefix-items-shape/output.ts'
 import { ListsSchema as Lists } from '../items-list/output.ts'
 import { BesideSchema as AllOfSiblings } from '../allof-siblings/output.ts'
+import { GlyphSchema as PatternCodePoints } from '../pattern-code-points/output.ts'
 import { BesideSchema as UnionBesideType } from '../union-beside-type/output.ts'
 import { ConditionalSchema as Conditional } from '../conditional-beside/output.ts'
 import { CounterSchema as BigintNumberCounter } from '../bigint-number-type/output.ts'
@@ -2080,6 +2081,16 @@ describe('sibling-object-transform: a transforming combinator is parsed alone (#
   it('checks the sibling key and decodes the int64', () => {
     expect(v.parse(SiblingTransformed, { a: 'x', id: 5 })).toStrictEqual({ id: 5n })
     expect(v.safeParse(SiblingTransformed, { id: 5 }).success).toBe(false)
+  })
+})
+
+describe('pattern-code-points: a pattern reads an emoji as one character (#743)', () => {
+  it.each([{}, { one: '😀' }, { one: 'a' }, { few: '😀😀😀' }, { other: '𠮷' }, { solid: '𠮷' }, { names: { '𠮷': 1 } }, { fields: { '𠮷': 'x' } }, { fields: { '𠮷𠮷': 1 } }])('accepts %j', (value) => {
+    expect(v.safeParse(PatternCodePoints, value).success).toBe(true)
+  })
+
+  it.each([{ one: '😀😀' }, { few: '😀😀😀😀' }, { other: 'a' }, { solid: ' ' }, { names: { '𠮷𠮷': 1 } }, { fields: { '𠮷': 1 } }])('rejects %j', (value) => {
+    expect(v.safeParse(PatternCodePoints, value).success).toBe(false)
   })
 })
 

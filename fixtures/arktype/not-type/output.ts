@@ -28,7 +28,7 @@ export const Schema = type({
               (data) =>
                 typeof data !== 'string' ||
                 type('string')
-                  .and(/[^A-Za-z0-9_]/)
+                  .and(/[^A-Za-z0-9_]/u)
                   .allows(data),
             )
             .allows(data),

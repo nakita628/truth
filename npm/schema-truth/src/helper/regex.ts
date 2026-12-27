@@ -105,18 +105,19 @@ function fromOtherEngines(pattern: string) {
  * rejects `\x{` (TS1125) and, without `u`, V8 reads it as an identity escape.
  *
  * The `u` flag is set for an unescaped `\p{` / `\P{` / `\u{`, a rewritten code point above
- * U+FFFF, or a literal character above U+FFFF, which only `u` reads as one character. With
+ * U+FFFF, a literal character above U+FFFF, which only `u` reads as one character, or one that
+ * can match half of one in the value ({@link canMatchHalf}). With
  * `u`, an identity escape `u` refuses (`\_`, `\'`, `\-` outside a class) is written as the
  * character it already meant, so the pattern compiles and means the same. A pattern that
  * still does not compile with `u` keeps it when it uses `\p{...}` (it throws rather than
- * match the text `p{L}`), and drops it when only a literal astral character asked for it.
+ * match the text `p{L}`), and drops it when nothing else asked for it.
  */
 export function regexParts(pattern: string) {
   const read = fromOtherEngines(pattern)
   const rewritten = rewriteBracedHex(read.pattern)
   const isUnicodeEscape = rewritten.unicode || hasUnicodeEscape(rewritten.pattern)
   const isAstral = ASTRAL.test(rewritten.pattern) || ESCAPED_SURROGATE_PAIR.test(rewritten.pattern)
-  if (!isUnicodeEscape && !isAstral) {
+  if (!isUnicodeEscape && !isAstral && !canMatchHalf(rewritten.pattern)) {
     return { source: rewritten.pattern, flags: read.flags }
   }
   const source = withoutIdentityEscapes(rewritten.pattern)
@@ -131,6 +132,31 @@ export function regexParts(pattern: string) {
 export function isPatternRefused(pattern: string, value: string) {
   const { source, flags } = regexParts(pattern)
   return compiles(source, flags) && !new RegExp(source, flags).test(value)
+}
+
+/**
+ * Whether a pattern without `u` can match half of a character above U+FFFF: a `.`, a negated
+ * class, `\S`, `\W`, `\D` or the escape of a surrogate. JSON Schema reads a pattern by code
+ * point (Core 2020-12 §6.4), so `^.$` takes one emoji (#743). Any other pattern means the same
+ * with `u` and without it.
+ */
+function canMatchHalf(pattern: string) {
+  let isInClass = false
+  for (let index = 0; index < pattern.length; index++) {
+    const char = pattern.charAt(index)
+    if (char === '\\') {
+      if (/^\\(?:[SWD]|u[dD][89a-fA-F])/u.test(pattern.slice(index))) return true
+      index += 1
+    } else if (isInClass) {
+      isInClass = char !== ']'
+    } else if (char === '[') {
+      if (pattern.charAt(index + 1) === '^') return true
+      isInClass = true
+    } else if (char === '.') {
+      return true
+    }
+  }
+  return false
 }
 
 /** The escapes `u` accepts after a backslash, beside `-` inside a class. */

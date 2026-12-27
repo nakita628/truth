@@ -11,7 +11,7 @@ export const Schema_ = Schema.Struct({
                 Schema.makeFilter(
                   (input) =>
                     typeof input !== 'string' ||
-                    Schema.is(Schema.String.check(Schema.isPattern(/[^A-Za-z0-9_]/)))(input),
+                    Schema.is(Schema.String.check(Schema.isPattern(/[^A-Za-z0-9_]/u)))(input),
                 ),
               ),
             )(input),

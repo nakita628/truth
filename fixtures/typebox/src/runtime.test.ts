@@ -42,6 +42,7 @@ import { UntypedSchema as Untyped } from '../untyped-keywords/output.ts'
 import { EventSchema as OpenObject } from '../open-object/output.ts'
 import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.ts'
 import { DefaultsSchema as Defaults } from '../default-emitted/output.ts'
+import { GlyphSchema as PatternCodePoints } from '../pattern-code-points/output.ts'
 import { SizesSchema as Sizes } from '../fixed-width-range/output.ts'
 import { MetadataSchema as Metadata } from '../pattern-hex/output.ts'
 import { CombinedSchema as AllofCombined } from '../allof/output.ts'
@@ -1207,6 +1208,16 @@ describe('property-names (#134)', () => {
 
   it.each([{ prefixed: { b: 1 } }, { listed: { z: 1 } }, { none: { a: 1 } }, { either: { c: 1 } }])('rejects %j', (value) => {
     expect(Value.Check(Keys, value)).toBe(false)
+  })
+})
+
+describe('pattern-code-points: a pattern reads an emoji as one character (#743)', () => {
+  it.each([{}, { one: '😀' }, { one: 'a' }, { few: '😀😀😀' }, { other: '𠮷' }, { solid: '𠮷' }, { names: { '𠮷': 1 } }, { fields: { '𠮷': 'x' } }, { fields: { '𠮷𠮷': 1 } }])('accepts %j', (value) => {
+    expect(Value.Check(PatternCodePoints, value)).toBe(true)
+  })
+
+  it.each([{ one: '😀😀' }, { few: '😀😀😀😀' }, { other: 'a' }, { solid: ' ' }, { names: { '𠮷𠮷': 1 } }, { fields: { '𠮷': 1 } }])('rejects %j', (value) => {
+    expect(Value.Check(PatternCodePoints, value)).toBe(false)
   })
 })
 

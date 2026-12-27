@@ -1,0 +1,36 @@
+{
+  "title": "Glyph",
+  "type": "object",
+  "properties": {
+    "one": {
+      "type": "string",
+      "pattern": "^.$"
+    },
+    "few": {
+      "type": "string",
+      "pattern": "^.{1,3}$"
+    },
+    "other": {
+      "type": "string",
+      "pattern": "^[^a]$"
+    },
+    "solid": {
+      "type": "string",
+      "pattern": "^\\S$"
+    },
+    "names": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^.$"
+      }
+    },
+    "fields": {
+      "type": "object",
+      "patternProperties": {
+        "^.$": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

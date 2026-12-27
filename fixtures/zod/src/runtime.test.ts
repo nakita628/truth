@@ -62,6 +62,7 @@ import { FilterSchema as DiscriminatorOwnValuesFilter } from '../discriminator-o
 import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
 import { Schema as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
 import { QuerySchema as WireNumberQuery } from '../wire-number/output.ts'
+import { GlyphSchema as PatternCodePoints } from '../pattern-code-points/output.ts'
 import { MergedSchema as Merged } from '../allof-message/output.ts'
 import { StringOrNumberSchema as StringOrNumber } from '../anyof/output.ts'
 import { BrandedTypesSchema as BrandedTypes } from '../brand/output.ts'
@@ -1476,6 +1477,16 @@ const openObjectRejects = [{ merged: { a: 'x' } }, { counted: { a: 1 } }, { cond
   })
   it('keeps the undeclared keys of an open object', () => {
     expect(OpenObjectKeys.parse({ open: { a: 'x', extra: 1 } })).toStrictEqual({ open: { a: 'x', extra: 1 } })
+  })
+})
+
+describe('pattern-code-points: a pattern reads an emoji as one character (#743)', () => {
+  it.each([{}, { one: '😀' }, { one: 'a' }, { few: '😀😀😀' }, { other: '𠮷' }, { solid: '𠮷' }, { names: { '𠮷': 1 } }, { fields: { '𠮷': 'x' } }, { fields: { '𠮷𠮷': 1 } }])('accepts %j', (value) => {
+    expect(PatternCodePoints.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ one: '😀😀' }, { few: '😀😀😀😀' }, { other: 'a' }, { solid: ' ' }, { names: { '𠮷𠮷': 1 } }, { fields: { '𠮷': 1 } }])('rejects %j', (value) => {
+    expect(PatternCodePoints.safeParse(value).success).toBe(false)
   })
 })
 

@@ -5,7 +5,7 @@ export const PatternsSchema = z.object({
     .string()
     .regex(/^(pay|details)$/i)
     .exactOptional(),
-  text: z.string().regex(/^a.b$/s).exactOptional(),
+  text: z.string().regex(/^a.b$/su).exactOptional(),
   lines: z.string().regex(/^end$/im).exactOptional(),
   mime: z
     .string()
@@ -29,7 +29,7 @@ export const PatternsSchema = z.object({
     .exactOptional(),
   symbols: z
     .string()
-    .regex(/^[^a-zA-Z0-9]+$/)
+    .regex(/^[^a-zA-Z0-9]+$/u)
     .exactOptional(),
 })
 
