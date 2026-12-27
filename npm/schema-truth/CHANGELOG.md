@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.28.1
+
+### Patch Changes
+
+- [#819](https://github.com/nakita628/truth/pull/819) [`202ffcf`](https://github.com/nakita628/truth/commit/202ffcf555c62258de092dd515797bbb7b9f6ea8) Thanks [@nakita628](https://github.com/nakita628)! - A key that only an `allOf` member asks for, in a `required` or a `dependentRequired`, stays in the parsed object beside an `int64` property. Since 0.27.16 Zod, Valibot and Effect left it out, so `{"code":"abc"}` was accepted and given back as `{}`. TypeBox refused it.
+
 ## 0.28.0
 
 ### Minor Changes
