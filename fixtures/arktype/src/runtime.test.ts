@@ -4,6 +4,8 @@ import { BoundsSchema as LibraryErrors } from '../library-errors/output.ts'
 import { ConditionalsSchema as ScalarConditionals } from '../conditional-scalar/output.ts'
 import { NotsSchema as NotKeywords } from '../not-keywords/output.ts'
 import { OrderSchema as FalseSchema } from '../false-schema/output.ts'
+import { FolderSchema as ReadonlyRootCycle } from '../readonly-root-cycle/output.ts'
+import { Schema as SelfReference } from '../self-reference/output.ts'
 import { PostSchema as WrappedDefinitions } from '../scope-wrapped-definitions/output.ts'
 import { ContactsSchema as Contacts } from '../not-beside-keywords/output.ts'
 import { ContactSchema as Contact } from '../oneof-beside-anyof/output.ts'
@@ -2414,6 +2416,26 @@ describe('scope-wrapped-definitions: a branded or readonly definition is checked
 
   it.each([{ tags: [''] }, { author: {} }, { author: { name: 'n', tags: [1] } }, { related: ['a'] }])('rejects %j', (value) => {
     expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('self-reference: a root that refers to itself loads (#726)', () => {
+  it.each([{}, { children: [] }, { children: [{ children: [] }] }])('accepts %j', (value) => {
+    expect(!(SelfReference(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ children: [1] }, { children: [{ children: 1 }] }])('rejects %j', (value) => {
+    expect(!(SelfReference(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('readonly-root-cycle: so does one with the readonly option (#726)', () => {
+  it.each([{ name: 'a' }, { name: 'a', folders: [{ name: 'b' }] }])('accepts %j', (value) => {
+    expect(!(ReadonlyRootCycle(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{}, { name: 'a', folders: [{ name: '' }] }])('rejects %j', (value) => {
+    expect(!(ReadonlyRootCycle(value) instanceof type.errors)).toBe(false)
   })
 })
 

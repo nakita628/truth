@@ -1039,3 +1039,21 @@ const types = $.export()
 export const PostSchema = types.PostSchema`)
   })
 })
+
+// A bare `type(...)` cannot name itself, and a thunk of the root overflows the stack (#726).
+describe('a root that refers to itself (#726)', () => {
+  const tree: JSONSchema = { title: 'Tree', type: 'array', items: { $ref: '#' } }
+
+  it.concurrent.each<[JSONSchema, GenerateOptions]>([
+    [tree, {}],
+    [tree, { readonly: true }],
+    [{ ...tree, 'x-readonly': true, 'x-brand': 'Tree' }, {}],
+  ])('schemaToArktype(%o, %o) is an entry of a scope', (schema, options) => {
+    expect(schemaToArktype(schema, { ...options, exportType: false }))
+      .toBe(`import { scope } from "arktype"
+
+const types = scope({TreeSchema:"TreeSchema[]"}).export()
+
+export const TreeSchema = types.TreeSchema`)
+  })
+})
