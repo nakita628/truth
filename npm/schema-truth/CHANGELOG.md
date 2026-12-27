@@ -1,5 +1,15 @@
 # schema-truth
 
+## 0.27.7
+
+### Patch Changes
+
+- [#756](https://github.com/nakita628/truth/pull/756) [`a7ae697`](https://github.com/nakita628/truth/commit/a7ae697b4630483f16d3b0bcf388ff314b07ad06) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: a `not` that is only a `$ref` is checked. It was left out, so `{ "type": "string", "not": { "$ref": "#/$defs/Reserved" } }` took what `Reserved` takes.
+
+- [#781](https://github.com/nakita628/truth/pull/781) [`ed667c3`](https://github.com/nakita628/truth/commit/ed667c30b020512d6b727ace9276740430d12c60) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect, TypeBox, ArkType: a `const`, an `enum`, and a keyword of a list, a string or a number with no `type`, are checked beside an `allOf`, an `anyOf` or a `oneOf`. They were left out.
+
+- [#779](https://github.com/nakita628/truth/pull/779) [`0a210ad`](https://github.com/nakita628/truth/commit/0a210ad39936094bc8b10e16b32d03be1a295a42) Thanks [@nakita628](https://github.com/nakita628)! - TypeBox: a `not` is checked on the value that was sent. It was left out, under a comment that said TypeBox cannot check it. On a parameter it is checked beside `type: string` alone, and the comment says so.
+
 ## 0.27.6
 
 ### Patch Changes
