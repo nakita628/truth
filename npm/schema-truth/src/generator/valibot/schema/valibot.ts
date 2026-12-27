@@ -773,20 +773,25 @@ export function valibot(
         // prefix is a tuple of its own, down to the length `minItems` asks for (#328).
         const shape = tupleShape(current)
         const items = shape.prefix.map((s) => valibot(s, rootName, isValibot, options))
-        const unevaluatedItemsMessage = current['x-unevaluatedItems-message']
-        const unevaluatedItemsArg = valibotErrorPart(unevaluatedItemsMessage)
+        const { restMessage } = shape
+        const nodeArg = valibotErrorPart(current['x-error-message'])
+        const restSchema =
+          typeof shape.rest === 'object'
+            ? valibot(shape.rest, rootName, isValibot, options)
+            : undefined
         const full =
           shape.rest === 'closed'
-            ? `v.strictTuple([${items.join(',')}]${current.unevaluatedItems === false ? unevaluatedItemsArg : ''})`
-            : shape.rest === 'open'
-              ? `v.looseTuple([${items.join(',')}])`
-              : `v.tupleWithRest([${items.join(',')}],${valibot(shape.rest, rootName, isValibot, options)})`
+            ? `v.strictTuple([${items.join(',')}]${nodeArg})`
+            : restSchema === undefined
+              ? `v.looseTuple([${items.join(',')}]${nodeArg})`
+              : `v.tupleWithRest([${items.join(',')}],${restSchema}${nodeArg})`
         const shorter = items
           .map((_, length) => length)
           .filter((length) => length >= shape.required)
           .toReversed()
           .map((length) => `v.strictTuple([${items.slice(0, length).join(',')}])`)
-        const positions = shorter.length === 0 ? full : `v.union([${[full, ...shorter].join(',')}])`
+        const positions =
+          shorter.length === 0 ? full : `v.union([${[full, ...shorter].join(',')}]${nodeArg})`
         const lengths = [
           ...(shape.min === undefined
             ? []
@@ -806,7 +811,17 @@ export function valibot(
         const wrapped = prefixItemsMessage
           ? elementMessageWrap(tupleExpr, prefixItemsMessage)
           : tupleExpr
-        return readonly(valibotWrap(wireArray(wrapped), current, { readers: [current] }))
+        // The union of the lengths reports its own issue for any element, so the elements after
+        // the prefix are checked ahead of it.
+        const restTest =
+          restSchema === undefined
+            ? `input.length<=${shape.prefix.length}`
+            : `input.slice(${shape.prefix.length}).every((item)=>v.safeParse(${restSchema},item).success)`
+        const checked =
+          restMessage === undefined
+            ? wrapped
+            : `v.pipe(v.unknown(),v.check((input)=>!globalThis.Array.isArray(input)||${restTest}${valibotErrorPart(restMessage)}),${wrapped})`
+        return readonly(valibotWrap(wireArray(checked), current, { readers: [current] }))
       }
       // `items`, or the `unevaluatedItems` that holds the elements without it (#640).
       const element = arrayElementOf(current)

@@ -43,6 +43,7 @@ import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.t
 import { MergedSchema as Merged } from '../allof-message/output.ts'
 import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
 import { StringOrNumberSchema as StringOrNumber } from '../anyof/output.ts'
+import { RequestSchema as TupleItemsMessage } from '../tuple-items-message/output.ts'
 import { BrandedTypesSchema as BrandedTypes } from '../brand/output.ts'
 import { ASchema as CircularA } from '../circular/output.ts'
 import { ASchema as DefinitionsA } from '../definitions/output.ts'
@@ -1023,6 +1024,22 @@ describe('wire-query runtime', () => {
     { ids: ['1', 'x'] },
   ])('rejects %o', (input) => {
     expect(Result.isSuccess(decode(WireQuery, { page: '1', ...input }))).toBe(false)
+  })
+})
+
+describe('tuple-items-message: an element after the prefix reports its message (#754)', () => {
+  it.each([{ closed: ['a', 1] }, { rest: ['a', 'b'] }, { rest: ['a', 1, 'b'] }, { unevaluated: ['a', 1] }, { node: ['a', 1] }, { most: ['a', 1] }])('%j reports the message', (value) => {
+    const result = Schema.decodeUnknownResult(TupleItemsMessage)(value)
+    const text = result._tag === 'Failure' ? result.failure.message : ''
+    expect(text.split('\n')[0]).toBe('extra')
+  })
+
+  it.each([{}, { closed: ['a'] }, { closed: [] }, { rest: ['a', 1, 2] }, { unevaluated: ['a'] }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(TupleItemsMessage)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ closed: 'x' }, { closed: [1] }, { rest: [1] }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(TupleItemsMessage)(value)._tag === 'Success').toBe(false)
   })
 })
 

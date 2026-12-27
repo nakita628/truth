@@ -1198,7 +1198,7 @@ describe('valibot', () => {
           'x-unevaluatedItems-message': 'no extras',
         }),
       ).toBe(
-        'v.union([v.strictTuple([v.string(),v.boolean()],"no extras"),v.strictTuple([v.string()]),v.strictTuple([])])',
+        'v.pipe(v.unknown(),v.check((input)=>!globalThis.Array.isArray(input)||input.length<=2,"no extras"),v.union([v.strictTuple([v.string(),v.boolean()]),v.strictTuple([v.string()]),v.strictTuple([])]))',
       )
     })
 

@@ -51,6 +51,7 @@ import { StyleBagSchema as StyleBag } from '../content-schema-json/output.ts'
 import { UserSchema as DeepUser } from '../deep-nested-validation/output.ts'
 import { ASchema as DefinitionsA } from '../definitions/output.ts'
 import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
+import { RequestSchema as TupleItemsMessage } from '../tuple-items-message/output.ts'
 import { DependentRequiredSchema as DependentRequired } from '../dependent-schemas/output.ts'
 import { AnimalSchema as Animal } from '../discriminated-union/output.ts'
 import { ColorSchema as Color } from '../enum-japanese/output.ts'
@@ -1349,6 +1350,21 @@ describe('list-beside-object-keywords: the keywords of every type hold (#737)', 
 
   it.each([{ payload: [{}] }, { payload: [{ id: '42' }] }, { payload: [null] }, { payload: {} }, { tag: 'a' }, { tag: 6 }, { tag: {} }, { rule: [] }, { rule: { a: 1 } }])('rejects %j', (value) => {
     expect(!(ListBesideObjectKeywords(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('tuple-items-message: an element after the prefix reports its message (#754)', () => {
+  it.each([{ closed: ['a', 1] }, { rest: ['a', 'b'] }, { rest: ['a', 1, 'b'] }, { unevaluated: ['a', 1] }, { node: ['a', 1] }, { most: ['a', 1] }])('%j reports the message', (value) => {
+    const result = TupleItemsMessage(value)
+    expect(result instanceof type.errors ? result.summary : '').toContain('must be extra')
+  })
+
+  it.each([{}, { closed: ['a'] }, { closed: [] }, { rest: ['a', 1, 2] }, { unevaluated: ['a'] }])('accepts %j', (value) => {
+    expect(!(TupleItemsMessage(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ closed: 'x' }, { closed: [1] }, { rest: [1] }])('rejects %j', (value) => {
+    expect(!(TupleItemsMessage(value) instanceof type.errors)).toBe(false)
   })
 })
 
