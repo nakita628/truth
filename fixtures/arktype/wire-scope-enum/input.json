@@ -1,0 +1,47 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "level": {
+      "type": "integer",
+      "enum": [
+        1,
+        2,
+        3
+      ],
+      "not": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/Low"
+          }
+        ]
+      }
+    },
+    "step": {
+      "type": "integer",
+      "enum": [
+        1,
+        2,
+        15
+      ],
+      "if": {
+        "$ref": "#/$defs/Low"
+      },
+      "then": {
+        "$ref": "#/$defs/Even"
+      }
+    }
+  },
+  "$defs": {
+    "Low": {
+      "type": "integer",
+      "maximum": 2,
+      "x-coerce": false
+    },
+    "Even": {
+      "type": "integer",
+      "multipleOf": 2,
+      "x-coerce": false
+    }
+  }
+}
