@@ -6,11 +6,19 @@ import {
 } from '../constants/index.js'
 import { isQuoted, isStringWireLocation } from '../guard/index.js'
 import type { EmitOptions } from '../options/index.js'
-import type { JSONSchema } from '../parser/index.js'
+import type { JSONSchema, JSONValue } from '../parser/index.js'
 import { normalizeTypes, ownValue } from '../utils/index.js'
 import { callbackReturn } from './arktype-wrap.js'
 import { regexSource } from './format.js'
 import { isFractionalStep, fractionalMultipleOfTest } from './multiple-of.js'
+import { deepEqualExpression } from './value.js'
+
+/** A type of the JSON `values` compared by content: ArkType's literals and `type.unit` are not. */
+export function arktypeDeepEqual(values: readonly JSONValue[]) {
+  const type = values.map((value) => JSON.stringify(value)).join('|')
+  const test = values.map((value) => `(${deepEqualExpression(value, 'data')})`).join('||')
+  return `type("unknown").narrow((data: unknown): data is ${type} => ${test})`
+}
 
 /** One numeric comparator. `value` is the source literal, which may be exponent notation. */
 type NumericBound = {

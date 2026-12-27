@@ -69,6 +69,7 @@ import {
   combinatorTakesObjectsOnly,
   discriminatedMembers,
   callbackReturn,
+  arktypeDeepEqual,
   callbackType,
   arktypeUnionLimit,
   dslNeedsGroup,
@@ -96,7 +97,7 @@ import {
 import type { ArktypeWrapOptions } from '../../../helper/index.js'
 import { literalBody, regexParts, regexScope, withRegex } from '../../../helper/regex.js'
 import type { EmitOptions } from '../../../options/index.js'
-import type { JSONSchema } from '../../../parser/index.js'
+import type { JSONSchema, JSONValue } from '../../../parser/index.js'
 import { normalizeTypes, safeDecode } from '../../../utils/index.js'
 import { _enum } from './enum.js'
 import { integer } from './integer.js'
@@ -315,13 +316,13 @@ export function arktype(
     return inScope ? `[${base},"=>",${morph}]` : `${asRuntime(base)}.pipe(${morph})`
   }
 
-  function formatConst(value: unknown, isBigint: boolean) {
+  function formatConst(value: JSONValue, isBigint: boolean) {
     if (typeof value === 'string') return `"'${value}'"`
     if (typeof value === 'number' && isBigint) return `"${bigintValueLiteral(value)}"`
     if (typeof value === 'number' || typeof value === 'boolean') {
       return `"${String(value)}"`
     }
-    if (value !== null && typeof value === 'object') return '"unknown"'
+    if (value !== null && typeof value === 'object') return arktypeDeepEqual([value])
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- JSON.stringify returns undefined for undefined, a function or a symbol; lib.d.ts types it as string
     return `"${JSON.stringify(value) ?? 'null'}"`
   }
@@ -979,7 +980,7 @@ export function arktype(
       }
       const constExpr = formatConst(current.const, isInt64(current))
       const literal = constMessage
-        ? `type(${constExpr}).describe(${JSON.stringify(constMessage)})`
+        ? `${asRuntime(constExpr)}.describe(${JSON.stringify(constMessage)})`
         : constExpr
       const input = literalInput([current.const])
       return arktypeWrap(input ? wireNumeric(input, literal) : literal, current)

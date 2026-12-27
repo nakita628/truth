@@ -19,10 +19,12 @@ export function _enum(schema: JSONSchema, ref?: string) {
   if (!schema.enum || schema.enum.length === 0) {
     return optsParts.length > 0 ? `Type.Any({${optsParts.join(',')}})` : 'Type.Any()'
   }
-  // TypeBox has no literal form for array/object members (`TLiteralValue` is
-  // scalar-only); enums containing one fall back to Any, like arktype's unknown.
+  // `Type.Literal` takes a scalar alone. TypeBox compares the members of the keyword itself by
+  // their content, as JSON Schema does (#742).
   if (schema.enum.some(isComposite)) {
-    return optsParts.length > 0 ? `Type.Any({${optsParts.join(',')}})` : 'Type.Any()'
+    const values = JSON.stringify(schema.enum)
+    const type = schema.enum.map((v) => JSON.stringify(v)).join('|')
+    return `Type.Unsafe<${type}>({${[`enum:${values}`, ...optsParts].join(',')}})`
   }
   if (schema.enum.length === 1) {
     return schema.enum[0] === null

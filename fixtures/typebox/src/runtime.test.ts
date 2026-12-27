@@ -10,6 +10,7 @@ import { ContactSchema as Contact } from '../oneof-beside-anyof/output.ts'
 import { BatchSchema as UniqueBatch } from '../unique-items-equality/output.ts'
 import { OrderSchema as UnevaluatedOrder } from '../unevaluated-items-array/output.ts'
 import { SurveySchema as Survey } from '../required-message/output.ts'
+import { SettingSchema as CompositeValues } from '../composite-values/output.ts'
 import { LengthsSchema as CodePointLengths } from '../string-length-code-points/output.ts'
 import { OrderSchema as RootNameCollision } from '../root-name-collision/output.ts'
 import { EnvelopeSchema as RootNameDistinct } from '../root-name-distinct/output.ts'
@@ -326,6 +327,16 @@ describe('allof', () => {
 describe('pattern-hex', () => {
   it('treats a braced hex escape as a unicode range', () => {
     expect(Value.Check(Metadata, 'あ')).toBe(true)
+  })
+})
+
+describe('composite-values: an object or an array is compared by content (#741, #742)', () => {
+  it.each([{}, { point: { x: 1, y: 2 } }, { point: { y: 2, x: 1 } }, { pair: [1, 2] }, { either: { a: 1 } }, { either: 'off' }, { other: { a: 2 } }, { others: [2] }])('accepts %j', (value) => {
+    expect(Value.Check(CompositeValues, value)).toBe(true)
+  })
+
+  it.each([{ point: { x: 1 } }, { point: 'x' }, { point: { x: 1, y: 2, z: 3 } }, { pair: [1] }, { pair: [2, 1] }, { either: { a: 2 } }, { either: 'on' }, { other: { a: 1 } }, { others: [1] }, { others: 'x' }])('rejects %j', (value) => {
+    expect(Value.Check(CompositeValues, value)).toBe(false)
   })
 })
 

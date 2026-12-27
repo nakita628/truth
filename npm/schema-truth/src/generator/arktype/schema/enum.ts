@@ -1,6 +1,11 @@
 import { QUOTE_OR_BACKSLASH_PATTERN } from '../../../constants/index.js'
 import { isComposite, isInt64 } from '../../../guard/index.js'
-import { arktypeUnionLimit, enumLiteral, nonEmptyMessage } from '../../../helper/index.js'
+import {
+  arktypeDeepEqual,
+  arktypeUnionLimit,
+  enumLiteral,
+  nonEmptyMessage,
+} from '../../../helper/index.js'
 import type { JSONSchema } from '../../../parser/index.js'
 
 /**
@@ -18,10 +23,9 @@ export function _enum(schema: JSONSchema) {
   const isBigint = isInt64(schema)
   const lit = (v: unknown) => enumLiteral(v, isBigint, (text) => `'${text}'`)
 
-  // ArkType enums are a `"a | b | c"` string union, which can't represent
-  // array/object members (their JSON form embeds quotes that break the string).
-  // Such pathological enums fall back to `unknown`.
-  if (schema.enum.some(isComposite)) return '"unknown"'
+  // A `"a | b | c"` string union holds scalars alone, so an enum with an array or an object is
+  // compared by content (#742).
+  if (schema.enum.some(isComposite)) return `${arktypeDeepEqual(schema.enum)}${describe}`
 
   // A quote or backslash in a member breaks both the arktype string DSL literal
   // and the surrounding JS string; such enums use the runtime enumerated form.

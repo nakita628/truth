@@ -180,8 +180,14 @@ describe('arktype', () => {
       [{ const: 42 }, '"42"'],
       [{ const: true }, '"true"'],
       [{ const: 'fixed', nullable: true }, '"\'fixed\' | null"'],
-      [{ const: { a: 1 } }, '"unknown"'],
-      [{ const: [1, 2] }, '"unknown"'],
+      [
+        { const: { a: 1 } },
+        'type("unknown").narrow((data: unknown): data is {"a":1} => (typeof data===\'object\'&&data!==null&&!globalThis.Array.isArray(data)&&globalThis.Object.keys(data).length===1&&globalThis.Object.hasOwn(data,"a")&&globalThis.Reflect.get(data,"a")===1))',
+      ],
+      [
+        { const: [1, 2] },
+        'type("unknown").narrow((data: unknown): data is [1,2] => (globalThis.Array.isArray(data)&&data.length===2&&data[0]===1&&data[1]===2))',
+      ],
     ])('arktype(%o) → %s', (input, expected) => {
       expect(arktype(input)).toBe(expected)
     })

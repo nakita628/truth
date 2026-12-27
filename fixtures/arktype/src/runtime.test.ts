@@ -20,6 +20,7 @@ import { NodeSchema as RootRefInDefinition } from '../root-ref-in-definition/out
 import { DocumentSchema as ScopeUnionLarge } from '../scope-union-large/output.ts'
 import { RequestSchema as DefaultInUnion } from '../default-in-union/output.ts'
 import { RankedSchema as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
+import { SettingSchema as CompositeValues } from '../composite-values/output.ts'
 import { MessagesSchema as NullableAndTupleMessages } from '../nullable-and-tuple-messages/output.ts'
 import { FallbacksSchema as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { KeysSchema as UntypedKeywordMessages } from '../untyped-keyword-messages/output.ts'
@@ -600,6 +601,16 @@ describe('nested', () => {
           'status must be "confirmed", "delivered", "pending" or "shipped" (was "unknown")',
       },
     ])
+  })
+})
+
+describe('composite-values: an object or an array is compared by content (#741, #742)', () => {
+  it.each([{}, { point: { x: 1, y: 2 } }, { point: { y: 2, x: 1 } }, { pair: [1, 2] }, { either: { a: 1 } }, { either: 'off' }, { other: { a: 2 } }, { others: [2] }])('accepts %j', (value) => {
+    expect(!(CompositeValues(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ point: { x: 1 } }, { point: 'x' }, { point: { x: 1, y: 2, z: 3 } }, { pair: [1] }, { pair: [2, 1] }, { either: { a: 2 } }, { either: 'on' }, { other: { a: 1 } }, { others: [1] }, { others: 'x' }])('rejects %j', (value) => {
+    expect(!(CompositeValues(value) instanceof type.errors)).toBe(false)
   })
 })
 
