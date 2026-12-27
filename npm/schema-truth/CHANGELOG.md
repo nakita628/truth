@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.27.9
+
+### Patch Changes
+
+- [#786](https://github.com/nakita628/truth/pull/786) [`0278e0c`](https://github.com/nakita628/truth/commit/0278e0cbced59860f000f43c8a3ca28c3f059a0e) Thanks [@nakita628](https://github.com/nakita628)! - TypeBox: an object with `additionalProperties: true` and no properties is `Type.Record(Type.String(), Type.Any())`, which refuses a value that is not an object. It was `Type.Any()`.
+
 ## 0.27.8
 
 ### Patch Changes
