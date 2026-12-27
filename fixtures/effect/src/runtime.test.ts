@@ -16,6 +16,7 @@ import { SurveySchema as Survey } from '../required-message/output.ts'
 import { LengthsSchema as CodePointLengths } from '../string-length-code-points/output.ts'
 import { OrderSchema as RootNameCollision } from '../root-name-collision/output.ts'
 import { EnvelopeSchema as RootNameDistinct } from '../root-name-distinct/output.ts'
+import { SettingSchema as CompositeValues } from '../composite-values/output.ts'
 import { NodeSchema as RootNameCollisionCyclic } from '../root-name-collision-cyclic/output.ts'
 import { NodeSchema as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { RankedSchema as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
@@ -462,6 +463,16 @@ describe('anyof runtime', () => {
         message: 'Must be string or number',
       })
     }
+  })
+})
+
+describe('composite-values: an object or an array is compared by content (#741, #742)', () => {
+  it.each([{}, { point: { x: 1, y: 2 } }, { point: { y: 2, x: 1 } }, { pair: [1, 2] }, { either: { a: 1 } }, { either: 'off' }, { other: { a: 2 } }, { others: [2] }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(CompositeValues)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ point: { x: 1 } }, { point: 'x' }, { point: { x: 1, y: 2, z: 3 } }, { pair: [1] }, { pair: [2, 1] }, { either: { a: 2 } }, { either: 'on' }, { other: { a: 1 } }, { others: [1] }, { others: 'x' }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(CompositeValues)(value)._tag === 'Success').toBe(false)
   })
 })
 

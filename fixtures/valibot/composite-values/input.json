@@ -1,0 +1,43 @@
+{
+  "title": "Setting",
+  "type": "object",
+  "properties": {
+    "point": {
+      "const": {
+        "x": 1,
+        "y": 2
+      }
+    },
+    "pair": {
+      "const": [
+        1,
+        2
+      ]
+    },
+    "either": {
+      "enum": [
+        {
+          "a": 1
+        },
+        "off"
+      ]
+    },
+    "other": {
+      "not": {
+        "const": {
+          "a": 1
+        }
+      }
+    },
+    "others": {
+      "not": {
+        "enum": [
+          [
+            1
+          ],
+          "x"
+        ]
+      }
+    }
+  }
+}

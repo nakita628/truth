@@ -799,14 +799,22 @@ export function typebox(
   if (schema.const !== undefined) {
     // v3.0: x-const-message overrides x-error-message for literal mismatch.
     const constMessage = schema['x-const-message'] ?? schema['x-error-message']
-    // `TLiteralValue` is scalar-only and excludes null: a null const becomes
-    // Type.Null(), and an array/object const degrades to Type.Any() (the same
-    // fallback the enum path uses for composite members).
+    // `TLiteralValue` is scalar-only and excludes null: a null const becomes `Type.Null()`,
+    // and an array or an object is the keyword itself, which TypeBox compares by content (#742).
     if (schema.const === null) {
       return typeboxWrap(tbPrim('Type.Null', schema, messageOpt(constMessage), hostRef), schema)
     }
     if (typeof schema.const === 'object') {
-      return typeboxWrap(tbPrim('Type.Any', schema, messageOpt(constMessage), hostRef), schema)
+      const value = JSON.stringify(schema.const)
+      return typeboxWrap(
+        tbPrim(
+          `Type.Unsafe<${value}>`,
+          schema,
+          [`const:${value}`, ...messageOpt(constMessage)],
+          hostRef,
+        ),
+        schema,
+      )
     }
     return typeboxWrap(
       tbComp(

@@ -21,7 +21,7 @@ export const CriteriaSchema = Type.Array(Type.String())`
     expect(result).toBe(expected)
   })
 
-  it('should emit Type.Null for a null const and Type.Any for a composite const', () => {
+  it('should emit Type.Null for a null const and the keyword for a composite const', () => {
     expect(schemaToTypebox({ title: 'C', const: null }, { exportType: false })).toBe(
       `import { Type, type Static } from 'typebox'
 
@@ -32,7 +32,7 @@ export const CSchema = Type.Null()`,
     ).toBe(
       `import { Type, type Static } from 'typebox'
 
-export const DSchema = Type.Any()`,
+export const DSchema = Type.Unsafe<{"nested":{"value":42}}>({const:{"nested":{"value":42}}})`,
     )
   })
 
