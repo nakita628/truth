@@ -1,0 +1,130 @@
+{
+  "title": "Request",
+  "type": "object",
+  "properties": {
+    "paging": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "page"
+      ],
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "limit"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "cursor": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "cursor"
+          ]
+        }
+      ],
+      "default": {
+        "page": 1,
+        "limit": 10
+      }
+    },
+    "all": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "page"
+      ],
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "limit"
+          ]
+        }
+      ],
+      "default": {
+        "page": 1,
+        "limit": 10
+      }
+    },
+    "members": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "page": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "page"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "limit"
+          ]
+        }
+      ],
+      "default": {
+        "page": 1,
+        "limit": 10
+      }
+    },
+    "short": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "page"
+      ],
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "limit"
+          ]
+        }
+      ],
+      "default": {
+        "page": 1
+      }
+    }
+  }
+}

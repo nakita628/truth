@@ -95,6 +95,7 @@ import { ProfileSchema as KeywordsBesideCombinator } from '../keywords-beside-co
 import { QuerySchema as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { QuerySchema as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { QuerySchema as WireConstUnion } from '../wire-const-union/output.ts'
+import { RequestSchema as ObjectDefaultKeys } from '../object-default-keys/output.ts'
 import { QuerySchema as WireConstUnionMixed } from '../wire-const-union-mixed/output.ts'
 import { QuerySchema as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
 import { Schema_ as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
@@ -1861,6 +1862,16 @@ describe('conditional-beside: if / then / else beside a combinator, or with no t
     ['bare', 'text', true],
   ])('%s: %j is accepted: %s', (key, value, accepted) => {
     expect(Result.isSuccess(Schema.decodeUnknownResult(Conditional)({ [key]: value }))).toBe(accepted)
+  })
+})
+
+describe('object-default-keys: an object default keeps the keys of every part (#763)', () => {
+  it.each([{}, { paging: { page: 1, cursor: 'a' } }, { all: { page: 1, limit: 2 } }, { members: { page: 1, limit: 2 } }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(ObjectDefaultKeys)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ paging: { page: 1 } }, { paging: { limit: 1 } }, { all: { page: 1 } }, { members: { limit: 1 } }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(ObjectDefaultKeys)(value)._tag === 'Success').toBe(false)
   })
 })
 

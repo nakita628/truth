@@ -539,3 +539,44 @@ describe('definitionOf', () => {
     expect(definitionOf('#/$defs/User', undefined)).toBeUndefined()
   })
 })
+
+describe('an object default beside a combinator (#763)', () => {
+  const page = { type: 'object', properties: { page: { type: 'integer' } }, required: ['page'] }
+  const limit = { type: 'object', properties: { limit: { type: 'integer' } }, required: ['limit'] }
+  const cursor = { type: 'object', properties: { cursor: { type: 'string' } } }
+  const nested = (key: string) => ({
+    properties: { a: { type: 'object', properties: { [key]: { type: 'integer' } } } },
+  })
+
+  it.each([
+    [
+      { ...page, anyOf: [limit, cursor] },
+      { page: 1, limit: 2 },
+      { page: 1, limit: 2 },
+    ],
+    [
+      { ...page, allOf: [limit] },
+      { page: 1, limit: 2 },
+      { page: 1, limit: 2 },
+    ],
+    [{ allOf: [page, limit] }, { page: 1, limit: 2 }, { page: 1, limit: 2 }],
+    [
+      { ...page, allOf: [limit] },
+      { page: '1', limit: '2', x: 3 },
+      { page: 1, limit: 2 },
+    ],
+    [{ ...page, allOf: [{ required: ['page'] }] }, { page: 1, x: 3 }, { page: 1 }],
+    [{ ...cursor, required: ['limit'], allOf: [limit] }, { limit: 2 }, { limit: 2 }],
+    [{ allOf: [nested('x'), nested('y')] }, { a: { x: 1, y: '2' } }, { a: { x: 1, y: 2 } }],
+  ])('%j reads %j as %j', (schema, value, expected) => {
+    expect(coerceDefault(schema, value)).toStrictEqual({ keep: true, value: expected })
+  })
+
+  it.each([
+    [{ ...page, allOf: [limit] }, { page: 1 }],
+    [{ ...page, allOf: [limit] }, { limit: 2 }],
+    [{ ...page, allOf: [{ properties: { page: { type: 'boolean' } } }] }, { page: 1 }],
+  ])('%j drops %j', (schema, value) => {
+    expect(coerceDefault(schema, value)).toStrictEqual({ keep: false, value })
+  })
+})

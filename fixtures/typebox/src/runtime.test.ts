@@ -64,6 +64,7 @@ import { ShapeSchema as OneofShape } from '../oneof/output.ts'
 import { ProfileSchema as KeywordsBesideCombinator } from '../keywords-beside-combinator/output.ts'
 import { ConfigSchema as ReadonlyConfig } from '../readonly/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
+import { RequestSchema as ObjectDefaultKeys } from '../object-default-keys/output.ts'
 import { OrderSchema as SplitNestedOrder } from '../split-nested/output.ts'
 import { Schema as SelfReferenceSchema } from '../self-reference/output.ts'
 import { UserSchema as SplitRefsUser } from '../split-refs/output.ts'
@@ -1562,6 +1563,16 @@ describe('allof-siblings: a union or a type beside an allOf applies with it (#44
 
   it('accepts an object that leaves every property out', () => {
     expect(Value.Check(AllOfSiblings, {})).toBe(true)
+  })
+})
+
+describe('object-default-keys: an object default keeps the keys of every part (#763)', () => {
+  it.each([{}, { paging: { page: 1, cursor: 'a' } }, { all: { page: 1, limit: 2 } }, { members: { page: 1, limit: 2 } }])('accepts %j', (value) => {
+    expect(Value.Check(ObjectDefaultKeys, value)).toBe(true)
+  })
+
+  it.each([{ paging: { page: 1 } }, { paging: { limit: 1 } }, { all: { page: 1 } }, { members: { limit: 1 } }])('rejects %j', (value) => {
+    expect(Value.Check(ObjectDefaultKeys, value)).toBe(false)
   })
 })
 

@@ -96,6 +96,7 @@ import { QuerySchema as WireConstUnionMixed } from '../wire-const-union-mixed/ou
 import { QuerySchema as WireDefaultReader } from '../wire-default-reader/output.ts'
 import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
 import { QuerySchema as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
+import { RequestSchema as ObjectDefaultKeys } from '../object-default-keys/output.ts'
 import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
 import { Schema as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
 import { QuerySchema as WireNumberQuery } from '../wire-number/output.ts'
@@ -2650,6 +2651,21 @@ describe('conditional-beside: if / then / else beside a combinator, or with no t
     ['bare', 'text', true],
   ])('%s: %j is accepted: %s', (key, value, accepted) => {
     expect(v.safeParse(Conditional, { [key]: value }).success).toBe(accepted)
+  })
+})
+
+describe('object-default-keys: an object default keeps the keys of every part (#763)', () => {
+  it('gives the whole default, and none where a required key is missing', () => {
+    const paging = { page: 1, limit: 10 }
+    expect(v.parse(ObjectDefaultKeys, {})).toStrictEqual({ paging, all: paging, members: paging })
+  })
+
+  it.each([{}, { paging: { page: 1, cursor: 'a' } }, { all: { page: 1, limit: 2 } }, { members: { page: 1, limit: 2 } }])('accepts %j', (value) => {
+    expect(v.safeParse(ObjectDefaultKeys, value).success).toBe(true)
+  })
+
+  it.each([{ paging: { page: 1 } }, { paging: { limit: 1 } }, { all: { page: 1 } }, { members: { limit: 1 } }])('rejects %j', (value) => {
+    expect(v.safeParse(ObjectDefaultKeys, value).success).toBe(false)
   })
 })
 

@@ -185,6 +185,11 @@ function conformNode(
     const members = [...(schema.oneOf ?? []), ...(schema.anyOf ?? [])]
     return members.some((member) => conform(member, null).keep) ? asIs : drop
   }
+  const parts = isPlainObject(value) ? objectPartsOf(schema) : []
+  if (isPlainObject(value) && parts.length > 1) {
+    const isDeclaring = (part: DefaultSchema) => declaresKeys(part, definitions, reading)
+    return readParts(schema, parts, value, isDeclaring, conform) ?? drop
+  }
   const members = schema.oneOf ?? schema.anyOf
   if (members !== undefined && members.length > 0) {
     const results = members.map((member) => conform(member, value))
@@ -328,6 +333,101 @@ function conformNode(
     valueTypes.map(read).find((result) => result !== undefined) ??
     drop
   )
+}
+
+/**
+ * The parts an object with a combinator is emitted from, each of which reads its own keys of a
+ * default (#763): the keywords of the node, each `allOf` member, and its `oneOf` or `anyOf`.
+ * None for a node that takes no object, or is read by its `enum` or `const`.
+ */
+function objectPartsOf(schema: DefaultSchema): readonly DefaultSchema[] {
+  const { allOf, oneOf, anyOf, required: _required, ...own } = schema
+  const types = normalizeTypes(schema.type)
+  if (schema.enum !== undefined || schema.const !== undefined) return []
+  if (types.length > 0 && !types.includes('object')) return []
+  const isObject = types.length > 0 || schema.properties !== undefined
+  return [
+    ...(isObject ? [{ ...own, type: 'object' }] : []),
+    ...(allOf ?? []),
+    ...(oneOf === undefined ? (anyOf === undefined ? [] : [{ anyOf }]) : [{ oneOf }]),
+  ]
+}
+
+/** Whether a part of an object names the keys it reads, itself or through a member. */
+function declaresKeys(
+  part: DefaultSchema,
+  definitions: { readonly [name: string]: DefaultSchema } | undefined,
+  reading: ReadonlySet<string>,
+): boolean {
+  if (part.$ref !== undefined) {
+    const target = reading.has(part.$ref) ? undefined : definitionOf(part.$ref, definitions)
+    // A reference that is not read keeps the default as written.
+    return (
+      target === undefined || declaresKeys(target, definitions, new Set([...reading, part.$ref]))
+    )
+  }
+  if (part.properties !== undefined || canHoldUndeclaredKeys(part)) return true
+  return [...(part.allOf ?? []), ...(part.oneOf ?? []), ...(part.anyOf ?? [])].some((member) =>
+    declaresKeys(member, definitions, reading),
+  )
+}
+
+/** What several parts read one value as: the keys of every object, or the value one changed. */
+function mergedRead(value: unknown, read: readonly unknown[]): unknown {
+  const objects = read.filter(isPlainObject)
+  if (!isPlainObject(value) || objects.length < read.length) {
+    return read.find((given) => given !== value) ?? value
+  }
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, item]) => {
+      const given = objects.flatMap((object) => (Object.hasOwn(object, key) ? [object[key]] : []))
+      return given.length === 0 ? [] : [[key, mergedRead(item, given)]]
+    }),
+  )
+}
+
+/** Whether `read` is `whole`, or an object whose keys all are within those of `whole`. */
+function isWithin(read: unknown, whole: unknown): boolean {
+  if (!isPlainObject(read) || !isPlainObject(whole)) {
+    return JSON.stringify(read) === JSON.stringify(whole)
+  }
+  return Object.entries(read).every(([key, item]) => isWithin(item, whole[key]))
+}
+
+/**
+ * An object default as the parts of its schema read it together: a key stays when a part that
+ * declares keys keeps it, and `required` is held to all of them. `undefined` when a part does
+ * not take the result.
+ */
+function readParts(
+  schema: DefaultSchema,
+  parts: readonly DefaultSchema[],
+  value: { readonly [key: string]: unknown },
+  isDeclaring: (part: DefaultSchema) => boolean,
+  conform: (schema: DefaultSchema, value: unknown) => DefaultResult,
+): DefaultResult | undefined {
+  const results = parts.map((part) => conform(part, value))
+  if (!results.every((result) => result.keep)) return undefined
+  const declaring = parts.flatMap((part, index) =>
+    isDeclaring(part) ? [results[index]?.value] : [],
+  )
+  const readers = (declaring.length === 0 ? [value] : declaring).filter(isPlainObject)
+  const entries = Object.entries(value).flatMap(([key, item]) => {
+    const read = readers.flatMap((reader) => (Object.hasOwn(reader, key) ? [reader[key]] : []))
+    // A part that reads the text of a number gives the value; one that only lets it by does not.
+    return read.length === 0 ? [] : [[key, mergedRead(item, read)] as const]
+  })
+  const kept: { readonly [key: string]: unknown } = Object.fromEntries(entries)
+  if ((schema.required ?? []).some((key) => !Object.hasOwn(kept, key))) return undefined
+  const isSettled = parts.every((part) => {
+    const again = conform(part, kept)
+    return again.keep && isWithin(again.value, kept)
+  })
+  if (!isSettled) return undefined
+  const isUnchanged =
+    entries.length === Object.keys(value).length &&
+    entries.every(([key, item]) => item === value[key])
+  return { keep: true, value: isUnchanged ? value : kept }
 }
 
 /** An object default as a value of the schema, or `undefined` when it is not one. */
