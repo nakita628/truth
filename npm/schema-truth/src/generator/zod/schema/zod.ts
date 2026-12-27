@@ -69,6 +69,7 @@ import {
   zodWireNumber,
   forwardIssue,
   nestedIssueMessageWrap,
+  withKeysOfNot,
 } from '../../../helper/index.js'
 import type { CodeExtensionOptions } from '../../../helper/index.js'
 import type { EmitOptions } from '../../../options/index.js'
@@ -445,7 +446,7 @@ export function zod(
       // The keywords beside `not` still hold, with or without a `type` among them (#653): the
       // predicate narrows what they take, not any value. Beside nothing that takes fewer values
       // than any, the node is the predicate alone.
-      const base = zod(withoutNot, rootName, isZod, options)
+      const base = zod(withKeysOfNot(withoutNot, inner), rootName, isZod, options)
       if (withoutNot.type !== undefined || base !== zodWrap('z.any()', withoutNot)) {
         return predicate ? `${base}.refine(${predicate}${errorPart})` : base
       }
