@@ -102,6 +102,7 @@ import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/out
 import { FilterSchema as ParamDeepObjectFilter } from '../param-deep-object/output.ts'
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
 import { OrderSchema as SplitNestedOrder } from '../split-nested/output.ts'
+import { PostSchema as WrappedDefinitions } from '../scope-wrapped-definitions/output.ts'
 import { UserSchema as SplitRefsUser } from '../split-refs/output.ts'
 import { UserSchema as TitleUser } from '../title/output.ts'
 import { AccountSchema as Account } from '../write-only-password/output.ts'
@@ -2081,6 +2082,16 @@ describe('wire-default-reader: a default beside a $ref, an allOf or an array (#4
 
   it('refuses text where an allOf member reads the value (#428)', () => {
     expect(WireDefaultReader({ limit: '20' })).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('scope-wrapped-definitions: a branded or readonly definition is checked where it is named (#727)', () => {
+  it.each([{}, { tags: ['a'] }, { author: { name: 'n', tags: [] } }, { related: [1] }])('accepts %j', (value) => {
+    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ tags: [''] }, { author: {} }, { author: { name: 'n', tags: [1] } }, { related: ['a'] }])('rejects %j', (value) => {
+    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(false)
   })
 })
 

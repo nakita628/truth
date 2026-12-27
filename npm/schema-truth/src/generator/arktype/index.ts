@@ -1,4 +1,5 @@
 import { UNSAFE_GENERATED_MARKER } from '../../constants/index.js'
+import { isArktypeScopeThunk } from '../../guard/index.js'
 import {
   cyclicDefinitionNames,
   definitionsOf,
@@ -80,7 +81,11 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
       const def = plan.definitions[name]
       if (def === undefined) return missingDefinitionComment(name)
       const pc = constNameOf(name)
-      return `${pc}:${arktype(def, pc, true, cyclic.has(name) ? mutableOptions : emitOptions)}`
+      const entry = arktype(def, pc, true, cyclic.has(name) ? mutableOptions : emitOptions)
+      // TypeScript infers an entry that is a thunk from `$`, and `$` from its entries, so the
+      // scope is `any` as soon as another entry names this one (TS7022). As a member of a tuple
+      // the thunk keeps its type, and a union with `never` takes what the thunk takes (#727).
+      return `${pc}:${isArktypeScopeThunk(entry) ? `[${entry},"|","never"]` : entry}`
     })
 
     const scopeEntries =
