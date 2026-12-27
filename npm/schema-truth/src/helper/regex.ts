@@ -281,17 +281,35 @@ function compiles(pattern: string, flags: string) {
 }
 
 /**
- * The pattern with braced hex escapes (`\x{hex}`) rewritten to JavaScript unicode
- * escapes. A code point above U+FFFF needs the `u` flag (`unicode`). An
- * already-escaped backslash (`\\x{FFFF}`) is left as text. A named group or a property
- * written for another engine is read as {@link fromOtherEngines} reads it.
+ * The source and flags of a pattern for a validator that compiles it with `u` itself
+ * (TypeBox): an identity escape `u` refuses is the character it already meant (#744), and what
+ * is written for another engine is read as {@link fromOtherEngines} reads it.
  */
-export function patternSource(pattern: string) {
-  // A string holds no flags, so a pattern that asks for one keeps its text.
-  const read = fromOtherEngines(pattern)
-  return rewriteBracedHex(read.flags === '' ? read.pattern : pattern).pattern
+function unicodePattern(pattern: string) {
+  const { pattern: read, flags } = fromOtherEngines(pattern)
+  const { pattern: written } = rewriteBracedHex(read)
+  const rewritten = withoutIdentityEscapes(written)
+  const isRewritten = !compiles(written, 'u') && compiles(rewritten, 'u')
+  return { source: isRewritten ? rewritten : written, flags }
 }
 
+/** The `pattern` option of a TypeBox string: a string holds no flags, so one that asks for a flag is a RegExp. */
+export function typeboxPattern(pattern: string) {
+  const { source, flags } = unicodePattern(pattern)
+  return flags === '' ? JSON.stringify(source) : `/${literalBody(source)}/${flags}u`
+}
+
+/** A TypeBox `patternProperties` key, which is always a string: its flags are a modifier group. */
+export function typeboxPatternKey(pattern: string) {
+  const { source, flags } = unicodePattern(pattern)
+  return flags === '' ? source : `(?${flags}:${source})`
+}
+
+/**
+ * The pattern with braced hex escapes (`\x{hex}`) rewritten to JavaScript unicode
+ * escapes. A code point above U+FFFF needs the `u` flag (`unicode`). An
+ * already-escaped backslash (`\\x{FFFF}`) is left as text.
+ */
 function rewriteBracedHex(pattern: string) {
   let unicode = false
   let out = ''

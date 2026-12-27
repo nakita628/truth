@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { patternSource, regexConstructor, regexLiteral, regexParts } from './regex.js'
+import {
+  regexConstructor,
+  regexLiteral,
+  regexParts,
+  typeboxPattern,
+  typeboxPatternKey,
+} from './regex.js'
 
 describe('regexLiteral', () => {
   it.concurrent.each<[string, string]>([
@@ -163,10 +169,18 @@ describe('a pattern written for another engine (#213)', () => {
     )
   })
 
-  it('reads a named group and a property into a pattern string, and leaves a flag as text', () => {
-    expect(patternSource(String.raw`(?P<a>\p{IsLetter})\p{Print}`)).toBe(
-      String.raw`(?<a>\p{Letter})[\x20-\x7E]`,
-    )
-    expect(patternSource(String.raw`(?i)\p{IsLetter}`)).toBe(String.raw`(?i)\p{IsLetter}`)
+  it.each([
+    [
+      String.raw`(?P<a>\p{IsLetter})`,
+      String.raw`"(?<a>\\p{Letter})"`,
+      String.raw`(?<a>\p{Letter})`,
+    ],
+    [String.raw`^\d\-\d\_$`, String.raw`"^\\d-\\d_$"`, String.raw`^\d-\d_$`],
+    ['^{a]$', String.raw`"^\\{a\\]$"`, String.raw`^\{a\]$`],
+    ['(?i)^a/b$', String.raw`/^a\/b$/iu`, '(?i:^a/b$)'],
+    ['(', '"("', '('],
+  ])('writes %j for TypeBox, which compiles it with u (#744)', (pattern, option, key) => {
+    expect(typeboxPattern(pattern)).toBe(option)
+    expect(typeboxPatternKey(pattern)).toBe(key)
   })
 })

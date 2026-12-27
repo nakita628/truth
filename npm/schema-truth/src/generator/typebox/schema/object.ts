@@ -1,6 +1,7 @@
 import { hasCombinator, readsObjectKeys, isPlainObject } from '../../../guard/index.js'
 import { makeOwnKey, nestedTypeboxOptions } from '../../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../../helper/meta.js'
+import { typeboxPatternKey } from '../../../helper/regex.js'
 import type { TypeboxOptions } from '../../../options/index.js'
 import type { JSONSchema } from '../../../parser/index.js'
 import { quotedOwnKey } from '../../../utils/index.js'
@@ -114,7 +115,7 @@ export function object(
       ? `patternProperties:{${Object.entries(schema.patternProperties)
           .map(
             ([pattern, propSchema]) =>
-              `${quotedOwnKey(pattern)}:${typebox(propSchema, rootName, isTypebox, nested)}`,
+              `${quotedOwnKey(typeboxPatternKey(pattern))}:${typebox(propSchema, rootName, isTypebox, nested)}`,
           )
           .join(',')}}`
       : undefined

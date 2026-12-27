@@ -30,6 +30,7 @@ import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-k
 import { TuplesSchema as Tuples } from '../prefix-items-shape/output.ts'
 import { ListsSchema as Lists } from '../items-list/output.ts'
 import { BesideSchema as AllOfSiblings } from '../allof-siblings/output.ts'
+import { PatternSchema as PatternUnicodeFlag } from '../pattern-unicode-flag/output.ts'
 import { BesideSchema as UnionBesideType } from '../union-beside-type/output.ts'
 import { ConditionalSchema as Conditional } from '../conditional-beside/output.ts'
 import { BatchSchema as Batch } from '../ref-array-items/output.ts'
@@ -944,6 +945,16 @@ describe('if-then-else (sub-schemas without `type` collapse to Type.Any)', () =>
 
   it('rejects non-string kind', () => {
     expect(Value.Check(IfThenElseConditional, { kind: 42 })).toBe(false)
+  })
+})
+
+describe('pattern-unicode-flag: a pattern the u flag refuses is read as it is meant (#744)', () => {
+  it.each([{}, { word: 'PAY' }, { phone: '123-4567' }, { snake: 'a_b' }, { mail: 'a@b' }, { brace: '{a}' }, { square: 'a]' }, { headers: { 'X-a': 1 } }, { fields: { x_a: 'a' } }, { fields: { b: 1 } }])('accepts %j', (value) => {
+    expect(Value.Check(PatternUnicodeFlag, value)).toBe(true)
+  })
+
+  it.each([{ word: 'x' }, { phone: '1234567' }, { snake: 'ab' }, { mail: 'ab' }, { brace: 'a' }, { square: 'a' }, { headers: { a: 1 } }, { fields: { x_a: 1 } }])('rejects %j', (value) => {
+    expect(Value.Check(PatternUnicodeFlag, value)).toBe(false)
   })
 })
 
