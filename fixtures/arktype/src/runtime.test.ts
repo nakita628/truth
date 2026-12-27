@@ -64,6 +64,8 @@ import { BesideSchema as UnionBesideType } from '../union-beside-type/output.ts'
 import { ConditionalSchema as Conditional } from '../conditional-beside/output.ts'
 import { AmountsSchema as Amounts } from '../allof-int64-integer/output.ts'
 import { OrderSchema as DecodedChecksOrder } from '../allof-decoded-checks/output.ts'
+import { QuerySchema as WireScopeChecks } from '../wire-scope-checks/output.ts'
+import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
 import { BatchSchema as Batch } from '../ref-array-items/output.ts'
 import { RefSiblingsSchema as RefSiblings } from '../ref-siblings/output.ts'
 import { QuerySchema as WireUnionRefMorph } from '../wire-union-ref-morph/output.ts'
@@ -77,8 +79,6 @@ import { QuerySchema as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { QuerySchema as WireConstUnion } from '../wire-const-union/output.ts'
 import { QuerySchema as WireConstUnionMixed } from '../wire-const-union-mixed/output.ts'
 import { QuerySchema as WireDefaultReader } from '../wire-default-reader/output.ts'
-import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
-import { QuerySchema as WireScopeChecks } from '../wire-scope-checks/output.ts'
 import { QuerySchema as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
 import { TagsSchema as WireScopeArrayTags } from '../wire-scope-array/output.ts'
 import { QuerySchema as WireScopeUnionQuery } from '../wire-scope-union/output.ts'
@@ -1579,6 +1579,26 @@ describe('sibling-object-keys (#179)', () => {
   })
 })
 
+describe('wire-scope-checks: the same in a scope (#724)', () => {
+  it.each([{tags: ['x', 'y']}, {names: ['x']}, {names: ['x', 'y']}, {from: '1', to: '7'}, {to: '1'}])('accepts %j', (value) => {
+    expect(!(WireScopeChecks(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{tags: ['x']}, {names: ['x', 'y', 'z']}, {names: ['abcd']}, {from: '1', to: '1'}])('rejects %j', (value) => {
+    expect(!(WireScopeChecks(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('wire-checks: a keyword that holds a schema checks the value read from the text (#724)', () => {
+  it.each([{}, {page: '3'}, {size: '9'}, {size: '15'}, {tags: ['x', 'y']}, {ids: ['1', '7']}, {limit: '1'}, {limit: 'true'}, {from: '1', to: '7'}, {to: '1'}])('accepts %j', (value) => {
+    expect(!(WireChecks(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{page: '1'}, {page: 'x'}, {size: '11'}, {tags: ['x']}, {ids: ['1', '2']}, {limit: '0'}, {from: '1', to: '1'}])('rejects %j', (value) => {
+    expect(!(WireChecks(value) instanceof type.errors)).toBe(false)
+  })
+})
+
 describe('optional-inherited-key (#182)', () => {
   const passes = (value: unknown) => !(OptionalInherited(value) instanceof type.errors)
   it.each([{}, { name: 'a' }, { toString: 'x', valueOf: 1 }])('accepts %j', (value) => {
@@ -2418,26 +2438,6 @@ describe('not-beside-combinator: a not holds with the combinator beside it (#723
     [{ pet: { meow: 'm', moo: 1 } }, 'pet.bark must be a string (was missing) or pet must be a cow is no pet (was {"meow":"m","moo":1})'],
   ])('%j reports %j', (value, expected) => {
     expect(message(value)).toBe(expected)
-  })
-})
-
-describe('wire-checks: a keyword that holds a schema checks the value read from the text (#724)', () => {
-  it.each([{}, {page: '3'}, {size: '9'}, {size: '15'}, {tags: ['x', 'y']}, {ids: ['1', '7']}, {limit: '1'}, {limit: 'true'}, {from: '1', to: '7'}, {to: '1'}])('accepts %j', (value) => {
-    expect(!(WireChecks(value) instanceof type.errors)).toBe(true)
-  })
-
-  it.each([{page: '1'}, {page: 'x'}, {size: '11'}, {tags: ['x']}, {ids: ['1', '2']}, {limit: '0'}, {from: '1', to: '1'}])('rejects %j', (value) => {
-    expect(!(WireChecks(value) instanceof type.errors)).toBe(false)
-  })
-})
-
-describe('wire-scope-checks: the same in a scope (#724)', () => {
-  it.each([{tags: ['x', 'y']}, {names: ['x']}, {names: ['x', 'y']}, {from: '1', to: '7'}, {to: '1'}])('accepts %j', (value) => {
-    expect(!(WireScopeChecks(value) instanceof type.errors)).toBe(true)
-  })
-
-  it.each([{tags: ['x']}, {names: ['x', 'y', 'z']}, {names: ['abcd']}, {from: '1', to: '1'}])('rejects %j', (value) => {
-    expect(!(WireScopeChecks(value) instanceof type.errors)).toBe(false)
   })
 })
 
