@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.27.13
+
+### Patch Changes
+
+- [#793](https://github.com/nakita628/truth/pull/793) [`e0b97cf`](https://github.com/nakita628/truth/commit/e0b97cf1013a78aacf382a0f7af7ba8c7b15c7ec) Thanks [@nakita628](https://github.com/nakita628)! - TypeBox: a `pattern` with an inline flag such as `(?i)`, or with an escape that the `u` flag refuses such as `\-`, is written so that TypeBox can compile it. The check threw for every value.
+
 ## 0.27.12
 
 ### Patch Changes
