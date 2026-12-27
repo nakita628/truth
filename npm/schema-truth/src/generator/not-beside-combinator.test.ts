@@ -154,7 +154,7 @@ describe('a not beside a combinator that changes the value (#723)', () => {
     ['effect', effect, 'Schema.Union([Schema.String,Schema.Number])'],
     ['arktype', arktype, '"string | number"'],
   ])('%s leaves out a not it cannot check', (_, generate, expected) => {
-    const unknownKeyword = { anyOf: [text, count], not: { 'x-note': 1 } } as JSONSchema
+    const unknownKeyword = { anyOf: [text, count], not: { note: 1 } } as JSONSchema
     expect(generate(unknownKeyword)).toBe(expected)
   })
 })

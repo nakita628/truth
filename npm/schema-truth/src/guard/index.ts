@@ -1,4 +1,5 @@
 import {
+  ANNOTATION_KEYS,
   ARROW_FUNCTION_PATTERN,
   DEFINITION_KEYWORDS,
   IDENTIFIER_PATTERN,
@@ -40,10 +41,16 @@ export function isPlainObject(value: unknown): value is { readonly [k: string]: 
 /**
  * The boolean schema `false`, which no value matches (JSON Schema 2020-12 §4.3.2). The
  * document is parsed JSON, so one can sit wherever the type says a schema object: a
- * property, a combinator member, a definition.
+ * property, a combinator member, a definition. A `not` of a schema that every value meets
+ * (`true`, `{}`, or annotations alone) says the same, and so does an `allOf` with such a
+ * member (#736).
  */
-export function isFalseSchema(value: unknown) {
-  return value === false
+export function isFalseSchema(value: unknown): boolean {
+  if (!isPlainObject(value)) return value === false
+  const { not, allOf } = value
+  if (Array.isArray(allOf) && allOf.some(isFalseSchema)) return true
+  if (!isPlainObject(not)) return not === true
+  return Object.keys(not).every((key) => ANNOTATION_KEYS.has(key) || key.startsWith('x-'))
 }
 
 /** A JSON scalar: what a `literal` matcher can take as is. */
