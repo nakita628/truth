@@ -16,8 +16,10 @@ import {
   propertyNamesKeyCheck,
   requiredMessageOf,
   withoutShadowedUnevaluated,
+  effectEncoded,
   effectError,
   effectErrorPart,
+  effectTakes,
   makeOwnKey,
   wholeValueMessage,
 } from '../../../helper/index.js'
@@ -58,6 +60,14 @@ export function object(
   const schema = withoutShadowedUnevaluated(input)
   if (hasCombinator(schema)) return effect(schema, rootName, isEffect, options)
 
+  // The sources that ask whether `member` takes the object being read, and the `value` of a key
+  // of it that the struct does not declare, which is held to the side it is read from.
+  const takes = (member: JSONSchema) =>
+    effectTakes(member, effect(member, rootName, isEffect, options), 'input', options)
+  const takesValue = (member: JSONSchema) => {
+    const code = effectEncoded(member, effect(member, rootName, isEffect, options), options)
+    return effectTakes(member, code, 'value', options)
+  }
   const errorMessage = schema['x-error-message']
   const errorArg = effectErrorPart(errorMessage)
   const minimumMessage = schema['x-minProperties-message']
@@ -88,8 +98,8 @@ export function object(
   const patternPropertiesFilters = () =>
     schema.patternProperties
       ? Object.entries(schema.patternProperties).map(([pattern, propSchema]) => {
-          const s = effect(propSchema, rootName, isEffect, options)
-          return `Schema.makeFilter((input)=>${withRegex(pattern, (re) => `globalThis.Object.entries(input).every(([key,value])=>!${re}.test(key)||Schema.is(Schema.toEncoded(${s}))(value))`)}${patternErrorArg})`
+          const isTaken = takesValue(propSchema)
+          return `Schema.makeFilter((input)=>${withRegex(pattern, (re) => `globalThis.Object.entries(input).every(([key,value])=>!${re}.test(key)||${isTaken})`)}${patternErrorArg})`
         })
       : []
 
@@ -225,10 +235,10 @@ export function object(
   // v3.0: dependentSchemas — when key present, the whole object must
   // additionally satisfy the named sub-schema.
   const dependentSchemasFilters: readonly string[] = schema.dependentSchemas
-    ? Object.entries(schema.dependentSchemas).map(([key, subSchema]) => {
-        const s = effect(subSchema, rootName, isEffect, options)
-        return `Schema.makeFilter((input)=>!globalThis.Object.hasOwn(input,${JSON.stringify(key)})||Schema.is(${s})(input)${depSchErrorArg})`
-      })
+    ? Object.entries(schema.dependentSchemas).map(
+        ([key, subSchema]) =>
+          `Schema.makeFilter((input)=>!globalThis.Object.hasOwn(input,${JSON.stringify(key)})||${takes(subSchema)}${depSchErrorArg})`,
+      )
     : []
   const requiredPresentFilter =
     undeclaredRequired.length > 0
@@ -243,16 +253,13 @@ export function object(
       evaluatedKeys,
       'key',
       'input',
-      () =>
-        conditionSchema === undefined
-          ? 'false'
-          : `Schema.is(${effect(conditionSchema, rootName, isEffect, options)})(input)`,
+      () => (conditionSchema === undefined ? 'false' : takes(conditionSchema)),
       check,
     )
   const unevaluatedKeysFilter = closed
     ? `Schema.makeFilter((input)=>${keysCheck((isEvaluated) => (isEvaluated === undefined ? 'globalThis.Object.keys(input).length===0' : `globalThis.Object.keys(input).every((key)=>${isEvaluated})`))}${effectErrorPart(strictExtrasMessage ?? errorMessage)})`
     : extraSchema !== undefined
-      ? `Schema.makeFilter((input)=>${keysCheck((isEvaluated) => `${isEvaluated === undefined ? 'globalThis.Object.values(input).every((value)=>' : `globalThis.Object.entries(input).every(([key,value])=>${isEvaluated}||`}Schema.is(Schema.toEncoded(${effect(extraSchema, rootName, isEffect, options)}))(value))`)}${effectErrorPart(extraMessage ?? errorMessage)})`
+      ? `Schema.makeFilter((input)=>${keysCheck((isEvaluated) => `${isEvaluated === undefined ? 'globalThis.Object.values(input).every((value)=>' : `globalThis.Object.entries(input).every(([key,value])=>${isEvaluated}||`}${takesValue(extraSchema)})`)}${effectErrorPart(extraMessage ?? errorMessage)})`
       : ''
 
   // v3.2: if/then/else conditional schema. Routed through a filter: when `if`
@@ -260,27 +267,19 @@ export function object(
   const ifThenElseFilters = (() => {
     // A `false` branch is a schema too: one no value meets.
     if (schema.if === undefined) return []
-    const ifSchema = effect(schema.if, rootName, isEffect, options)
-    const thenSchema =
-      schema.then === undefined ? '' : effect(schema.then, rootName, isEffect, options)
-    const elseSchema =
-      schema.else === undefined ? '' : effect(schema.else, rootName, isEffect, options)
-    if (!thenSchema && !elseSchema) return []
+    if (schema.then === undefined && schema.else === undefined) return []
+    const isMet = takes(schema.if)
     const ifMessage = schema['x-if-message']
     const thenMessage = schema['x-then-message'] ?? ifMessage
     const elseMessage = schema['x-else-message'] ?? ifMessage
     const parts: string[] = []
-    if (thenSchema) {
+    if (schema.then !== undefined) {
       const arg = thenMessage ? `,${effectError(thenMessage)}` : errorArg
-      parts.push(
-        `Schema.makeFilter((input)=>!Schema.is(${ifSchema})(input)||Schema.is(${thenSchema})(input)${arg})`,
-      )
+      parts.push(`Schema.makeFilter((input)=>!${isMet}||${takes(schema.then)}${arg})`)
     }
-    if (elseSchema) {
+    if (schema.else !== undefined) {
       const arg = elseMessage ? `,${effectError(elseMessage)}` : errorArg
-      parts.push(
-        `Schema.makeFilter((input)=>Schema.is(${ifSchema})(input)||Schema.is(${elseSchema})(input)${arg})`,
-      )
+      parts.push(`Schema.makeFilter((input)=>${isMet}||${takes(schema.else)}${arg})`)
     }
     return parts
   })()

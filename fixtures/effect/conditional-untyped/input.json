@@ -1,0 +1,31 @@
+{
+  "title": "Limits",
+  "type": "object",
+  "properties": {
+    "amount": {
+      "anyOf": [{ "type": "string" }, { "type": "number" }],
+      "if": { "type": "string" },
+      "then": { "pattern": "^[0-9]+$" },
+      "else": { "minimum": 0 },
+      "x-then-message": "digits only",
+      "x-else-message": "not below zero"
+    },
+    "size": {
+      "enum": ["s", "xl", 1, 20],
+      "if": { "type": "number" },
+      "then": { "maximum": 9 }
+    },
+    "note": {
+      "if": { "type": "string" },
+      "then": { "minLength": 2 }
+    },
+    "contact": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "object", "properties": { "phone": { "type": "string" } } }
+      ],
+      "if": { "type": "object" },
+      "then": { "properties": { "phone": { "minLength": 3 } }, "required": ["phone"] }
+    }
+  }
+}
