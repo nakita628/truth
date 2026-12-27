@@ -898,7 +898,9 @@ export function effect(
           ? `Schema.Literal(${bigintValueLiteral(current.const)})`
           : isComposite(current.const)
             ? deepEqualSchema([current.const])
-            : `Schema.Literal(${JSON.stringify(current.const)})`
+            : current.const === null
+              ? 'Schema.Null'
+              : `Schema.Literal(${JSON.stringify(current.const)})`
       const withMessage = constMessage
         ? `${literalCode}.annotate(${effectError(constMessage)})`
         : literalCode

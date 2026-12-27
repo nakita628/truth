@@ -29,6 +29,7 @@ import { AmountSchema as Amount } from '../not-int64/output.ts'
 import { FiltersSchema as Filters } from '../object-default/output.ts'
 import { HeadersSchema as Headers } from '../param-header-array/output.ts'
 import { MetadataSchema as Metadata } from '../pattern-hex/output.ts'
+import { CommandSchema as ConstMember } from '../const-member/output.ts'
 import { CombinedSchema as Combined } from '../allof/output.ts'
 import { MergedSchema as Merged } from '../allof-message/output.ts'
 import { PetSchema as DiscriminatedPet } from '../discriminated-union/output.ts'
@@ -1310,6 +1311,16 @@ describe('simple: Schema', () => {
         },
       ])
     }
+  })
+})
+
+describe('const-member: a const holds beside a $ref and in an allOf (#739)', () => {
+  it.each([{}, { either: { mode: 'draft' } }, { either: { mode: 'publish', title: 'R' } }, { mode: 'draft' }, { id: 5 }, { none: null }])('accepts %j', (value) => {
+    expect(v.safeParse(ConstMember, value).success).toBe(true)
+  })
+
+  it.each([{ either: { mode: 'publish' } }, { either: { mode: 'publish', title: 42 } }, { mode: 'publish' }, { id: 6 }, { none: 'a' }])('rejects %j', (value) => {
+    expect(v.safeParse(ConstMember, value).success).toBe(false)
   })
 })
 

@@ -19,6 +19,7 @@ import { HeldSchema as UnevaluatedUnionSchema } from '../unevaluated-union-schem
 import { UserSchema as DefsUser } from '../$defs/output.ts'
 import { ConfigSchema as AdditionalConfig } from '../additional-properties/output.ts'
 import { BoundedSchema as Bounded } from '../allof-keyword/output.ts'
+import { CommandSchema as ConstMember } from '../const-member/output.ts'
 import { AmountSchema as Amount } from '../bigint-bounds/output.ts'
 import { LimitsSchema as Limits } from '../bigint-defaults/output.ts'
 import { KeysSchema as Keys } from '../property-names/output.ts'
@@ -641,6 +642,16 @@ describe('readonly', () => {
         message: 'must be string',
       },
     ])
+  })
+})
+
+describe('const-member: a const holds beside a $ref and in an allOf (#739)', () => {
+  it.each([{}, { either: { mode: 'draft' } }, { either: { mode: 'publish', title: 'R' } }, { mode: 'draft' }, { id: 5 }, { none: null }])('accepts %j', (value) => {
+    expect(Value.Check(ConstMember, value)).toBe(true)
+  })
+
+  it.each([{ either: { mode: 'publish' } }, { either: { mode: 'publish', title: 42 } }, { mode: 'publish' }, { id: 6 }, { none: 'a' }])('rejects %j', (value) => {
+    expect(Value.Check(ConstMember, value)).toBe(false)
   })
 })
 

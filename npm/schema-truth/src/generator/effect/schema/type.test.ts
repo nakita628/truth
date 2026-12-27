@@ -242,12 +242,12 @@ describe('effect type', () => {
       ).toBe('{readonly name?: string}')
     })
 
-    it('should exclude const-only object from intersection', () => {
+    it('should keep a const-only member in the intersection (#739)', () => {
       expect(
         type({
           allOf: [{ type: 'object', properties: { name: { type: 'string' } } }, { const: 'hello' }],
         }),
-      ).toBe('{readonly name?: string}')
+      ).toBe('({readonly name?: string} & "hello")')
     })
 
     it('should return unknown for empty intersection', () => {
