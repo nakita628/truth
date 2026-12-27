@@ -4,6 +4,40 @@ import type { GenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { schemaToArktype } from './index.js'
 
+// A `not` that is only a `$ref` was left out, so what the definition takes was accepted (#725).
+describe('a not that is only a $ref (#725)', () => {
+  it.concurrent.each<[JSONSchema, string]>([
+    [
+      {
+        title: 'Name',
+        type: 'string',
+        not: { $ref: '#/$defs/Reserved' },
+        $defs: { Reserved: { const: 'root' } },
+      },
+      `import { scope } from "arktype"
+
+const $ = scope({ReservedSchema:"'root'",NameSchema:["string",":",(data: unknown): boolean => !$.type("ReservedSchema").allows(data)]})
+
+const types = $.export()
+
+export const NameSchema = types.NameSchema`,
+    ],
+    // The root names itself, so it is in the scope too.
+    [
+      { title: 'Node', type: 'object', properties: { leaf: { not: { $ref: '#' } } } },
+      `import { scope, type } from "arktype"
+
+const $ = scope({NodeSchema:[{"leaf?":type("unknown").narrow((data: unknown): boolean => !$.type("NodeSchema").allows(data))},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]})
+
+const types = $.export()
+
+export const NodeSchema = types.NodeSchema`,
+    ],
+  ])('schemaToArktype(%o)', (schema, expected) => {
+    expect(schemaToArktype(schema, { exportType: false })).toBe(expected)
+  })
+})
+
 describe('schemaToArktype', () => {
   it('should drop a scalar default on an array schema', () => {
     const result = schemaToArktype(

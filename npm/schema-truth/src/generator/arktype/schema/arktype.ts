@@ -921,7 +921,8 @@ export function arktype(
           return `(data: unknown) => !${valueListLiteral(inner.enum, bigint)}.includes(data as never)`
         }
         const held = onBase(inner, withoutNot, base)
-        if (held.$ref) return undefined
+        // With no scope the root is a `type(...)` that nothing in it can name.
+        if (held.$ref === '#' && !isArktype) return undefined
         // Anything else is refused when the inner schema, read whole, takes the value. An
         // inner schema read as any value (an unknown keyword, a `format` with no type) is
         // left out: refusing every value for a keyword it cannot check would be worse.
