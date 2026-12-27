@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.27.18
+
+### Patch Changes
+
+- [#805](https://github.com/nakita628/truth/pull/805) [`7905039`](https://github.com/nakita628/truth/commit/7905039d8aa92e59b8bbab2a20fbc805b5ab2025) Thanks [@nakita628](https://github.com/nakita628)! - An object with an `int64` property, or another value that is read into a different one, beside an `allOf`, `anyOf` or `oneOf` keeps the keys of both sides in its result. Zod, Valibot and Effect left out the keys of the object, and ArkType gave the number as it was sent. Effect: an `allOf` of an object and a union of objects takes the keys the union declares, which it refused as missing or left out.
+
 ## 0.27.17
 
 ### Patch Changes
