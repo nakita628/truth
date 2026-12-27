@@ -60,7 +60,7 @@ export type Root = typeof RootSchema.infer`,
       'effect',
       `import { Schema } from "effect"
 
-export const RootSchema = Schema.Struct({a:Schema.optionalKey(Schema.String),b:Schema.optionalKey(Schema.Number),c:Schema.optionalKey(Schema.String),d:Schema.optionalKey(Schema.Unknown),e:Schema.optionalKey(Schema.Unknown),f:Schema.optionalKey(Schema.Struct({}))})
+export const RootSchema = Schema.Struct({a:Schema.optionalKey(Schema.String),b:Schema.optionalKey(Schema.Number),c:Schema.optionalKey(Schema.String),d:Schema.optionalKey(Schema.Unknown),e:Schema.optionalKey(Schema.Unknown),f:Schema.optionalKey(Schema.Record(Schema.String,Schema.Unknown))})
 
 export type Root = typeof RootSchema.Type`,
     ],

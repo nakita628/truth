@@ -427,7 +427,7 @@ describe('effect', () => {
       ],
       [
         { type: 'object', default: { key: 'defaultValue' } },
-        'Schema.Struct({}).pipe(Schema.withDecodingDefault(Effect.succeed({"key":"defaultValue"})))',
+        'Schema.Record(Schema.String,Schema.Unknown).pipe(Schema.withDecodingDefault(Effect.succeed({"key":"defaultValue"})))',
       ],
       [
         { type: 'string', format: 'email' },
@@ -655,9 +655,12 @@ describe('effect', () => {
 
   describe('object', () => {
     it.concurrent.each<[JSONSchema, string]>([
-      [{ type: 'object' }, 'Schema.Struct({})'],
-      [{ type: 'object', nullable: true }, 'Schema.NullOr(Schema.Struct({}))'],
-      [{ type: ['object', 'null'] }, 'Schema.NullOr(Schema.Struct({}))'],
+      [{ type: 'object' }, 'Schema.Record(Schema.String,Schema.Unknown)'],
+      [
+        { type: 'object', nullable: true },
+        'Schema.NullOr(Schema.Record(Schema.String,Schema.Unknown))',
+      ],
+      [{ type: ['object', 'null'] }, 'Schema.NullOr(Schema.Record(Schema.String,Schema.Unknown))'],
       [
         {
           type: 'object',
@@ -1511,7 +1514,7 @@ describe('a null member and a null enum value are emitted once (#16, #20)', () =
       expect(
         effect({ allOf: [{ type: 'object' }], unevaluatedProperties: false }, 'Schema', false),
       ).toBe(
-        `Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!=='object'||input===null||globalThis.Array.isArray(input))return true;for(const [k,v] of globalThis.Object.entries(input)){return {path:[k],issue:new SchemaIssue.UnexpectedKey(Schema.Never.ast,v)}}return true})).pipe(Schema.decodeTo(Schema.Struct({})))`,
+        `Schema.Unknown.check(Schema.makeFilter((input)=>{if(typeof input!=='object'||input===null||globalThis.Array.isArray(input))return true;for(const [k,v] of globalThis.Object.entries(input)){return {path:[k],issue:new SchemaIssue.UnexpectedKey(Schema.Never.ast,v)}}return true})).pipe(Schema.decodeTo(Schema.Record(Schema.String,Schema.Unknown)))`,
       )
     })
   })

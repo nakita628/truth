@@ -1,0 +1,35 @@
+{
+  "title": "Record",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "type": "object"
+    },
+    "empty": {
+      "type": "object",
+      "properties": {}
+    },
+    "maybe": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "list": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "either": {
+      "anyOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "integer"
+        }
+      ]
+    }
+  }
+}

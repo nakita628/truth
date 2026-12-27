@@ -12,7 +12,7 @@ export const DocSchema = Schema.Unknown.check(
           Schema.Struct({
             a: Schema.optionalKey(Schema.String),
             list: Schema.optionalKey(
-              Schema.Array(Schema.Struct({})).check(
+              Schema.Array(Schema.Record(Schema.String, Schema.Unknown)).check(
                 Schema.makeFilter(
                   (input) => input.filter((item) => Schema.is(BaseSchema)(item)).length >= 1,
                 ),
@@ -32,7 +32,7 @@ export const DocSchema = Schema.Unknown.check(
         Schema.Struct({
           a: Schema.optionalKey(Schema.String),
           list: Schema.optionalKey(
-            Schema.Array(Schema.Struct({})).check(
+            Schema.Array(Schema.Record(Schema.String, Schema.Unknown)).check(
               Schema.makeFilter(
                 (input) => input.filter((item) => Schema.is(BaseSchema)(item)).length >= 1,
               ),

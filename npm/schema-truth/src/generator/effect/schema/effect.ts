@@ -495,11 +495,7 @@ export function effect(
    * and a check on the value the node read for each branch, with the message of the branch.
    */
   function conditionalOf(source: JSONSchema) {
-    // `Schema.Struct({})` takes any value but `null`, so a branch that asks for an object alone
-    // is a record.
-    const conditional = conditionalOutsideObject(source, options, {
-      object: { type: 'object', additionalProperties: true },
-    })
+    const conditional = conditionalOutsideObject(source, options)
     if (conditional === undefined) return undefined
     const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
     const isMet = takes(condition, 'input', rest)

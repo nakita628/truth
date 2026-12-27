@@ -5,7 +5,7 @@ import { object } from './object.js'
 
 describe('object', () => {
   it.concurrent.each<[JSONSchema, string]>([
-    [{ type: 'object' }, 'Schema.Struct({})'],
+    [{ type: 'object' }, 'Schema.Record(Schema.String,Schema.Unknown)'],
     [
       { type: 'object', properties: { foo: { type: 'string' } }, required: ['foo'] },
       'Schema.Struct({foo:Schema.String})',

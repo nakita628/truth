@@ -2,7 +2,7 @@ import { Schema } from 'effect'
 
 export const ConditionalSchema = Schema.Struct({
   one: Schema.optionalKey(
-    Schema.Union([Schema.Struct({})]).check(
+    Schema.Union([Schema.Record(Schema.String, Schema.Unknown)]).check(
       Schema.makeFilter(
         (input) =>
           typeof input !== 'object' ||

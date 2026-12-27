@@ -155,9 +155,8 @@ export function object(
       const checks = patternPropertiesFilters().filter((a) => a !== '')
       return checks.length > 0 ? `${record}.check(${checks.join(',')})` : record
     }
-    return schema.additionalProperties === true
-      ? 'Schema.Record(Schema.String,Schema.Unknown)'
-      : 'Schema.Struct({})'
+    // `Schema.Struct({})` takes any value but `null` and `undefined` (#746).
+    return 'Schema.Record(Schema.String,Schema.Unknown)'
   }
 
   const required = new Set(schema.required)
@@ -210,9 +209,12 @@ export function object(
     schema.dependentRequired !== undefined ||
     checksKeys
   const struct = `Schema.Struct({${props.join(',')}})`
+  const record = 'Schema.Record(Schema.String,Schema.Unknown)'
   const rawBase = readsUndeclaredKeys
-    ? `Schema.StructWithRest(${struct},[Schema.Record(Schema.String,Schema.Unknown)])`
-    : struct
+    ? `Schema.StructWithRest(${struct},[${record}])`
+    : props.length === 0 && schema.type !== undefined
+      ? record
+      : struct
   const propsMessage = schema['x-properties-message']
   const partialBase = propsMessage ? wholeValueMessage(rawBase, propsMessage) : rawBase
 

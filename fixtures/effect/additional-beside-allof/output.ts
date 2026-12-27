@@ -89,7 +89,7 @@ export const ClosedSchema = Schema.Struct({
       return true
     }),
   )
-    .pipe(Schema.decodeTo(Schema.Struct({})))
+    .pipe(Schema.decodeTo(Schema.Record(Schema.String, Schema.Unknown)))
     .pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   messaged: Schema.optionalKey(
     Schema.Unknown.check(
