@@ -114,7 +114,7 @@ describe('a pattern written for another engine (#213)', () => {
   it.concurrent.each<[string, string]>([
     // A leading inline flag group is the flag.
     ['(?i)^(pay|details)$', '/^(pay|details)$/i'],
-    [String.raw`(?s)^\s*(\S.*\S|\S)\s*$`, String.raw`/^\s*(\S.*\S|\S)\s*$/s`],
+    [String.raw`(?s)^\s*(\S.*\S|\S)\s*$`, String.raw`/^\s*(\S.*\S|\S)\s*$/su`],
     ['(?m)^a$', '/^a$/m'],
     ['(?si)a', '/a/is'],
     ['(?ii)a', '/a/i'],
@@ -129,7 +129,7 @@ describe('a pattern written for another engine (#213)', () => {
     [String.raw`[\p{IsAlphabetic}\p{IsTitlecase}]`, String.raw`/[\p{Alphabetic}\p{Lt}]/u`],
     // A POSIX class is its ASCII characters.
     [String.raw`\p{Print}+`, String.raw`/[\x20-\x7E]+/`],
-    [String.raw`\P{Print}`, String.raw`/[^\x20-\x7E]/`],
+    [String.raw`\P{Print}`, String.raw`/[^\x20-\x7E]/u`],
     [String.raw`[\p{Alnum}_]`, '/[a-zA-Z0-9_]/'],
     [String.raw`\p{Digit}\p{XDigit}`, '/[0-9][0-9a-fA-F]/'],
     [
@@ -182,5 +182,30 @@ describe('a pattern written for another engine (#213)', () => {
   ])('writes %j for TypeBox, which compiles it with u (#744)', (pattern, option, key) => {
     expect(typeboxPattern(pattern)).toBe(option)
     expect(typeboxPatternKey(pattern)).toBe(key)
+  })
+})
+
+describe('a pattern that can match half of a character (#743)', () => {
+  it.each([
+    ['^.$', '/^.$/u'],
+    ['^[^a]$', '/^[^a]$/u'],
+    [String.raw`^\S$`, String.raw`/^\S$/u`],
+    [String.raw`^[\W]$`, String.raw`/^[\W]$/u`],
+    [String.raw`^\D\-$`, String.raw`/^\D-$/u`],
+    [String.raw`^[\uD800-\uDBFF]`, String.raw`/^[\uD800-\uDBFF]/u`],
+    // `u` refuses it, so it stays as it was.
+    [String.raw`^.\1\2(a)$`, String.raw`/^.\1\2(a)$/`],
+  ])('reads %j by code point where u can', (pattern, expected) => {
+    expect(regexLiteral(pattern)).toBe(expected)
+  })
+
+  it.each([
+    ['^[a.]$', '/^[a.]$/'],
+    [String.raw`^a\.b$`, String.raw`/^a\.b$/`],
+    [String.raw`^\\S$`, String.raw`/^\\S$/`],
+    [String.raw`^[\]^]$`, String.raw`/^[\]^]$/`],
+    ['^[a-z]+$', '/^[a-z]+$/'],
+  ])('leaves %j without u', (pattern, expected) => {
+    expect(regexLiteral(pattern)).toBe(expected)
   })
 })

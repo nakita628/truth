@@ -15,7 +15,7 @@ export const Schema = v.object({
                 v.check(
                   (input) =>
                     typeof input !== 'string' ||
-                    v.safeParse(v.pipe(v.string(), v.regex(/[^A-Za-z0-9_]/)), input).success,
+                    v.safeParse(v.pipe(v.string(), v.regex(/[^A-Za-z0-9_]/u)), input).success,
                 ),
               ),
               input,

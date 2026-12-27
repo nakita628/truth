@@ -78,6 +78,7 @@ import { TuplesSchema as Tuples } from '../prefix-items-shape/output.ts'
 import { BesideSchema as AllOfSiblings } from '../allof-siblings/output.ts'
 import { BesideSchema as UnionBesideType } from '../union-beside-type/output.ts'
 import { ConditionalSchema as Conditional } from '../conditional-beside/output.ts'
+import { GlyphSchema as PatternCodePoints } from '../pattern-code-points/output.ts'
 import { AmountsSchema as Amounts } from '../allof-int64-integer/output.ts'
 import { OrderSchema as DecodedChecksOrder } from '../allof-decoded-checks/output.ts'
 import { QuerySchema as WireScopeChecks } from '../wire-scope-checks/output.ts'
@@ -1750,6 +1751,16 @@ describe('wire-scope-checks: the same in a scope (#724)', () => {
 
   it.each([{tags: ['x']}, {names: ['x', 'y', 'z']}, {names: ['abcd']}, {from: '1', to: '1'}])('rejects %j', (value) => {
     expect(!(WireScopeChecks(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('pattern-code-points: a pattern reads an emoji as one character (#743)', () => {
+  it.each([{}, { one: '😀' }, { one: 'a' }, { few: '😀😀😀' }, { other: '𠮷' }, { solid: '𠮷' }, { names: { '𠮷': 1 } }, { fields: { '𠮷': 'x' } }, { fields: { '𠮷𠮷': 1 } }])('accepts %j', (value) => {
+    expect(!(PatternCodePoints(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ one: '😀😀' }, { few: '😀😀😀😀' }, { other: 'a' }, { solid: ' ' }, { names: { '𠮷𠮷': 1 } }, { fields: { '𠮷': 1 } }])('rejects %j', (value) => {
+    expect(!(PatternCodePoints(value) instanceof type.errors)).toBe(false)
   })
 })
 

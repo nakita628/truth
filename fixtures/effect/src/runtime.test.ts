@@ -64,6 +64,7 @@ import { ShapeSchema as Shape } from '../oneof/output.ts'
 import { ConfigSchema as ReadonlyConfig } from '../readonly/output.ts'
 import { Schema_ as SelfRefSchema } from '../self-reference/output.ts'
 import { PatternsSchema as PatternEngines } from '../pattern-engines/output.ts'
+import { GlyphSchema as PatternCodePoints } from '../pattern-code-points/output.ts'
 import { TuplesSchema as Tuples } from '../prefix-items-shape/output.ts'
 import { ListsSchema as Lists } from '../items-list/output.ts'
 import { BesideSchema as AllOfSiblings } from '../allof-siblings/output.ts'
@@ -1295,6 +1296,16 @@ describe('sibling-object-transform: a transforming combinator is parsed alone (#
   it('checks the sibling key and decodes the int64', () => {
     expect(Schema.decodeUnknownSync(SiblingTransformed)({ a: 'x', id: 5 })).toStrictEqual({ id: 5n })
     expect(() => Schema.decodeUnknownSync(SiblingTransformed)({ id: 5 })).toThrow()
+  })
+})
+
+describe('pattern-code-points: a pattern reads an emoji as one character (#743)', () => {
+  it.each([{}, { one: '😀' }, { one: 'a' }, { few: '😀😀😀' }, { other: '𠮷' }, { solid: '𠮷' }, { names: { '𠮷': 1 } }, { fields: { '𠮷': 'x' } }, { fields: { '𠮷𠮷': 1 } }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(PatternCodePoints)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ one: '😀😀' }, { few: '😀😀😀😀' }, { other: 'a' }, { solid: ' ' }, { names: { '𠮷𠮷': 1 } }, { fields: { '𠮷': 1 } }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(PatternCodePoints)(value)._tag === 'Success').toBe(false)
   })
 })
 
