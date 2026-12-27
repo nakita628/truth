@@ -419,3 +419,54 @@ describe('foldAllOfMembers on a parameter (#762)', () => {
     ])
   })
 })
+
+// A member that reads a number gives a bigint, or the value of a text, so a value beside it is
+// compared there.
+describe('a const or an enum in a member of its own (#739)', () => {
+  const id: JSONSchema = { type: 'integer', format: 'int64' }
+  const isId = (member: JSONSchema) => member.$ref !== undefined || member.format === 'int64'
+  const definitions = { Id: id, Small: { ...id, maximum: 3 } }
+
+  it.each<[string, readonly JSONSchema[], boolean, readonly JSONSchema[]]>([
+    ['joins an int64', [id, { const: 5 }], false, [{ ...id, const: 5 }]],
+    [
+      'joins one that is named',
+      [{ $ref: '#/$defs/Id' }, { enum: [5] }],
+      false,
+      [{ ...id, enum: [5] }],
+    ],
+    [
+      'is a condition beside other keywords',
+      [{ $ref: '#/$defs/Small' }, { const: 5, 'x-const-message': 'five' }],
+      false,
+      [
+        {
+          ...id,
+          maximum: 3,
+          not: { not: { const: 5, 'x-const-message': 'five' } },
+          'x-not-message': 'five',
+        },
+      ],
+    ],
+    [
+      'joins what a text is read as',
+      [{ const: true }, { type: 'boolean' }],
+      true,
+      [{ type: 'boolean', const: true }],
+    ],
+    [
+      'stays beside a string',
+      [{ type: 'string' }, { const: 'a' }],
+      true,
+      [{ type: 'string' }, { const: 'a' }],
+    ],
+    [
+      'stays beside a number that is sent',
+      [{ type: 'integer' }, { const: 5 }],
+      false,
+      [{ type: 'integer' }, { const: 5 }],
+    ],
+  ])('%s', (_, members, isWire, expected) => {
+    expect(foldAllOfMembers(members, isWire, isId, definitions)).toStrictEqual(expected)
+  })
+})
