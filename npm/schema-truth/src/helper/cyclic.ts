@@ -44,7 +44,11 @@ export function hasRootSelfReference(
   schema: JSONSchema,
   isSelfRef: (ref: string) => boolean = isRootRef,
 ) {
-  for (const node of walkSchema(schema, { skipDefinitions: true, skipRoot: true })) {
+  for (const node of walkSchema(schema, {
+    skipData: true,
+    skipDefinitions: true,
+    skipRoot: true,
+  })) {
     if (typeof node.$ref === 'string' && isSelfRef(node.$ref)) return true
   }
   return false
