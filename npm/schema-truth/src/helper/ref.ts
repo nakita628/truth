@@ -1,5 +1,6 @@
 import { DEFAULT_ROOT_NAME, DEFINITION_REF_PREFIXES } from '../constants/index.js'
 import { isDeepLocalPointer, isRootRef } from '../guard/index.js'
+import type { EmitOptions } from '../options/index.js'
 import { safeDecode } from '../utils/index.js'
 import { schemaConstNamer } from './document.js'
 import { resolveOpenAPIRef } from './identifier.js'
@@ -18,11 +19,11 @@ export function refTarget(
   ref: string,
   rootName: string,
   isDocument: boolean,
-  openapi: boolean | undefined,
+  options: EmitOptions | undefined,
 ) {
   if (isRootRef(ref)) return { kind: 'lazy', name: rootName } as const
   if (isDeepLocalPointer(ref)) return { kind: 'unknown' } as const
-  if (openapi) {
+  if (options?.openapi) {
     const resolved = resolveOpenAPIRef(ref)
     if (resolved) {
       return resolved === rootName || isDocument
@@ -30,7 +31,7 @@ export function refTarget(
         : ({ kind: 'value', name: resolved } as const)
     }
   }
-  const toName = schemaConstNamer(openapi)
+  const toName = schemaConstNamer(options?.openapi, options?.constNames)
   const declared = (name: string) => {
     if (name === rootName || isDocument) return { kind: 'lazy', name } as const
     if (rootName === DEFAULT_ROOT_NAME) return { kind: 'value', name } as const
