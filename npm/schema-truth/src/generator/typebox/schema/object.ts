@@ -294,14 +294,17 @@ export function object(
   }
 
   if (!schema.properties) {
-    // An open object a keyword reads the keys of is checked as an object with those options.
+    // An open object is a record of any value, unless a keyword reads its keys: then it is an
+    // object with those options.
     if (schema.additionalProperties === true && !readsObjectKeys(schema)) {
-      const anyOpts = [
+      const recordOpts = [
         ...typeboxRefOpt(options?.ref),
         ...typeboxMetaOpts(schema),
         ...typeboxDefaultOpt(schema, false, options?.definitions),
       ]
-      return anyOpts.length === 0 ? 'Type.Any()' : `Type.Any({${anyOpts.join(',')}})`
+      return recordOpts.length === 0
+        ? 'Type.Record(Type.String(),Type.Any())'
+        : `Type.Record(Type.String(),Type.Any(),{${recordOpts.join(',')}})`
     }
     const emptyOpts = [
       ...typeboxRefOpt(options?.ref),

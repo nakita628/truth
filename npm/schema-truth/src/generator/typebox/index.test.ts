@@ -560,7 +560,7 @@ export type Loose = Static<typeof LooseSchema>`
     })
     const expected = `import { Type, type Static } from 'typebox'
 
-export const AnyObjSchema = Type.Any()
+export const AnyObjSchema = Type.Record(Type.String(),Type.Any())
 
 export type AnyObj = Static<typeof AnyObjSchema>`
     expect(result).toBe(expected)

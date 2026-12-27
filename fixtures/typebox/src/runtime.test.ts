@@ -37,6 +37,7 @@ import { LabelsSchema as RecordRequired } from '../record-required/output.ts'
 import { ClosedSchema as AdditionalBesideAllOf } from '../additional-beside-allof/output.ts'
 import { RefSiblingsSchema as RefSiblings } from '../ref-siblings/output.ts'
 import { UntypedSchema as Untyped } from '../untyped-keywords/output.ts'
+import { EventSchema as OpenObject } from '../open-object/output.ts'
 import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.ts'
 import { DefaultsSchema as Defaults } from '../default-emitted/output.ts'
 import { SizesSchema as Sizes } from '../fixed-width-range/output.ts'
@@ -1124,6 +1125,16 @@ describe('wire-number', () => {
   ])('rejects %s=%s, outside the range of its format', (key, text) => {
     expect(Value.Check(WireNumberQuery, { [key]: text })).toBe(false)
     expect(() => Value.Decode(WireNumberQuery, { [key]: text })).toThrow()
+  })
+})
+
+describe('open-object: a value that is not an object is refused (#748)', () => {
+  it.each([{}, { extra: {} }, { extra: { a: 1, b: 'x' } }, { note: { a: 1 } }, { either: null }, { either: { a: 1 } }])('accepts %j', (value) => {
+    expect(Value.Check(OpenObject, value)).toBe(true)
+  })
+
+  it.each([{ extra: 'x' }, { extra: 1 }, { extra: null }, { extra: [] }, { note: 'x' }, { either: 1 }])('rejects %j', (value) => {
+    expect(Value.Check(OpenObject, value)).toBe(false)
   })
 })
 

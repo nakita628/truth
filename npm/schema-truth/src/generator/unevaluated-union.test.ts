@@ -230,7 +230,7 @@ describe('key keywords beside a union (#388)', () => {
         unevaluatedProperties: false,
       }),
     ).toBe(
-      'Type.Intersect([Type.Union([Type.Any(),Type.Object({a:Type.Optional(Type.String())}),Type.Object({d:Type.Optional(Type.Number())})]),Type.Object({},{patternProperties:{"^x":Type.String()}})])',
+      'Type.Intersect([Type.Union([Type.Record(Type.String(),Type.Any()),Type.Object({a:Type.Optional(Type.String())}),Type.Object({d:Type.Optional(Type.Number())})]),Type.Object({},{patternProperties:{"^x":Type.String()}})])',
     )
   })
 
