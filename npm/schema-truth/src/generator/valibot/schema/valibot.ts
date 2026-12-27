@@ -86,6 +86,7 @@ import {
   makeSafeKey,
   valibotInt64Input,
   valibotWireNumberMetadata,
+  withKeysOfNot,
 } from '../../../helper/index.js'
 import type { ValibotWrapOptions } from '../../../helper/index.js'
 import { regexScope } from '../../../helper/regex.js'
@@ -638,7 +639,7 @@ export function valibot(
       // The keywords beside `not` still hold, with or without a `type` among them (#653): the
       // predicate narrows what they take, not any value. Beside nothing that takes fewer values
       // than any, the node is the predicate alone.
-      const base = valibot(withoutNot, rootName, isValibot, options)
+      const base = valibot(withKeysOfNot(withoutNot, inner), rootName, isValibot, options)
       if (withoutNot.type !== undefined || base !== valibotWrap('v.any()', withoutNot)) {
         return predicate ? appendPipe(base, [`v.check(${predicate}${errorPart})`]) : base
       }

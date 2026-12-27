@@ -1,0 +1,70 @@
+{
+  "title": "Upload",
+  "type": "object",
+  "properties": {
+    "file": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "not": {
+        "required": [
+          "url"
+        ]
+      }
+    },
+    "range": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "integer"
+        },
+        "to": {
+          "type": "integer"
+        }
+      },
+      "not": {
+        "minProperties": 3
+      }
+    },
+    "owner": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "name"
+            ]
+          },
+          {
+            "properties": {
+              "id": {
+                "const": 0
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "not": {
+    "$ref": "#/$defs/Legacy"
+  },
+  "$defs": {
+    "Legacy": {
+      "required": [
+        "legacy"
+      ]
+    }
+  }
+}

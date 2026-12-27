@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { notPredicate, soleKeyword, splitMemberNots, valueListLiteral } from './not.js'
+import {
+  notPredicate,
+  soleKeyword,
+  splitMemberNots,
+  valueListLiteral,
+  withKeysOfNot,
+} from './not.js'
 
 describe('valueListLiteral', () => {
   it.concurrent.each<[readonly unknown[], boolean, string]>([
@@ -66,5 +72,29 @@ describe('splitMemberNots (#723)', () => {
       members: [{ allOf: [{ anyOf: [text] }], nullable: true }],
       owners: [{ ...union, nullable: true }],
     })
+  })
+})
+
+describe('withKeysOfNot (#767)', () => {
+  const node: JSONSchema = { type: 'object', properties: { a: { type: 'integer' } } }
+
+  it.each<JSONSchema>([
+    { required: ['b'] },
+    { properties: { b: { type: 'string' } } },
+    { minProperties: 2 },
+    { dependentRequired: { a: ['b'] } },
+    { dependentSchemas: { a: { required: ['b'] } } },
+    { anyOf: [{ required: ['a'] }, { not: { required: ['b'] } }] },
+    { $ref: '#/$defs/B' },
+  ])('opens the object for %j', (not) => {
+    expect(withKeysOfNot(node, not)).toStrictEqual({ ...node, additionalProperties: true })
+  })
+
+  it.each<[string, JSONSchema, JSONSchema]>([
+    ['a not on declared keys', node, { properties: { a: { const: 1 } }, required: ['a'] }],
+    ['a closed object', { ...node, additionalProperties: false }, { required: ['b'] }],
+    ['a node of another type', { type: 'integer' }, { required: ['b'] }],
+  ])('leaves %s', (_name, schema, not) => {
+    expect(withKeysOfNot(schema, not)).toBe(schema)
   })
 })
