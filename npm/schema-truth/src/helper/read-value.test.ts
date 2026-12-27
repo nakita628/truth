@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { onBigints, onReadValue } from './read-value.js'
+import { elementRead, onBigints, onReadValue } from './read-value.js'
 
 describe('onReadValue (#724)', () => {
   const small: JSONSchema = { type: 'integer', maximum: 2 }
@@ -140,5 +140,19 @@ describe('onBigints (#761)', () => {
     ['a node with a combinator', { ...id, anyOf: [{ minimum: 1 }] }, { maximum: 2 }],
   ])('gives the schema back for %s', (_name, node, schema) => {
     expect(onBigints(schema, node, definitions)).toBe(schema)
+  })
+})
+
+describe('elementRead (#768)', () => {
+  const id: JSONSchema = { type: 'integer', format: 'int64' }
+  const count: JSONSchema = { type: 'integer' }
+
+  it.each<[string, JSONSchema, JSONSchema]>([
+    ['the items of a list', { items: id }, id],
+    ['a prefix and items that read bigints', { prefixItems: [id], items: id }, id],
+    ['nothing where the two differ', { prefixItems: [count], items: id }, {}],
+    ['nothing for a list of any value', {}, {}],
+  ])('is %s', (_name, list, expected) => {
+    expect(elementRead(list, undefined)).toStrictEqual(expected)
   })
 })

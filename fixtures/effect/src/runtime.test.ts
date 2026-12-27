@@ -66,6 +66,7 @@ import { CounterSchema as BigintNumberCounter } from '../bigint-number-type/outp
 import { AmountsSchema as Amounts } from '../allof-int64-integer/output.ts'
 import { SettingsSchema as AllOfMemberDefault } from '../allof-member-default/output.ts'
 import { IdsSchema as Int64ArrayDefault } from '../int64-array-default/output.ts'
+import { RowSchema as PrefixItemsContains } from '../prefix-items-contains/output.ts'
 import { DigitsSchema as DigitDefaults } from '../int64-digit-default/output.ts'
 import { SearchSchema as TypeList } from '../type-list/output.ts'
 import { BatchSchema as Batch } from '../ref-array-items/output.ts'
@@ -1385,6 +1386,16 @@ describe('type-list: a list of types with an array or an object takes each of th
 
   it.each([{ tags: 'a' }, { tags: [1] }, { tags: 1 }, { owner: {} }, { owner: 1 }, { limit: 0 }, { limit: true }, { node: ['a'] }, { node: {} }, { node: 'a' }])('rejects %j', (value) => {
     expect(Schema.decodeUnknownResult(TypeList)(value)._tag === 'Success').toBe(false)
+  })
+})
+
+describe('prefix-items-contains: a contains checks a tuple too (#768)', () => {
+  it.each([{}, { open: [3] }, { open: [1, 3] }, { rest: [5, 1, 6] }, { closed: [0, 1] }, { ids: [1, 3] }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(PrefixItemsContains)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ open: [] }, { open: [1, 2] }, { rest: [5, 1] }, { closed: [1, 2] }, { closed: [0, 0] }, { ids: [1, 2] }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(PrefixItemsContains)(value)._tag === 'Success').toBe(false)
   })
 })
 

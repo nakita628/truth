@@ -1,0 +1,65 @@
+{
+  "title": "Row",
+  "type": "object",
+  "properties": {
+    "open": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer"
+        }
+      ],
+      "contains": {
+        "const": 3
+      }
+    },
+    "rest": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer"
+        }
+      ],
+      "items": {
+        "type": "integer"
+      },
+      "contains": {
+        "minimum": 5
+      },
+      "minContains": 2
+    },
+    "closed": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "contains": {
+        "const": 0
+      },
+      "maxContains": 1
+    },
+    "ids": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer",
+          "format": "int64"
+        }
+      ],
+      "items": {
+        "type": "integer",
+        "format": "int64"
+      },
+      "contains": {
+        "const": 3
+      }
+    }
+  }
+}

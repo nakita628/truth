@@ -5,7 +5,9 @@ export const OrderSchema = Type.Object({
   none: Type.Optional(Type.Array(Type.Never())),
   closed: Type.Optional(Type.Array(Type.Never())),
   open: Type.Optional(Type.Array(Type.Any())),
-  tagged: Type.Optional(Type.Array(Type.Union([Type.String(), Type.Number()]))),
+  tagged: Type.Optional(
+    Type.Array(Type.Union([Type.String(), Type.Number()]), { contains: Type.String() }),
+  ),
   evaluated: Type.Optional(
     Type.Intersect([
       Type.Array(Type.Any()),

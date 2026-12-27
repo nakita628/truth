@@ -79,6 +79,7 @@ import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
 import { BatchSchema as Batch } from '../ref-array-items/output.ts'
 import { RefSiblingsSchema as RefSiblings } from '../ref-siblings/output.ts'
 import { QuerySchema as WireUnionRefMorph } from '../wire-union-ref-morph/output.ts'
+import { RowSchema as PrefixItemsContains } from '../prefix-items-contains/output.ts'
 import { UntypedSchema as Untyped } from '../untyped-keywords/output.ts'
 import { TypedInheritedSchema as TypedInherited } from '../required-inherited-typed/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
@@ -1757,6 +1758,16 @@ describe('sibling-object-transform: a transforming combinator is parsed alone (#
     // ArkType's objects keep undeclared keys, so `a` stays.
     expect(SiblingTransformed({ a: 'x', id: 5 })).toStrictEqual({ a: 'x', id: 5n })
     expect(SiblingTransformed({ id: 5 })).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('prefix-items-contains: a contains checks a tuple too (#768)', () => {
+  it.each([{}, { open: [3] }, { open: [1, 3] }, { rest: [5, 1, 6] }, { closed: [0, 1] }, { ids: [1, 3] }])('accepts %j', (value) => {
+    expect(!(PrefixItemsContains(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ open: [] }, { open: [1, 2] }, { rest: [5, 1] }, { closed: [1, 2] }, { closed: [0, 0] }, { ids: [1, 2] }])('rejects %j', (value) => {
+    expect(!(PrefixItemsContains(value) instanceof type.errors)).toBe(false)
   })
 })
 
