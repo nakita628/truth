@@ -825,6 +825,7 @@ export function effect(
         isWireCoerced,
         (member) => bigintFormatOf(member, options?.definitions, isBigintSchema) !== undefined,
         options?.definitions,
+        true,
       )
       const distributed = distributedUnion(members, options?.definitions)
       const schemas = (distributed === undefined ? members : [distributed]).map((s) =>
