@@ -1,5 +1,13 @@
 # schema-truth
 
+## 0.27.14
+
+### Patch Changes
+
+- [#796](https://github.com/nakita628/truth/pull/796) [`530e7f6`](https://github.com/nakita628/truth/commit/530e7f65f8461e037e1fd0226f00704d1bfb396f) Thanks [@nakita628](https://github.com/nakita628)! - An `x-normalize` that is not `NFC`, `NFD`, `NFKC` or `NFKD` is left out. The generated schema threw for every value, or did not load.
+
+- [#794](https://github.com/nakita628/truth/pull/794) [`25b7031`](https://github.com/nakita628/truth/commit/25b7031299ae2287fd77e630a8e6a7523c4b0207) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect, ArkType: a `pattern` with a `.`, a negated class, `\S`, `\W` or `\D` reads a character above U+FFFF, such as an emoji, as one character and not as two.
+
 ## 0.27.13
 
 ### Patch Changes
