@@ -100,29 +100,29 @@ export function zod(
    * `undefined` when the inner schema has none this generator can express.
    */
   function zodNotPredicate(refused: JSONSchema, parent: JSONSchema, isJoined = false) {
-    const [inner] = onReadValue(refused, options)
-    const read = onBigints(inner, parent, options?.definitions)
-    if (read.$ref) return undefined
+    const [given] = onReadValue(refused, options)
+    const inner = onBigints(given, parent, options?.definitions)
+    if (inner.$ref) return undefined
     const bigint = isBigintFormat(parent)
     // What a combinator reads (`isJoined`) has the types of its members, and TypeScript refuses
     // to compare it with a value none of them has, so `val` is read as `unknown` there.
     const argument = isJoined ? 'val: unknown' : 'val'
-    const shared = notPredicate(inner, 'val', argument, bigint)
+    const shared = notPredicate(given, 'val', argument, bigint)
     if (shared !== undefined) return shared
-    if (soleKeyword(inner) === 'enum' && inner.enum?.every(isPrimitive) === true) {
-      const list = valueListLiteral(inner.enum, bigint)
+    if (soleKeyword(given) === 'enum' && given.enum?.every(isPrimitive) === true) {
+      const list = valueListLiteral(given.enum, bigint)
       // `includes` takes no `unknown`, which `val` is ahead of a combinator too.
       if (hasCombinator(parent)) return `(${argument}) => !${list}.some((item) => item === val)`
       // On a nullable parent `val` may be `null`, which a list without `null` does not take as
       // an argument of `includes`; `null` is not among those values, so it passes the `not`.
-      return isNullable(parent) && !inner.enum.includes(null)
+      return isNullable(parent) && !given.enum.includes(null)
         ? `(val) => val === null || !${list}.includes(val)`
         : `(val) => !${list}.includes(val)`
     }
     // Anything else is refused when the inner schema, read whole, takes the value. An inner
     // schema this generator reads as any value (an unknown keyword, a `format` with no type)
     // is left out: refusing every value for a keyword it cannot check would be worse.
-    const whole = zod(read)
+    const whole = zod(inner)
     return whole === 'z.any()' ? undefined : `(val) => !${whole}.safeParse(val).success`
   }
 
