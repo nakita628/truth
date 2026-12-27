@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.27.17
+
+### Patch Changes
+
+- [#803](https://github.com/nakita628/truth/pull/803) [`fd0da11`](https://github.com/nakita628/truth/commit/fd0da11f1536dfaa28e248dc4dfdd78d802b96fb) Thanks [@nakita628](https://github.com/nakita628)! - An object `default` beside an `allOf`, `anyOf` or `oneOf` keeps the keys every part of the schema declares, and so does one on an `allOf` of objects. Only the keys of one part were kept, so the output had a type error or the default was left out. A default that lacks a key one of the parts requires is dropped.
+
 ## 0.27.16
 
 ### Patch Changes
