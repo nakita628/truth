@@ -85,6 +85,7 @@ import {
   wholeValueMessage,
   withKeysOfNot,
   elementRead,
+  withHeldObjectType,
 } from '../../../helper/index.js'
 import type { EffectWrapOptions, SchemaDefinitions } from '../../../helper/index.js'
 import { regexScope } from '../../../helper/regex.js'
@@ -607,7 +608,10 @@ export function effect(
     // Object keywords beside a combinator hold the keys the node names. The object member is
     // checked on the input, before the combinator decodes it and drops a key it does not
     // declare; the combinator then decodes the value, its defaults and transforms included.
-    const split = objectBesideCombinator(current, options?.definitions)
+    const split = objectBesideCombinator(
+      withHeldObjectType(current, options?.definitions),
+      options?.definitions,
+    )
     // A combinator that only checks merges with the object member, sibling keys and defaults
     // kept, as an `allOf` does (#261). One that keeps `unevaluatedProperties` refuses a key on
     // the input it decodes, which `Schema.is` on a merged member never reads (#321).

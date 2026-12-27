@@ -63,6 +63,7 @@ import {
   typeboxMetaOpts,
   typeboxRefOpt,
   examplesOf,
+  withHeldObjectType,
 } from '../../../helper/index.js'
 import type { SchemaDefinitions } from '../../../helper/index.js'
 import type { TypeboxOptions } from '../../../options/index.js'
@@ -563,7 +564,13 @@ export function typebox(
     ]
     return `Type.Intersect([${typebox(rest, rootName, isTypebox, options)},Type.Unsafe<unknown>({${keywords.join(',')}})])`
   }
-  const split = isWireUnion ? undefined : objectBesideCombinator(schema, options?.definitions, true)
+  const split = isWireUnion
+    ? undefined
+    : objectBesideCombinator(
+        withHeldObjectType(schema, options?.definitions),
+        options?.definitions,
+        true,
+      )
   if (split !== undefined) return typebox(split, rootName, isTypebox, options)
 
   // A name emitted inside `Type.Cyclic($defs, root)` can only be reached by

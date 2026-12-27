@@ -66,6 +66,7 @@ import { BrandedTypesSchema as BrandedTypes } from '../brand/output.ts'
 import { ASchema as CircularA } from '../circular/output.ts'
 import { ASchema as DefinitionsA } from '../definitions/output.ts'
 import { AnimalSchema as DiscriminatedAnimal } from '../discriminated-union/output.ts'
+import { LookupSchema as ObjectTypeBesideUnion } from '../object-type-beside-union/output.ts'
 import { UserSchema as ErrorMessagesUser } from '../error-messages/output.ts'
 import { CodeSchema as LengthMessageCode } from '../length-message/output.ts'
 import { RowSchema as PrefixItemsContains } from '../prefix-items-contains/output.ts'
@@ -1534,6 +1535,16 @@ describe('combinator-beside (#321)', () => {
     [{ any: 1 }, ['a string or a boolean']],
   ])('%j reports x-error-message beside the combinator', (value, expected) => {
     expect(messages(value)).toStrictEqual(expected)
+  })
+})
+
+describe('object-type-beside-union: the type holds beside a combinator (#738)', () => {
+  it.each([{}, { key: { id: 1 } }, { key: { slug: 'h' } }, { key: { id: 1, slug: 'h' } }, { maybe: null }, { maybe: { id: 1 } }, { both: { id: 1, slug: 'h' } }])('accepts %j', (value) => {
+    expect(ObjectTypeBesideUnion.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ key: null }, { key: 'x' }, { key: true }, { key: 42 }, { key: [] }, { key: {} }, { maybe: 'x' }, { maybe: [] }, { maybe: {} }, { both: 'x' }, { both: { id: 1 } }])('rejects %j', (value) => {
+    expect(ObjectTypeBesideUnion.safeParse(value).success).toBe(false)
   })
 })
 

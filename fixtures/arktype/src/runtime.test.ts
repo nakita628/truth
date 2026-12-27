@@ -84,6 +84,7 @@ import { BatchSchema as Batch } from '../ref-array-items/output.ts'
 import { RefSiblingsSchema as RefSiblings } from '../ref-siblings/output.ts'
 import { QuerySchema as WireUnionRefMorph } from '../wire-union-ref-morph/output.ts'
 import { RowSchema as PrefixItemsContains } from '../prefix-items-contains/output.ts'
+import { LookupSchema as ObjectTypeBesideUnion } from '../object-type-beside-union/output.ts'
 import { UntypedSchema as Untyped } from '../untyped-keywords/output.ts'
 import { TypedInheritedSchema as TypedInherited } from '../required-inherited-typed/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
@@ -1813,6 +1814,16 @@ describe('prefix-items-contains: a contains checks a tuple too (#768)', () => {
 
   it.each([{ open: [] }, { open: [1, 2] }, { rest: [5, 1] }, { closed: [1, 2] }, { closed: [0, 0] }, { ids: [1, 2] }])('rejects %j', (value) => {
     expect(!(PrefixItemsContains(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('object-type-beside-union: the type holds beside a combinator (#738)', () => {
+  it.each([{}, { key: { id: 1 } }, { key: { slug: 'h' } }, { key: { id: 1, slug: 'h' } }, { maybe: null }, { maybe: { id: 1 } }, { both: { id: 1, slug: 'h' } }])('accepts %j', (value) => {
+    expect(!(ObjectTypeBesideUnion(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ key: null }, { key: 'x' }, { key: true }, { key: 42 }, { key: [] }, { key: {} }, { maybe: 'x' }, { maybe: [] }, { maybe: {} }, { both: 'x' }, { both: { id: 1 } }])('rejects %j', (value) => {
+    expect(!(ObjectTypeBesideUnion(value) instanceof type.errors)).toBe(false)
   })
 })
 

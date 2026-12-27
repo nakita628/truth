@@ -3,6 +3,7 @@ import { isDefaultOnlyMember, isJSONValue, isRecord } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { normalizeTypes } from '../utils/index.js'
 import { coerceDefault, definitionOf } from './default.js'
+import { isWithinTypes } from './sanitize.js'
 import type { SchemaDefinitions } from './schema.js'
 import { evaluatedProperties, withoutShadowedUnevaluated } from './unevaluated.js'
 
@@ -363,7 +364,14 @@ export function objectBesideCombinator(
   // Open, so the keys a combinator member reads are still there when it is checked (Effect
   // decodes the member first). A value that is not an object is spelled by its types, which
   // every target emits (TypeBox has no `not`).
-  const objectMember: JSONSchema = { ...objectKeys, type: 'object', additionalProperties: true }
+  // An empty `properties` says no more, and TypeBox drops every key of an object with one.
+  const isEmpty = schema.properties !== undefined && Object.keys(schema.properties).length === 0
+  const { properties: _none, ...withoutProperties } = objectKeys
+  const objectMember: JSONSchema = {
+    ...(isEmpty ? withoutProperties : objectKeys),
+    type: 'object',
+    additionalProperties: true,
+  }
   const nonObjects: readonly JSONSchema[] = [
     { type: 'string' },
     { type: 'number' },
@@ -380,6 +388,40 @@ export function objectBesideCombinator(
     ...(schema.nullable !== undefined && { nullable: schema.nullable }),
     allOf: [isObject ? objectMember : { anyOf: [...nonObjects, objectMember] }, named],
   }
+}
+
+/**
+ * A node of `type: 'object'` (or that and `null`) beside a combinator that lets a value of
+ * another type through, with an empty `properties`, so that {@link objectBesideCombinator}
+ * splits it: the generators emit the combinator from its members only, and one that is only
+ * `required` takes `'x'` (#738). Any other node is returned as it is. A `$ref` that names no
+ * definition is taken to hold objects.
+ */
+export function withHeldObjectType(
+  schema: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+): JSONSchema {
+  if (schema.properties !== undefined) return schema
+  const types = normalizeTypes(schema.type)
+  if (!types.includes('object') || types.some((type) => type !== 'object' && type !== 'null')) {
+    return schema
+  }
+  const taken = schema.nullable === true ? [...types, 'null'] : types
+  const isHeld = (member: JSONSchema) =>
+    (member.$ref !== undefined && definitionOf(member.$ref, definitions) === undefined) ||
+    // `properties` with no `type` is read as an object.
+    (member.type === undefined && member.properties !== undefined) ||
+    isWithinTypes(member, taken, definitions)
+  const { allOf, anyOf, oneOf } = schema
+  if (allOf === undefined && anyOf === undefined && oneOf === undefined) return schema
+  if (
+    allOf?.some(isHeld) === true ||
+    anyOf?.every(isHeld) === true ||
+    oneOf?.every(isHeld) === true
+  ) {
+    return schema
+  }
+  return { ...schema, properties: {} }
 }
 
 /**

@@ -68,6 +68,7 @@ import { BesideSchema as UnionBesideType } from '../union-beside-type/output.ts'
 import { ConditionalSchema as Conditional } from '../conditional-beside/output.ts'
 import { CounterSchema as BigintNumberCounter } from '../bigint-number-type/output.ts'
 import { AmountsSchema as Amounts } from '../allof-int64-integer/output.ts'
+import { LookupSchema as ObjectTypeBesideUnion } from '../object-type-beside-union/output.ts'
 import { SettingsSchema as AllOfMemberDefault } from '../allof-member-default/output.ts'
 import { IdsSchema as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { RowSchema as PrefixItemsContains } from '../prefix-items-contains/output.ts'
@@ -1366,6 +1367,16 @@ describe('wire-const-union-ref-enum: a $ref or one-value enum member reads as it
   })
   it('refuses a text no member reads', () => {
     expect(() => decodeQuery({ level: '2' })).toThrow()
+  })
+})
+
+describe('object-type-beside-union: the type holds beside a combinator (#738)', () => {
+  it.each([{}, { key: { id: 1 } }, { key: { slug: 'h' } }, { key: { id: 1, slug: 'h' } }, { maybe: null }, { maybe: { id: 1 } }, { both: { id: 1, slug: 'h' } }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(ObjectTypeBesideUnion)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ key: null }, { key: 'x' }, { key: true }, { key: 42 }, { key: [] }, { key: {} }, { maybe: 'x' }, { maybe: [] }, { maybe: {} }, { both: 'x' }, { both: { id: 1 } }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(ObjectTypeBesideUnion)(value)._tag === 'Success').toBe(false)
   })
 })
 

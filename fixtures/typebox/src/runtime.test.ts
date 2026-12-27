@@ -45,6 +45,7 @@ import { MetadataSchema as Metadata } from '../pattern-hex/output.ts'
 import { CombinedSchema as AllofCombined } from '../allof/output.ts'
 import { StringOrNumberSchema as AnyofStringOrNumber } from '../anyof/output.ts'
 import { ASchema as CircularA } from '../circular/output.ts'
+import { LookupSchema as ObjectTypeBesideUnion } from '../object-type-beside-union/output.ts'
 import { ASchema as DefinitionsA } from '../definitions/output.ts'
 import { PetSchema as DiscriminatedPet } from '../discriminated-union/output.ts'
 import { SearchSchema as TypeList } from '../type-list/output.ts'
@@ -1246,6 +1247,16 @@ describe('sibling-object-keys (#179)', () => {
     { stringOrObject: { a: 1 } },
   ])('rejects %j', (value) => {
     expect(Value.Check(SiblingObjectKeys, value)).toBe(false)
+  })
+})
+
+describe('object-type-beside-union: the type holds beside a combinator (#738)', () => {
+  it.each([{}, { key: { id: 1 } }, { key: { slug: 'h' } }, { key: { id: 1, slug: 'h' } }, { maybe: null }, { maybe: { id: 1 } }, { both: { id: 1, slug: 'h' } }])('accepts %j', (value) => {
+    expect(Value.Check(ObjectTypeBesideUnion, value)).toBe(true)
+  })
+
+  it.each([{ key: null }, { key: 'x' }, { key: true }, { key: 42 }, { key: [] }, { key: {} }, { maybe: 'x' }, { maybe: [] }, { maybe: {} }, { both: 'x' }, { both: { id: 1 } }])('rejects %j', (value) => {
+    expect(Value.Check(ObjectTypeBesideUnion, value)).toBe(false)
   })
 })
 
