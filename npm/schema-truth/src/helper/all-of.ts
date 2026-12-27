@@ -288,6 +288,53 @@ function isCheckMember(member: JSONSchema) {
   )
 }
 
+/** The keywords that check a value of any type, or the keys of an object, and give nothing. */
+const OBJECT_CHECKS: ReadonlySet<string> = new Set([
+  'type',
+  'required',
+  'minProperties',
+  'maxProperties',
+  'dependentRequired',
+  'dependentSchemas',
+  'patternProperties',
+  'propertyNames',
+  'if',
+  'then',
+  'else',
+  'not',
+])
+
+/**
+ * Whether an `allOf` member beside an object only checks the value: {@link isCheckMember}, the
+ * keywords of an object that declare no property, a condition, or a union of such members. Zod
+ * and Valibot gave the object back as it was sent, which does not merge with one whose `int64`
+ * property is read as a bigint (#800).
+ */
+function isObjectCheck(
+  member: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+  seen: readonly string[] = [],
+): boolean {
+  if (isCheckMember(member)) return true
+  const { $ref } = member
+  if ($ref !== undefined) {
+    const definition = seen.includes($ref) ? undefined : definitionOf($ref, definitions)
+    const isAlone = decidingKeywords(member).every((key) => key === '$ref')
+    return (
+      isAlone && definition !== undefined && isObjectCheck(definition, definitions, [...seen, $ref])
+    )
+  }
+  if (member.type !== undefined && member.type !== 'object') return false
+  const keywords = decidingKeywords(member)
+  return (
+    keywords.some((key) => key !== 'type') &&
+    keywords.every((key) => {
+      if (key !== 'anyOf' && key !== 'oneOf' && key !== 'allOf') return OBJECT_CHECKS.has(key)
+      return member[key]?.every((item) => isObjectCheck(item, definitions, seen)) === true
+    })
+  )
+}
+
 /**
  * The members without the keywords that hold no value the others take: a `minItems` beside a
  * member of type `string` lets every string through (Validation 2020-12 §6.4).
@@ -340,8 +387,13 @@ function withoutVacuous(
  * bigint is checked by its own reader.
  */
 function onSentValue(members: readonly JSONSchema[], definitions: SchemaDefinitions | undefined) {
-  const checks = members.filter(isCheckMember)
-  const readers = members.filter((member) => !isCheckMember(member))
+  const isObject = members
+    .flatMap(withoutNesting)
+    .some((member) => resolved(member, definitions)?.properties !== undefined)
+  const isCheck = (member: JSONSchema) =>
+    isObject ? isObjectCheck(member, definitions) : isCheckMember(member)
+  const checks = members.filter(isCheck)
+  const readers = members.filter((member) => !isCheck(member))
   const isScalar = readers.every((reader) => {
     const type = resolved(reader, definitions)?.type
     return type === 'integer' || type === 'number'

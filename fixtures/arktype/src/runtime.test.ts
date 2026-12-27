@@ -93,6 +93,7 @@ import { TypedInheritedSchema as TypedInherited } from '../required-inherited-ty
 import { Schema as SimpleSchema } from '../simple/output.ts'
 import { SearchSchema as TypeList } from '../type-list/output.ts'
 import { QuerySchema as WireQuery } from '../wire-query/output.ts'
+import { RequestSchema as Int64RequiredMember } from '../int64-required-member/output.ts'
 import { QuerySchema as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { QuerySchema as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { QuerySchema as WireEnumInt64 } from '../wire-enum-int64/output.ts'
@@ -1953,6 +1954,16 @@ describe('items-list (#242)', () => {
 
   it.each([[[1]], [['a', 'b']], [['a', 1, 'c']]])('invalid: %j', (value) => {
     expect(ItemsListPair(value)).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('int64-required-member: a member that only checks an object merges with its int64 (#800)', () => {
+  it.each([{ first: { id: 1 } }, { first: { id: 0 } }, { last: { id: -2 } }, { named: { id: 1 } }, { count: { id: 1, name: 'a' } }, { either: { id: 1 } }, { either: { name: 'a' } }, { nested: { id: 1, name: 'a' } }])('accepts %j', (value) => {
+    expect(!(Int64RequiredMember(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ first: {} }, { first: { id: null } }, { last: { id: 'bad' } }, { last: {} }, { named: {} }, { count: { id: 1 } }, { either: {} }, { nested: { id: 1 } }])('rejects %j', (value) => {
+    expect(!(Int64RequiredMember(value) instanceof type.errors)).toBe(false)
   })
 })
 
