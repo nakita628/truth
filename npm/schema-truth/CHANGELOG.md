@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.27.22
+
+### Patch Changes
+
+- [#812](https://github.com/nakita628/truth/pull/812) [`72dc3cc`](https://github.com/nakita628/truth/commit/72dc3cc01fc8dacc255738ab8b97e26f012183e9) Thanks [@nakita628](https://github.com/nakita628)! - Zod: the formats `creditCard`, `iban` and `currencyCode` are `z.creditCard()`, `z.iban()` and `z.currencyCode()`, so a wrong value is reported in Zod's words. A card number with spaces or hyphens between its digits is accepted, as in the Valibot output.
+
 ## 0.27.21
 
 ### Patch Changes
