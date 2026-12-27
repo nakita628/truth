@@ -1,0 +1,120 @@
+{
+  "title": "Request",
+  "type": "object",
+  "properties": {
+    "need": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "required": [
+            "code"
+          ]
+        }
+      ]
+    },
+    "either": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "anyOf": [
+            {
+              "required": [
+                "code"
+              ]
+            },
+            {
+              "required": [
+                "id"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "least": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "minProperties": 2
+        }
+      ]
+    },
+    "most": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "maxProperties": 1
+        }
+      ]
+    },
+    "names": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "propertyNames": {
+            "maxLength": 4
+          }
+        }
+      ]
+    },
+    "then": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "name"
+            ]
+          },
+          "then": {
+            "required": [
+              "code"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

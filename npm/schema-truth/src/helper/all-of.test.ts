@@ -607,3 +607,22 @@ describe('a key only a check asks for stays in the object (#816)', () => {
     ])
   })
 })
+
+describe('a check of keys a target drops is read on the value that was sent', () => {
+  const pet: JSONSchema = { type: 'object', properties: { name: { type: 'string' } } }
+  const fold = (check: JSONSchema, isDropping: boolean) =>
+    foldAllOfMembers([pet, check], false, undefined, undefined, isDropping)
+
+  it.each<[JSONSchema, readonly JSONSchema[]]>([
+    [{ required: ['code'] }, [pet, { type: 'object', properties: { code: {} } }]],
+    [{ minProperties: 2 }, [pet]],
+    [{ propertyNames: { maxLength: 4 } }, [pet]],
+  ])('%j', (check, allOf) => {
+    expect(fold(check, true)).toStrictEqual([{ allOf, not: { not: check } }])
+    expect(fold(check, false)).toStrictEqual([pet, check])
+  })
+
+  it('leaves a required key the object declares as it is', () => {
+    expect(fold({ required: ['name'] }, true)).toStrictEqual([pet, { required: ['name'] }])
+  })
+})

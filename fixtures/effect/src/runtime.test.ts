@@ -44,6 +44,7 @@ import { MergedSchema as Merged } from '../allof-message/output.ts'
 import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
 import { StringOrNumberSchema as StringOrNumber } from '../anyof/output.ts'
 import { RequestSchema as RequiredUndeclaredKey } from '../required-undeclared-key/output.ts'
+import { RequestSchema as AllofSentKeys } from '../allof-sent-keys/output.ts'
 import { RequestSchema as TupleItemsMessage } from '../tuple-items-message/output.ts'
 import { BrandedTypesSchema as BrandedTypes } from '../brand/output.ts'
 import { ASchema as CircularA } from '../circular/output.ts'
@@ -1025,6 +1026,21 @@ describe('wire-query runtime', () => {
     { ids: ['1', 'x'] },
   ])('rejects %o', (input) => {
     expect(Result.isSuccess(decode(WireQuery, { page: '1', ...input }))).toBe(false)
+  })
+})
+
+describe('allof-sent-keys: a member that only checks keys reads the object as it was sent', () => {
+  it('gives back a key a check asks for', () => {
+    const input = { need: { name: 'a', code: 1 }, either: { id: 1 } }
+    expect(Schema.decodeUnknownSync(AllofSentKeys)(input)).toStrictEqual(input)
+  })
+
+  it.each([{ need: { code: 1 } }, { need: { name: 'a', code: 1 } }, { either: { id: 1 } }, { least: { name: 'a', x: 1 } }, { most: { x: 1 } }, { names: { code: 1 } }, { then: { name: 'a', code: 1 } }, { then: {} }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(AllofSentKeys)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ need: { name: 'a' } }, { either: {} }, { least: { name: 'a' } }, { most: { name: 'a', x: 1 } }, { names: { longer: 1 } }, { then: { name: 'a' } }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(AllofSentKeys)(value)._tag === 'Success').toBe(false)
   })
 })
 

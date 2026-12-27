@@ -270,13 +270,15 @@ type Bound = { readonly value: number; readonly exclusive: boolean }
  * with no such sibling stays keyword-only, so the caller emits a type-guarded check. On
  * the string wire a leftover is given the type its keywords imply, and one coercion
  * reads the text. `holdsBigint` names a member a target reads as a bigint: a plain
- * `integer` member beside it is read as its keywords (see {@link besideBigint}).
+ * `integer` member beside it is read as its keywords (see {@link besideBigint}). `isDropping`
+ * says that the target checks a merged object without the keys it does not declare.
  */
 export function foldAllOfMembers(
   written: readonly JSONSchema[],
   isWire: boolean,
   holdsBigint?: (member: JSONSchema) => boolean,
   definitions?: SchemaDefinitions,
+  isDropping = false,
 ) {
   const applied = withoutVacuous(written, definitions)
   const parted = isWire ? applied.flatMap(withoutNesting).flatMap(partCondition) : applied
@@ -322,7 +324,7 @@ export function foldAllOfMembers(
     isWire || (holdsBigint !== undefined && folded.some(holdsBigint))
       ? withValues(folded, definitions)
       : folded
-  return isWire ? onReader(valued, definitions) : onSentValue(valued, definitions)
+  return isWire ? onReader(valued, definitions) : onSentValue(valued, definitions, isDropping)
 }
 
 /** The keywords of a list, a string or a number in a member that names no type, by that type. */
@@ -438,11 +440,15 @@ function withoutVacuous(
 /**
  * The members with the ones that only check a value read as a `not` of their `not` beside the
  * others, where one of the others gives another value than it was sent, a bigint or a default
- * say. A `not` beside a combinator is checked on what was sent (#723), and a member that gives
+ * say, or drops a key the member reads (`isDropping`). A `not` beside a combinator is checked on what was sent (#723), and a member that gives
  * the value as it was sent cannot be merged with one that does not. A number that is read as a
  * bigint is checked by its own reader.
  */
-function onSentValue(members: readonly JSONSchema[], definitions: SchemaDefinitions | undefined) {
+function onSentValue(
+  members: readonly JSONSchema[],
+  definitions: SchemaDefinitions | undefined,
+  isDropping: boolean,
+) {
   const isObject = members
     .flatMap(withoutNesting)
     .some((member) => resolved(member, definitions)?.properties !== undefined)
@@ -454,7 +460,12 @@ function onSentValue(members: readonly JSONSchema[], definitions: SchemaDefiniti
     const type = resolved(reader, definitions)?.type
     return type === 'integer' || type === 'number'
   })
-  if (checks.length === 0 || isScalar || !transformsValues(readers, definitions)) return members
+  if (checks.length === 0 || isScalar) return members
+  const isKept =
+    !isDropping ||
+    !isObject ||
+    checks.every((check) => readsDeclaredKeys(check, readers, definitions))
+  if (isKept && !transformsValues(readers, definitions)) return members
   const kept = undeclaredKeys(checks, readers, definitions)
   const keeper: JSONSchema = {
     type: 'object',
@@ -462,6 +473,35 @@ function onSentValue(members: readonly JSONSchema[], definitions: SchemaDefiniti
   }
   const allOf = kept.length === 0 ? readers : [...readers, keeper]
   return [checks.map(asCondition).reduce(withCondition, { allOf })]
+}
+
+/**
+ * Whether `check` reads the same from the object the readers give back as from the one that was
+ * sent: it is a `required` of keys they declare, or one of them may keep the other keys.
+ */
+function readsDeclaredKeys(
+  check: JSONSchema,
+  readers: readonly JSONSchema[],
+  definitions: SchemaDefinitions | undefined,
+) {
+  const declared = readers.map((reader) => declaredBy(reader, definitions, new Set()))
+  if (!declared.every((entries) => entries !== undefined)) return true
+  const names = new Set(declared.flat().map(([name]) => name))
+  return asksOnly(check, names)
+}
+
+/** Whether a check looks at an object for keys among `names` alone, inside a condition too. */
+function asksOnly(check: JSONSchema, names: ReadonlySet<string>): boolean {
+  return decidingKeywords(check).every((key) => {
+    if (key === 'type') return true
+    if (key === 'required') return check.required?.every((name) => names.has(name)) === true
+    if (key === 'allOf' || key === 'anyOf' || key === 'oneOf') {
+      return check[key]?.every((item) => asksOnly(item, names)) === true
+    }
+    if (key !== 'if' && key !== 'then' && key !== 'else' && key !== 'not') return false
+    const inner = check[key]
+    return typeof inner === 'object' && asksOnly(inner, names)
+  })
 }
 
 /**
