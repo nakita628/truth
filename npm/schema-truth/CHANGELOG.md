@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.27.19
+
+### Patch Changes
+
+- [#807](https://github.com/nakita628/truth/pull/807) [`71c5b9b`](https://github.com/nakita628/truth/commit/71c5b9bdcc9dcedceaf21865788863d6939997d9) Thanks [@nakita628](https://github.com/nakita628)! - Zod: a key that `unevaluatedProperties: false` beside an `allOf`, `anyOf` or `oneOf` refuses is reported as `unrecognized_keys` with its `keys`, in the locale Zod is set to. It was a `custom` issue with an English sentence.
+
 ## 0.27.18
 
 ### Patch Changes
