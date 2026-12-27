@@ -88,6 +88,29 @@ describe('onBigints (#761)', () => {
       },
     ],
     [
+      'a const with a schema beside it',
+      id,
+      { const: 2, not: { const: 2 } },
+      { allOf: [{ not: two, type: 'integer', format: 'bigint' }, two] },
+    ],
+    [
+      'a bound, which says nothing of a string the node takes too',
+      { type: ['integer', 'string'], format: 'int64' },
+      { maximum: 2 },
+      {
+        anyOf: [
+          { type: 'integer', format: 'bigint', maximum: 2 },
+          { type: 'string', maximum: 2 },
+        ],
+      },
+    ],
+    [
+      'the numbers of a list of types, whose strings stay',
+      { type: ['integer', 'string'], format: 'int64' },
+      { type: ['number', 'string'] },
+      { anyOf: [{ type: 'integer', format: 'bigint' }, { type: 'string' }] },
+    ],
+    [
       'a bound, which says nothing of null',
       { ...id, nullable: true },
       { maximum: 2 },
@@ -111,6 +134,7 @@ describe('onBigints (#761)', () => {
 
   it.each<[string, JSONSchema, JSONSchema]>([
     ['a node with no bigint', { type: 'integer' }, { $ref: '#/$defs/Small' }],
+    ['a node read as a number', { type: ['integer', 'number'], format: 'int64' }, { maximum: 2 }],
     ['a schema that says nothing of a number', id, { minLength: 2 }],
     ['a schema of another type', id, { type: 'string', maxLength: 2 }],
     ['a node with a combinator', { ...id, anyOf: [{ minimum: 1 }] }, { maximum: 2 }],

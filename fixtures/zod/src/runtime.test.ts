@@ -43,6 +43,7 @@ import { QuerySchema as WireDefaultReader } from '../wire-default-reader/output.
 import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
 import { QuerySchema as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
 import { OrderSchema as Int64InnerChecks } from '../int64-inner-checks/output.ts'
+import { BatchSchema as Int64RefChecks } from '../int64-ref-checks/output.ts'
 import { FilterSchema as DiscriminatorOwnValuesFilter } from '../discriminator-own-values/output.ts'
 import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
 import { Schema as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
@@ -1225,6 +1226,16 @@ describe('zod fixtures: unevaluated-branches runtime', () => {
     { c2: 1 },
   ])('rejects %j, which has a key nothing declares', (value) => {
     expect(UnevaluatedBranchesSchema.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('int64-ref-checks: a check reads an int64 behind a $ref (#761)', () => {
+  it.each([{}, { ids: [1, 3] }, { others: [1, 2] }, { owner: { id: 1 } }, { owner: { id: 3, name: 'a' } }])('accepts %j', (value) => {
+    expect(Int64RefChecks.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ ids: [1, 2] }, { others: [1, 3] }, { owner: { id: 3 } }])('rejects %j', (value) => {
+    expect(Int64RefChecks.safeParse(value).success).toBe(false)
   })
 })
 

@@ -802,6 +802,28 @@ const types = $.export()
 
 export const QuerySchema = types.QuerySchema`)
   })
+
+  it('reads a referenced int64 in a list as the bigint it is (#761)', () => {
+    expect(
+      schemaToArktype(
+        {
+          title: 'Query',
+          type: 'object',
+          properties: {
+            ids: { type: 'array', items: { $ref: '#/$defs/Id' }, contains: { const: 3 } },
+          },
+          $defs: { Id: { type: 'integer', format: 'int64' } },
+        },
+        { paramIn: 'query', exportType: false },
+      ),
+    ).toBe(`import { scope, type } from "arktype"
+
+const $ = scope({IdSchema:type("string").pipe((data, ctx) => (/^-?\\d+$/.test(data) ? globalThis.BigInt(data) : ctx.error("an integer"))).narrow((data) => (data >= -9223372036854775808n && data <= 9223372036854775807n)),QuerySchema:{"ids?":[[["unknown","=>",(data)=>(data===undefined||globalThis.Array.isArray(data)?data:[data])],"|>","IdSchema[]"],"=>",(data: bigint[]) => { const result: unknown = $.type(["unknown[]",":",(data: unknown[]) => data.some((item) => type("bigint").narrow((data, ctx) => data >= globalThis.BigInt(3) || ctx.reject({ code: "min", rule: 3 })).narrow((data, ctx) => data <= globalThis.BigInt(3) || ctx.reject({ code: "max", rule: 3 })).allows(item))])(data); return result instanceof type.errors ? result : data }]}})
+
+const types = $.export()
+
+export const QuerySchema = types.QuerySchema`)
+  })
 })
 
 describe('#409: a union member no wire text reads as', () => {

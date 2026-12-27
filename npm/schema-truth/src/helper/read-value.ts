@@ -81,7 +81,8 @@ const NUMBER_KEYWORDS = [
 
 /** Whether the generators read a node into a bigint. */
 function isBigintNode(node: JSONSchema) {
-  return isBigintFormat(node) && normalizeTypes(node.type).includes('integer')
+  const types = normalizeTypes(node.type)
+  return isBigintFormat(node) && types.includes('integer') && !types.includes('number')
 }
 
 /** What a schema asks of a bigint, where it says something of a number; the schema if not. */
@@ -100,6 +101,21 @@ function bigintCheck(schema: JSONSchema, node: JSONSchema): JSONSchema {
   ) {
     return schema
   }
+  // A value of another type that the two share is checked by the schema as it is written.
+  const others = [types.length === 0 ? node.type : schema.type]
+    .flat()
+    .flatMap((type) =>
+      type === undefined || ['integer', 'number', 'null'].includes(type)
+        ? []
+        : [{ ...schema, type }],
+    )
+  if (others.length > 0) {
+    const numeric: JSONSchema = {
+      ...schema,
+      type: isNullable(types.length === 0 ? node : schema) ? ['integer', 'null'] : 'integer',
+    }
+    return { anyOf: [bigintCheck(numeric, { type: 'integer' }), ...others] }
+  }
   const takesNull = types.length === 0 ? isNullable(node) : isNullable(schema)
   const bigint: JSONSchema = {
     ...rest,
@@ -107,7 +123,7 @@ function bigintCheck(schema: JSONSchema, node: JSONSchema): JSONSchema {
     format: 'bigint',
   }
   if (values === undefined) return bigint
-  const others = values.filter((value) => !Number.isInteger(value))
+  const texts = values.filter((value) => !Number.isInteger(value))
   const literals: readonly JSONSchema[] = [
     ...integers.map((value) => ({
       type: 'integer' as const,
@@ -115,10 +131,10 @@ function bigintCheck(schema: JSONSchema, node: JSONSchema): JSONSchema {
       minimum: Number(value),
       maximum: Number(value),
     })),
-    ...(others.length === 0 ? [] : [{ enum: others }]),
+    ...(texts.length === 0 ? [] : [{ enum: texts }]),
   ]
   const [literal] = literals
-  const isAlone = NUMBER_KEYWORDS.every((key) => schema[key] === undefined)
+  const isAlone = decidingKeywords(rest).length === 0
   const union = literals.length === 1 && literal !== undefined ? literal : { anyOf: literals }
   return isAlone ? union : { allOf: [bigint, union] }
 }
@@ -156,6 +172,11 @@ export function onBigints(
       // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
       ...(consequent !== undefined && { then: same(consequent) }),
       ...(alternative !== undefined && { else: same(alternative) }),
+      ...(part.dependentSchemas !== undefined && {
+        dependentSchemas: Object.fromEntries(
+          Object.entries(part.dependentSchemas).map(([key, dependent]) => [key, same(dependent)]),
+        ),
+      }),
       ...(part.properties !== undefined && {
         properties: Object.fromEntries(
           Object.entries(part.properties).map(([key, property]) => [

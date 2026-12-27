@@ -54,6 +54,7 @@ import { Schema as NullableLongEnum } from '../nullable-long-enum/output.ts'
 import { ShapeSchema as OneofShape } from '../oneof/output.ts'
 import { PatternBagSchema as PatternBag } from '../pattern-properties/output.ts'
 import { OrderSchema as Int64InnerChecks } from '../int64-inner-checks/output.ts'
+import { BatchSchema as Int64RefChecks } from '../int64-ref-checks/output.ts'
 import { TupleSchema as Tuple } from '../prefix-items-unevaluated/output.ts'
 import { ConfigSchema as ReadonlyConfig } from '../readonly/output.ts'
 import { OrganizationSchema as ScopeMetadataOrganization } from '../scope-metadata/output.ts'
@@ -1344,6 +1345,16 @@ describe('unevaluated-branches', () => {
     { c2: 1 },
   ])('rejects %j, which has a key nothing declares', (value) => {
     expect(UnevaluatedBranchesSchema(value)).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('int64-ref-checks: a check reads an int64 behind a $ref (#761)', () => {
+  it.each([{}, { ids: [1, 3] }, { others: [1, 2] }, { owner: { id: 1 } }, { owner: { id: 3, name: 'a' } }])('accepts %j', (value) => {
+    expect(!(Int64RefChecks(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ ids: [1, 2] }, { others: [1, 3] }, { owner: { id: 3 } }])('rejects %j', (value) => {
+    expect(!(Int64RefChecks(value) instanceof type.errors)).toBe(false)
   })
 })
 

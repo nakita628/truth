@@ -45,6 +45,7 @@ import { ConfigSchema as ReadonlyConfig } from '../readonly/output.ts'
 import { Schema as SelfSchema } from '../self-reference/output.ts'
 import { Schema as DateTimeSchema } from '../date-time/output.ts'
 import { OrderSchema as Int64InnerChecks } from '../int64-inner-checks/output.ts'
+import { BatchSchema as Int64RefChecks } from '../int64-ref-checks/output.ts'
 import { PatternsSchema as PatternEngines } from '../pattern-engines/output.ts'
 import { TuplesSchema as Tuples } from '../prefix-items-shape/output.ts'
 import { ListsSchema as Lists } from '../items-list/output.ts'
@@ -1807,6 +1808,16 @@ describe('valibot fixtures: unevaluated-branches runtime', () => {
     { c2: 1 },
   ])('rejects %j, which has a key nothing declares', (value) => {
     expect(v.safeParse(UnevaluatedBranchesSchema, value).success).toBe(false)
+  })
+})
+
+describe('int64-ref-checks: a check reads an int64 behind a $ref (#761)', () => {
+  it.each([{}, { ids: [1, 3] }, { others: [1, 2] }, { owner: { id: 1 } }, { owner: { id: 3, name: 'a' } }])('accepts %j', (value) => {
+    expect(v.safeParse(Int64RefChecks, value).success).toBe(true)
+  })
+
+  it.each([{ ids: [1, 2] }, { others: [1, 3] }, { owner: { id: 3 } }])('rejects %j', (value) => {
+    expect(v.safeParse(Int64RefChecks, value).success).toBe(false)
   })
 })
 
