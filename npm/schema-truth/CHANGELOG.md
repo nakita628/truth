@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.27.21
+
+### Patch Changes
+
+- [#811](https://github.com/nakita628/truth/pull/811) [`391d398`](https://github.com/nakita628/truth/commit/391d398739cb599eda88383e6a3fc2ce49a7abc5) Thanks [@nakita628](https://github.com/nakita628)! - An `x-items-message` on a tuple is reported for an element past `items: false` and for one that fails the `items` schema, and an `x-unevaluatedItems-message` likewise. `x-error-message` is their fallback for an element past the end, and is reported in Valibot and Effect for a value that is not an array. In Valibot and Effect the input type of a tuple with such a message is `unknown`.
+
 ## 0.27.20
 
 ### Patch Changes
