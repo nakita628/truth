@@ -30,7 +30,7 @@ const NODE_WRAPPER_KEYS: ReadonlySet<string> = new Set([
 ])
 
 /** The JSON types other than `object`: what `not: { type: 'object' }` takes, spelled out. */
-const OTHER_TYPES = ['string', 'number', 'boolean', 'null', 'array'] as const
+export const OTHER_TYPES = ['string', 'number', 'boolean', 'null', 'array'] as const
 
 /** The names, each with no constraint of its own. */
 function unconstrained(names: readonly string[]) {
@@ -260,7 +260,7 @@ export function untypedObjectChecks(
 }
 
 /** The keywords that read an object's keys, which apply beside a combinator as written. */
-const SIBLING_OBJECT_KEYS: ReadonlySet<string> = new Set([
+export const SIBLING_OBJECT_KEYS: ReadonlySet<string> = new Set([
   'properties',
   'patternProperties',
   'required',
@@ -431,7 +431,7 @@ export function combinatorWithObjectKeys(split: JSONSchema, definitions?: Schema
 }
 
 /** Whether `schema` is `type: 'object'` and not nullable. */
-function isObjectType(schema: JSONSchema) {
+export function isObjectType(schema: JSONSchema) {
   const types = normalizeTypes(schema.type)
   return types.length === 1 && types[0] === 'object' && schema.nullable !== true
 }
@@ -500,42 +500,88 @@ const SCHEMA_MAP_KEYWORDS: ReadonlySet<string> = new Set([
 /** Wrappers that replace a value: a fallback on failure, or a value before parsing. */
 const REPLACING_KEYS = ['x-catch', 'x-prefault', 'x-fallback'] as const
 
+/** A schema node as the walk below reads it: any keyword, of any value. */
+type SchemaNode = { readonly [key: string]: unknown }
+
 /**
- * Whether a generator transforms the values `schema` reads, not only checks them: a
- * `default` it fills, a 64-bit or bigint integer it reads into a bigint, a fallback or a
- * code extension that replaces or maps the value. Only schema keywords are followed, so a
+ * Whether `schema`, or a schema it holds, meets `test`. Only schema keywords are followed, so a
  * property named `default` is no keyword; a `$ref` is read as its target, once per walk.
  */
-export function transformsValues(
+function hasNode(
   schema: unknown,
-  definitions?: SchemaDefinitions,
+  test: (node: SchemaNode) => boolean,
+  definitions: SchemaDefinitions | undefined,
   visited = new Set<string>(),
 ): boolean {
-  if (Array.isArray(schema)) {
-    return schema.some((item) => transformsValues(item, definitions, visited))
-  }
+  const isFound = (item: unknown) => hasNode(item, test, definitions, visited)
+  if (Array.isArray(schema)) return schema.some(isFound)
   if (typeof schema !== 'object' || schema === null) return false
-  const node: { readonly [key: string]: unknown } = Object.fromEntries(Object.entries(schema))
-  if (node.default !== undefined) return true
-  if (node.format === 'int64' || node.format === 'uint64' || node.format === 'bigint') return true
-  if (REPLACING_KEYS.some((key) => node[key] !== undefined)) return true
-  // A coerced node (`z.coerce.*`, a coerced date) outputs a value other than its input.
-  if (node['x-coerce'] === true) return true
-  if (ALL_CODE_EXTENSION_KEYS.some((key) => node[key] !== undefined)) return true
-  // A target already walked is false: a transform in it would have returned true then.
+  const node: SchemaNode = Object.fromEntries(Object.entries(schema))
+  if (test(node)) return true
+  // A target already walked is false: a node that meets the test would have returned true then.
   if (typeof node.$ref === 'string' && !visited.has(node.$ref)) {
     visited.add(node.$ref)
-    if (transformsValues(definitionOf(node.$ref, definitions), definitions, visited)) return true
+    if (isFound(definitionOf(node.$ref, definitions))) return true
   }
   return Object.entries(node).some(([key, value]) => {
-    if (SCHEMA_KEYWORDS.has(key)) return transformsValues(value, definitions, visited)
+    if (SCHEMA_KEYWORDS.has(key)) return isFound(value)
     if (SCHEMA_MAP_KEYWORDS.has(key) && typeof value === 'object' && value !== null) {
-      return Object.values(Object.fromEntries(Object.entries(value))).some((item: unknown) =>
-        transformsValues(item, definitions, visited),
-      )
+      return Object.values(Object.fromEntries(Object.entries(value))).some(isFound)
     }
     return false
   })
+}
+
+/** Whether a generator transforms the value of `node`, whatever the schemas in it do. */
+function isTransforming(node: SchemaNode) {
+  return (
+    node.default !== undefined ||
+    node.format === 'int64' ||
+    node.format === 'uint64' ||
+    node.format === 'bigint' ||
+    REPLACING_KEYS.some((key) => node[key] !== undefined) ||
+    // A coerced node (`z.coerce.*`, a coerced date) outputs a value other than its input.
+    node['x-coerce'] === true ||
+    ALL_CODE_EXTENSION_KEYS.some((key) => node[key] !== undefined)
+  )
+}
+
+/**
+ * Whether a generator transforms the values `schema` reads, not only checks them: a
+ * `default` it fills, a 64-bit or bigint integer it reads into a bigint, a fallback or a
+ * code extension that replaces or maps the value.
+ */
+export function transformsValues(schema: unknown, definitions?: SchemaDefinitions) {
+  return hasNode(schema, isTransforming, definitions)
+}
+
+/** Whether `schema`, or a schema it holds, has a `not` beside a combinator. */
+export function hasNotBesideCombinator(schema: JSONSchema, definitions?: SchemaDefinitions) {
+  return hasNode(
+    schema,
+    ({ not, allOf, anyOf, oneOf }) => not !== undefined && (allOf ?? anyOf ?? oneOf) !== undefined,
+    definitions,
+  )
+}
+
+/**
+ * Whether a value of `schema` is read as it was sent, so that a check after the schema sees what
+ * one ahead of it would: nothing in it transforms the value, and every object in it says what
+ * becomes of the keys it does not declare. Zod, Valibot and Effect leave them out of what an
+ * object with no `additionalProperties` reads.
+ */
+export function isReadAsSent(
+  schema: JSONSchema | readonly JSONSchema[],
+  definitions?: SchemaDefinitions,
+) {
+  return !hasNode(
+    schema,
+    (node) =>
+      isTransforming(node) ||
+      (node.additionalProperties === undefined &&
+        (node.properties !== undefined || [node.type].flat().includes('object'))),
+    definitions,
+  )
 }
 
 /**

@@ -1,10 +1,12 @@
 import { DEFAULT_ROOT_NAME } from '../../../constants/index.js'
 import {
   isDefaultOnlyMember,
+  hasCombinator,
   isFalseSchema,
   isInt64,
   isNullTypeMember,
   isNullable,
+  isPlainObject,
   isPrimitive,
   isShapelessMember,
   isStringWireLocation,
@@ -15,12 +17,13 @@ import {
   additionalBesideCombinator,
   objectBesideCombinator,
   checkOnlySplit,
+  isReadAsSent,
   enumWithoutWrappedNull,
   constraintChecks,
   deepEqualExpression,
   discriminatedMembers,
   evaluatedProperties,
-  isKeyCheckedUnion,
+  isInputChecked,
   foldAllOfMembers,
   impliedWireType,
   isKeywordOnlyMember,
@@ -94,13 +97,18 @@ export function zod(
    * The `not` predicate of an inner schema, as the source of a `(val) => ...` arrow, or
    * `undefined` when the inner schema has none this generator can express.
    */
-  function zodNotPredicate(inner: JSONSchema, parent: JSONSchema) {
+  function zodNotPredicate(inner: JSONSchema, parent: JSONSchema, isJoined = false) {
     if (inner.$ref) return undefined
     const bigint = isBigintFormat(parent)
-    const shared = notPredicate(inner, 'val', 'val', bigint)
+    // What a combinator reads (`isJoined`) has the types of its members, and TypeScript refuses
+    // to compare it with a value none of them has, so `val` is read as `unknown` there.
+    const argument = isJoined ? 'val: unknown' : 'val'
+    const shared = notPredicate(inner, 'val', argument, bigint)
     if (shared !== undefined) return shared
-    if (soleKeyword(inner) === 'enum' && Array.isArray(inner.enum)) {
+    if (soleKeyword(inner) === 'enum' && inner.enum?.every(isPrimitive) === true) {
       const list = valueListLiteral(inner.enum, bigint)
+      // `includes` takes no `unknown`, which `val` is ahead of a combinator too.
+      if (hasCombinator(parent)) return `(${argument}) => !${list}.some((item) => item === val)`
       // On a nullable parent `val` may be `null`, which a list without `null` does not take as
       // an argument of `includes`; `null` is not among those values, so it passes the `not`.
       return isNullable(parent) && !inner.enum.includes(null)
@@ -180,7 +188,7 @@ export function zod(
     const codec = readCodeExtension(current, 'x-codec', options)
     if (codec !== undefined) return codec
     // A conditional on a node that is not an object is checked on the value the node read.
-    const conditional = conditionalOutsideObject(current)
+    const conditional = conditionalOutsideObject(current, options)
     if (conditional !== undefined) {
       const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
       const ifS = zod(condition, rootName, isZod, options)
@@ -192,7 +200,12 @@ export function zod(
         alternative === undefined
           ? ''
           : `.refine((val)=>${ifS}.safeParse(val).success||${zod(alternative, rootName, isZod, options)}.safeParse(val).success${zodErrorPart(elseMessage)})`
-      return `${node(rest)}${thenCheck}${elseCheck}`
+      // `x-catch` stands in for a value a branch refuses too, so it goes after the checks.
+      const { 'x-catch': _caught, ...open } = rest
+      return _zodWrap(`${node(open)}${thenCheck}${elseCheck}`, rest, {
+        isCatchOnly: true,
+        ...(options?.definitions !== undefined && { definitions: options.definitions }),
+      })
     }
     // `additionalProperties` beside a combinator holds the keys the node itself leaves.
     const split = additionalBesideCombinator(current, options?.definitions, 'input')
@@ -260,6 +273,23 @@ export function zod(
       if (target.kind === 'value') return target.name
       return target.kind === 'unknown' ? 'z.unknown()' : 'z.any()'
     }
+    const notPredicateOf = (inner: JSONSchema, beside: JSONSchema, isJoined = false) =>
+      inner.$ref
+        ? `(val) => !${ref(inner, '', false)}.safeParse(val).success`
+        : zodNotPredicate(inner, beside, isJoined)
+    // The `not` beside a combinator holds for the value that was sent (#723). A member may leave
+    // out a key of it or read it into another value, so there the input is checked ahead of the
+    // combinator. Where reading hands the value back it is checked after, and the schema keeps
+    // its input type. On the string wire the input is text, which no `not` speaks of (#724).
+    const notCheck = (combinator: string, members: readonly JSONSchema[]) => {
+      const { not: inner, ...beside } = current
+      if (!isPlainObject(inner) || isStringWireParam) return combinator
+      const isJoined = isReadAsSent(members, options?.definitions)
+      const predicate = notPredicateOf(inner, beside, isJoined)
+      if (predicate === undefined) return combinator
+      const check = `.refine(${predicate}${zodErrorPart(current['x-not-message'])})`
+      return isJoined ? `${combinator}${check}` : `z.unknown()${check}.pipe(${combinator})`
+    }
 
     if (current.$ref) {
       const items = itemsSchemaOf(current.items)
@@ -291,8 +321,8 @@ export function zod(
       // ZodIntersection (from allOf) is not compatible with discriminatedUnion, so
       // fall back to xor when oneOf contains a $ref or allOf member.
       const hasRefOrAllOf = current.oneOf.some((s) => s.$ref !== undefined || s.allOf !== undefined)
-      // A union wrapped in its key check is no object a discriminated union can read (#381).
-      const isDiscriminable = !hasRefOrAllOf && !current.oneOf.some(isKeyCheckedUnion)
+      // A union behind a check on its input is no object a discriminated union can read (#381).
+      const isDiscriminable = !hasRefOrAllOf && !current.oneOf.some(isInputChecked)
       // A referenced member is held to the discriminator values that select it, so members
       // that overlap (subtypes of one base) do not both match.
       const discriminated = hasRefOrAllOf
@@ -318,7 +348,7 @@ export function zod(
           : isWireCoerced
             ? `z.union([${schemas.join(',')}]${errorPart})`
             : `z.xor([${schemas.join(',')}]${errorPart})`
-      return zodWrap(objectKeysCheck(z, current), current)
+      return zodWrap(notCheck(objectKeysCheck(z, current), current.oneOf), current)
     }
 
     if (current.anyOf) {
@@ -328,7 +358,10 @@ export function zod(
         current['x-implication-message'] ?? current['x-anyOf-message'] ?? current['x-error-message']
       const errorPart = zodErrorPart(anyOfMessage)
       return zodWrap(
-        objectKeysCheck(`z.union([${schemas.join(',')}]${errorPart})`, current),
+        notCheck(
+          objectKeysCheck(`z.union([${schemas.join(',')}]${errorPart})`, current),
+          current.anyOf,
+        ),
         current,
       )
     }
@@ -361,7 +394,9 @@ export function zod(
                 ? `z.any()${keywordRefines(s)}`
                 : zod(s, rootName, isZod, options),
             )
-      if (schemas.length === 0) return zodWrap('z.any()', { ...current, nullable })
+      if (schemas.length === 0) {
+        return zodWrap(notCheck('z.any()', members), { ...current, nullable })
+      }
       const intersected =
         schemas.length === 1 && schemas[0] !== undefined
           ? schemas[0]
@@ -374,7 +409,7 @@ export function zod(
             return `(()=>{const Schema=${intersected};return z.unknown().check((ctx)=>{const result=Schema.safeParse(ctx.value);if(!result.success){for(const issue of result.error.issues){${branches}}}}).pipe(Schema)})()`
           })()
         : intersected
-      const checked = objectKeysCheck(baseResult, current)
+      const checked = notCheck(objectKeysCheck(baseResult, current), members)
       // Carry the default through `merged` so zodWrap applies `.nullable()` before
       // `.default()`; a `default: null` is only valid against the nullable type.
       const mergedDefault = defaultValue !== undefined ? defaultValue : current.default
@@ -392,9 +427,7 @@ export function zod(
       const { not: inner, ...withoutNot } = current
       // oxlint-disable-next-line typescript/no-unnecessary-condition -- the document is parsed JSON, never checked against the type: a null can sit where the type says a schema
       if (typeof inner !== 'object' || inner === null) return zodWrap('z.any()', current)
-      const predicate = inner.$ref
-        ? `(val) => !${ref(inner, '', false)}.safeParse(val).success`
-        : zodNotPredicate(inner, withoutNot)
+      const predicate = notPredicateOf(inner, withoutNot)
       // The keywords beside `not` still hold, with or without a `type` among them (#653): the
       // predicate narrows what they take, not any value. Beside nothing that takes fewer values
       // than any, the node is the predicate alone.
