@@ -49,7 +49,7 @@ export const Schema_ = Schema.Struct({
         (input) =>
           ((re) => globalThis.Object.keys(input).every((key) => re.test(key)))(
             new globalThis.RegExp('^[a-z]+$'),
-          ) && globalThis.Object.keys(input).every((key) => ['a', 'B'].includes(key)),
+          ) && globalThis.Object.keys(input).every((key) => ['a'].includes(key)),
       ),
     ),
   ),

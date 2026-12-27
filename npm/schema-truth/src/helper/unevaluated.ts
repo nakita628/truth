@@ -1,4 +1,4 @@
-import { isObjectPrototypeProperty, isRecord } from '../guard/index.js'
+import { isFalseSchema, isObjectPrototypeProperty, isRecord } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { isPatternMatch, ownValue } from '../utils/index.js'
 import { definitionOf } from './default.js'
@@ -147,7 +147,7 @@ export function propertyNamesEnumCheck(values: readonly unknown[], input: string
 
 /**
  * The emitted check that every key of `input` holds a `propertyNames` schema, or `undefined`
- * when it does not constrain keys. The keywords read are ANDed: `false` allows no key and
+ * when it does not constrain keys. The keywords read are ANDed: `false` (or `not: {}`) allows no key and
  * `const` allows one (as an enum of that value), `enum` is {@link propertyNamesEnumCheck},
  * `minLength` / `maxLength` count code points, and `pattern` is a `regexConstructor`
  * compiled once per check (an empty one matches every key). Other keywords (`format`, `$ref`, composition) are not read.
@@ -156,7 +156,7 @@ export function propertyNamesKeyCheck(
   propertyNames: JSONSchema | boolean | undefined,
   input: string,
 ) {
-  if (propertyNames === false) return propertyNamesEnumCheck([], input)
+  if (isFalseSchema(propertyNames)) return propertyNamesEnumCheck([], input)
   if (typeof propertyNames !== 'object') return undefined
   const { pattern, enum: values, const: constValue, minLength, maxLength } = propertyNames
   const every = (predicate: string) => `globalThis.Object.keys(${input}).every((key)=>${predicate})`

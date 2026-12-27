@@ -19,6 +19,7 @@ import { NodeSchema as RootRefInDefinition } from '../root-ref-in-definition/out
 import { FallbacksSchema as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { HeldSchema as UnevaluatedUnionSchema } from '../unevaluated-union-schema/output.ts'
 import { UserSchema as DefsUser } from '../$defs/output.ts'
+import { ChoiceSchema as EnumBesideKeywords } from '../enum-beside-keywords/output.ts'
 import { ConfigSchema as AdditionalConfig } from '../additional-properties/output.ts'
 import { BoundedSchema as Bounded } from '../allof-keyword/output.ts'
 import { CommandSchema as ConstMember } from '../const-member/output.ts'
@@ -628,6 +629,16 @@ describe('definitions', () => {
         message: 'must be string',
       },
     ])
+  })
+})
+
+describe('enum-beside-keywords: a listed value meets the keywords beside it (#733)', () => {
+  it.each([{}, { pick: { id: 1 } }, { code: 'abc' }, { level: 1 }, { level: 5 }, { plain: {} }, { plain: { id: 1 } }])('accepts %j', (value) => {
+    expect(Value.Check(EnumBesideKeywords, value)).toBe(true)
+  })
+
+  it.each([{ pick: {} }, { pick: { id: 2 } }, { code: 'a' }, { level: 9 }, { none: 'a' }, { none: 'abc' }])('rejects %j', (value) => {
+    expect(Value.Check(EnumBesideKeywords, value)).toBe(false)
   })
 })
 

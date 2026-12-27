@@ -29,6 +29,7 @@ import { ConfigSchema as AdditionalConfig } from '../additional-properties/outpu
 import { BoundedSchema as Bounded } from '../allof-keyword/output.ts'
 import { MessagedSchema as Messaged } from '../allof-keyword-messages/output.ts'
 import { AmountSchema as Amount } from '../not-int64/output.ts'
+import { ChoiceSchema as EnumBesideKeywords } from '../enum-beside-keywords/output.ts'
 import { FiltersSchema as Filters } from '../object-default/output.ts'
 import { HeadersSchema as Headers } from '../param-header-array/output.ts'
 import { MetadataSchema as Metadata } from '../pattern-hex/output.ts'
@@ -1271,6 +1272,16 @@ describe('self-reference: Schema', () => {
         },
       ])
     }
+  })
+})
+
+describe('enum-beside-keywords: a listed value meets the keywords beside it (#733)', () => {
+  it.each([{}, { pick: { id: 1 } }, { code: 'abc' }, { level: 1 }, { level: 5 }, { plain: {} }, { plain: { id: 1 } }])('accepts %j', (value) => {
+    expect(v.safeParse(EnumBesideKeywords, value).success).toBe(true)
+  })
+
+  it.each([{ pick: {} }, { pick: { id: 2 } }, { code: 'a' }, { level: 9 }, { none: 'a' }, { none: 'abc' }])('rejects %j', (value) => {
+    expect(v.safeParse(EnumBesideKeywords, value).success).toBe(false)
   })
 })
 

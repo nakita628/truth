@@ -2,6 +2,7 @@ import { isPlainObject } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { normalizeTypes, ownValue } from '../utils/index.js'
 import { definitionOf } from './default.js'
+import { isRefusedValue } from './refused-value.js'
 import { TYPED_KEYWORDS } from './untyped.js'
 
 /**
@@ -240,12 +241,31 @@ function sanitizeObject(schema: { readonly [k: string]: unknown }, hasUnions: bo
   }
   return withAllOfSiblings(
     withConditionalMember(
-      withRefSiblings(hasUnions ? withTypeMembers(withPrefixItems(out)) : withPrefixItems(out)),
+      withRefSiblings(
+        hasUnions ? withTypeMembers(withTakenValues(withPrefixItems(out))) : withPrefixItems(out),
+      ),
     ),
   )
 }
 
-/** Whether `key` is a keyword of a conditional or the message one of them reports. */
+/**
+ * A node with a `const` or an `enum`, without the values that the keywords beside it refuse:
+ * every generator read the list alone, so `{ required: ['id'], enum: [{}, { id: 1 }] }` took
+ * `{}` (#733). A node left with no value takes none.
+ */
+function withTakenValues(schema: { [k: string]: unknown }): { [k: string]: unknown } {
+  const { const: value, enum: list, ...rest } = schema
+  const isTaken = (item: unknown) => !isRefusedValue(rest, item, false)
+  const written: readonly unknown[] = Array.isArray(list) ? list : []
+  const taken = written.filter(isTaken)
+  const hasNone = written.length > 0 && taken.length === 0
+  if (hasNone || (value !== undefined && !isTaken(value))) {
+    const kept = ['title', 'description', 'x-error-message'].filter((key) => key in schema)
+    return { ...Object.fromEntries(kept.map((key) => [key, schema[key]])), not: {} }
+  }
+  return taken.length === written.length ? schema : { ...schema, enum: taken }
+}
+
 /** The keywords that apply to a value of some types only, with those types. */
 const TYPES_OF_KEYWORD: ReadonlyMap<string, readonly string[]> = new Map(
   Object.entries({
@@ -385,6 +405,7 @@ function isStringList(value: unknown): value is readonly string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string')
 }
 
+/** Whether `key` is a keyword of a conditional or the message one of them reports. */
 function isConditionalKey(key: string) {
   return /^(?:if|then|else|x-(?:if|then|else)-message)$/u.test(key)
 }

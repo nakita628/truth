@@ -127,6 +127,12 @@ export function regexParts(pattern: string) {
   return { source: rewritten.pattern, flags: read.flags }
 }
 
+/** Whether `value` does not match `pattern`; a pattern that does not compile refuses nothing. */
+export function isPatternRefused(pattern: string, value: string) {
+  const { source, flags } = regexParts(pattern)
+  return compiles(source, flags) && !new RegExp(source, flags).test(value)
+}
+
 /** The escapes `u` accepts after a backslash, beside `-` inside a class. */
 const UNICODE_ESCAPES: ReadonlySet<string> = new Set(
   '^$\\.*+?()[]{}|/fnrtv0123456789dDwWsSbBpPuxck'.split(''),

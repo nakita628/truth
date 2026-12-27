@@ -1,0 +1,48 @@
+{
+  "title": "Choice",
+  "type": "object",
+  "properties": {
+    "pick": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "enum": [
+        {},
+        {
+          "id": 1
+        }
+      ]
+    },
+    "code": {
+      "type": "string",
+      "enum": [
+        "a",
+        "abc"
+      ],
+      "minLength": 2
+    },
+    "level": {
+      "type": "integer",
+      "enum": [
+        1,
+        5,
+        9
+      ],
+      "maximum": 5
+    },
+    "none": {
+      "const": "a",
+      "minLength": 2
+    },
+    "plain": {
+      "type": "object",
+      "enum": [
+        {},
+        {
+          "id": 1
+        }
+      ]
+    }
+  }
+}
