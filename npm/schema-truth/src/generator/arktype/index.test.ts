@@ -4,6 +4,36 @@ import type { GenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { schemaToArktype } from './index.js'
 
+// A `not` that is only a `$ref` was left out, so what the definition takes was accepted (#725).
+describe('a not that is only a $ref (#725)', () => {
+  it.concurrent.each<[JSONSchema, string]>([
+    [
+      {
+        title: 'Name',
+        type: 'string',
+        not: { $ref: '#/$defs/Reserved' },
+        $defs: { Reserved: { const: 'root' } },
+      },
+      `import { scope } from "arktype"
+
+const $ = scope({ReservedSchema:"'root'",NameSchema:["string",":",(data: unknown): boolean => !$.type("ReservedSchema").allows(data)]})
+
+const types = $.export()
+
+export const NameSchema = types.NameSchema`,
+    ],
+    // Nothing names the root of a document with no definitions.
+    [
+      { title: 'Name', type: 'string', not: { $ref: '#' } },
+      `import { type } from "arktype"
+
+export const NameSchema = type("string")`,
+    ],
+  ])('schemaToArktype(%o)', (schema, expected) => {
+    expect(schemaToArktype(schema, { exportType: false })).toBe(expected)
+  })
+})
+
 describe('schemaToArktype', () => {
   it('should drop a scalar default on an array schema', () => {
     const result = schemaToArktype(
@@ -1049,35 +1079,5 @@ export type Both = typeof BothSchemaInner.infer`,
     ],
   ])('schemaToArktype(%o, %o)', (schema, options, expected) => {
     expect(schemaToArktype(schema, options)).toBe(expected)
-  })
-})
-
-// A `not` that is only a `$ref` was left out, so what the definition takes was accepted (#725).
-describe('a not that is only a $ref (#725)', () => {
-  it.concurrent.each<[JSONSchema, string]>([
-    [
-      {
-        title: 'Name',
-        type: 'string',
-        not: { $ref: '#/$defs/Reserved' },
-        $defs: { Reserved: { const: 'root' } },
-      },
-      `import { scope } from "arktype"
-
-const $ = scope({ReservedSchema:"'root'",NameSchema:["string",":",(data: unknown): boolean => !$.type("ReservedSchema").allows(data)]})
-
-const types = $.export()
-
-export const NameSchema = types.NameSchema`,
-    ],
-    // Nothing names the root of a document with no definitions.
-    [
-      { title: 'Name', type: 'string', not: { $ref: '#' } },
-      `import { type } from "arktype"
-
-export const NameSchema = type("string")`,
-    ],
-  ])('schemaToArktype(%o)', (schema, expected) => {
-    expect(schemaToArktype(schema, { exportType: false })).toBe(expected)
   })
 })
