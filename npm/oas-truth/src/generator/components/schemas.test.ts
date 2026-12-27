@@ -990,14 +990,14 @@ describe('declarations that carry more than the default import', () => {
     },
   } as const
 
-  it('typebox: writes the `not` marker above one declaration', () => {
+  it('typebox: writes the `not` of a body, with no marker', () => {
     expect(makeSchemaDeclarations(notSchemas, typebox)).toStrictEqual([
       {
         name: 'Target',
         varName: 'TargetSchema',
         fileName: 'target',
         importLine: "import { Type } from 'typebox'",
-        code: '// FIXME: JSON Schema `not` is not enforced by this generator; TypeBox v1 has no runtime `Type.Not` and `Value.Check` ignores the keyword (the schema is generated without it)\nexport const TargetSchema=Type.Object({target:Type.Optional(Type.Union([Type.String(),Type.Null()]))})',
+        code: 'export const TargetSchema=Type.Object({target:Type.Optional(Type.Union([Type.Intersect([Type.String(),Type.Unsafe<unknown>({not:Type.String({pattern:"[^A-Za-z0-9]"})})]),Type.Null()]))})',
       },
     ])
   })
@@ -1008,7 +1008,9 @@ describe('declarations that carry more than the default import', () => {
   })
 
   it('typebox: an inline `not` keeps no marker in the expression', () => {
-    expect(typebox.toExpression({ type: 'string', not: { const: 'x' } })).toBe('Type.String()')
+    expect(typebox.toExpression({ type: 'string', not: { const: 'x' } })).toBe(
+      'Type.Intersect([Type.String(),Type.Unsafe<unknown>({not:Type.Literal("x")})])',
+    )
   })
 
   const int64Schemas = {

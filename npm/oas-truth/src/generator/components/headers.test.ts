@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import { makeAdapter } from '../../adapter/index.js'
+import type { ComponentAdapter } from '../../adapter/index.js'
 import type { Components } from '../../openapi/index.js'
 import { makeHeadersCode, makeHeadersDeclarations } from './headers.js'
 
@@ -376,13 +377,17 @@ describe('a content $ref with percent-encoding (#300 review)', () => {
 
 // #408: the comment lines schema-truth writes for a declaration reach a header's too.
 describe('a header declaration carries the comments schema-truth wrote for it', () => {
-  it('writes the TypeBox not marker above the declaration', () => {
+  it('writes the comment above the declaration', () => {
+    const adapter: ComponentAdapter = {
+      ...makeAdapter('typebox'),
+      toExpressionParts: () => ({ expression: 'Type.Any()', comments: ['// a note'] }),
+    }
     const components = {
       headers: { 'X-Not': { schema: { not: { type: 'string' } } } },
     } as unknown as Components
-    expect(makeHeadersCode(components, makeAdapter('typebox'))).toBe(`import { Type } from 'typebox'
+    expect(makeHeadersCode(components, adapter)).toBe(`import { Type } from 'typebox'
 
-// FIXME: JSON Schema \`not\` is not enforced by this generator; TypeBox v1 has no runtime \`Type.Not\` and \`Value.Check\` ignores the keyword (the schema is generated without it)
+// a note
 export const XNotHeaderSchema=Type.Any()
 `)
   })

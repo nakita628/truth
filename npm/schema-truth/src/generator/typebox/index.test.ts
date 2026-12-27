@@ -887,11 +887,9 @@ NodeSchema: Type.Object({next:Type.Optional(Type.Ref('NodeSchema'))})
     [
       { title: 'Odd', type: 'object', not: { type: 'string' } },
       { exportType: false },
-      `// FIXME: JSON Schema \`not\` is not enforced by this generator; TypeBox v1 has no runtime \`Type.Not\` and \`Value.Check\` ignores the keyword (the schema is generated without it)
+      `import { Type, type Static } from 'typebox'
 
-import { Type, type Static } from 'typebox'
-
-export const OddSchema = Type.Object({})`,
+export const OddSchema = Type.Object({},{not:Type.String()})`,
     ],
     // `Codec` is imported when the code calls it: a wire value read from its text.
     [

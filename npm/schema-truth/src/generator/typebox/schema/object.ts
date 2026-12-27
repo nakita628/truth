@@ -1,4 +1,4 @@
-import { hasCombinator, readsObjectKeys } from '../../../guard/index.js'
+import { hasCombinator, readsObjectKeys, isPlainObject } from '../../../guard/index.js'
 import { makeOwnKey, nestedTypeboxOptions } from '../../../helper/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../../helper/meta.js'
 import type { TypeboxOptions } from '../../../options/index.js'
@@ -80,6 +80,10 @@ export function object(
     if (objectPropertiesMessage) {
       objectErrorMessageEntries.push(`properties:${JSON.stringify(objectPropertiesMessage)}`)
     }
+    const objectNotMessage = schema['x-not-message']
+    if (schema.not !== undefined && objectNotMessage) {
+      objectErrorMessageEntries.push(`not:${JSON.stringify(objectNotMessage)}`)
+    }
     const objectIfMessage = schema['x-if-message']
     const objectThenMessage = schema['x-then-message'] ?? objectIfMessage
     if (objectThenMessage) {
@@ -137,6 +141,10 @@ export function object(
       schema.else === undefined
         ? undefined
         : `else:${typebox(schema.else, rootName, isTypebox, nested)}`
+    const notOpt =
+      schema.not === undefined
+        ? undefined
+        : `not:${typebox(schema.not, rootName, isTypebox, nested)}`
     const requiredOpt =
       !schema.properties && Array.isArray(schema.required) && schema.required.length > 0
         ? `required:${JSON.stringify(schema.required)}`
@@ -163,6 +171,7 @@ export function object(
       ifOpt,
       thenOpt,
       elseOpt,
+      notOpt,
       requiredOpt,
       unevaluatedOpt,
     ]
@@ -211,7 +220,7 @@ export function object(
     // `not: true` allows no key; `not: false` (or a `not` that allows none) allows every key.
     // Parsed JSON can hold a boolean where the type says a schema, which `===` would not compare.
     if (Object.is(keySchema.not, true)) return false
-    const negated = keySchema.not === undefined ? undefined : asKeySchema(keySchema.not)
+    const negated = isPlainObject(keySchema.not) ? asKeySchema(keySchema.not) : undefined
     const { allOf: _allOf, anyOf: _anyOf, oneOf: _oneOf, not: _not, ...own } = keySchema
     const union: JSONSchema | undefined =
       anyOf !== undefined ? { anyOf } : oneOf !== undefined ? { oneOf } : undefined
@@ -234,7 +243,8 @@ export function object(
 
   const childOptions = nestedTypeboxOptions(options)
 
-  if (hasCombinator(schema)) return typebox(schema, rootName, isTypebox, options)
+  const { not: _held, ...besideNot } = schema
+  if (hasCombinator(besideNot)) return typebox(schema, rootName, isTypebox, options)
 
   // ── additionalProperties: schema → Type.Record(...) ──
   // With `properties` or patterns beside it, `additionalProperties` covers only the keys

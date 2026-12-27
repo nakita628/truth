@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import { makeAdapter } from '../../adapter/index.js'
+import type { ComponentAdapter } from '../../adapter/index.js'
 import type { Components } from '../../openapi/index.js'
 import { makeMediaTypesCode, makeMediaTypesDeclarations } from './media-types.js'
 
@@ -99,14 +100,17 @@ export const FilterMediaTypeSchema=z.xor([z.intersection(ComparisonFilterSchema,
 
 // #408: the comment lines schema-truth writes for a declaration reach a media type's too.
 describe('a media type declaration carries the comments schema-truth wrote for it', () => {
-  it('writes the TypeBox not marker above the declaration', () => {
+  it('writes the comment above the declaration', () => {
+    const adapter: ComponentAdapter = {
+      ...makeAdapter('typebox'),
+      toExpressionParts: () => ({ expression: 'Type.Any()', comments: ['// a note'] }),
+    }
     const components = {
       mediaTypes: { Odd: { schema: { not: { type: 'string' } } } },
     } as unknown as Components
-    expect(makeMediaTypesCode(components, makeAdapter('typebox')))
-      .toBe(`import { Type } from 'typebox'
+    expect(makeMediaTypesCode(components, adapter)).toBe(`import { Type } from 'typebox'
 
-// FIXME: JSON Schema \`not\` is not enforced by this generator; TypeBox v1 has no runtime \`Type.Not\` and \`Value.Check\` ignores the keyword (the schema is generated without it)
+// a note
 export const OddMediaTypeSchema=Type.Any()
 `)
   })

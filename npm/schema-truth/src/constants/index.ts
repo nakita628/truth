@@ -371,9 +371,9 @@ export const UNSAFE_GENERATED_MARKER = '// @generated-with-unsafe-code-extension
 export const IF_THEN_ELSE_UNSUPPORTED_MARKER =
   '// FIXME: JSON Schema if/then/else is not yet supported by this generator; conditional validation is omitted'
 
-/** The first line of a TypeBox file whose generator dropped a `not` keyword. */
+/** The first line of a TypeBox file of a parameter with a `not`, which its text cannot be held to. */
 export const NOT_KEYWORD_UNSUPPORTED_MARKER =
-  '// FIXME: JSON Schema `not` is not enforced by this generator; TypeBox v1 has no runtime `Type.Not` and `Value.Check` ignores the keyword (the schema is generated without it)'
+  '// FIXME: JSON Schema `not` is enforced on a string parameter only; TypeBox checks the text of any other parameter, not the value read from it'
 
 /** The comment left where a `$ref` names a definition the document does not hold. */
 export const MISSING_DEFINITION_PREFIX = '// ⚠️ missing definition for '

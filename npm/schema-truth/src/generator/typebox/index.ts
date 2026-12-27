@@ -1,5 +1,5 @@
 import { NOT_KEYWORD_UNSUPPORTED_MARKER, UNSAFE_GENERATED_MARKER } from '../../constants/index.js'
-import { isRootRef } from '../../guard/index.js'
+import { isRootRef, isStringWireLocation } from '../../guard/index.js'
 import {
   cyclicDefinitionNames,
   definitionsOf,
@@ -63,7 +63,9 @@ export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOpti
     options?.unsafeCodeExtensions === true && findCodeExtensionKeysInSchema(prepared).length > 0
   const comments = [
     ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
-    ...(hasNotKeyword(schema) ? [NOT_KEYWORD_UNSUPPORTED_MARKER] : []),
+    ...(isStringWireLocation(options?.paramIn) && hasNotKeyword(schema)
+      ? [NOT_KEYWORD_UNSUPPORTED_MARKER]
+      : []),
   ]
   const typeExport = exportType
     ? [`export type ${schemaTypeName(rootName)} = Static<typeof ${rootName}>`]

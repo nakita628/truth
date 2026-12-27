@@ -104,13 +104,12 @@ describe('the keywords beside a not, with no type (#653)', () => {
       `type("unknown").narrow((data) => (typeof data!=='string' || type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 2 || ctx.reject({ code: "minLength", rule: 2, actual: globalThis.String(globalThis.Array.from(data).length) })).allows(data))).narrow((data: unknown) => data !== "ab")`,
       'type("unknown").narrow((data: unknown) => data !== null).describe("d")',
     ],
-    // TypeBox does not enforce `not`; the keywords beside it are what it generates.
     [
       'typebox',
       (schema) => typebox(schema),
-      'Type.Object({name:Type.String()})',
-      'Type.Unsafe<any>(Type.Union([Type.Array(Type.Unknown()),Type.String({minLength:2}),Type.Number(),Type.Boolean(),Type.Null(),Type.Object({})]))',
-      'Type.Any({description:"d"})',
+      'Type.Intersect([Type.Object({name:Type.String()}),Type.Unsafe<unknown>({not:Type.Null()})])',
+      'Type.Intersect([Type.Unsafe<any>(Type.Union([Type.Array(Type.Unknown()),Type.String({minLength:2}),Type.Number(),Type.Boolean(),Type.Null(),Type.Object({})])),Type.Unsafe<unknown>({not:Type.Literal("ab")})])',
+      'Type.Any({not:Type.Null(),description:"d"})',
     ],
   ])('%s keeps them, and leaves a not beside annotations alone', (_, generate, ...expected) => {
     expect([generate(contact), generate(code), generate(described)]).toStrictEqual(expected)

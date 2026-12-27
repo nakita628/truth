@@ -240,7 +240,7 @@ A `oneOf` and an `anyOf` written on one schema both apply too, each as a member 
 
 ## `not` and `if` beside other keywords
 
-A `not` written beside an `allOf`, an `anyOf` or a `oneOf` applies together with it: `{ "anyOf": [{ "type": "string" }, { "type": "number" }], "not": { "const": "a" } }` refuses `"a"`. An `if` / `then` / `else` applies to a value of any type, with or without a `type` beside it: `{ "enum": ["s", "xl"], "if": { "const": "s" }, "then": { "minLength": 2 } }` refuses `"s"` (#723). TypeBox reads the `if` this way, and leaves every `not` out: it has no check for that keyword.
+A `not` written beside an `allOf`, an `anyOf` or a `oneOf` applies together with it: `{ "anyOf": [{ "type": "string" }, { "type": "number" }], "not": { "const": "a" } }` refuses `"a"`. An `if` / `then` / `else` applies to a value of any type, with or without a `type` beside it: `{ "enum": ["s", "xl"], "if": { "const": "s" }, "then": { "minLength": 2 } }` refuses `"s"` (#723). TypeBox checks both on the value that was sent, so on a parameter it leaves a `not` out beside any type but `string`: the text is not the value read from it (#767).
 
 The `not` holds for the value that was sent, and a combinator may change that value: an object leaves out an undeclared key, and an int64 is read into a bigint. Where it does, the Zod, Valibot, Effect and ArkType outputs check the `not` before the combinator reads the value, so the input type of that schema is `unknown`.
 
