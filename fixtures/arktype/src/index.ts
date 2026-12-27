@@ -10,6 +10,8 @@ const SPLIT_FIXTURES = ['split-refs', 'split-nested']
 const READONLY_FIXTURES = ['readonly', 'readonly-scope', 'readonly-recursive', 'readonly-root-cycle']
 /** Fixtures generated as an OpenAPI parameter, with the options its Parameter Object implies. */
 const PARAM_FIXTURES: { readonly [name: string]: GenerateOptions } = {
+  'wire-all-of-conditions': { paramIn: 'query' },
+  'wire-all-of-root': { paramIn: 'query' },
   'wire-query': { paramIn: 'query' },
   'wire-number': { paramIn: 'query' },
   'wire-enum-shadowed': { paramIn: 'query' },

@@ -816,6 +816,7 @@ export function effect(
         lifted.members.filter((s) => !isShapelessMember(s)),
         isWireCoerced,
         (member) => bigintFormatOf(member, options?.definitions, isBigintSchema) !== undefined,
+        options?.definitions,
       )
       const schemas = members.map((s) =>
         isKeywordOnlyMember(s) ? keywordConstraint(s) : effect(s, rootName, isEffect, options),

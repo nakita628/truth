@@ -1,0 +1,39 @@
+{
+  "title": "Search",
+  "type": "object",
+  "properties": {
+    "page": {
+      "type": "integer"
+    },
+    "sort": {
+      "type": "string"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "page": {
+            "minimum": 2
+          }
+        },
+        "required": [
+          "page"
+        ]
+      },
+      "then": {
+        "required": [
+          "sort"
+        ]
+      }
+    },
+    {
+      "not": {
+        "required": [
+          "cursor",
+          "page"
+        ]
+      }
+    }
+  ]
+}
