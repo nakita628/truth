@@ -93,6 +93,7 @@ import { ProfileSchema as KeywordsBesideCombinator } from '../keywords-beside-co
 import { AmountsSchema as Amounts } from '../allof-int64-integer/output.ts'
 import { DigitsSchema as DigitDefaults } from '../int64-digit-default/output.ts'
 import { FallbacksSchema as Fallbacks } from '../catch-prefault-values/output.ts'
+import { RequestSchema as ObjectDefaultKeys } from '../object-default-keys/output.ts'
 import { BatchSchema as Batch } from '../ref-array-items/output.ts'
 import { FlagsSchema as WireBooleanValue } from '../wire-boolean-value/output.ts'
 import { QuerySchema as WireUnionBigintDefault } from '../wire-union-bigint-default/output.ts'
@@ -1995,6 +1996,21 @@ describe('items-list: a draft 2019-09 items list is read position by position (#
     ['filled', [2, 'b'], false],
   ])('%s: %j is accepted: %s', (key, value, accepted) => {
     expect(Lists.safeParse({ [key]: value }).success).toBe(accepted)
+  })
+})
+
+describe('object-default-keys: an object default keeps the keys of every part (#763)', () => {
+  it('gives the whole default, and none where a required key is missing', () => {
+    const paging = { page: 1, limit: 10 }
+    expect(ObjectDefaultKeys.parse({})).toStrictEqual({ paging, all: paging, members: paging })
+  })
+
+  it.each([{}, { paging: { page: 1, cursor: 'a' } }, { all: { page: 1, limit: 2 } }, { members: { page: 1, limit: 2 } }])('accepts %j', (value) => {
+    expect(ObjectDefaultKeys.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ paging: { page: 1 } }, { paging: { limit: 1 } }, { all: { page: 1 } }, { members: { limit: 1 } }])('rejects %j', (value) => {
+    expect(ObjectDefaultKeys.safeParse(value).success).toBe(false)
   })
 })
 

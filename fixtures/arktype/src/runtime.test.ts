@@ -116,6 +116,7 @@ import { QuerySchema as WireNumberQuery } from '../wire-number/output.ts'
 import { FormatsSchema as StringFormats } from '../string-formats/output.ts'
 import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/output.ts'
 import { FilterSchema as ParamDeepObjectFilter } from '../param-deep-object/output.ts'
+import { RequestSchema as ObjectDefaultKeys } from '../object-default-keys/output.ts'
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
 import { OrderSchema as SplitNestedOrder } from '../split-nested/output.ts'
 import { PostSchema as WrappedDefinitions } from '../scope-wrapped-definitions/output.ts'
@@ -2288,6 +2289,16 @@ describe('wire-const-union-mixed: a union of consts and other members reads in m
   it('refuses a text no member reads', () => {
     expect(WireConstUnionMixed({ level: '2' }) instanceof type.errors).toBe(true)
     expect(WireConstUnionMixed({ flag: '2' }) instanceof type.errors).toBe(true)
+  })
+})
+
+describe('object-default-keys: an object default keeps the keys of every part (#763)', () => {
+  it.each([{}, { paging: { page: 1, cursor: 'a' } }, { all: { page: 1, limit: 2 } }, { members: { page: 1, limit: 2 } }])('accepts %j', (value) => {
+    expect(!(ObjectDefaultKeys(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ paging: { page: 1 } }, { paging: { limit: 1 } }, { all: { page: 1 } }, { members: { limit: 1 } }])('rejects %j', (value) => {
+    expect(!(ObjectDefaultKeys(value) instanceof type.errors)).toBe(false)
   })
 })
 
