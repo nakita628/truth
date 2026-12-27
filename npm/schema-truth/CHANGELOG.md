@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.27.12
+
+### Patch Changes
+
+- [#791](https://github.com/nakita628/truth/pull/791) [`a9b3b03`](https://github.com/nakita628/truth/commit/a9b3b03e4d2402ea5131dc13d7c6de73a9b060d2) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect, TypeBox, ArkType: a value of a `const` or an `enum` that a keyword beside it refuses, such as `{}` beside `required`, is refused. The keywords were left out.
+
 ## 0.27.11
 
 ### Patch Changes
