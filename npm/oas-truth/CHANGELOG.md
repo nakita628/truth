@@ -1,5 +1,12 @@
 # oas-truth
 
+## 0.25.2
+
+### Patch Changes
+
+- Updated dependencies [[`e33a0f5`](https://github.com/nakita628/truth/commit/e33a0f5080ad43e457e878c15ec38c0573d577ef)]:
+  - schema-truth@0.28.0
+
 ## 0.25.1
 
 ### Patch Changes
