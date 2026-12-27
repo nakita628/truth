@@ -5,6 +5,7 @@ import { ConditionalsSchema as ScalarConditionals } from '../conditional-scalar/
 import { LimitsSchema as UntypedConditionals } from '../conditional-untyped/output.ts'
 import { OrderSchema as FalseSchema } from '../false-schema/output.ts'
 import { ContactsSchema as Contacts } from '../not-beside-keywords/output.ts'
+import { ParcelSchema as RefInConditional } from '../ref-in-conditional/output.ts'
 import { ContactSchema as Contact } from '../oneof-beside-anyof/output.ts'
 import { BatchSchema as UniqueBatch } from '../unique-items-equality/output.ts'
 import { OrderSchema as UnevaluatedOrder } from '../unevaluated-items-array/output.ts'
@@ -1621,6 +1622,16 @@ describe('not-beside-keywords: the keywords beside a not hold without a type (#6
 
   it.each([{ contact: {} }, { contact: { name: 1 } }, { method: { email: 'e' } }, { code: 'a' }])('rejects %j', (value) => {
     expect(Value.Check(Contacts, value)).toBe(false)
+  })
+})
+
+describe('ref-in-conditional: an if that is a $ref is checked, beside null and an enum too (#721)', () => {
+  it.each([{}, { code: null }, { code: 'x' }, { code: 'abc' }, { size: "child's" }, { size: 'xs' }, { size: 'large' }])('accepts %j', (value) => {
+    expect(Value.Check(RefInConditional, value)).toBe(true)
+  })
+
+  it.each([{ code: '' }, { code: 'a' }, { code: 'ab' }, { size: 's' }, { size: 'xl' }])('rejects %j', (value) => {
+    expect(Value.Check(RefInConditional, value)).toBe(false)
   })
 })
 

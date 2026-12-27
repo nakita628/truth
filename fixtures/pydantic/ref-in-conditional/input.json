@@ -1,0 +1,21 @@
+{
+  "title": "Parcel",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "if": { "$ref": "#/$defs/Short" },
+      "then": { "pattern": "^x" }
+    },
+    "size": {
+      "type": "string",
+      "enum": ["child's", "xs", "s", "large"],
+      "if": { "$ref": "#/$defs/Short" },
+      "then": { "pattern": "^x" }
+    }
+  },
+  "$defs": {
+    "Short": { "type": "string", "maxLength": 2 }
+  }
+}

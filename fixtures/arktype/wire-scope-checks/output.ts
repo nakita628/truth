@@ -57,23 +57,23 @@ const $ = scope({
           'NameSchema[]',
         ],
         '|>',
-        type(
-          type('string').narrow(
-            (data, ctx) =>
-              globalThis.Array.from(data).length <= 3 ||
-              ctx.reject({
-                code: 'maxLength',
-                rule: 3,
-                actual: globalThis.String(globalThis.Array.from(data).length),
-              }),
-          ),
-        )
-          .array()
-          .narrow(
-            (data: unknown): boolean =>
-              !$.type(['unknown[]', '&', 'unknown[] >= 2']).allows(data) ||
-              $.type(['unknown[]', '&', 'unknown[] <= 2']).allows(data),
-          ),
+        [
+          type(
+            type('string').narrow(
+              (data, ctx) =>
+                globalThis.Array.from(data).length <= 3 ||
+                ctx.reject({
+                  code: 'maxLength',
+                  rule: 3,
+                  actual: globalThis.String(globalThis.Array.from(data).length),
+                }),
+            ),
+          ).array(),
+          ':',
+          (data: unknown): boolean =>
+            !$.type(['unknown[]', '&', 'unknown[] >= 2']).allows(data) ||
+            $.type(['unknown[]', '&', 'unknown[] <= 2']).allows(data),
+        ],
       ],
       'from?': type('string').pipe((data, ctx) => {
         const value = /^-?(?:0|[1-9]\d*)$/.test(data)
@@ -104,23 +104,23 @@ const $ = scope({
                 )
                 .allows(data),
           ],
-          'names?': type(
-            type('string').narrow(
-              (data, ctx) =>
-                globalThis.Array.from(data).length <= 3 ||
-                ctx.reject({
-                  code: 'maxLength',
-                  rule: 3,
-                  actual: globalThis.String(globalThis.Array.from(data).length),
-                }),
-            ),
-          )
-            .array()
-            .narrow(
-              (data: unknown): boolean =>
-                !$.type(['unknown[]', '&', 'unknown[] >= 2']).allows(data) ||
-                $.type(['unknown[]', '&', 'unknown[] <= 2']).allows(data),
-            ),
+          'names?': [
+            type(
+              type('string').narrow(
+                (data, ctx) =>
+                  globalThis.Array.from(data).length <= 3 ||
+                  ctx.reject({
+                    code: 'maxLength',
+                    rule: 3,
+                    actual: globalThis.String(globalThis.Array.from(data).length),
+                  }),
+              ),
+            ).array(),
+            ':',
+            (data: unknown): boolean =>
+              !$.type(['unknown[]', '&', 'unknown[] >= 2']).allows(data) ||
+              $.type(['unknown[]', '&', 'unknown[] <= 2']).allows(data),
+          ],
           'from?': 'number.integer',
           'to?': 'number.integer',
         },
