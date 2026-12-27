@@ -1,5 +1,13 @@
 # schema-truth
 
+## 0.27.1
+
+### Patch Changes
+
+- [#758](https://github.com/nakita628/truth/pull/758) [`afa6bca`](https://github.com/nakita628/truth/commit/afa6bca79123c7fd291d6d16e5763236867d9dff) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: a definition with `x-brand` or `x-readonly` type-checks where another schema refers to it. The module failed with TS7022, and every type of the document was `any`.
+
+- [#755](https://github.com/nakita628/truth/pull/755) [`96e48ff`](https://github.com/nakita628/truth/commit/96e48ffd96670961cb5a51d4a17259e5fc0b0110) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect and ArkType: in a query, header, path or cookie parameter, a `not`, an `if` / `then` / `else`, a `contains` or a `dependentSchemas` checks the value read from the text. Its schema was generated to read text, so Valibot and ArkType took `page=1` for `{ "type": "integer", "not": { "type": "integer", "maximum": 2 } }` and refused valid requests for others. A `not` beside an `allOf`, an `anyOf` or a `oneOf` is checked in a parameter too.
+
 ## 0.27.0
 
 ### Minor Changes
