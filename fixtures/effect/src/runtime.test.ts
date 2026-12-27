@@ -77,6 +77,7 @@ import { SettingsSchema as AllOfMemberDefault } from '../allof-member-default/ou
 import { IdsSchema as Int64ArrayDefault } from '../int64-array-default/output.ts'
 import { RowSchema as PrefixItemsContains } from '../prefix-items-contains/output.ts'
 import { DigitsSchema as DigitDefaults } from '../int64-digit-default/output.ts'
+import { RequestSchema as Int64RequiredMember } from '../int64-required-member/output.ts'
 import { SearchSchema as TypeList } from '../type-list/output.ts'
 import { BatchSchema as Batch } from '../ref-array-items/output.ts'
 import { QuerySchema as WireDefaultReader } from '../wire-default-reader/output.ts'
@@ -1496,6 +1497,16 @@ describe('prefix-items-contains: a contains checks a tuple too (#768)', () => {
 
   it.each([{ open: [] }, { open: [1, 2] }, { rest: [5, 1] }, { closed: [1, 2] }, { closed: [0, 0] }, { ids: [1, 2] }])('rejects %j', (value) => {
     expect(Schema.decodeUnknownResult(PrefixItemsContains)(value)._tag === 'Success').toBe(false)
+  })
+})
+
+describe('int64-required-member: a member that only checks an object merges with its int64 (#800)', () => {
+  it.each([{ first: { id: 1 } }, { first: { id: 0 } }, { last: { id: -2 } }, { named: { id: 1 } }, { count: { id: 1, name: 'a' } }, { either: { id: 1 } }, { either: { name: 'a' } }, { nested: { id: 1, name: 'a' } }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(Int64RequiredMember)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ first: {} }, { first: { id: null } }, { last: { id: 'bad' } }, { last: {} }, { named: {} }, { count: { id: 1 } }, { either: {} }, { nested: { id: 1 } }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(Int64RequiredMember)(value)._tag === 'Success').toBe(false)
   })
 })
 

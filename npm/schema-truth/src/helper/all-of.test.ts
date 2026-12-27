@@ -512,3 +512,37 @@ describe('a member that only checks a value (#740)', () => {
     expect(foldAllOfMembers(members, false, isId, {})).toStrictEqual(expected)
   })
 })
+
+describe('a member that only checks an object (#800)', () => {
+  const id: JSONSchema = { type: 'integer', format: 'int64' }
+  const isId = (member: JSONSchema) => member.format === 'int64'
+  const object: JSONSchema = { type: 'object', properties: { id } }
+  const definitions: { readonly [name: string]: JSONSchema } = {
+    Needed: { required: ['id'] },
+    Loop: { $ref: '#/$defs/Loop' },
+  }
+
+  it.each<[JSONSchema]>([
+    [{ required: ['id'] }],
+    [{ type: 'object', minProperties: 1 }],
+    [{ if: { required: ['a'] }, else: { required: ['id'] } }],
+    [{ anyOf: [{ required: ['id'] }, { minProperties: 2 }] }],
+    [{ $ref: '#/$defs/Needed' }],
+  ])('is read on what was sent: %j', (check) => {
+    const expected = [{ allOf: [object], not: { not: check } }]
+    expect(foldAllOfMembers([object, check], false, isId, definitions)).toStrictEqual(expected)
+    expect(foldAllOfMembers([check, object], false, isId, definitions)).toStrictEqual(expected)
+  })
+
+  it.each<[JSONSchema]>([
+    [{ type: 'object', properties: { a: { type: 'string' } } }],
+    [{ type: 'object' }],
+    [{ anyOf: [{ required: ['id'] }, { properties: { a: {} } }] }],
+    [{ $ref: '#/$defs/Loop' }],
+  ])('leaves %j as a member', (member) => {
+    expect(foldAllOfMembers([object, member], false, isId, definitions)).toStrictEqual([
+      object,
+      member,
+    ])
+  })
+})

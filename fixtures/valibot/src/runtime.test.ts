@@ -77,6 +77,7 @@ import { QuerySchema as WireArrayDefaultElements } from '../wire-array-default-e
 import { QuerySchema as WireObjectDefaultFields } from '../wire-object-default-fields/output.ts'
 import { RowSchema as PrefixItemsContains } from '../prefix-items-contains/output.ts'
 import { QuerySchema as WireUnionTypeDefault } from '../wire-union-type-default/output.ts'
+import { RequestSchema as Int64RequiredMember } from '../int64-required-member/output.ts'
 import { SearchSchema as TypeList } from '../type-list/output.ts'
 import { QuerySchema as WireUnionBigintDefault } from '../wire-union-bigint-default/output.ts'
 import { RefSiblingsSchema as RefSiblings } from '../ref-siblings/output.ts'
@@ -2267,6 +2268,16 @@ describe('wire-query: an enum of strings and numbers reads each text as its memb
   })
   it('refuses a text no member spells', () => {
     expect(v.safeParse(WireQuery, { level: '4' }).success).toBe(false)
+  })
+})
+
+describe('int64-required-member: a member that only checks an object merges with its int64 (#800)', () => {
+  it.each([{ first: { id: 1 } }, { first: { id: 0 } }, { last: { id: -2 } }, { named: { id: 1 } }, { count: { id: 1, name: 'a' } }, { either: { id: 1 } }, { either: { name: 'a' } }, { nested: { id: 1, name: 'a' } }])('accepts %j', (value) => {
+    expect(v.safeParse(Int64RequiredMember, value).success).toBe(true)
+  })
+
+  it.each([{ first: {} }, { first: { id: null } }, { last: { id: 'bad' } }, { last: {} }, { named: {} }, { count: { id: 1 } }, { either: {} }, { nested: { id: 1 } }])('rejects %j', (value) => {
+    expect(v.safeParse(Int64RequiredMember, value).success).toBe(false)
   })
 })
 

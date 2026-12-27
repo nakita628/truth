@@ -1,0 +1,126 @@
+{
+  "title": "Request",
+  "type": "object",
+  "$defs": {
+    "Pet": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "properties": {
+    "first": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "name": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "required": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "last": {
+      "allOf": [
+        {
+          "required": [
+            "id"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "named": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Pet"
+        },
+        {
+          "required": [
+            "id"
+          ]
+        }
+      ]
+    },
+    "count": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Pet"
+        },
+        {
+          "minProperties": 2
+        }
+      ]
+    },
+    "either": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Pet"
+        },
+        {
+          "anyOf": [
+            {
+              "required": [
+                "id"
+              ]
+            },
+            {
+              "required": [
+                "name"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "nested": {
+      "allOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/Pet"
+            },
+            {
+              "required": [
+                "id"
+              ]
+            }
+          ]
+        },
+        {
+          "required": [
+            "name"
+          ]
+        }
+      ]
+    }
+  }
+}

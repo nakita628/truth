@@ -51,6 +51,7 @@ import { ASchema as CircularA } from '../circular/output.ts'
 import { LookupSchema as ObjectTypeBesideUnion } from '../object-type-beside-union/output.ts'
 import { ASchema as DefinitionsA } from '../definitions/output.ts'
 import { PetSchema as DiscriminatedPet } from '../discriminated-union/output.ts'
+import { RequestSchema as Int64RequiredMember } from '../int64-required-member/output.ts'
 import { SearchSchema as TypeList } from '../type-list/output.ts'
 import { RowSchema as PrefixItemsContains } from '../prefix-items-contains/output.ts'
 import { UserSchema as ErrUser } from '../error-messages/output.ts'
@@ -1320,6 +1321,16 @@ describe('combinator-beside (#321)', () => {
     { any: 1 },
   ])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
+  })
+})
+
+describe('int64-required-member: a member that only checks an object merges with its int64 (#800)', () => {
+  it.each([{ first: { id: 1 } }, { first: { id: 0 } }, { last: { id: -2 } }, { named: { id: 1 } }, { count: { id: 1, name: 'a' } }, { either: { id: 1 } }, { either: { name: 'a' } }, { nested: { id: 1, name: 'a' } }])('accepts %j', (value) => {
+    expect(Value.Check(Int64RequiredMember, value)).toBe(true)
+  })
+
+  it.each([{ first: {} }, { first: { id: null } }, { last: { id: 'bad' } }, { last: {} }, { named: {} }, { count: { id: 1 } }, { either: {} }, { nested: { id: 1 } }])('rejects %j', (value) => {
+    expect(Value.Check(Int64RequiredMember, value)).toBe(false)
   })
 })
 

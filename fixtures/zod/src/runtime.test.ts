@@ -75,6 +75,7 @@ import { UserSchema as ErrorMessagesUser } from '../error-messages/output.ts'
 import { CodeSchema as LengthMessageCode } from '../length-message/output.ts'
 import { RowSchema as PrefixItemsContains } from '../prefix-items-contains/output.ts'
 import { UserSchema as MetaUser } from '../meta/output.ts'
+import { RequestSchema as Int64RequiredMember } from '../int64-required-member/output.ts'
 import { OrderSchema as NestedOrder } from '../nested/output.ts'
 import { NotStringSchema as NotString } from '../not/output.ts'
 import { SearchSchema as TypeList } from '../type-list/output.ts'
@@ -1653,6 +1654,21 @@ describe('prefix-items-contains: a contains checks a tuple too (#768)', () => {
 
   it.each([{ open: [] }, { open: [1, 2] }, { rest: [5, 1] }, { closed: [1, 2] }, { closed: [0, 0] }, { ids: [1, 2] }])('rejects %j', (value) => {
     expect(PrefixItemsContains.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('int64-required-member: a member that only checks an object merges with its int64 (#800)', () => {
+  it('gives the id as a bigint, in either order', () => {
+    const input = { first: { id: 1 }, last: { id: 1 }, named: { id: 1 } }
+    expect(Int64RequiredMember.parse(input)).toStrictEqual({ first: { id: 1n }, last: { id: 1n }, named: { id: 1n } })
+  })
+
+  it.each([{ first: { id: 1 } }, { first: { id: 0 } }, { last: { id: -2 } }, { named: { id: 1 } }, { count: { id: 1, name: 'a' } }, { either: { id: 1 } }, { either: { name: 'a' } }, { nested: { id: 1, name: 'a' } }])('accepts %j', (value) => {
+    expect(Int64RequiredMember.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ first: {} }, { first: { id: null } }, { last: { id: 'bad' } }, { last: {} }, { named: {} }, { count: { id: 1 } }, { either: {} }, { nested: { id: 1 } }])('rejects %j', (value) => {
+    expect(Int64RequiredMember.safeParse(value).success).toBe(false)
   })
 })
 
