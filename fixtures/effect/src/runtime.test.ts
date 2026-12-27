@@ -5,6 +5,7 @@ import { LimitsSchema as UntypedConditionals } from '../conditional-untyped/outp
 import { ExclusionsSchema as Exclusions } from '../not-beside-combinator/output.ts'
 import { NotsSchema as NotKeywords } from '../not-keywords/output.ts'
 import { OrderSchema as FalseSchema } from '../false-schema/output.ts'
+import { AccountSchema as NotOnlyRef } from '../not-only-ref/output.ts'
 import { ContactsSchema as Contacts } from '../not-beside-keywords/output.ts'
 import { ContactSchema as Contact } from '../oneof-beside-anyof/output.ts'
 import { BatchSchema as UniqueBatch } from '../unique-items-equality/output.ts'
@@ -1855,6 +1856,16 @@ describe('wire-checks: a keyword that holds a schema checks the value read from 
 
   it.each([{page: '1'}, {page: 'x'}, {size: '11'}, {tags: ['x']}, {ids: ['1', '2']}, {limit: '0'}, {from: '1', to: '1'}])('rejects %j', (value) => {
     expect(Schema.decodeUnknownResult(WireChecks)(value)._tag === 'Success').toBe(false)
+  })
+})
+
+describe('not-only-ref: a not that is only a $ref refuses what the definition takes (#725)', () => {
+  it.each([{}, { name: 'abc' }, { level: 'abc' }, { size: 3 }, { size: 'a' }, { owner: { nick: 'abc' } }, { owner: { nick: null } }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(NotOnlyRef)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ name: 'ab' }, { level: 'a' }, { size: 2 }, { owner: { nick: 'ab' } }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(NotOnlyRef)(value)._tag === 'Success').toBe(false)
   })
 })
 

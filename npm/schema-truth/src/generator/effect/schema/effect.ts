@@ -467,7 +467,6 @@ export function effect(
       // is `unknown`); compare via `.some(===)` which accepts any operand.
       return `(${parameter}) => !${valueListLiteral(inner.enum, bigint)}.some((item) => item === input)`
     }
-    if (inner.$ref) return undefined
     // Anything else is refused when the inner schema, read whole, takes the value. An
     // inner schema read as any value (an unknown keyword, a `format` with no type) is
     // left out: refusing every value for a keyword it cannot check would be worse.

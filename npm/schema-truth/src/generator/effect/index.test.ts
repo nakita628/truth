@@ -1182,6 +1182,36 @@ export type Id = typeof IdSchema.Type`
   })
 })
 
+// A `not` that is only a `$ref` was left out, so what the definition takes was accepted (#725).
+describe('a not that is only a $ref (#725)', () => {
+  it.concurrent.each<[JSONSchema, string]>([
+    [
+      {
+        title: 'Name',
+        type: 'string',
+        not: { $ref: '#/$defs/Reserved' },
+        $defs: { Reserved: { const: 'root' } },
+      },
+      `import { Schema } from "effect"
+
+const ReservedSchema = Schema.Literal("root")
+
+export const NameSchema = Schema.String.check(Schema.makeFilter((input) => !Schema.is(ReservedSchema)(input)))`,
+    ],
+    // The root is read when a value is checked, as it is still being declared here.
+    [
+      { title: 'Name', type: 'string', not: { $ref: '#' } },
+      `import { Schema } from "effect"
+
+type Name = unknown
+
+export const NameSchema: Schema.Schema<Name> = Schema.String.check(Schema.makeFilter((input) => !Schema.is(Schema.suspend(() => NameSchema))(input)))`,
+    ],
+  ])('schemaToEffect(%o)', (schema, expected) => {
+    expect(schemaToEffect(schema, { exportType: false })).toBe(expected)
+  })
+})
+
 describe('#292: an enum member no wire text reads as', () => {
   it('is named in a comment above the import', () => {
     const result = schemaToEffect(
