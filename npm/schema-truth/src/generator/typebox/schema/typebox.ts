@@ -20,6 +20,7 @@ import {
   isRecord,
   isStringWireLocation,
   isUntypedObjectCheck,
+  isSchemaNode,
 } from '../../../guard/index.js'
 import {
   bigintBounds,
@@ -51,6 +52,7 @@ import {
   sanitizeSchema,
   readCodeExtension,
   typeBesideUnion,
+  typeListUnion,
   arrayElementOf,
   makeOwnKey,
   resolveOpenAPIRef,
@@ -782,6 +784,10 @@ export function typebox(
   if (schema.properties) {
     return readonly(typeboxWrap(object(schema, rootName, isTypebox, options), schema, definitions))
   }
+
+  // Every branch below writes one type, so a list of them is the union of its types (#760).
+  const listed = typeListUnion(schema)
+  if (isSchemaNode(listed)) return typebox(listed, rootName, isTypebox, options)
 
   const types = normalizeTypes(schema.type)
   if (types.includes('string')) return typeboxWrap(string(schema, hostRef), schema)

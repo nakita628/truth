@@ -60,6 +60,7 @@ import { CodeSchema as LengthMessageCode } from '../length-message/output.ts'
 import { UserSchema as MetaUser } from '../meta/output.ts'
 import { OrderSchema as NestedOrder } from '../nested/output.ts'
 import { NotStringSchema as NotString } from '../not/output.ts'
+import { SearchSchema as TypeList } from '../type-list/output.ts'
 import { ShapeSchema as Shape } from '../oneof/output.ts'
 import { ConfigSchema as ReadonlyConfig } from '../readonly/output.ts'
 import { Schema as SelfRefSchema } from '../self-reference/output.ts'
@@ -1469,6 +1470,16 @@ describe('unevaluated-union (#381)', () => {
     { beside: { a: 'x' } },
   ])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
+  })
+})
+
+describe('type-list: a list of types with an array or an object takes each of them (#760)', () => {
+  it.each([{}, { tags: 'ab' }, { tags: ['a'] }, { owner: { name: 'a' } }, { owner: 'a' }, { owner: null }, { limit: 1 }, { limit: '' }, { node: [1] }, { node: { id: 1 } }])('accepts %j', (value) => {
+    expect(TypeList.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ tags: 'a' }, { tags: [1] }, { tags: 1 }, { owner: {} }, { owner: 1 }, { limit: 0 }, { limit: true }, { node: ['a'] }, { node: {} }, { node: 'a' }])('rejects %j', (value) => {
+    expect(TypeList.safeParse(value).success).toBe(false)
   })
 })
 
