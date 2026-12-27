@@ -3,6 +3,7 @@ import { isDefaultOnlyMember, isJSONValue, isRecord } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { normalizeTypes } from '../utils/index.js'
 import { coerceDefault, definitionOf } from './default.js'
+import { decidingKeywords } from './not.js'
 import { isWithinTypes } from './sanitize.js'
 import type { SchemaDefinitions } from './schema.js'
 import { evaluatedProperties, withoutShadowedUnevaluated } from './unevaluated.js'
@@ -381,13 +382,118 @@ export function objectBesideCombinator(
     // A 64-bit or bigint integer a combinator member reads into a bigint.
     { type: 'integer', format: 'bigint' },
   ]
+  const merged = isObject ? mergingMembers(objectMember, named, definitions) : undefined
   return {
     ...wrappers,
     ...(read?.keep === true && isJSONValue(read.value) && { default: read.value }),
     ...(schema.type !== undefined && { type: schema.type }),
     ...(schema.nullable !== undefined && { nullable: schema.nullable }),
-    allOf: [isObject ? objectMember : { anyOf: [...nonObjects, objectMember] }, named],
+    allOf: merged ?? [isObject ? objectMember : { anyOf: [...nonObjects, objectMember] }, named],
   }
+}
+
+/**
+ * The members of a split where a value is transformed and the outputs still merge: the object
+ * and every schema of the combinator give back the keys they declare and no other, and no key
+ * two of them declare is transformed. An `int64` beside an `allOf` then stays in the output,
+ * which {@link checkOnlySplit} leaves out. `undefined` for any other split.
+ */
+function mergingMembers(
+  objectMember: JSONSchema,
+  combinator: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+): readonly JSONSchema[] | undefined {
+  const { additionalProperties: _open, ...own } = objectMember
+  const beside = declaredBy(combinator, definitions, new Set())
+  const declared = declaredBy(own, definitions, new Set())
+  if (beside === undefined || declared === undefined) return undefined
+  if (![...declared, ...beside].some(([, held]) => transformsValues(held, definitions))) {
+    return undefined
+  }
+  const isMerging = declared.every(([name, held]) =>
+    beside.every(
+      ([other, schema]) =>
+        other !== name ||
+        (!transformsValues(held, definitions) && !transformsValues(schema, definitions)),
+    ),
+  )
+  if (!isMerging) return undefined
+  const isListOnly = Object.keys(combinator).every((key) => key === 'allOf')
+  return [own, ...(isListOnly ? (combinator.allOf ?? []) : [combinator])]
+}
+
+/**
+ * The union among `members` with every other member put in each of its own, where it declares a
+ * key the others do not: `allOf: [a, { anyOf: [b, c] }]` takes what `anyOf: [{ allOf: [a, b] },
+ * { allOf: [a, c] }]` takes. Effect merges structs by their fields, and checked a union on the
+ * merged value, which has no key of the union. `undefined` for any other members.
+ */
+export function distributedUnion(
+  members: readonly JSONSchema[],
+  definitions: SchemaDefinitions | undefined,
+): JSONSchema | undefined {
+  const at = members.findIndex((member) => {
+    const keywords = decidingKeywords(member)
+    return keywords.length === 1 && (keywords[0] === 'anyOf' || keywords[0] === 'oneOf')
+  })
+  const union = members[at]
+  if (union === undefined || members.length < 2) return undefined
+  const others = members.filter((_, index) => index !== at)
+  const declared = others.map((member) => declaredBy(member, definitions, new Set()))
+  const own = declaredBy(union, definitions, new Set())
+  if (own === undefined || !declared.every((entries) => entries !== undefined)) return undefined
+  const names = new Set(declared.flat().map(([name]) => name))
+  if (own.every(([name]) => names.has(name))) return undefined
+  const { anyOf, oneOf, ...beside } = union
+  const each = (list: readonly JSONSchema[]) =>
+    list.map((member) => ({ allOf: [...others, member] }))
+  return {
+    ...beside,
+    ...(anyOf !== undefined && { anyOf: each(anyOf) }),
+    ...(oneOf !== undefined && { oneOf: each(oneOf) }),
+  }
+}
+
+/** The keywords of an object that gives back the keys it declares and no other. */
+const DECLARING_KEYS: ReadonlySet<string> = new Set(['type', 'properties', 'required'])
+
+/** The combinators, and the `not` beside one, which is checked on the value that was sent. */
+const COMBINING_KEYS: ReadonlySet<string> = new Set(['allOf', 'anyOf', 'oneOf', 'not'])
+
+/**
+ * Each key `schema` declares with its schema, or `undefined` when it may give back a key it does
+ * not declare, a value that is not an object, or one replaced as a whole.
+ */
+function declaredBy(
+  schema: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+  reading: ReadonlySet<string>,
+): readonly (readonly [string, JSONSchema])[] | undefined {
+  const keywords = decidingKeywords(schema)
+  if (Object.keys(schema).some((key) => key.startsWith('x-') && !key.endsWith('-message'))) {
+    return undefined
+  }
+  if (schema.default !== undefined || schema.nullable === true) return undefined
+  if (schema.$ref !== undefined) {
+    const target = reading.has(schema.$ref) ? undefined : definitionOf(schema.$ref, definitions)
+    if (target === undefined || keywords.length > 1) return undefined
+    return declaredBy(target, definitions, new Set([...reading, schema.$ref]))
+  }
+  if (schema.properties !== undefined) {
+    if (schema.type !== 'object' || !keywords.every((key) => DECLARING_KEYS.has(key))) {
+      return undefined
+    }
+    // A key that is only required is given back as it was sent.
+    return [
+      ...Object.entries(schema.properties),
+      ...(schema.required ?? []).map((name): readonly [string, JSONSchema] => [name, {}]),
+    ]
+  }
+  const isCombinator = keywords.every((key) => COMBINING_KEYS.has(key))
+  const members = [...(schema.allOf ?? []), ...(schema.anyOf ?? []), ...(schema.oneOf ?? [])]
+  if (!isCombinator || members.length === 0) return undefined
+  const read = members.map((member) => declaredBy(member, definitions, reading))
+  return read.every((entries) => entries !== undefined) ? read.flat() : undefined
 }
 
 /**
@@ -640,6 +746,8 @@ export function checkOnlySplit(split: JSONSchema, definitions?: SchemaDefinition
   // Either side transforming makes the two outputs differ. The member is read without the
   // non-object alternatives it is wrapped in, whose synthetic bigint is no transform here.
   const ownMember = objectMember.anyOf?.at(-1) ?? objectMember
+  // Only an open object gives back keys as they were sent; see `mergingMembers`.
+  if (ownMember.additionalProperties !== true) return undefined
   if (!transformsValues(combinator, definitions) && !transformsValues(ownMember, definitions)) {
     return undefined
   }

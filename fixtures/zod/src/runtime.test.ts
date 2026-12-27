@@ -64,6 +64,7 @@ import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/out
 import { Schema as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
 import { QuerySchema as WireNumberQuery } from '../wire-number/output.ts'
 import { GlyphSchema as PatternCodePoints } from '../pattern-code-points/output.ts'
+import { RequestSchema as Int64BesideCombinator } from '../int64-beside-combinator/output.ts'
 import { MergedSchema as Merged } from '../allof-message/output.ts'
 import { StringOrNumberSchema as StringOrNumber } from '../anyof/output.ts'
 import { BrandedTypesSchema as BrandedTypes } from '../brand/output.ts'
@@ -1508,6 +1509,23 @@ describe('pattern-code-points: a pattern reads an emoji as one character (#743)'
   })
 })
 
+describe('int64-beside-combinator: an int64 beside a combinator stays in the result', () => {
+  it('gives the keys of both sides, the id as a bigint', () => {
+    const sent = { id: 1, limit: 2 }
+    const read = { id: 1n, limit: 2 }
+    const input = { all: sent, any: sent, one: sent, member: sent }
+    expect(Int64BesideCombinator.parse(input)).toStrictEqual({ all: read, any: read, one: read, member: read, filled: read })
+  })
+
+  it.each([{ all: { id: 1, limit: 2 } }, { any: { id: 1, cursor: 'a' } }, { one: { id: 1, limit: 2 } }, { member: { id: 1, limit: 2 } }])('accepts %j', (value) => {
+    expect(Int64BesideCombinator.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ all: { id: 1 } }, { all: { limit: 2 } }, { any: { id: 1 } }, { one: { limit: 2 } }, { member: { id: 'x', limit: 2 } }])('rejects %j', (value) => {
+    expect(Int64BesideCombinator.safeParse(value).success).toBe(false)
+  })
+})
+
 describe('sibling-object-keys (#179)', () => {
   it.each([
     { bare: { a: 'x' } },
@@ -1531,9 +1549,9 @@ describe('sibling-object-keys (#179)', () => {
   })
 })
 
-describe('sibling-object-transform: a transforming combinator is parsed alone (#261)', () => {
+describe('sibling-object-transform: a transforming combinator merges with the sibling key (#261)', () => {
   it('checks the sibling key and decodes the int64 without a merge error', () => {
-    expect(SiblingTransformed.parse({ a: 'x', id: 5 })).toStrictEqual({ id: 5n })
+    expect(SiblingTransformed.parse({ a: 'x', id: 5 })).toStrictEqual({ a: 'x', id: 5n })
     expect(SiblingTransformed.safeParse({ id: 5 }).success).toBe(false)
   })
 })

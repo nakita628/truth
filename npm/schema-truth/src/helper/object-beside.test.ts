@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { JSONSchema } from '../parser/index.js'
 import {
   checkOnlySplit,
+  distributedUnion,
   combinatorWithObjectKeys,
   keepsUnevaluated,
   objectBesideCombinator,
@@ -104,7 +105,7 @@ describe('checkOnlySplit reads the object member too (#261)', () => {
     const parts = objectBesideCombinator({
       type: 'object',
       properties: { id: { type: 'integer', format: 'int64' } },
-      oneOf: [{ type: 'object', properties: { kind: { const: 'a' } } }],
+      oneOf: [{ properties: { kind: { const: 'a' } } }],
     })
     expect(parts && checkOnlySplit(parts) !== undefined).toBe(true)
   })
@@ -318,5 +319,45 @@ describe('withHeldObjectType (#738)', () => {
     [{ type: 'object', nullable: true, anyOf: [{ type: 'object' }, { type: 'null' }] }],
   ])('leaves %j as it is', (schema) => {
     expect(withHeldObjectType(schema, definitions)).toStrictEqual(schema)
+  })
+})
+
+describe('an int64 beside a combinator stays in the output', () => {
+  const id: JSONSchema = { type: 'integer', format: 'int64' }
+  const own: JSONSchema = { type: 'object', properties: { id }, required: ['id'] }
+  const text: JSONSchema = { type: 'string' }
+  const other: JSONSchema = { type: 'object', properties: { a: text } }
+
+  it.each<[JSONSchema, readonly JSONSchema[]]>([
+    [{ allOf: [other] }, [own, other]],
+    [{ anyOf: [other] }, [own, { anyOf: [other] }]],
+    [
+      { allOf: [other], not: { required: ['z'] } },
+      [own, { allOf: [other], not: { required: ['z'] } }],
+    ],
+  ])('merges with %j', (combinator, allOf) => {
+    const split = objectBesideCombinator({ ...own, ...combinator })
+    expect(split).toStrictEqual({ type: 'object', allOf })
+    expect(split && checkOnlySplit(split)).toBeUndefined()
+  })
+
+  it.each<[JSONSchema]>([
+    [{ allOf: [{ type: 'object', properties: { id: { type: 'integer' } } }] }],
+    [{ allOf: [{ type: 'object', properties: { a: text }, required: ['id'] }] }],
+    [{ allOf: [{ type: 'object', additionalProperties: true, properties: { a: text } }] }],
+    [{ anyOf: [other, { required: ['b'] }] }],
+  ])('is only checked beside %j, whose output cannot merge', (combinator) => {
+    const split = objectBesideCombinator({ ...own, ...combinator })
+    expect(split && checkOnlySplit(split) !== undefined).toBe(true)
+  })
+
+  it.each<[readonly JSONSchema[], JSONSchema | undefined]>([
+    [[own, { anyOf: [other] }], { anyOf: [{ allOf: [own, other] }] }],
+    [[{ oneOf: [other], title: 'T' }, own], { title: 'T', oneOf: [{ allOf: [own, other] }] }],
+    [[own, { anyOf: [{ type: 'object', properties: { id } }] }], undefined],
+    [[own, { anyOf: [other, text] }], undefined],
+    [[own, other], undefined],
+  ])('distributes the union of %j', (members, expected) => {
+    expect(distributedUnion(members, undefined)).toStrictEqual(expected)
   })
 })

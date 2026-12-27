@@ -80,6 +80,7 @@ import { BesideSchema as UnionBesideType } from '../union-beside-type/output.ts'
 import { ConditionalSchema as Conditional } from '../conditional-beside/output.ts'
 import { GlyphSchema as PatternCodePoints } from '../pattern-code-points/output.ts'
 import { AmountsSchema as Amounts } from '../allof-int64-integer/output.ts'
+import { RequestSchema as Int64BesideCombinator } from '../int64-beside-combinator/output.ts'
 import { OrderSchema as DecodedChecksOrder } from '../allof-decoded-checks/output.ts'
 import { QuerySchema as WireScopeChecks } from '../wire-scope-checks/output.ts'
 import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
@@ -1773,6 +1774,16 @@ describe('wire-checks: a keyword that holds a schema checks the value read from 
 
   it.each([{page: '1'}, {page: 'x'}, {size: '11'}, {tags: ['x']}, {ids: ['1', '2']}, {limit: '0'}, {from: '1', to: '1'}])('rejects %j', (value) => {
     expect(!(WireChecks(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('int64-beside-combinator: an int64 beside a combinator stays in the result', () => {
+  it.each([{ all: { id: 1, limit: 2 } }, { any: { id: 1, cursor: 'a' } }, { one: { id: 1, limit: 2 } }, { member: { id: 1, limit: 2 } }])('accepts %j', (value) => {
+    expect(!(Int64BesideCombinator(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ all: { id: 1 } }, { all: { limit: 2 } }, { any: { id: 1 } }, { one: { limit: 2 } }, { member: { id: 'x', limit: 2 } }])('rejects %j', (value) => {
+    expect(!(Int64BesideCombinator(value) instanceof type.errors)).toBe(false)
   })
 })
 

@@ -66,6 +66,7 @@ import { ListsSchema as Lists } from '../items-list/output.ts'
 import { BesideSchema as AllOfSiblings } from '../allof-siblings/output.ts'
 import { GlyphSchema as PatternCodePoints } from '../pattern-code-points/output.ts'
 import { BesideSchema as UnionBesideType } from '../union-beside-type/output.ts'
+import { RequestSchema as Int64BesideCombinator } from '../int64-beside-combinator/output.ts'
 import { ConditionalSchema as Conditional } from '../conditional-beside/output.ts'
 import { CounterSchema as BigintNumberCounter } from '../bigint-number-type/output.ts'
 import { AmountsSchema as Amounts } from '../allof-int64-integer/output.ts'
@@ -2079,9 +2080,9 @@ describe('sibling-object-keys (#179)', () => {
   })
 })
 
-describe('sibling-object-transform: a transforming combinator is parsed alone (#261)', () => {
+describe('sibling-object-transform: a transforming combinator merges with the sibling key (#261)', () => {
   it('checks the sibling key and decodes the int64', () => {
-    expect(v.parse(SiblingTransformed, { a: 'x', id: 5 })).toStrictEqual({ id: 5n })
+    expect(v.parse(SiblingTransformed, { a: 'x', id: 5 })).toStrictEqual({ a: 'x', id: 5n })
     expect(v.safeParse(SiblingTransformed, { id: 5 }).success).toBe(false)
   })
 })
@@ -2099,6 +2100,23 @@ describe('pattern-code-points: a pattern reads an emoji as one character (#743)'
 describe('int64-array-default (#265)', () => {
   it('fills the default as bigints', () => {
     expect(v.parse(Int64ArrayDefault, {})).toStrictEqual({ ids: [4n, 5n], nullable: [7n], rows: [{ id: 1n }] })
+  })
+})
+
+describe('int64-beside-combinator: an int64 beside a combinator stays in the result', () => {
+  it('gives the keys of both sides, the id as a bigint', () => {
+    const sent = { id: 1, limit: 2 }
+    const read = { id: 1n, limit: 2 }
+    const input = { all: sent, any: sent, one: sent, member: sent }
+    expect(v.parse(Int64BesideCombinator, input)).toStrictEqual({ all: read, any: read, one: read, member: read, filled: read })
+  })
+
+  it.each([{ all: { id: 1, limit: 2 } }, { any: { id: 1, cursor: 'a' } }, { one: { id: 1, limit: 2 } }, { member: { id: 1, limit: 2 } }])('accepts %j', (value) => {
+    expect(v.safeParse(Int64BesideCombinator, value).success).toBe(true)
+  })
+
+  it.each([{ all: { id: 1 } }, { all: { limit: 2 } }, { any: { id: 1 } }, { one: { limit: 2 } }, { member: { id: 'x', limit: 2 } }])('rejects %j', (value) => {
+    expect(v.safeParse(Int64BesideCombinator, value).success).toBe(false)
   })
 })
 
