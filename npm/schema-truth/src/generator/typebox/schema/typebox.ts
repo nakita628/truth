@@ -42,6 +42,7 @@ import {
   untypedChecks,
   additionalBesideCombinator,
   conditionalOutsideObject,
+  OTHER_TYPES,
   objectBesideCombinator,
   combinatorTakesObjectsOnly,
   evaluatedProperties,
@@ -466,7 +467,10 @@ export function typebox(
   if (additional !== undefined) return typebox(additional, rootName, isTypebox, options)
   // A conditional on a node that is not an object: the node and its conditional are the
   // two members of an intersection (`allOf`), which TypeBox checks as JSON Schema reads it.
-  const conditional = conditionalOutsideObject(schema)
+  // TypeBox has no `not`, so "not an object" is every other type.
+  const conditional = conditionalOutsideObject(schema, options, {
+    others: OTHER_TYPES.map((type) => ({ type })),
+  })
   if (conditional !== undefined) {
     const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
     const branchOptions = nestedTypeboxOptions(options)

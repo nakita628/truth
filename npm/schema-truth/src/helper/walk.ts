@@ -16,6 +16,8 @@ export type WalkOptions = {
   readonly skipData?: boolean
   /** Leave `definitions` / `$defs` alone: only the body of each node is walked. */
   readonly skipDefinitions?: boolean
+  /** Leave `properties` alone: what an object's keys hold is not walked. */
+  readonly skipProperties?: boolean
   /** Descend into the root without yielding it. */
   readonly skipRoot?: boolean
   /** A node the walk yields but does not descend into. */
@@ -53,6 +55,7 @@ export function* walkSchema(root: unknown, options?: WalkOptions) {
       if (options?.skipData === true && !isMap && DATA_KEYWORDS.has(key)) continue
       if (!isMap && NAMED_SCHEMAS.has(key)) maps.add(value)
       if (options?.skipDefinitions === true && isDefinitionKeyword(key)) continue
+      if (options?.skipProperties === true && key === 'properties') continue
       if (isRecord(value)) stack.push(value)
     }
   }

@@ -28,6 +28,8 @@ export type ZodWrapOptions = CodeExtensionOptions & {
   readonly nullSchema?: boolean
   /** Definitions a `default` beside a `$ref` is reconciled against. */
   readonly definitions?: SchemaDefinitions
+  /** The expression is wrapped already, and takes the `x-catch` of the schema alone. */
+  readonly isCatchOnly?: boolean
 }
 
 /**
@@ -108,8 +110,9 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
   const withPrefault =
     prefaultLiteral === undefined ? withReadonly : `${withReadonly}.prefault(${prefaultLiteral})`
   const catchLiteral = valueLiteral(schema['x-catch'])
-  const withCatch =
-    catchLiteral === undefined ? withPrefault : `${withPrefault}.catch(${catchLiteral})`
+  const caught = catchLiteral === undefined ? '' : `.catch(${catchLiteral})`
+  if (options?.isCatchOnly === true) return `${zodStr}${caught}`
+  const withCatch = `${withPrefault}${caught}`
   const brand = schema['x-brand']
   const withBrand = typeof brand === 'string' ? `${withCatch}.brand<"${brand}">()` : withCatch
 
