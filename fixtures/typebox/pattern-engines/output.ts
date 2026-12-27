@@ -1,9 +1,9 @@
 import { Type, type Static } from 'typebox'
 
 export const PatternsSchema = Type.Object({
-  action: Type.Optional(Type.String({ pattern: '(?i)^(pay|details)$' })),
-  text: Type.Optional(Type.String({ pattern: '(?s)^a.b$' })),
-  lines: Type.Optional(Type.String({ pattern: '(?im)^end$' })),
+  action: Type.Optional(Type.String({ pattern: /^(pay|details)$/iu })),
+  text: Type.Optional(Type.String({ pattern: /^a.b$/su })),
+  lines: Type.Optional(Type.String({ pattern: /^end$/imu })),
   mime: Type.Optional(Type.String({ pattern: '^(?<type>[a-z]+)/\\k<type>$' })),
   name: Type.Optional(Type.String({ pattern: '^([A-Za-z]|\\p{Letter})*$' })),
   script: Type.Optional(Type.String({ pattern: '^\\p{Script=Latin}+$' })),

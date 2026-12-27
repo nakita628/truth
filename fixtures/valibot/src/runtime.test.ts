@@ -46,6 +46,7 @@ import { BrandedTypesSchema as BrandedTypes } from '../brand/output.ts'
 import { ASchema as CircularA } from '../circular/output.ts'
 import { UserSchema as DefsUser } from '../$defs/output.ts'
 import { ASchema as DefinitionsA } from '../definitions/output.ts'
+import { PatternSchema as PatternUnicodeFlag } from '../pattern-unicode-flag/output.ts'
 import { UserSchema as ErrorUser } from '../error-messages/output.ts'
 import { UserSchema as MetaUser } from '../meta/output.ts'
 import { OrderSchema as Order } from '../nested/output.ts'
@@ -1887,6 +1888,16 @@ describe('valibot fixtures: property-names-enum runtime', () => {
 
   it.each([{ none: { a: 'x' } }, { mixed: { b: 'x' } }, { record: { a: 'x' } }, { bare: { a: 1 } }, { pattern: { b: 1 } }, { open: { a: 1, b: 2 } }, { both: { b: 1 } }, { both: { B: 1 } }, { closed: { x: 1 } }, { single: { b: 1 } }, { letters: { 'p{L}': 1 } }, { letters: { a1: 1 } }, { short: { abc: 1 } }, { short: { '': 1 } }])('rejects %j, whose key propertyNames does not allow', (value) => {
     expect(v.safeParse(PropertyNamesEnumSchema, value).success).toBe(false)
+  })
+})
+
+describe('pattern-unicode-flag: a pattern the u flag refuses is read as it is meant (#744)', () => {
+  it.each([{}, { word: 'PAY' }, { phone: '123-4567' }, { snake: 'a_b' }, { mail: 'a@b' }, { brace: '{a}' }, { square: 'a]' }, { headers: { 'X-a': 1 } }, { fields: { x_a: 'a' } }, { fields: { b: 1 } }])('accepts %j', (value) => {
+    expect(v.safeParse(PatternUnicodeFlag, value).success).toBe(true)
+  })
+
+  it.each([{ word: 'x' }, { phone: '1234567' }, { snake: 'ab' }, { mail: 'ab' }, { brace: 'a' }, { square: 'a' }, { headers: { a: 1 } }, { fields: { x_a: 1 } }])('rejects %j', (value) => {
+    expect(v.safeParse(PatternUnicodeFlag, value).success).toBe(false)
   })
 })
 

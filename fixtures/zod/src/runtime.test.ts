@@ -45,6 +45,7 @@ import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/
 import { FormatsSchema as StringFormats } from '../string-formats/output.ts'
 import { QuerySchema as WireQuery } from '../wire-query/output.ts'
 import { QuerySchema as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
+import { PatternSchema as PatternUnicodeFlag } from '../pattern-unicode-flag/output.ts'
 import { QuerySchema as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { QuerySchema as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { QuerySchema as WireConstUnion } from '../wire-const-union/output.ts'
@@ -1295,6 +1296,16 @@ describe('zod fixtures: wire-number runtime', () => {
     ['count', '9007199254740993'],
   ])('rejects %s=%s, which overflows or loses precision', (key, text) => {
     expect(WireNumberQuery.safeParse({ [key]: text }).success).toBe(false)
+  })
+})
+
+describe('pattern-unicode-flag: a pattern the u flag refuses is read as it is meant (#744)', () => {
+  it.each([{}, { word: 'PAY' }, { phone: '123-4567' }, { snake: 'a_b' }, { mail: 'a@b' }, { brace: '{a}' }, { square: 'a]' }, { headers: { 'X-a': 1 } }, { fields: { x_a: 'a' } }, { fields: { b: 1 } }])('accepts %j', (value) => {
+    expect(PatternUnicodeFlag.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ word: 'x' }, { phone: '1234567' }, { snake: 'ab' }, { mail: 'ab' }, { brace: 'a' }, { square: 'a' }, { headers: { a: 1 } }, { fields: { x_a: 1 } }])('rejects %j', (value) => {
+    expect(PatternUnicodeFlag.safeParse(value).success).toBe(false)
   })
 })
 

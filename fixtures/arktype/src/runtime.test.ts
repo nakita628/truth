@@ -56,6 +56,7 @@ import { ColorSchema as Color } from '../enum-japanese/output.ts'
 import { UserSchema as ErrUser } from '../error-messages/output.ts'
 import { CodeSchema as LengthMessageCode } from '../length-message/output.ts'
 import { AddressSchema as Address } from '../if-then-else/output.ts'
+import { PatternSchema as PatternUnicodeFlag } from '../pattern-unicode-flag/output.ts'
 import { UserSchema as MetaUser } from '../meta/output.ts'
 import { OrderSchema as NestedOrder } from '../nested/output.ts'
 import { NotStringSchema as NotString } from '../not/output.ts'
@@ -1446,6 +1447,16 @@ describe('unevaluated-branches', () => {
     { c2: 1 },
   ])('rejects %j, which has a key nothing declares', (value) => {
     expect(UnevaluatedBranchesSchema(value)).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('pattern-unicode-flag: a pattern the u flag refuses is read as it is meant (#744)', () => {
+  it.each([{}, { word: 'PAY' }, { phone: '123-4567' }, { snake: 'a_b' }, { mail: 'a@b' }, { brace: '{a}' }, { square: 'a]' }, { headers: { 'X-a': 1 } }, { fields: { x_a: 'a' } }, { fields: { b: 1 } }])('accepts %j', (value) => {
+    expect(!(PatternUnicodeFlag(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ word: 'x' }, { phone: '1234567' }, { snake: 'ab' }, { mail: 'ab' }, { brace: 'a' }, { square: 'a' }, { headers: { a: 1 } }, { fields: { x_a: 1 } }])('rejects %j', (value) => {
+    expect(!(PatternUnicodeFlag(value) instanceof type.errors)).toBe(false)
   })
 })
 

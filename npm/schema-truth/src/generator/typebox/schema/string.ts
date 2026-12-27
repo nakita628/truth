@@ -1,6 +1,6 @@
 import { hasFixedLength } from '../../../guard/index.js'
 import { typeboxDefaultOpt, typeboxMetaOpts, typeboxRefOpt } from '../../../helper/meta.js'
-import { patternSource } from '../../../helper/regex.js'
+import { typeboxPattern } from '../../../helper/regex.js'
 import type { JSONSchema } from '../../../parser/index.js'
 import { ownValue } from '../../../utils/index.js'
 
@@ -72,7 +72,7 @@ export function string(schema: JSONSchema, ref?: string) {
     ...typeboxRefOpt(ref),
     format === undefined ? undefined : `format:${JSON.stringify(format)}`,
     schema.pattern
-      ? `pattern:${JSON.stringify(patternSource(schema.pattern))}`
+      ? `pattern:${typeboxPattern(schema.pattern)}`
       : contentPattern
         ? `pattern:${JSON.stringify(contentPattern)}`
         : undefined,

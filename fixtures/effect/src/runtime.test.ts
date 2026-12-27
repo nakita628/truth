@@ -47,6 +47,7 @@ import { ASchema as CircularA } from '../circular/output.ts'
 import { ASchema as DefinitionsA } from '../definitions/output.ts'
 import { UserSchema as DefsUser } from '../$defs/output.ts'
 import { EventSchema as DiscriminatedEvent } from '../discriminated-union/output.ts'
+import { PatternSchema as PatternUnicodeFlag } from '../pattern-unicode-flag/output.ts'
 import { UserSchema as ErrorMessagesUser } from '../error-messages/output.ts'
 import { AddressSchema as IfThenElseAddress } from '../if-then-else/output.ts'
 import { CodeSchema as LengthMessageCode } from '../length-message/output.ts'
@@ -1074,6 +1075,16 @@ describe('wire-number runtime', () => {
     ['count', '9007199254740993'],
   ])('rejects %s=%s, which overflows or loses precision', (key, text) => {
     expect(() => Schema.decodeUnknownSync(WireNumberQuery)({ [key]: text })).toThrow()
+  })
+})
+
+describe('pattern-unicode-flag: a pattern the u flag refuses is read as it is meant (#744)', () => {
+  it.each([{}, { word: 'PAY' }, { phone: '123-4567' }, { snake: 'a_b' }, { mail: 'a@b' }, { brace: '{a}' }, { square: 'a]' }, { headers: { 'X-a': 1 } }, { fields: { x_a: 'a' } }, { fields: { b: 1 } }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(PatternUnicodeFlag)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ word: 'x' }, { phone: '1234567' }, { snake: 'ab' }, { mail: 'ab' }, { brace: 'a' }, { square: 'a' }, { headers: { a: 1 } }, { fields: { x_a: 1 } }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(PatternUnicodeFlag)(value)._tag === 'Success').toBe(false)
   })
 })
 

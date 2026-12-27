@@ -1,0 +1,44 @@
+{
+  "title": "Pattern",
+  "type": "object",
+  "properties": {
+    "word": {
+      "type": "string",
+      "pattern": "(?i)^(pay|details)$"
+    },
+    "phone": {
+      "type": "string",
+      "pattern": "^\\d{3}\\-\\d{4}$"
+    },
+    "snake": {
+      "type": "string",
+      "pattern": "^[a-z]+\\_[a-z]+$"
+    },
+    "mail": {
+      "type": "string",
+      "pattern": "^\\w+\\@\\w+$"
+    },
+    "brace": {
+      "type": "string",
+      "pattern": "^{a}$"
+    },
+    "square": {
+      "type": "string",
+      "pattern": "^a]$"
+    },
+    "headers": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "(?i)^x-"
+      }
+    },
+    "fields": {
+      "type": "object",
+      "patternProperties": {
+        "^x\\_": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
