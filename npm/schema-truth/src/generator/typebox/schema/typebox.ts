@@ -440,16 +440,19 @@ export function typebox(
     return typeof msg === 'string' ? [`errorMessage:${JSON.stringify(msg)}`] : []
   }
 
-  // The boolean schema `false` matches no value, wherever it sits (a property, a member). As
-  // the root, it carries the `ref` a host registers it under, as every other root does (#682).
-  if (isFalseSchema(schema)) {
-    const refOpts = typeboxRefOpt(options?.ref)
-    return refOpts.length === 0 ? 'Type.Never()' : `Type.Never({${refOpts.join(',')}})`
-  }
   // `x-codec` is a complete expression of the library that replaces the node, whatever the
   // node is (#610). Read only with `unsafeCodeExtensions`.
   const codec = readCodeExtension(schema, 'x-codec', options)
   if (codec !== undefined) return codec
+  // The boolean schema `false` matches no value, wherever it sits (a property, a member). As
+  // the root, it carries the `ref` a host registers it under, as every other root does (#682).
+  if (isFalseSchema(schema)) {
+    const opts = [
+      ...typeboxRefOpt(options?.ref),
+      ...messageOpt(schema['x-not-message'] ?? schema['x-error-message']),
+    ]
+    return opts.length === 0 ? 'Type.Never()' : `Type.Never({${opts.join(',')}})`
+  }
   // Object keywords beside a combinator hold the keys the node names.
   const isStringWireParam = isStringWireLocation(options?.paramIn) && schema['x-coerce'] !== false
   // On the wire the alternatives for other values coerce the text, so a union beside
