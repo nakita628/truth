@@ -83,6 +83,7 @@ import {
   effectInt64Input,
   effectWireNumericInput,
   wholeValueMessage,
+  withKeysOfNot,
 } from '../../../helper/index.js'
 import type { EffectWrapOptions, SchemaDefinitions } from '../../../helper/index.js'
 import { regexScope } from '../../../helper/regex.js'
@@ -870,7 +871,7 @@ export function effect(
       // The keywords beside `not` still hold, with or without a `type` among them (#653): the
       // predicate narrows what they take, not any value. Beside nothing that takes fewer values
       // than any, the node is the predicate alone.
-      const base = effect(withoutNot, rootName, isEffect, options)
+      const base = effect(withKeysOfNot(withoutNot, inner), rootName, isEffect, options)
       if (withoutNot.type !== undefined || base !== effectWrap('Schema.Unknown', withoutNot)) {
         return predicate ? `${base}.check(Schema.makeFilter(${predicate}${filterOpts}))` : base
       }

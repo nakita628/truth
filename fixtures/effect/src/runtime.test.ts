@@ -33,6 +33,7 @@ import { MetadataSchema as Metadata } from '../pattern-hex/output.ts'
 import { CombinedSchema as Combined } from '../allof/output.ts'
 import { UploadSchema as BinaryFileUpload } from '../binary-file-def/output.ts'
 import { HolderSchema as AllOfNullableRefHolder } from '../allof-nullable-ref/output.ts'
+import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.ts'
 import { MergedSchema as Merged } from '../allof-message/output.ts'
 import { StringOrNumberSchema as StringOrNumber } from '../anyof/output.ts'
 import { BrandedTypesSchema as BrandedTypes } from '../brand/output.ts'
@@ -728,6 +729,16 @@ describe('title runtime', () => {
           'Expected a string matching the RegExp ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$\n  at ["email"]',
       })
     }
+  })
+})
+
+describe('not-undeclared-key: a not sees a key the object does not declare (#767)', () => {
+  it.each([{}, { file: { path: 'a' } }, { file: { path: 'a', size: 1 } }, { range: { from: 1, to: 2 } }, { owner: { id: 1 } }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(NotUndeclaredKey)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ file: { url: 'b' } }, { range: { from: 1, to: 2, step: 1 } }, { owner: { id: 0 } }, { owner: { id: 1, name: 'a' } }, { legacy: true }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(NotUndeclaredKey)(value)._tag === 'Success').toBe(false)
   })
 })
 
