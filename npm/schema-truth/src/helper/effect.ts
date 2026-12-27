@@ -101,7 +101,7 @@ export function effectWireNumericInput(kind: 'integer' | 'number') {
 /**
  * Whether `schema` takes a value only by decoding it: a `not` beside a combinator may be checked
  * on the input (#723), which neither side of the schema tells of on its own. On the string wire
- * no such check is made (#724).
+ * the value read is checked instead (#724).
  */
 function isTakenByDecoding(schema: JSONSchema, options: GenerateOptions | undefined) {
   return (
