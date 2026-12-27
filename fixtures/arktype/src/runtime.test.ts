@@ -41,6 +41,7 @@ import { MergedSchema as AllofMessageMerged } from '../allof-message/output.ts'
 import { StringOrNumberSchema as AnyofStringOrNumber } from '../anyof/output.ts'
 import { BrandedTypesSchema as BrandedTypes } from '../brand/output.ts'
 import { ASchema as CircularA } from '../circular/output.ts'
+import { AccountSchema as NotOnlyRef } from '../not-only-ref/output.ts'
 import { IntListSchema as IntList } from '../contains-min-max/output.ts'
 import { ImageBagSchema as ImageBag } from '../content-encoding-base64/output.ts'
 import { StyleBagSchema as StyleBag } from '../content-schema-json/output.ts'
@@ -1012,6 +1013,16 @@ describe('nullable-default', () => {
     expect(issues(result)).toStrictEqual([
       { path: [], code: 'predicate', message: 'must be a string or null (was a number)' },
     ])
+  })
+})
+
+describe('not-only-ref: a not that is only a $ref refuses what the definition takes (#725)', () => {
+  it.each([{}, { name: 'abc' }, { level: 'abc' }, { size: 3 }, { size: 'a' }, { owner: { nick: 'abc' } }, { owner: { nick: null } }])('accepts %j', (value) => {
+    expect(!(NotOnlyRef(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ name: 'ab' }, { level: 'a' }, { size: 2 }, { owner: { nick: 'ab' } }])('rejects %j', (value) => {
+    expect(!(NotOnlyRef(value) instanceof type.errors)).toBe(false)
   })
 })
 

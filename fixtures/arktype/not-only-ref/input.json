@@ -1,0 +1,57 @@
+{
+  "title": "Account",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "not": {
+        "$ref": "#/$defs/Reserved"
+      },
+      "x-not-message": "reserved"
+    },
+    "level": {
+      "enum": [
+        "a",
+        "abc"
+      ],
+      "not": {
+        "$ref": "#/$defs/Reserved"
+      }
+    },
+    "size": {
+      "not": {
+        "$ref": "#/$defs/Small"
+      }
+    },
+    "owner": {
+      "$ref": "#/$defs/Owner"
+    }
+  },
+  "$defs": {
+    "Reserved": {
+      "type": "string",
+      "maxLength": 2
+    },
+    "Small": {
+      "type": "integer",
+      "maximum": 2
+    },
+    "Owner": {
+      "type": "object",
+      "properties": {
+        "nick": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "not": {
+            "$ref": "#/$defs/Reserved"
+          }
+        }
+      },
+      "required": [
+        "nick"
+      ]
+    }
+  }
+}
