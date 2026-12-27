@@ -84,6 +84,7 @@ import {
   effectWireNumericInput,
   wholeValueMessage,
   withKeysOfNot,
+  elementRead,
 } from '../../../helper/index.js'
 import type { EffectWrapOptions, SchemaDefinitions } from '../../../helper/index.js'
 import { regexScope } from '../../../helper/regex.js'
@@ -940,6 +941,39 @@ export function effect(
 
     if (types.includes('array')) {
       const elementMessageWrap = wholeValueMessage
+      // v3.0: contains / minContains / maxContains as separate filters
+      const containsChecks = (() => {
+        const contains = current.contains
+        // `contains: false` is a schema too: no element meets it.
+        if (contains === undefined) return []
+        const isFound = takes(contains, 'item', elementRead(current, options?.definitions))
+        const minC = current.minContains
+        const maxC = current.maxContains
+        const errorMessage = current['x-error-message']
+        const fallback = current['x-contains-message'] ?? errorMessage
+        const out: string[] = []
+        if (minC === undefined && maxC === undefined) {
+          const containsArg = effectErrorPart(fallback)
+          out.push(`Schema.makeFilter((input)=>input.some((item)=>${isFound})${containsArg})`)
+        } else {
+          const effectiveMin = minC ?? 1
+          if (effectiveMin > 0) {
+            const minContainsMessage = current['x-minContains-message'] ?? fallback
+            const minContainsArg = effectErrorPart(minContainsMessage)
+            out.push(
+              `Schema.makeFilter((input)=>input.filter((item)=>${isFound}).length>=${effectiveMin}${minContainsArg})`,
+            )
+          }
+          if (maxC !== undefined) {
+            const maxContainsMessage = current['x-maxContains-message'] ?? fallback
+            const maxContainsArg = effectErrorPart(maxContainsMessage)
+            out.push(
+              `Schema.makeFilter((input)=>input.filter((item)=>${isFound}).length<=${maxC}${maxContainsArg})`,
+            )
+          }
+        }
+        return out
+      })()
       if (current.prefixItems !== undefined && current.prefixItems.length > 0) {
         // A position `minItems` does not reach may be left out (`Schema.optionalKey`), and
         // the elements after the prefix are the rest of a `Schema.TupleWithRest`: `items`,
@@ -965,6 +999,7 @@ export function effect(
             : [
                 `Schema.isMaxLength(${shape.max}${effectErrorPart(current['x-maxItems-message'] ?? current['x-length-message']).slice(1)})`,
               ]),
+          ...containsChecks,
         ]
         const tupleExpr =
           lengths.length === 0 ? positions : `${positions}.check(${lengths.join(',')})`
@@ -999,39 +1034,6 @@ export function effect(
       const uniqueArg = effectErrorPart(uniqueItemsMessage)
       const isUniqueOnInput =
         current.uniqueItems === true && !readsItemsAsSent(current, options?.definitions)
-      // v3.0: contains / minContains / maxContains as separate filters
-      const containsChecks = (() => {
-        const contains = current.contains
-        // `contains: false` is a schema too: no element meets it.
-        if (contains === undefined) return []
-        const isFound = takes(contains, 'item', itemsSchemaOf(current.items) ?? {})
-        const minC = current.minContains
-        const maxC = current.maxContains
-        const errorMessage = current['x-error-message']
-        const fallback = current['x-contains-message'] ?? errorMessage
-        const out: string[] = []
-        if (minC === undefined && maxC === undefined) {
-          const containsArg = effectErrorPart(fallback)
-          out.push(`Schema.makeFilter((input)=>input.some((item)=>${isFound})${containsArg})`)
-        } else {
-          const effectiveMin = minC ?? 1
-          if (effectiveMin > 0) {
-            const minContainsMessage = current['x-minContains-message'] ?? fallback
-            const minContainsArg = effectErrorPart(minContainsMessage)
-            out.push(
-              `Schema.makeFilter((input)=>input.filter((item)=>${isFound}).length>=${effectiveMin}${minContainsArg})`,
-            )
-          }
-          if (maxC !== undefined) {
-            const maxContainsMessage = current['x-maxContains-message'] ?? fallback
-            const maxContainsArg = effectErrorPart(maxContainsMessage)
-            out.push(
-              `Schema.makeFilter((input)=>input.filter((item)=>${isFound}).length<=${maxC}${maxContainsArg})`,
-            )
-          }
-        }
-        return out
-      })()
       // unevaluatedItems is handled in the prefixItems branch; with `items` alone,
       // JSON Schema 2020-12 §11.3 makes the keyword redundant.
       const checks = [

@@ -65,6 +65,7 @@ import { BatchSchema as Batch } from '../ref-array-items/output.ts'
 import { QuerySchema as WireNullTextReader } from '../wire-null-text-reader/output.ts'
 import { QuerySchema as WireArrayDefaultElements } from '../wire-array-default-elements/output.ts'
 import { QuerySchema as WireObjectDefaultFields } from '../wire-object-default-fields/output.ts'
+import { RowSchema as PrefixItemsContains } from '../prefix-items-contains/output.ts'
 import { QuerySchema as WireUnionTypeDefault } from '../wire-union-type-default/output.ts'
 import { SearchSchema as TypeList } from '../type-list/output.ts'
 import { QuerySchema as WireUnionBigintDefault } from '../wire-union-bigint-default/output.ts'
@@ -2156,6 +2157,16 @@ describe('type-list: a list of types with an array or an object takes each of th
 
   it.each([{ tags: 'a' }, { tags: [1] }, { tags: 1 }, { owner: {} }, { owner: 1 }, { limit: 0 }, { limit: true }, { node: ['a'] }, { node: {} }, { node: 'a' }])('rejects %j', (value) => {
     expect(v.safeParse(TypeList, value).success).toBe(false)
+  })
+})
+
+describe('prefix-items-contains: a contains checks a tuple too (#768)', () => {
+  it.each([{}, { open: [3] }, { open: [1, 3] }, { rest: [5, 1, 6] }, { closed: [0, 1] }, { ids: [1, 3] }])('accepts %j', (value) => {
+    expect(v.safeParse(PrefixItemsContains, value).success).toBe(true)
+  })
+
+  it.each([{ open: [] }, { open: [1, 2] }, { rest: [5, 1] }, { closed: [1, 2] }, { closed: [0, 0] }, { ids: [1, 2] }])('rejects %j', (value) => {
+    expect(v.safeParse(PrefixItemsContains, value).success).toBe(false)
   })
 })
 

@@ -70,6 +70,7 @@ import {
   forwardIssue,
   nestedIssueMessageWrap,
   withKeysOfNot,
+  elementRead,
 } from '../../../helper/index.js'
 import type { CodeExtensionOptions } from '../../../helper/index.js'
 import type { EmitOptions } from '../../../options/index.js'
@@ -519,6 +520,41 @@ export function zod(
       const fixedItemsError = zodErrorPart(fixedItemsMessage)
       const uniqueMessage = current['x-uniqueItems-message']
       const uniqueError = zodErrorPart(uniqueMessage)
+      // v3.0: contains / minContains / maxContains as separate refines for
+      // independent error messages (silent-bug fix).
+      const containsChain = (() => {
+        const containsSchema = current.contains
+        // `contains: false` is a schema too: no element meets it.
+        if (containsSchema === undefined) return ''
+        const containsZod = readValue(containsSchema, elementRead(current, options?.definitions))
+        const minC = current.minContains
+        const maxC = current.maxContains
+        const fallback = current['x-contains-message'] ?? errorMessage
+        const parts: string[] = []
+        if (minC === undefined && maxC === undefined) {
+          const containsArg = zodErrorPart(fallback)
+          parts.push(
+            `.refine((val)=>{const Schema=${containsZod};return val.some((item)=>Schema.safeParse(item).success)}${containsArg})`,
+          )
+        } else {
+          const effectiveMin = minC ?? 1
+          if (effectiveMin > 0) {
+            const minContainsMessage = current['x-minContains-message'] ?? fallback
+            const minContainsArg = zodErrorPart(minContainsMessage)
+            parts.push(
+              `.refine((val)=>{const Schema=${containsZod};return val.filter((item)=>Schema.safeParse(item).success).length>=${effectiveMin}}${minContainsArg})`,
+            )
+          }
+          if (maxC !== undefined) {
+            const maxContainsMessage = current['x-maxContains-message'] ?? fallback
+            const maxContainsArg = zodErrorPart(maxContainsMessage)
+            parts.push(
+              `.refine((val)=>{const Schema=${containsZod};return val.filter((item)=>Schema.safeParse(item).success).length<=${maxC}}${maxContainsArg})`,
+            )
+          }
+        }
+        return parts.join('')
+      })()
       if (current.prefixItems !== undefined && current.prefixItems.length > 0) {
         // A position `minItems` does not reach may be left out, and the elements after the
         // prefix are the rest argument: `items`, `unevaluatedItems`, or any value (#328).
@@ -548,7 +584,7 @@ export function zod(
             ? []
             : [`.refine((val)=>val.length<=${shape.max}${maxError})`]),
         ].join('')
-        const tupleExpr = `z.tuple(${tupleArgs}${tupleError})${tupleLength}`
+        const tupleExpr = `z.tuple(${tupleArgs}${tupleError})${tupleLength}${containsChain}`
         const prefixItemsMessage = current['x-prefixItems-message']
         const wrapped = prefixItemsMessage
           ? nestedIssueMessageWrap(tupleExpr, prefixItemsMessage)
@@ -578,41 +614,6 @@ export function zod(
         current.uniqueItems === true && !isUniqueOnInput
           ? `.refine((val)=>${uniqueTest}${uniqueError})`
           : ''
-      // v3.0: contains / minContains / maxContains as separate refines for
-      // independent error messages (silent-bug fix).
-      const containsChain = (() => {
-        const containsSchema = current.contains
-        // `contains: false` is a schema too: no element meets it.
-        if (containsSchema === undefined) return ''
-        const containsZod = readValue(containsSchema, itemsSchemaOf(current.items) ?? {})
-        const minC = current.minContains
-        const maxC = current.maxContains
-        const fallback = current['x-contains-message'] ?? errorMessage
-        const parts: string[] = []
-        if (minC === undefined && maxC === undefined) {
-          const containsArg = zodErrorPart(fallback)
-          parts.push(
-            `.refine((val)=>{const Schema=${containsZod};return val.some((item)=>Schema.safeParse(item).success)}${containsArg})`,
-          )
-        } else {
-          const effectiveMin = minC ?? 1
-          if (effectiveMin > 0) {
-            const minContainsMessage = current['x-minContains-message'] ?? fallback
-            const minContainsArg = zodErrorPart(minContainsMessage)
-            parts.push(
-              `.refine((val)=>{const Schema=${containsZod};return val.filter((item)=>Schema.safeParse(item).success).length>=${effectiveMin}}${minContainsArg})`,
-            )
-          }
-          if (maxC !== undefined) {
-            const maxContainsMessage = current['x-maxContains-message'] ?? fallback
-            const maxContainsArg = zodErrorPart(maxContainsMessage)
-            parts.push(
-              `.refine((val)=>{const Schema=${containsZod};return val.filter((item)=>Schema.safeParse(item).success).length<=${maxC}}${maxContainsArg})`,
-            )
-          }
-        }
-        return parts.join('')
-      })()
       const { minItems, maxItems } = current
       // unevaluatedItems is handled in the prefixItems branch; with a single
       // `items` schema (no prefixItems), JSON Schema 2020-12 §11.3 makes the
