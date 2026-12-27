@@ -4,6 +4,7 @@ import { BoundsSchema as LibraryErrors } from '../library-errors/output.ts'
 import { ConditionalsSchema as ScalarConditionals } from '../conditional-scalar/output.ts'
 import { NotsSchema as NotKeywords } from '../not-keywords/output.ts'
 import { OrderSchema as FalseSchema } from '../false-schema/output.ts'
+import { PostSchema as WrappedDefinitions } from '../scope-wrapped-definitions/output.ts'
 import { ContactsSchema as Contacts } from '../not-beside-keywords/output.ts'
 import { ContactSchema as Contact } from '../oneof-beside-anyof/output.ts'
 import { BatchSchema as UniqueBatch } from '../unique-items-equality/output.ts'
@@ -2403,6 +2404,16 @@ describe('conditional-scalar: if / then / else hold on a string, a number and an
 
   it.each([{ code: 'a' }, { code: '' }, { level: 11 }, { level: 4 }, { tags: [] }])('rejects %j', (value) => {
     expect(!(ScalarConditionals(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('scope-wrapped-definitions: a branded or readonly definition is checked where it is named (#727)', () => {
+  it.each([{}, { tags: ['a'] }, { author: { name: 'n', tags: [] } }, { related: [1] }])('accepts %j', (value) => {
+    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ tags: [''] }, { author: {} }, { author: { name: 'n', tags: [1] } }, { related: ['a'] }])('rejects %j', (value) => {
+    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(false)
   })
 })
 

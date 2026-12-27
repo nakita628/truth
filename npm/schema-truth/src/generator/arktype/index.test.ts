@@ -563,7 +563,7 @@ export type AnyObj = typeof AnyObjSchema.infer`
       )
       expect(code).toBe(`import { scope } from "arktype"
 
-const $ = scope({LabelSchema:() => $.type([{"text?":"string"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly(),NodeSchema:[{"children?":"NodeSchema[]"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],TreeSchema:() => $.type([{"root?":"NodeSchema","label?":"LabelSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly()})
+const $ = scope({LabelSchema:[() => $.type([{"text?":"string"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly(),"|","never"],NodeSchema:[{"children?":"NodeSchema[]"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],TreeSchema:() => $.type([{"root?":"NodeSchema","label?":"LabelSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]).readonly()})
 
 const types = $.export()
 
@@ -1008,5 +1008,34 @@ export type Node = typeof NodeSchema.infer`,
     ],
   ])('a reference %s reads it', (_, schema, options, expected) => {
     expect(schemaToArktype(schema, options)).toBe(expected)
+  })
+})
+
+// An entry that is a thunk is typed through `$`, so naming it made the scope `any` (#727).
+describe('a definition with a brand or readonly (#727)', () => {
+  it.concurrent.each<[JSONSchema, string]>([
+    [
+      { type: 'array', items: { type: 'string' }, 'x-readonly': true },
+      '[() => $.type("string[]").readonly(),"|","never"]',
+    ],
+    [{ type: 'string', 'x-brand': 'Tag' }, '[() => $.type("string").brand("Tag"),"|","never"]'],
+  ])('%o is a member of a tuple', (definition, expected) => {
+    expect(
+      schemaToArktype(
+        {
+          title: 'Post',
+          type: 'array',
+          items: { $ref: '#/$defs/Tag' },
+          $defs: { Tag: definition },
+        },
+        { exportType: false },
+      ),
+    ).toBe(`import { scope } from "arktype"
+
+const $ = scope({TagSchema:${expected},PostSchema:"TagSchema[]"})
+
+const types = $.export()
+
+export const PostSchema = types.PostSchema`)
   })
 })
