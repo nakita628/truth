@@ -88,6 +88,7 @@ import {
   valibotWireNumberMetadata,
   withKeysOfNot,
   elementRead,
+  withHeldObjectType,
 } from '../../../helper/index.js'
 import type { ValibotWrapOptions } from '../../../helper/index.js'
 import { regexScope } from '../../../helper/regex.js'
@@ -292,7 +293,10 @@ export function valibot(
     const split = additionalBesideCombinator(current, options?.definitions, 'input')
     if (split !== undefined) return node(split)
     // Object keywords beside a combinator hold the keys the node names.
-    const split2 = objectBesideCombinator(current, options?.definitions)
+    const split2 = objectBesideCombinator(
+      withHeldObjectType(current, options?.definitions),
+      options?.definitions,
+    )
     const checkOnly =
       split2 === undefined ? undefined : checkOnlySplit(split2, options?.definitions)
     if (split2 !== undefined && checkOnly === undefined) {

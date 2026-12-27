@@ -69,6 +69,7 @@ import { AmountsSchema as Amounts } from '../allof-int64-integer/output.ts'
 import { DigitsSchema as DigitDefaults } from '../int64-digit-default/output.ts'
 import { BatchSchema as Batch } from '../ref-array-items/output.ts'
 import { QuerySchema as WireNullTextReader } from '../wire-null-text-reader/output.ts'
+import { LookupSchema as ObjectTypeBesideUnion } from '../object-type-beside-union/output.ts'
 import { QuerySchema as WireArrayDefaultElements } from '../wire-array-default-elements/output.ts'
 import { QuerySchema as WireObjectDefaultFields } from '../wire-object-default-fields/output.ts'
 import { RowSchema as PrefixItemsContains } from '../prefix-items-contains/output.ts'
@@ -2162,6 +2163,16 @@ describe('unevaluated-union (#381)', () => {
     { beside: { a: 'x' } },
   ])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
+  })
+})
+
+describe('object-type-beside-union: the type holds beside a combinator (#738)', () => {
+  it.each([{}, { key: { id: 1 } }, { key: { slug: 'h' } }, { key: { id: 1, slug: 'h' } }, { maybe: null }, { maybe: { id: 1 } }, { both: { id: 1, slug: 'h' } }])('accepts %j', (value) => {
+    expect(v.safeParse(ObjectTypeBesideUnion, value).success).toBe(true)
+  })
+
+  it.each([{ key: null }, { key: 'x' }, { key: true }, { key: 42 }, { key: [] }, { key: {} }, { maybe: 'x' }, { maybe: [] }, { maybe: {} }, { both: 'x' }, { both: { id: 1 } }])('rejects %j', (value) => {
+    expect(v.safeParse(ObjectTypeBesideUnion, value).success).toBe(false)
   })
 })
 

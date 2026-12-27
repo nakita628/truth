@@ -6,6 +6,7 @@ import {
   combinatorWithObjectKeys,
   keepsUnevaluated,
   objectBesideCombinator,
+  withHeldObjectType,
 } from './additional-beside.js'
 
 describe('objectBesideCombinator (#179)', () => {
@@ -290,5 +291,32 @@ describe('keepsUnevaluated (#321)', () => {
   ])('%j -> %s', (schema, expected) => {
     const split = objectBesideCombinator(schema)
     expect(split && keepsUnevaluated(split)).toBe(expected)
+  })
+})
+
+describe('withHeldObjectType (#738)', () => {
+  const anyOf: readonly JSONSchema[] = [{ required: ['id'] }, { required: ['slug'] }]
+  const definitions = { A: { type: 'object' } } as const
+
+  it.each<[JSONSchema]>([
+    [{ type: 'object', anyOf }],
+    [{ type: ['object', 'null'], anyOf }],
+    [{ type: 'object', allOf: [{ required: ['id'] }] }],
+    [{ type: 'object', oneOf: [{ $ref: '#/$defs/A' }, { type: 'string' }] }],
+  ])('names no key where the combinator takes another type: %j', (schema) => {
+    expect(withHeldObjectType(schema, definitions)).toStrictEqual({ ...schema, properties: {} })
+  })
+
+  it.each<[JSONSchema]>([
+    [{ type: 'object' }],
+    [{ anyOf }],
+    [{ type: ['object', 'string'], anyOf }],
+    [{ type: 'object', properties: { a: {} }, anyOf }],
+    [{ type: 'object', oneOf: [{ $ref: '#/$defs/A' }, { properties: { a: {} } }] }],
+    [{ type: 'object', allOf: [{ $ref: '#/$defs/A' }, { required: ['id'] }] }],
+    [{ type: 'object', oneOf: [{ $ref: '#/$defs/Missing' }] }],
+    [{ type: 'object', nullable: true, anyOf: [{ type: 'object' }, { type: 'null' }] }],
+  ])('leaves %j as it is', (schema) => {
+    expect(withHeldObjectType(schema, definitions)).toStrictEqual(schema)
   })
 })

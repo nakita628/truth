@@ -1,0 +1,54 @@
+{
+  "title": "Lookup",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "object",
+      "anyOf": [
+        {
+          "required": [
+            "id"
+          ]
+        },
+        {
+          "required": [
+            "slug"
+          ]
+        }
+      ]
+    },
+    "maybe": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "id"
+          ]
+        },
+        {
+          "required": [
+            "slug"
+          ]
+        }
+      ]
+    },
+    "both": {
+      "type": "object",
+      "allOf": [
+        {
+          "required": [
+            "id"
+          ]
+        },
+        {
+          "required": [
+            "slug"
+          ]
+        }
+      ]
+    }
+  }
+}
