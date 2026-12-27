@@ -1,5 +1,13 @@
 # schema-truth
 
+## 0.27.5
+
+### Patch Changes
+
+- [#775](https://github.com/nakita628/truth/pull/775) [`38c4e2c`](https://github.com/nakita628/truth/commit/38c4e2c04ebade978cf58beadbc4fe9d5674e0b7) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect, TypeBox, ArkType: `not: {}` and `not: true` refuse every value. They were left out, so an alternative or a property that no value may meet took any value.
+
+- [#774](https://github.com/nakita628/truth/pull/774) [`895b904`](https://github.com/nakita628/truth/commit/895b904c3ad95efb46d07e4e56cf3c3a028aa25f) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect: `contains`, `minContains` and `maxContains` beside `prefixItems` are checked. TypeBox: `contains`, `minContains` and `maxContains` are written, on any array, for its own check. A list without the element was accepted.
+
 ## 0.27.4
 
 ### Patch Changes
