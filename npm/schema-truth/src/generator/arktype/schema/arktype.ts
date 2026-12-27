@@ -4,6 +4,7 @@ import {
   QUOTE_OR_BACKSLASH_PATTERN,
   STRINGBOOL_PATTERN,
   STRINGBOOL_TRUTHY_PATTERN,
+  READ_VALUE_KEYWORDS,
 } from '../../../constants/index.js'
 import {
   hasCombinator,
@@ -503,7 +504,18 @@ export function arktype(
     const base = node(open)
     if (!isArktypeDefinition(base) || !/^[[{]/u.test(base)) return undefined
     const [member, memberOptions] = onReadValue(value, options)
-    return `[${base},"|>",${arktype(member, rootName, isArktype, memberOptions)}]`
+    if (!transformsValues(open, options.definitions)) {
+      return `[${base},"|>",${arktype(member, rootName, isArktype, memberOptions)}]`
+    }
+    // A member that transforms its value would do so again in that definition, so the value is
+    // checked without its members and handed on as it was read.
+    const checks: JSONSchema = Object.fromEntries(
+      Object.entries(member).filter(
+        ([key]) => READ_VALUE_KEYWORDS.has(key) || key.endsWith('-message'),
+      ),
+    )
+    const check = callbackType(arktype(checks, rootName, isArktype, memberOptions), isArktype)
+    return `[${base},"=>",(data) => { const result: unknown = ${check}(data); return result instanceof type.errors ? result : data }]`
   }
 
   function node(current: JSONSchema): string {
