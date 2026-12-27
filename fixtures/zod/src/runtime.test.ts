@@ -43,6 +43,8 @@ import { QuerySchema as WireDefaultReader } from '../wire-default-reader/output.
 import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
 import { QuerySchema as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
 import { OrderSchema as Int64InnerChecks } from '../int64-inner-checks/output.ts'
+import { FilterSchema as WireAllOfConditions } from '../wire-all-of-conditions/output.ts'
+import { SearchSchema as WireAllOfRoot } from '../wire-all-of-root/output.ts'
 import { BatchSchema as Int64RefChecks } from '../int64-ref-checks/output.ts'
 import { FilterSchema as DiscriminatorOwnValuesFilter } from '../discriminator-own-values/output.ts'
 import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
@@ -1226,6 +1228,26 @@ describe('zod fixtures: unevaluated-branches runtime', () => {
     { c2: 1 },
   ])('rejects %j, which has a key nothing declares', (value) => {
     expect(UnevaluatedBranchesSchema.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('wire-all-of-conditions: a not and an if in an allOf check the value read (#762)', () => {
+  it.each([{}, { page: '1' }, { size: '15' }, { from: '4' }, { from: '10' }, { id: '3' }, { level: '15' }, { level: 'true' }, { tags: ['1', '2'] }])('accepts %j', (value) => {
+    expect(WireAllOfConditions.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ page: '3' }, { size: '3' }, { size: '11' }, { from: '1' }, { from: '5' }, { from: '11' }, { id: '2' }, { level: '11' }, { tags: ['1', '3'] }])('rejects %j', (value) => {
+    expect(WireAllOfConditions.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('wire-all-of-root: an if in the allOf of the parameters checks the values read (#762)', () => {
+  it.each([{}, { page: '1' }, { page: '2', sort: 'name' }])('accepts %j', (value) => {
+    expect(WireAllOfRoot.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ page: '2' }, { page: 'a', sort: 'name' }])('rejects %j', (value) => {
+    expect(WireAllOfRoot.safeParse(value).success).toBe(false)
   })
 })
 

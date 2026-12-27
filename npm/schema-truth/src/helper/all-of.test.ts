@@ -343,3 +343,68 @@ describe('foldAllOfMembers beside a 64-bit member', () => {
     expect(foldAllOfMembers(members, false)).toStrictEqual(members)
   })
 })
+
+describe('foldAllOfMembers on a parameter (#762)', () => {
+  const integer: JSONSchema = { type: 'integer' }
+  const not3: JSONSchema = { not: { const: 3 } }
+  // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
+  const large: JSONSchema = { if: { minimum: 10 }, then: { multipleOf: 5 } }
+  const definitions = { Id: integer } satisfies { readonly [name: string]: JSONSchema }
+
+  it.each<[string, readonly JSONSchema[], readonly JSONSchema[]]>([
+    [
+      'puts a not and an if on the member that reads the text',
+      [not3, integer, large],
+      [{ ...integer, ...not3, ...large }],
+    ],
+    [
+      'refuses what either of two nots does',
+      [integer, not3, { not: { const: 5 }, 'x-not-message': 'no' }],
+      [{ ...integer, not: { anyOf: [{ const: 3 }, { const: 5 }] }, 'x-not-message': 'no' }],
+    ],
+    [
+      'writes an if on a union as what it refuses',
+      [{ anyOf: [integer, { type: 'boolean' }] }, large],
+      [
+        {
+          anyOf: [integer, { type: 'boolean' }],
+          not: { allOf: [{ minimum: 10 }, { not: { multipleOf: 5 } }] },
+        },
+      ],
+    ],
+    [
+      'writes the else of a second if so too',
+      [
+        { ...integer, ...large },
+        { if: { maximum: 5 }, else: { maximum: 20 } },
+      ],
+      [{ ...integer, ...large, not: { not: { anyOf: [{ maximum: 5 }, { maximum: 20 }] } } }],
+    ],
+    [
+      'parts the keywords of a member from its not',
+      [integer, { minimum: 2, ...not3 }],
+      [{ ...integer, minimum: 2, ...not3 }],
+    ],
+    ['reads a reference', [{ $ref: '#/$defs/Id' }, not3], [{ ...integer, ...not3 }]],
+    [
+      'reads a member that is only an allOf',
+      [{ allOf: [integer, not3] }, { minimum: 2 }],
+      [{ ...integer, minimum: 2, ...not3 }],
+    ],
+    ['leaves conditions that nothing reads', [not3, large], [not3, large]],
+    [
+      'leaves a condition beside two objects',
+      [{ type: 'object' }, { type: 'object', required: ['a'] }, not3],
+      [{ type: 'object' }, { type: 'object', required: ['a'] }, not3],
+    ],
+  ])('%s', (_name, members, expected) => {
+    expect(foldAllOfMembers(members, true, undefined, definitions)).toStrictEqual(expected)
+  })
+
+  it('leaves the members of a body', () => {
+    expect(foldAllOfMembers([integer, not3], false, undefined, definitions)).toStrictEqual([
+      integer,
+      not3,
+    ])
+  })
+})

@@ -44,6 +44,8 @@ import { UserSchema as MetaUser } from '../meta/output.ts'
 import { OrderSchema as NestedOrder } from '../nested/output.ts'
 import { NotStringSchema as NotString } from '../not/output.ts'
 import { OrderSchema as Int64InnerChecks } from '../int64-inner-checks/output.ts'
+import { FilterSchema as WireAllOfConditions } from '../wire-all-of-conditions/output.ts'
+import { SearchSchema as WireAllOfRoot } from '../wire-all-of-root/output.ts'
 import { BatchSchema as Int64RefChecks } from '../int64-ref-checks/output.ts'
 import { ShapeSchema as Shape } from '../oneof/output.ts'
 import { ConfigSchema as ReadonlyConfig } from '../readonly/output.ts'
@@ -986,6 +988,26 @@ describe('property-names-enum runtime', () => {
 
   it.each([{ none: { a: 'x' } }, { mixed: { b: 'x' } }, { record: { a: 'x' } }, { bare: { a: 1 } }, { pattern: { b: 1 } }, { open: { a: 1, b: 2 } }, { both: { b: 1 } }, { both: { B: 1 } }, { closed: { x: 1 } }, { single: { b: 1 } }, { letters: { 'p{L}': 1 } }, { letters: { a1: 1 } }, { short: { abc: 1 } }, { short: { '': 1 } }])('rejects %j, whose key propertyNames does not allow', (value) => {
     expect(() => Schema.decodeUnknownSync(PropertyNamesEnumSchema)(value)).toThrow()
+  })
+})
+
+describe('wire-all-of-conditions: a not and an if in an allOf check the value read (#762)', () => {
+  it.each([{}, { page: '1' }, { size: '15' }, { from: '4' }, { from: '10' }, { id: '3' }, { level: '15' }, { level: 'true' }, { tags: ['1', '2'] }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(WireAllOfConditions)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ page: '3' }, { size: '3' }, { size: '11' }, { from: '1' }, { from: '5' }, { from: '11' }, { id: '2' }, { level: '11' }, { tags: ['1', '3'] }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(WireAllOfConditions)(value)._tag === 'Success').toBe(false)
+  })
+})
+
+describe('wire-all-of-root: an if in the allOf of the parameters checks the values read (#762)', () => {
+  it.each([{}, { page: '1' }, { page: '2', sort: 'name' }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(WireAllOfRoot)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ page: '2' }, { page: 'a', sort: 'name' }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(WireAllOfRoot)(value)._tag === 'Success').toBe(false)
   })
 })
 

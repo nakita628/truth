@@ -333,6 +333,7 @@ export function arktype(
       !hasCombinator(member) &&
       member.enum === undefined &&
       member.const === undefined &&
+      member.if === undefined &&
       !isInt64(member) &&
       member.format !== 'bigint'
     )
@@ -824,6 +825,7 @@ export function arktype(
         current.allOf.filter((s) => !isShapelessMember(s)),
         isWireCoerced,
         (member) => bigintFormatOf(member, options?.definitions, isBigintSchema) !== undefined,
+        options?.definitions,
       )
       // ArkType refuses an intersection of two morphs, so numeric wire members share one
       // morph: `morph.to("number >= 1 & number <= 5")`. Keyword-only members are folded

@@ -587,6 +587,7 @@ export function valibot(
         current.allOf.filter((s) => !isShapelessMember(s)),
         isWireCoerced,
         holdsBigint,
+        options?.definitions,
       )
       // The members that read the input: a keyword-only one stays a check, which takes any value.
       const readers = members.filter((member) => !isKeywordOnlyMember(member))

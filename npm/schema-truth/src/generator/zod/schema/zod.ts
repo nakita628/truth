@@ -387,6 +387,7 @@ export function zod(
         current.allOf.filter((s) => !isShapelessMember(s)),
         isWireCoerced,
         holdsBigint,
+        options?.definitions,
       )
       const readers = members.filter((member) => !isKeywordOnlyMember(member))
       const [reader] = readers

@@ -1,9 +1,19 @@
 import { NUMERIC_KEYWORDS, STRING_KEYWORDS } from '../constants/index.js'
-import { hasCombinator, hasNumericKeyword, hasStringKeyword } from '../guard/index.js'
+import {
+  hasCombinator,
+  hasNumericKeyword,
+  hasStringKeyword,
+  isDefaultOnlyMember,
+  isNullTypeMember,
+  isShapelessMember,
+} from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
+import { normalizeTypes } from '../utils/index.js'
 import { bigintDivisor, bigintLiteral } from './bigint.js'
+import { definitionOf } from './default.js'
 import { fractionalMultipleOfTest } from './multiple-of.js'
 import { regexConstructor } from './regex.js'
+import type { SchemaDefinitions } from './schema.js'
 
 /**
  * An `allOf` member that only carries keywords (`{ minimum: 5 }`, `{ maxLength: 10 }`).
@@ -33,6 +43,17 @@ const KEYWORD_ONLY_KEYS = new Set<string>([
   'deprecated',
   'readOnly',
   'writeOnly',
+])
+
+const CONDITION_KEYS: ReadonlySet<string> = new Set([
+  'not',
+  'if',
+  'then',
+  'else',
+  'x-not-message',
+  'x-if-message',
+  'x-then-message',
+  'x-else-message',
 ])
 
 /** Whether every key of `schema` is a numeric or string keyword, its message, or an annotation. */
@@ -194,8 +215,10 @@ export function foldAllOfMembers(
   written: readonly JSONSchema[],
   isWire: boolean,
   holdsBigint?: (member: JSONSchema) => boolean,
+  definitions?: SchemaDefinitions,
 ) {
-  const members = holdsBigint === undefined ? written : besideBigint(written, holdsBigint)
+  const parted = isWire ? written.flatMap(withoutNesting).flatMap(partCondition) : written
+  const members = holdsBigint === undefined ? parted : besideBigint(parted, holdsBigint)
   let numericAt = -1
   let stringAt = -1
   for (const [index, member] of members.entries()) {
@@ -228,11 +251,110 @@ export function foldAllOfMembers(
   for (const [index, member] of next.entries()) {
     if (!drop.has(index)) kept.push(member)
   }
-  return [
+  const folded = [
     ...kept,
     ...collapse(numericLeftovers, 'number', isWire),
     ...collapse(stringLeftovers, 'string', isWire),
   ]
+  return isWire ? onReader(folded, definitions) : folded
+}
+
+/** Whether an `allOf` member is a `not` or a conditional with nothing but annotations beside it. */
+function isConditionMember(member: JSONSchema) {
+  return (
+    (member.not !== undefined || member.if !== undefined) &&
+    !isKeywordOnlyMember(member) &&
+    Object.keys(member).every((key) => CONDITION_KEYS.has(key) || KEYWORD_ONLY_KEYS.has(key)) &&
+    !hasNumericKeyword(member) &&
+    !hasStringKeyword(member)
+  )
+}
+
+/**
+ * The members of a member that is an `allOf` and nothing else, which hold beside the others. One
+ * that gives the nested node a default or `null` stays, as the caller reads those off its own.
+ */
+function withoutNesting(member: JSONSchema): readonly JSONSchema[] {
+  const { allOf, ...rest } = member
+  if (allOf === undefined || allOf.length === 0 || Object.keys(rest).length > 0) return [member]
+  if (allOf.some((item) => isDefaultOnlyMember(item) || isNullTypeMember(item))) return [member]
+  const members = allOf.filter((item) => !isShapelessMember(item)).flatMap(withoutNesting)
+  return members.length === 0 ? [member] : members
+}
+
+/** The keywords and the condition of a member with no type as two members, the first foldable. */
+function partCondition(member: JSONSchema): readonly JSONSchema[] {
+  const entries = Object.entries(member)
+  const keywords: JSONSchema = Object.fromEntries(
+    entries.filter(([key]) => !CONDITION_KEYS.has(key)),
+  )
+  const condition: JSONSchema = Object.fromEntries(
+    entries.filter(([key]) => CONDITION_KEYS.has(key)),
+  )
+  return isKeywordOnlyMember(keywords) && isConditionMember(condition)
+    ? [keywords, condition]
+    : [member]
+}
+
+/** `host` with the condition of an `allOf` member beside its own. */
+function withCondition(host: JSONSchema, member: JSONSchema): JSONSchema {
+  const { not, if: condition, then: consequent, else: alternative } = member
+  // An `if` is read on a node with a type; elsewhere it is what no value may do: meet the
+  // condition and not `then`, or neither the condition nor `else`.
+  const isRead = host.type !== undefined && host.if === undefined
+  const refused: readonly JSONSchema[] = [
+    ...(not === undefined ? [] : [not]),
+    ...(isRead || condition === undefined || consequent === undefined
+      ? []
+      : [{ allOf: [condition, { not: consequent }] }]),
+    ...(isRead || condition === undefined || alternative === undefined
+      ? []
+      : [{ not: { anyOf: [condition, alternative] } }]),
+  ]
+  const nots = [...(host.not === undefined ? [] : [host.not]), ...refused]
+  const [only] = nots
+  const message = [
+    host['x-not-message'],
+    member['x-not-message'],
+    ...(isRead ? [] : [member['x-then-message'], member['x-if-message'], member['x-else-message']]),
+  ].find(isMessage)
+  return {
+    ...host,
+    ...(isRead &&
+      condition !== undefined &&
+      Object.fromEntries(
+        Object.entries(member).filter(
+          ([key]) => CONDITION_KEYS.has(key) && key !== 'not' && key !== 'x-not-message',
+        ),
+      )),
+    ...(only !== undefined && { not: nots.length === 1 ? only : { anyOf: nots } }),
+    ...(message !== undefined && { 'x-not-message': message }),
+  }
+}
+
+/**
+ * The members of a parameter's `allOf`, with a `not` or a conditional that is a member of its
+ * own put on the member that reads the text. All members hold for one value, and a member with
+ * no type read the text itself, so it compared or passed on another value (#762). A `$ref` is
+ * read as its definition. The members as they are where no member reads the text, and where
+ * several are objects, as none of them reads every key the condition may name.
+ */
+function onReader(members: readonly JSONSchema[], definitions: SchemaDefinitions | undefined) {
+  const conditions = members.filter(isConditionMember)
+  if (conditions.length === 0) return members
+  const readers = members.filter((member) => !isConditionMember(member))
+  const targets = readers.map((reader) => {
+    const target = reader.$ref === undefined ? reader : definitionOf(reader.$ref, definitions)
+    return target !== undefined && (target.type !== undefined || hasCombinator(target))
+      ? target
+      : undefined
+  })
+  const at = targets.findIndex((target) => target !== undefined)
+  const host = targets[at]
+  if (host === undefined) return members
+  if (readers.length > 1 && normalizeTypes(host.type).includes('object')) return members
+  const read = conditions.reduce(withCondition, host)
+  return readers.map((reader, index) => (index === at ? read : reader))
 }
 
 /**
