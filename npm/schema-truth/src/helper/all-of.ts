@@ -336,7 +336,7 @@ function withCondition(host: JSONSchema, member: JSONSchema): JSONSchema {
  * The members of a parameter's `allOf`, with a `not` or a conditional that is a member of its
  * own put on the member that reads the text. All members hold for one value, and a member with
  * no type read the text itself, so it compared or passed on another value (#762). A `$ref` is
- * read as its definition. The members as they are where no member reads the text, and where
+ * read as its definition, with what stands beside it. The members as they are where no member reads the text, and where
  * several are objects, as none of them reads every key the condition may name.
  */
 function onReader(members: readonly JSONSchema[], definitions: SchemaDefinitions | undefined) {
@@ -344,7 +344,9 @@ function onReader(members: readonly JSONSchema[], definitions: SchemaDefinitions
   if (conditions.length === 0) return members
   const readers = members.filter((member) => !isConditionMember(member))
   const targets = readers.map((reader) => {
-    const target = reader.$ref === undefined ? reader : definitionOf(reader.$ref, definitions)
+    const { $ref, ...beside } = reader
+    const definition = $ref === undefined ? {} : definitionOf($ref, definitions)
+    const target = definition === undefined ? undefined : { ...definition, ...beside }
     return target !== undefined && (target.type !== undefined || hasCombinator(target))
       ? target
       : undefined
@@ -352,8 +354,22 @@ function onReader(members: readonly JSONSchema[], definitions: SchemaDefinitions
   const at = targets.findIndex((target) => target !== undefined)
   const host = targets[at]
   if (host === undefined) return members
-  if (readers.length > 1 && normalizeTypes(host.type).includes('object')) return members
-  const read = conditions.reduce(withCondition, host)
+  const isObject = normalizeTypes(host.type).includes('object')
+  if (readers.length > 1 && isObject) return members
+  const held = conditions.reduce(withCondition, host)
+  const { not, 'x-not-message': message, ...open } = held
+  // An object drops the keys it does not declare ahead of a `not`, and keeps them for an `if`.
+  // No object is `null`, so what meets that `if` is refused.
+  const read: JSONSchema =
+    isObject && not !== undefined && open.if === undefined
+      ? {
+          ...open,
+          if: not,
+          // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
+          then: { type: 'null' },
+          ...(message !== undefined && { 'x-then-message': message }),
+        }
+      : held
   return readers.map((reader, index) => (index === at ? read : reader))
 }
 

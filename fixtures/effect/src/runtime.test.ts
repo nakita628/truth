@@ -1006,7 +1006,7 @@ describe('wire-all-of-root: an if in the allOf of the parameters checks the valu
     expect(Schema.decodeUnknownResult(WireAllOfRoot)(value)._tag === 'Success').toBe(true)
   })
 
-  it.each([{ page: '2' }, { page: 'a', sort: 'name' }])('rejects %j', (value) => {
+  it.each([{ page: '2' }, { page: 'a', sort: 'name' }, { page: '1', cursor: 'x' }])('rejects %j', (value) => {
     expect(Schema.decodeUnknownResult(WireAllOfRoot)(value)._tag === 'Success').toBe(false)
   })
 })

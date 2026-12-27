@@ -387,6 +387,17 @@ describe('foldAllOfMembers on a parameter (#762)', () => {
     ],
     ['reads a reference', [{ $ref: '#/$defs/Id' }, not3], [{ ...integer, ...not3 }]],
     [
+      'keeps what stands beside a reference',
+      [{ $ref: '#/$defs/Id', nullable: true }, not3],
+      [{ ...integer, nullable: true, ...not3 }],
+    ],
+    [
+      'writes a not on an object as an if, which sees the keys it does not declare',
+      [{ type: 'object' }, { not: { required: ['a'] }, 'x-not-message': 'no' }],
+      // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
+      [{ type: 'object', if: { required: ['a'] }, then: { type: 'null' }, 'x-then-message': 'no' }],
+    ],
+    [
       'reads a member that is only an allOf',
       [{ allOf: [integer, not3] }, { minimum: 2 }],
       [{ ...integer, minimum: 2, ...not3 }],

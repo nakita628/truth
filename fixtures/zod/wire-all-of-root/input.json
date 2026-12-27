@@ -26,6 +26,14 @@
           "sort"
         ]
       }
+    },
+    {
+      "not": {
+        "required": [
+          "cursor",
+          "page"
+        ]
+      }
     }
   ]
 }

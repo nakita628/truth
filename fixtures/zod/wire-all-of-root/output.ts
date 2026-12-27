@@ -34,5 +34,23 @@ export const SearchSchema = z
         )
         .safeParse(val).success,
   )
+  .refine(
+    (val) =>
+      !z
+        .any()
+        .refine(
+          (val) =>
+            typeof val !== 'object' ||
+            val === null ||
+            globalThis.Array.isArray(val) ||
+            z
+              .looseObject({})
+              .refine((val) =>
+                ['cursor', 'page'].every((key) => globalThis.Object.hasOwn(val, key)),
+              )
+              .safeParse(val).success,
+        )
+        .safeParse(val).success,
+  )
 
 export type Search = z.infer<typeof SearchSchema>

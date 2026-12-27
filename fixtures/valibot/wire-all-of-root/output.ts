@@ -49,6 +49,30 @@ export const SearchSchema = v.pipe(
         input,
       ).success,
   ),
+  v.check(
+    (input) =>
+      !v.safeParse(
+        v.pipe(
+          v.any(),
+          v.check(
+            (input) =>
+              typeof input !== 'object' ||
+              input === null ||
+              globalThis.Array.isArray(input) ||
+              v.safeParse(
+                v.pipe(
+                  v.looseObject({}),
+                  v.check((input) =>
+                    ['cursor', 'page'].every((key) => globalThis.Object.hasOwn(input, key)),
+                  ),
+                ),
+                input,
+              ).success,
+          ),
+        ),
+        input,
+      ).success,
+  ),
 )
 
 export type Search = v.InferOutput<typeof SearchSchema>

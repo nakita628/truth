@@ -1365,7 +1365,7 @@ describe('wire-all-of-root: an if in the allOf of the parameters checks the valu
     expect(!(WireAllOfRoot(value) instanceof type.errors)).toBe(true)
   })
 
-  it.each([{ page: '2' }, { page: 'a', sort: 'name' }])('rejects %j', (value) => {
+  it.each([{ page: '2' }, { page: 'a', sort: 'name' }, { page: '1', cursor: 'x' }])('rejects %j', (value) => {
     expect(!(WireAllOfRoot(value) instanceof type.errors)).toBe(false)
   })
 })
