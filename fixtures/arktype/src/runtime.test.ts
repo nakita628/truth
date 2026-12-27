@@ -4,9 +4,6 @@ import { BoundsSchema as LibraryErrors } from '../library-errors/output.ts'
 import { ConditionalsSchema as ScalarConditionals } from '../conditional-scalar/output.ts'
 import { NotsSchema as NotKeywords } from '../not-keywords/output.ts'
 import { OrderSchema as FalseSchema } from '../false-schema/output.ts'
-import { FolderSchema as ReadonlyRootCycle } from '../readonly-root-cycle/output.ts'
-import { Schema as SelfReference } from '../self-reference/output.ts'
-import { PostSchema as WrappedDefinitions } from '../scope-wrapped-definitions/output.ts'
 import { ContactsSchema as Contacts } from '../not-beside-keywords/output.ts'
 import { ContactSchema as Contact } from '../oneof-beside-anyof/output.ts'
 import { BatchSchema as UniqueBatch } from '../unique-items-equality/output.ts'
@@ -97,6 +94,7 @@ import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/out
 import { FilterSchema as ParamDeepObjectFilter } from '../param-deep-object/output.ts'
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
 import { OrderSchema as SplitNestedOrder } from '../split-nested/output.ts'
+import { PostSchema as WrappedDefinitions } from '../scope-wrapped-definitions/output.ts'
 import { UserSchema as SplitRefsUser } from '../split-refs/output.ts'
 import { UserSchema as TitleUser } from '../title/output.ts'
 import { AccountSchema as Account } from '../write-only-password/output.ts'
@@ -109,6 +107,8 @@ import { ProtoSchema as Proto } from '../proto-key/output.ts'
 import { BoxSchema as ReadonlyScope } from '../readonly-scope/output.ts'
 import { OptionalSchema as OptionalInherited } from '../optional-inherited-key/output.ts'
 import { OpenSchema as OpenObjectKeys } from '../open-object-keys/output.ts'
+import { FolderSchema as ReadonlyRootCycle } from '../readonly-root-cycle/output.ts'
+import { Schema as SelfReference } from '../self-reference/output.ts'
 import { KeysSchema as AllofUnicodeKeys } from '../allof-unicode-keys/output.ts'
 import { SiblingsSchema as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { BesideSchema as Beside } from '../combinator-beside/output.ts'
@@ -2053,6 +2053,16 @@ describe('wire-const-union-mixed: a union of consts and other members reads in m
   })
 })
 
+describe('scope-wrapped-definitions: a branded or readonly definition is checked where it is named (#727)', () => {
+  it.each([{}, { tags: ['a'] }, { author: { name: 'n', tags: [] } }, { related: [1] }])('accepts %j', (value) => {
+    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ tags: [''] }, { author: {} }, { author: { name: 'n', tags: [1] } }, { related: ['a'] }])('rejects %j', (value) => {
+    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(false)
+  })
+})
+
 describe('pattern-engines: a pattern written for another engine (#213)', () => {
   it.each([
     ['action', 'PAY', true],
@@ -2326,6 +2336,26 @@ describe('allof-decoded-checks: a keyword beside a 64-bit reference reads the de
   })
 })
 
+describe('readonly-root-cycle: so does one with the readonly option (#726)', () => {
+  it.each([{ name: 'a' }, { name: 'a', folders: [{ name: 'b' }] }])('accepts %j', (value) => {
+    expect(!(ReadonlyRootCycle(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{}, { name: 'a', folders: [{ name: '' }] }])('rejects %j', (value) => {
+    expect(!(ReadonlyRootCycle(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('self-reference: a root that refers to itself loads (#726)', () => {
+  it.each([{}, { children: [] }, { children: [{ children: [] }] }])('accepts %j', (value) => {
+    expect(!(SelfReference(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ children: [1] }, { children: [{ children: 1 }] }])('rejects %j', (value) => {
+    expect(!(SelfReference(value) instanceof type.errors)).toBe(false)
+  })
+})
+
 describe('ref-array-items: an array beside a $ref applies with the reference (#432)', () => {
   it.each([
     [{ ids: [1, 2] }, true],
@@ -2406,36 +2436,6 @@ describe('conditional-scalar: if / then / else hold on a string, a number and an
 
   it.each([{ code: 'a' }, { code: '' }, { level: 11 }, { level: 4 }, { tags: [] }])('rejects %j', (value) => {
     expect(!(ScalarConditionals(value) instanceof type.errors)).toBe(false)
-  })
-})
-
-describe('scope-wrapped-definitions: a branded or readonly definition is checked where it is named (#727)', () => {
-  it.each([{}, { tags: ['a'] }, { author: { name: 'n', tags: [] } }, { related: [1] }])('accepts %j', (value) => {
-    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(true)
-  })
-
-  it.each([{ tags: [''] }, { author: {} }, { author: { name: 'n', tags: [1] } }, { related: ['a'] }])('rejects %j', (value) => {
-    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(false)
-  })
-})
-
-describe('self-reference: a root that refers to itself loads (#726)', () => {
-  it.each([{}, { children: [] }, { children: [{ children: [] }] }])('accepts %j', (value) => {
-    expect(!(SelfReference(value) instanceof type.errors)).toBe(true)
-  })
-
-  it.each([{ children: [1] }, { children: [{ children: 1 }] }])('rejects %j', (value) => {
-    expect(!(SelfReference(value) instanceof type.errors)).toBe(false)
-  })
-})
-
-describe('readonly-root-cycle: so does one with the readonly option (#726)', () => {
-  it.each([{ name: 'a' }, { name: 'a', folders: [{ name: 'b' }] }])('accepts %j', (value) => {
-    expect(!(ReadonlyRootCycle(value) instanceof type.errors)).toBe(true)
-  })
-
-  it.each([{}, { name: 'a', folders: [{ name: '' }] }])('rejects %j', (value) => {
-    expect(!(ReadonlyRootCycle(value) instanceof type.errors)).toBe(false)
   })
 })
 
