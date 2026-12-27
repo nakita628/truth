@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.27.16
+
+### Patch Changes
+
+- [#801](https://github.com/nakita628/truth/pull/801) [`0a770ca`](https://github.com/nakita628/truth/commit/0a770ca72c82b3b98ed9d0a6147363aca51ab09f) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot: an `allOf` of an object with an `int64` property and a member that only checks the object, such as `required` alone, takes a valid value. Zod threw from `safeParse`, and Valibot refused it. In Effect a member that counts or names undeclared keys sees them.
+
 ## 0.27.15
 
 ### Patch Changes
