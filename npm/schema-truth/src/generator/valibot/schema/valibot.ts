@@ -36,6 +36,7 @@ import {
   itemsSchemaOf,
   isBigintFormat,
   conditionalOutsideObject,
+  jsLiteral,
   notPredicate,
   soleKeyword,
   valueListLiteral,
@@ -266,7 +267,10 @@ export function valibot(
               `v.check((input)=>v.safeParse(${ifSchema},input).success||v.safeParse(${valibot(alternative, rootName, isValibot, options)},input).success${valibotErrorPart(elseMessage)})`,
             ]),
       ]
-      return appendPipe(node(rest), checks)
+      // `x-fallback` stands in for a value a branch refuses too, so it goes around the checks.
+      const { 'x-fallback': fallback, ...open } = rest
+      const checked = appendPipe(node(open), checks)
+      return fallback === undefined ? checked : `v.fallback(${checked},${jsLiteral(fallback)})`
     }
     // `additionalProperties` beside a combinator holds the keys the node itself leaves.
     const split = additionalBesideCombinator(current, options?.definitions, 'input')

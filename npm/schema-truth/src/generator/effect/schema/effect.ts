@@ -733,9 +733,13 @@ export function effect(
       if (isStringWireParam) return combinator
       const isJoined =
         !combinator.startsWith('Schema.suspend(') && isReadAsSent(members, options?.definitions)
-      const filters = owners.flatMap(({ not: inner, ...beside }) => {
+      const filters = owners.flatMap((owner) => {
+        const { not: inner, ...beside } = owner
+        const isNullTaken = owner !== current && isNullable(owner)
         if (!isPlainObject(inner)) return []
-        const predicate = effectNotPredicate(inner, beside, isJoined)
+        const written = effectNotPredicate(inner, beside, isJoined)
+        // The `null` of a nullable member passes; this node's own stands outside the check.
+        const predicate = isNullTaken ? written?.replace(' => ', ' => input === null || ') : written
         return predicate === undefined
           ? []
           : [`Schema.makeFilter(${predicate}${effectErrorPart(beside['x-not-message'])})`]

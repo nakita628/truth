@@ -203,3 +203,29 @@ describe('a conditional with no type beside it (#723)', () => {
     )
   })
 })
+
+// `x-catch` and `x-fallback` stand in for whatever the node refuses, a branch included.
+describe('a fallback beside a conditional', () => {
+  // oxlint-disable-next-line unicorn/no-thenable -- the JSON Schema keyword, not a promise
+  const short: JSONSchema = { if: { type: 'string' }, then: { type: 'string', minLength: 2 } }
+
+  it.each<[string, string, string]>([
+    [
+      'with no type',
+      zod({ ...short, 'x-catch': 'ok' }),
+      'z.any().refine((val)=>!z.string().safeParse(val).success||z.string().min(2).safeParse(val).success).catch("ok")',
+    ],
+    [
+      'with a type, a default and a description',
+      zod({ ...short, type: 'string', default: 'abc', description: 'd', 'x-catch': 'ok' }),
+      'z.string().default("abc").meta({description:"d"}).refine((val)=>!z.string().safeParse(val).success||z.string().min(2).safeParse(val).success).catch("ok")',
+    ],
+    [
+      'of Valibot',
+      valibot({ ...short, 'x-fallback': 'ok' }),
+      'v.fallback(v.pipe(v.any(),v.check((input)=>!v.safeParse(v.string(),input).success||v.safeParse(v.pipe(v.string(),v.minCodePoints(2)),input).success)),"ok")',
+    ],
+  ])('stands in for a value a branch refuses, %s', (_, generated, expected) => {
+    expect(generated).toBe(expected)
+  })
+})

@@ -198,7 +198,12 @@ export function zod(
         alternative === undefined
           ? ''
           : `.refine((val)=>${ifS}.safeParse(val).success||${zod(alternative, rootName, isZod, options)}.safeParse(val).success${zodErrorPart(elseMessage)})`
-      return `${node(rest)}${thenCheck}${elseCheck}`
+      // `x-catch` stands in for a value a branch refuses too, so it goes after the checks.
+      const { 'x-catch': _caught, ...open } = rest
+      return _zodWrap(`${node(open)}${thenCheck}${elseCheck}`, rest, {
+        isCatchOnly: true,
+        ...(options?.definitions !== undefined && { definitions: options.definitions }),
+      })
     }
     // `additionalProperties` beside a combinator holds the keys the node itself leaves.
     const split = additionalBesideCombinator(current, options?.definitions, 'input')

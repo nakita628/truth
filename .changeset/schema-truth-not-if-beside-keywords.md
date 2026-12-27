@@ -9,3 +9,5 @@ Zod, Valibot, Effect, TypeBox and ArkType: an `if` / `then` / `else` with no `ty
 A query, header, path or cookie parameter is generated as before.
 
 New export `isInputChecked(schema)`: whether a keyword beside a combinator may be checked on the input before the combinator reads it, which makes the input type `unknown`.
+
+Zod's `x-catch` and Valibot's `x-fallback` stand in for a value that an `if` / `then` / `else` refuses, too. They were applied before the conditional was checked, so the value was refused.

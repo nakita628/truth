@@ -226,4 +226,11 @@ describe('effect: a schema that holds a not beside a combinator (#723)', () => {
       'Schema.Unknown.check(Schema.makeFilter((input) => !Schema.is(Schema.StructWithRest(Schema.Struct({}),[Schema.Record(Schema.String,Schema.Unknown)]).check(Schema.makeFilter((input)=>["moo"].every((key)=>globalThis.Object.hasOwn(input,key)))))(input),{message:"no cow"})).pipe(Schema.decodeTo(Schema.Struct({meow:Schema.optionalKey(Schema.String)}).check(Schema.makeFilter((input)=>Schema.is(Schema.Union([Schema.Struct({bark:Schema.optionalKey(Schema.String)})]))(input)))))',
     )
   })
+
+  // The `not` of a nullable member stands inside its `null`, so lifted out it lets `null` pass.
+  it('lets null pass the not of a nullable allOf member', () => {
+    expect(effect({ allOf: [{ anyOf: [text], not: { type: 'null' }, nullable: true }] })).toBe(
+      'Schema.NullOr(Schema.Union([Schema.String])).check(Schema.makeFilter((input: unknown) => input === null || input !== null))',
+    )
+  })
 })

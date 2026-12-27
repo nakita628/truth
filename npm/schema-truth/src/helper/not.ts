@@ -1,4 +1,4 @@
-import { hasCombinator, isPrimitive } from '../guard/index.js'
+import { hasCombinator, isNullable, isPrimitive } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { normalizeTypes } from '../utils/index.js'
 import { bigintLiteral } from './bigint.js'
@@ -82,7 +82,8 @@ export function soleKeyword(schema: JSONSchema) {
  * The members of an `allOf` without the `not` that stands beside a combinator of theirs, or of
  * an `allOf` in them, and the schemas that had one. A `not` holds for the value of the whole
  * `allOf` (Core 2020-12 §10.2.1.1), so a target that reads a member on what the ones before it
- * left of the value checks it ahead of them all (#723).
+ * left of the value checks it ahead of them all (#723). A nullable member takes `null` whatever
+ * its `not` says, so what comes out of one is nullable too.
  */
 export function splitMemberNots(allOf: readonly JSONSchema[]): {
   readonly members: readonly JSONSchema[]
@@ -93,9 +94,10 @@ export function splitMemberNots(allOf: readonly JSONSchema[]): {
     const held = nested === undefined ? member : { ...member, allOf: nested.members }
     const { not, 'x-not-message': _message, ...open } = held
     const isOwner = not !== undefined && hasCombinator(open)
+    const owners = [...(isOwner ? [member] : []), ...(nested?.owners ?? [])]
     return {
       member: isOwner ? open : held,
-      owners: [...(isOwner ? [member] : []), ...(nested?.owners ?? [])],
+      owners: isNullable(member) ? owners.map((owner) => ({ ...owner, nullable: true })) : owners,
     }
   })
   return {

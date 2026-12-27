@@ -59,4 +59,12 @@ describe('splitMemberNots (#723)', () => {
       owners: [],
     })
   })
+
+  it('makes what comes out of a nullable member nullable', () => {
+    const union: JSONSchema = { anyOf: [text], not: { const: 'a' } }
+    expect(splitMemberNots([{ allOf: [union], nullable: true }])).toStrictEqual({
+      members: [{ allOf: [{ anyOf: [text] }], nullable: true }],
+      owners: [{ ...union, nullable: true }],
+    })
+  })
 })
