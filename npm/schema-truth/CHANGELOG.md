@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.27.4
+
+### Patch Changes
+
+- [#773](https://github.com/nakita628/truth/pull/773) [`12b9668`](https://github.com/nakita628/truth/commit/12b96684f5f2d2baebe778e3a176360a96132dcf) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect: a `not` on an object sees a key the object does not declare. `{ "type": "object", "properties": { "a": {} }, "not": { "required": ["b"] } }` accepted `{ "b": 1 }`. Such an object keeps its undeclared keys, as one with an `if` does.
+
 ## 0.27.3
 
 ### Patch Changes
