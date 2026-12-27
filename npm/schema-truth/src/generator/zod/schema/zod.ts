@@ -11,6 +11,7 @@ import {
   isShapelessMember,
   isStringWireLocation,
   isUntypedObjectCheck,
+  isArrowExpression,
 } from '../../../guard/index.js'
 import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../../helper/bigint.js'
 import {
@@ -147,9 +148,21 @@ export function zod(
       .join('')
   }
 
+  /** Push an issue of the key check; a message that is an arrow source is applied to it (#745). */
+  function pushIssue(fields: string, message: string | undefined, fallback: string) {
+    if (message !== undefined && isArrowExpression(message)) {
+      return `const issue={code:'custom' as const,${fields}};ctx.issues.push({...issue,message:${issueMessageExpression(message)}})`
+    }
+    const text = message === undefined ? fallback : JSON.stringify(message)
+    return `ctx.issues.push({code:'custom',${fields},message:${text}})`
+  }
+
   /** Push a key's issues (`result`, for the value `v` under key `k`) under that key. */
   function forwardKeyIssues(message: string | undefined) {
-    return `for(const issue of result.error.issues){ctx.issues.push({code:'custom',input:v,path:[k,...issue.path],message:${message === undefined ? 'issue.message' : JSON.stringify(message)}})}`
+    const isArrow = message !== undefined && isArrowExpression(message)
+    const inner = isArrow ? '{path}' : 'issue'
+    const path = isArrow ? 'path' : 'issue.path'
+    return `for(const ${inner} of result.error.issues){${pushIssue(`input:v,path:[k,...${path}]`, message, 'issue.message')}}`
   }
 
   /**
@@ -184,7 +197,7 @@ export function zod(
         : unlessEvaluated(
             isEvaluatedKeyExpression(evaluated, 'k', regexes),
             unevaluatedSchema === undefined
-              ? `ctx.issues.push({code:'custom',input:o,path:[k],message:${message === undefined ? '`Unrecognized key: "${k}"`' : JSON.stringify(message)}})`
+              ? pushIssue('input:o,path:[k]', message, '`Unrecognized key: "${k}"`')
               : `const result=${zod(unevaluatedSchema, rootName, isZod, options)}.safeParse(v);if(!result.success){${forwardKeyIssues(message)}}`,
           )
     // A loop that reads no value walks the keys alone: an unread `v` is reported by a linter

@@ -34,6 +34,7 @@ import { LimitsSchema as Limits } from '../bigint-defaults/output.ts'
 import { AmountSchema as Amount } from '../not-int64/output.ts'
 import { CommandSchema as ConstMember } from '../const-member/output.ts'
 import { FiltersSchema as Filters } from '../object-default/output.ts'
+import { FormSchema as MessageFunction } from '../message-function/output.ts'
 import { HeadersSchema as Headers } from '../param-header-array/output.ts'
 import { MetadataSchema as Metadata } from '../pattern-hex/output.ts'
 import { CombinedSchema as Combined } from '../allof/output.ts'
@@ -926,6 +927,21 @@ describe('not-undeclared-key: a not sees a key the object does not declare (#767
 
   it.each([{ file: { url: 'b' } }, { range: { from: 1, to: 2, step: 1 } }, { owner: { id: 0 } }, { owner: { id: 1, name: 'a' } }, { legacy: true }])('rejects %j', (value) => {
     expect(NotUndeclaredKey.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('message-function: a message written as a function is applied to the issue (#745)', () => {
+  it.each([
+    [{ required: {} }, 'Got invalid_type'],
+    [{ typed: {} }, 'needed'],
+    [{ typed: { name: 1 } }, 'Got invalid_type'],
+    [{ closed: { b: 1 } }, 'Got unrecognized_keys'],
+    [{ closed: 'x' }, 'Got invalid_type'],
+    [{ unevaluated: { b: 1 } }, 'Got custom'],
+    [{ rest: { b: 'x' } }, 'Got custom'],
+    [{ patterns: { n: 'x' } }, 'Got custom'],
+  ])('%j reports %j', (value, message) => {
+    expect(MessageFunction.safeParse(value).error?.issues.map((issue) => issue.message)).toStrictEqual([message])
   })
 })
 

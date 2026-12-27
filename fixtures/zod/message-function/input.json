@@ -1,0 +1,90 @@
+{
+  "title": "Form",
+  "type": "object",
+  "properties": {
+    "required": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "x-required-message": "(issue) => `Got ${issue.code}`"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "typed": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "x-required-message": "needed",
+          "x-error-message": "(issue) => `Got ${issue.code}`"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "closed": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "x-additionalProperties-message": "(issue) => `Got ${issue.code}`",
+      "x-error-message": "(issue) => `Got ${issue.code}`"
+    },
+    "unevaluated": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false,
+      "x-unevaluatedProperties-message": "(issue) => `Got ${issue.code}`"
+    },
+    "rest": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": {
+        "type": "number"
+      },
+      "x-unevaluatedProperties-message": "(issue) => `Got ${issue.code}`"
+    },
+    "patterns": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "patternProperties": {
+        "^n": {
+          "type": "number"
+        }
+      },
+      "x-patternProperties-message": "(issue) => `Got ${issue.code}`"
+    }
+  }
+}
