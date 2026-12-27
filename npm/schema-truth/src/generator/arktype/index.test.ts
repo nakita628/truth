@@ -775,6 +775,35 @@ describe('#292: an enum member no wire text reads as', () => {
   })
 })
 
+// The second stage of a parameter in a scope wrote the members again, so a transform ran twice.
+describe('a transform beside a check on the value read (#724)', () => {
+  it('runs once', () => {
+    expect(
+      schemaToArktype(
+        {
+          title: 'Query',
+          type: 'object',
+          properties: {
+            a: { type: 'string', 'x-morph': '.pipe((s) => s + "!")' },
+            b: { $ref: '#/$defs/B' },
+          },
+          not: { required: ['a', 'b'] },
+          $defs: { B: { type: 'string' } },
+        },
+        { paramIn: 'query', unsafeCodeExtensions: true, exportType: false },
+      ),
+    ).toBe(`// @generated-with-unsafe-code-extensions
+
+import { scope, type } from "arktype"
+
+const $ = scope({BSchema:"string",QuerySchema:[{"a?":() => $.type("string").pipe((s) => s + "!"),"b?":"BSchema"},"=>",(data) => { const result: unknown = $.type([[{},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],":",(data: unknown) => !type("unknown").narrow((data): boolean => typeof data !== 'object' || data === null || globalThis.Array.isArray(data) || $.type({a:"unknown",b:"unknown"}).allows(data)).allows(data)])(data); return result instanceof type.errors ? result : data }]})
+
+const types = $.export()
+
+export const QuerySchema = types.QuerySchema`)
+  })
+})
+
 describe('#409: a union member no wire text reads as', () => {
   it('is named in a comment above the import', () => {
     const result = schemaToArktype(
@@ -928,34 +957,5 @@ export type Both = typeof BothSchemaInner.infer`,
     ],
   ])('schemaToArktype(%o, %o)', (schema, options, expected) => {
     expect(schemaToArktype(schema, options)).toBe(expected)
-  })
-})
-
-// The second stage of a parameter in a scope wrote the members again, so a transform ran twice.
-describe('a transform beside a check on the value read (#724)', () => {
-  it('runs once', () => {
-    expect(
-      schemaToArktype(
-        {
-          title: 'Query',
-          type: 'object',
-          properties: {
-            a: { type: 'string', 'x-morph': '.pipe((s) => s + "!")' },
-            b: { $ref: '#/$defs/B' },
-          },
-          not: { required: ['a', 'b'] },
-          $defs: { B: { type: 'string' } },
-        },
-        { paramIn: 'query', unsafeCodeExtensions: true, exportType: false },
-      ),
-    ).toBe(`// @generated-with-unsafe-code-extensions
-
-import { scope, type } from "arktype"
-
-const $ = scope({BSchema:"string",QuerySchema:[{"a?":() => $.type("string").pipe((s) => s + "!"),"b?":"BSchema"},"=>",(data) => { const result: unknown = $.type([[{},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]],":",(data: unknown) => !type("unknown").narrow((data): boolean => typeof data !== 'object' || data === null || globalThis.Array.isArray(data) || $.type({a:"unknown",b:"unknown"}).allows(data)).allows(data)])(data); return result instanceof type.errors ? result : data }]})
-
-const types = $.export()
-
-export const QuerySchema = types.QuerySchema`)
   })
 })
