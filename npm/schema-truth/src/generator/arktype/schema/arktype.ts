@@ -673,7 +673,7 @@ export function arktype(
           const resolved = resolveOpenAPIRef(s.$ref)
           if (resolved) return emitRef(resolved)
         }
-        const toName = schemaConstNamer(options?.openapi)
+        const toName = schemaConstNamer(options?.openapi, options?.constNames)
         for (const prefix of DEFINITION_REF_PREFIXES) {
           if (s.$ref?.startsWith(prefix)) {
             return emitRef(toName(safeDecode(s.$ref.slice(prefix.length))))

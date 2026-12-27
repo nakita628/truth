@@ -175,7 +175,7 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
     cyclicRefs !== undefined &&
     [...walkSchema(propSchema)].some((node) => {
       if (typeof node.$ref !== 'string') return false
-      const target = refTarget(node.$ref, rootName, isZod, options?.openapi)
+      const target = refTarget(node.$ref, rootName, isZod, options)
       return target.kind === 'lazy' && cyclicRefs.has(target.name)
     })
   const props = Object.entries(properties)

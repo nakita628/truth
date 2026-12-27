@@ -49,11 +49,16 @@ export function schemaToValibot(input: JSONSchema, options?: GenerateOptions) {
     : withRootDefinition(prepared, rootNameOfDocument, toName)
   const plan = planDocument(schema, rootNameOfDocument, toName)
   const definitions = definitionsOf(baseOptions, plan.definitions)
-  const { rootName } = plan
-  const emitOptions = { ...baseOptions, ...(definitions !== undefined && { definitions }) }
+  const { rootName, constNames } = plan
+  const constNameOf = schemaConstNamer(baseOptions.openapi, constNames)
+  const emitOptions = {
+    ...baseOptions,
+    constNames,
+    ...(definitions !== undefined && { definitions }),
+  }
   // Each definition with the names declared from it on: a reference to one of those is
   // read through `v.lazy`, and every other is the `const` declared before it.
-  const names = [...plan.nonRootNames.map(toName), rootName]
+  const names = [...plan.nonRootNames.map(constNameOf), rootName]
   const declarations = [...plan.nonRootNames, rootName].map((key, index) => {
     const name = names[index] ?? key
     const def = index === plan.nonRootNames.length ? plan.root : plan.definitions[key]
@@ -86,7 +91,7 @@ export function schemaToValibot(input: JSONSchema, options?: GenerateOptions) {
   const definitionsCode = declarations.slice(0, -1).map(({ key, name, def, code }) => {
     if (def === undefined || code === undefined) return missingDefinitionComment(key)
     return annotated.has(name)
-      ? `type ${schemaTypeName(name)} = ${type(def, rootName, typeOf)}\n\nconst ${name}: ${annotation(name)} = ${code}`
+      ? `type ${schemaTypeName(name)} = ${type(def, rootName, typeOf, constNames)}\n\nconst ${name}: ${annotation(name)} = ${code}`
       : `const ${name} = ${code}`
   })
   const rootCode = declarations.at(-1)?.code ?? 'v.any()'
@@ -100,7 +105,7 @@ export function schemaToValibot(input: JSONSchema, options?: GenerateOptions) {
     // The type of a root that is written out is the one exported.
     ...(annotated.has(rootName)
       ? [
-          `${exportType ? 'export ' : ''}type ${rootType} = ${type(plan.root, rootName, typeOf)}`,
+          `${exportType ? 'export ' : ''}type ${rootType} = ${type(plan.root, rootName, typeOf, constNames)}`,
           `export const ${rootName}: ${annotation(rootName)} = ${rootCode}`,
         ]
       : [

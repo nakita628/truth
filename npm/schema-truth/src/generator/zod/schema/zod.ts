@@ -110,7 +110,9 @@ export function zod(
     // Anything else is refused when the inner schema, read whole, takes the value. An inner
     // schema this generator reads as any value (an unknown keyword, a `format` with no type)
     // is left out: refusing every value for a keyword it cannot check would be worse.
-    const whole = zod(inner)
+    const whole = zod(inner, DEFAULT_ROOT_NAME, false, {
+      ...(options?.constNames !== undefined && { constNames: options.constNames }),
+    })
     return whole === 'z.any()' ? undefined : `(val) => !${whole}.safeParse(val).success`
   }
 
@@ -246,7 +248,7 @@ export function zod(
     // itself carries, a `default` or `nullable` beside the `$ref` included.
     const ref = (s: JSONSchema, rn: string, iz: boolean) => {
       if (s.$ref === undefined) return 'z.any()'
-      const target = refTarget(s.$ref, rn, iz, options?.openapi)
+      const target = refTarget(s.$ref, rn, iz, options)
       if (target.kind === 'lazy') {
         // In a document only a name on a cycle is read later than it is declared, and in
         // a getter it is read once every declaration is made.

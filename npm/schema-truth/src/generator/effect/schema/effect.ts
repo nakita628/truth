@@ -610,7 +610,7 @@ export function effect(
       // itself carries, a `default` or `nullable` beside the `$ref` included.
       const ref = (s: JSONSchema) => {
         if (s.$ref === undefined) return 'Schema.Unknown'
-        const target = refTarget(s.$ref, rootName, isEffect, options?.openapi)
+        const target = refTarget(s.$ref, rootName, isEffect, options)
         if (target.kind === 'lazy') {
           // In a document only a name declared after this one is read through a suspension.
           const bare = options?.cyclicRefs !== undefined && !options.cyclicRefs.has(target.name)
@@ -644,8 +644,7 @@ export function effect(
     // A member that refers to a declaration of the document, read by its `const` or through
     // `Schema.suspend` alike.
     const readsDeclaration = (s: JSONSchema) =>
-      s.$ref !== undefined &&
-      refTarget(s.$ref, rootName, isEffect, options?.openapi).kind === 'lazy'
+      s.$ref !== undefined && refTarget(s.$ref, rootName, isEffect, options).kind === 'lazy'
 
     if (current.oneOf) {
       if (current.oneOf.length === 0) return effectWrap('Schema.Unknown', current)

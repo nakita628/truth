@@ -9,6 +9,9 @@ import { ContactSchema as Contact } from '../oneof-beside-anyof/output.ts'
 import { BatchSchema as UniqueBatch } from '../unique-items-equality/output.ts'
 import { OrderSchema as UnevaluatedOrder } from '../unevaluated-items-array/output.ts'
 import { LengthsSchema as CodePointLengths } from '../string-length-code-points/output.ts'
+import { OrderSchema as RootNameCollision } from '../root-name-collision/output.ts'
+import { EnvelopeSchema as RootNameDistinct } from '../root-name-distinct/output.ts'
+import { NodeSchema as RootNameCollisionCyclic } from '../root-name-collision-cyclic/output.ts'
 import { NodeSchema as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { DocumentSchema as ScopeUnionLarge } from '../scope-union-large/output.ts'
 import { RequestSchema as DefaultInUnion } from '../default-in-union/output.ts'
@@ -137,6 +140,36 @@ describe('root-ref-in-definition: `#` in a definition names the document, not th
     [{ kind: 'twig' }, false],
   ])('takes %j: %s', (value, expected) => {
     expect(!(RootRefInDefinition(value) instanceof type.errors)).toBe(expected)
+  })
+})
+
+describe('root-name-collision: a title that spells the const of a definition changes no value (#717)', () => {
+  describe.each([
+    ['OrderSchema', RootNameCollision],
+    ['Envelope', RootNameDistinct],
+  ])('titled %s', (_, schema) => {
+    it.each<[unknown, unknown]>([
+      [{}, null],
+      [{ order: 42 }, null],
+      [{ order: { note: 10 } }, null],
+      [{ order: { note: 'ok' } }, { order: { note: 'ok' } }],
+    ])('reads %j as %j', (value, expected) => {
+      const result = schema(value)
+      expect(result instanceof type.errors ? null : result).toStrictEqual(expected)
+    })
+  })
+})
+
+describe('root-name-collision-cyclic: the root and the definition refer to each other (#717)', () => {
+  it.each<[unknown, boolean]>([
+    [{ first: { value: 1 } }, true],
+    [{ first: { value: 1, next: { value: 2 }, list: { first: { value: 3 } } } }, true],
+    // `next` is the definition and `list` the root: neither is read as the other.
+    [{ first: { value: 1, next: { first: { value: 2 } } } }, false],
+    [{ first: { value: 1, list: { value: 2 } } }, false],
+    [{ value: 1 }, false],
+  ])('takes %j: %s', (value, expected) => {
+    expect(!(RootNameCollisionCyclic(value) instanceof type.errors)).toBe(expected)
   })
 })
 
