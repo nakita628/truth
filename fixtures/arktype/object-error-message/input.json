@@ -1,0 +1,82 @@
+{
+  "title": "Request",
+  "type": "object",
+  "properties": {
+    "plain": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "x-error-message": "bad"
+    },
+    "open": {
+      "type": "object",
+      "x-error-message": "bad"
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "x-error-message": "bad"
+    },
+    "least": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "minProperties": 1,
+      "x-error-message": "bad"
+    },
+    "most": {
+      "type": "object",
+      "maxProperties": 1,
+      "x-error-message": "bad"
+    },
+    "names": {
+      "type": "object",
+      "propertyNames": {
+        "maxLength": 1
+      },
+      "x-error-message": "bad"
+    },
+    "patterns": {
+      "type": "object",
+      "patternProperties": {
+        "^a": {
+          "type": "string"
+        }
+      },
+      "x-error-message": "bad"
+    },
+    "closed": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "x-error-message": "bad",
+      "x-additionalProperties-message": "extra"
+    },
+    "list": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-error-message": "bad"
+    },
+    "nullable": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-error-message": "bad"
+    }
+  }
+}

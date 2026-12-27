@@ -20,15 +20,19 @@ const types = scope({
       'shape?': [
         [
           [
-            { 'a?': 'string' },
-            '&',
             [
-              'object',
-              ':',
-              (data, ctx) =>
-                (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
-                ctx.mustBe('a shape'),
+              { 'a?': 'string' },
+              '&',
+              [
+                'object',
+                ':',
+                (data, ctx) =>
+                  (!globalThis.Array.isArray(data) && typeof data !== 'function') ||
+                  ctx.mustBe('a shape'),
+              ],
             ],
+            '@',
+            'a shape',
           ],
           '|',
           'null',

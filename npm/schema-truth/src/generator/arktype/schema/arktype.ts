@@ -210,7 +210,7 @@ export function arktype(
   }
 
   /**
-   * A split whose object keywords carry `x-properties-message`, with the node's OpenAPI
+   * A split whose object keywords carry `x-properties-message` or `x-error-message`, with the node's OpenAPI
    * `description` moved from around the split onto its combinator side (the `at` member):
    * ArkType reports the outermost description for every failure inside it, so around the
    * split it would replace the object's own message (#368). On the combinator it still
@@ -221,7 +221,8 @@ export function arktype(
     const [first] = split.allOf ?? []
     const holder = at === 0 ? first : (first?.anyOf?.at(-1) ?? first)
     if (description === undefined || split.allOf === undefined) return split
-    if (nonEmptyMessage(holder?.['x-properties-message']) === undefined) return split
+    const message = holder?.['x-properties-message'] ?? holder?.['x-error-message']
+    if (nonEmptyMessage(message) === undefined) return split
     return {
       ...rest,
       allOf: split.allOf.map((member, index) =>
@@ -673,13 +674,12 @@ export function arktype(
       const { 'x-readonly': _readonly, ...rest } = target
       return rest
     }
-    // An object's `x-properties-message` describes it; an outer `description` would replace
+    // An object's `x-properties-message` or `x-error-message` describes it; an outer `description` would replace
     // it, so the message goes without it (#361).
     const objectWrapSchema = (target: JSONSchema): JSONSchema => {
       const rest = withoutReadonly(target)
-      return nonEmptyMessage(target['x-properties-message']) === undefined
-        ? rest
-        : withoutDescription(rest)
+      const message = target['x-properties-message'] ?? target['x-error-message']
+      return nonEmptyMessage(message) === undefined ? rest : withoutDescription(rest)
     }
     const isStringWireParam = isStringWireLocation(options?.paramIn)
     const isWireCoerced = isStringWireParam && current['x-coerce'] !== false

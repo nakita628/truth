@@ -1873,11 +1873,11 @@ describe('object bounds and empty messages (#350)', () => {
   it.each([
     [
       'minProperties',
-      'type({a:"string"}).narrow((data, ctx) => globalThis.Object.keys(data).length >= 1 || ctx.mustBe("bad"))',
+      'type({a:"string"}).narrow((data, ctx) => globalThis.Object.keys(data).length >= 1 || ctx.mustBe("bad")).describe("bad")',
     ],
     [
       'maxProperties',
-      'type({a:"string"}).narrow((data, ctx) => globalThis.Object.keys(data).length <= 1 || ctx.mustBe("bad"))',
+      'type({a:"string"}).narrow((data, ctx) => globalThis.Object.keys(data).length <= 1 || ctx.mustBe("bad")).describe("bad")',
     ],
   ] as const)('falls back to x-error-message for %s on a typed object', (keyword, expected) => {
     expect(
@@ -1914,7 +1914,7 @@ describe('object bounds and empty messages (#350)', () => {
         'x-error-message': 'bad',
       }),
     ).toBe(
-      'type({a:"string"}).narrow((data, ctx) => globalThis.Object.keys(data).length >= 1 || ctx.mustBe("few"))',
+      'type({a:"string"}).narrow((data, ctx) => globalThis.Object.keys(data).length >= 1 || ctx.mustBe("few")).describe("bad")',
     )
     expect(
       arktype({
@@ -1926,7 +1926,7 @@ describe('object bounds and empty messages (#350)', () => {
         'x-error-message': 'bad',
       }),
     ).toBe(
-      'type({a:"string"}).narrow((data, ctx) => globalThis.Object.keys(data).length >= 1 || ctx.mustBe("bad"))',
+      'type({a:"string"}).narrow((data, ctx) => globalThis.Object.keys(data).length >= 1 || ctx.mustBe("bad")).describe("bad")',
     )
   })
 
@@ -2029,7 +2029,7 @@ describe('object bounds and empty messages (#350)', () => {
         'x-error-message': 'bad',
       }),
     ).toBe(
-      'type({a:"string"}).narrow((data, ctx) => globalThis.Object.keys(data).every((key) => ["a"].includes(key)) || ctx.mustBe("bad"))',
+      'type({a:"string"}).narrow((data, ctx) => globalThis.Object.keys(data).every((key) => ["a"].includes(key)) || ctx.mustBe("bad")).describe("bad")',
     )
   })
 
@@ -2077,7 +2077,7 @@ describe('extra-keys and object messages (#361)', () => {
     [
       'x-error-message',
       'bad',
-      'type({a:"string"}).and(type("object").narrow((data, ctx) => globalThis.Object.keys(data).every((key) => ["a"].includes(key)) || ctx.mustBe("bad")))',
+      'type({a:"string"}).and(type("object").narrow((data, ctx) => globalThis.Object.keys(data).every((key) => ["a"].includes(key)) || ctx.mustBe("bad"))).describe("bad")',
     ],
   ] as const)('refuses extra keys in a narrow carrying %s', (keyword, text, expected) => {
     const out = arktype({ ...closed, [keyword]: text })
@@ -2128,7 +2128,7 @@ describe('closed objects and untyped object messages (#369)', () => {
       'type({a:"string",b:"unknown"}).and(type("object").narrow((data) => globalThis.Object.keys(data).every((key) => ["a"].includes(key))))',
     )
     expect(arktype({ ...closed, 'x-error-message': 'm' })).toBe(
-      'type({a:"string",b:"unknown"}).and(type("object").narrow((data, ctx) => globalThis.Object.keys(data).every((key) => ["a"].includes(key)) || ctx.mustBe("m")))',
+      'type({a:"string",b:"unknown"}).and(type("object").narrow((data, ctx) => globalThis.Object.keys(data).every((key) => ["a"].includes(key)) || ctx.mustBe("m"))).describe("m")',
     )
   })
 

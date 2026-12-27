@@ -535,7 +535,8 @@ export function zod(
       const members = unionPrimitiveTypes(types, isWireCoerced)
         .map(primitive)
         .filter((m) => m !== undefined)
-      return zodWrap(`z.union([${members.join(',')}])`, current)
+      const message = zodErrorPart(current['x-error-message'])
+      return zodWrap(`z.union([${members.join(',')}]${message})`, current)
     }
     for (const primitiveType of ['string', 'number', 'integer', 'boolean']) {
       if (!types.includes(primitiveType)) continue

@@ -717,7 +717,8 @@ export function valibot(
       const members = unionPrimitiveTypes(types, isWireCoerced)
         .map(primitive)
         .filter((m) => m !== undefined)
-      return valibotWrap(`v.union([${members.join(',')}])`, current)
+      const message = valibotErrorPart(current['x-error-message'])
+      return valibotWrap(`v.union([${members.join(',')}]${message})`, current)
     }
     for (const primitiveType of ['string', 'number', 'integer', 'boolean']) {
       if (!types.includes(primitiveType)) continue

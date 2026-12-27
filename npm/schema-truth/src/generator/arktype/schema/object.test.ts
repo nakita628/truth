@@ -514,7 +514,7 @@ describe('optional key named like an Object.prototype member (#182)', () => {
       JSON.parse(
         '{"type":"object","properties":{"toString":{"type":"string"}},"x-error-message":"bad"}',
       ),
-      'type({"toString?":"unknown"}).narrow((data, ctx) => !globalThis.Object.hasOwn(data,"toString") || type("string").allows(data["toString"]) || ctx.reject({relativePath:["toString"],expected:"bad",actual:""})).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("bad")))',
+      'type({"toString?":"unknown"}).narrow((data, ctx) => !globalThis.Object.hasOwn(data,"toString") || type("string").allows(data["toString"]) || ctx.reject({relativePath:["toString"],expected:"bad",actual:""})).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("bad"))).describe("bad")',
     ],
     [
       { type: 'object', properties: { name: { type: 'string' } } },
