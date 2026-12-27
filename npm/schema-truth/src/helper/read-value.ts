@@ -199,3 +199,18 @@ export function onBigints(
   const result = read(whole, node)
   return JSON.stringify(result) === JSON.stringify(whole) ? schema : result
 }
+
+/**
+ * The schema an element of a list is read by, for a `contains` that checks the elements: the
+ * one of `prefixItems` and `items` when every one of them reads a bigint, or none does. A list
+ * that mixes the two is compared as numbers.
+ */
+export function elementRead(
+  list: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+): JSONSchema {
+  const items = itemsSchemaOf(list.items)
+  const elements = [...(list.prefixItems ?? []), ...(isSchemaObject(items) ? [items] : [])]
+  const isOneKind = elements.every((element) => hasNode(element, isBigintNode, definitions))
+  return (isOneKind ? elements[0] : undefined) ?? {}
+}

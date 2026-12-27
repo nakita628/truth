@@ -845,6 +845,17 @@ export function typebox(
   }
 
   if (types.includes('array')) {
+    // TypeBox checks these keywords as JSON Schema reads them, and on the value that was sent: a
+    // parameter's elements are text there, which a `contains` on the value read never meets.
+    const { contains, minContains, maxContains } = schema
+    const containsOpts =
+      contains === undefined || isStringWireParam
+        ? []
+        : [
+            `contains:${typebox(contains, rootName, isTypebox, childOptions)}`,
+            ...(minContains === undefined ? [] : [`minContains:${minContains}`]),
+            ...(maxContains === undefined ? [] : [`maxContains:${maxContains}`]),
+          ]
     if (schema.prefixItems !== undefined && schema.prefixItems.length > 0) {
       const items = schema.prefixItems.map((s) => typebox(s, rootName, isTypebox, childOptions))
       const prefixItemsMessage = schema['x-prefixItems-message']
@@ -874,6 +885,7 @@ export function typebox(
           `prefixItems:[${items.join(',')}]`,
           ...(typeof schema.minItems === 'number' ? [`minItems:${schema.minItems}`] : []),
           ...(typeof schema.maxItems === 'number' ? [`maxItems:${schema.maxItems}`] : []),
+          ...containsOpts,
           ...tupleOpts,
         ]
         return readonly(
@@ -886,7 +898,14 @@ export function typebox(
       }
       return readonly(
         typeboxWrap(
-          tbComp('Type.Tuple', `[${items.join(',')}]`, schema, tupleOpts, hostRef, definitions),
+          tbComp(
+            'Type.Tuple',
+            `[${items.join(',')}]`,
+            schema,
+            [...containsOpts, ...tupleOpts],
+            hostRef,
+            definitions,
+          ),
           schema,
           definitions,
         ),
@@ -953,6 +972,7 @@ export function typebox(
       typeof schema.minItems === 'number' ? `minItems:${schema.minItems}` : undefined,
       typeof schema.maxItems === 'number' ? `maxItems:${schema.maxItems}` : undefined,
       schema.uniqueItems === true ? `uniqueItems:true` : undefined,
+      ...containsOpts,
       arrayErrorMessageEntries.length > 0
         ? `errorMessage:{${arrayErrorMessageEntries.join(',')}}`
         : undefined,
