@@ -1,0 +1,58 @@
+{
+  "title": "Batch",
+  "type": "object",
+  "properties": {
+    "ids": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OrderId"
+      },
+      "contains": {
+        "const": 3
+      }
+    },
+    "others": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OrderId"
+      },
+      "not": {
+        "contains": {
+          "const": 3
+        }
+      }
+    },
+    "owner": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/OrderId"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "if": {
+        "properties": {
+          "id": {
+            "const": 3
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "then": {
+        "required": [
+          "name"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "OrderId": {
+      "type": "integer",
+      "format": "int64"
+    }
+  }
+}

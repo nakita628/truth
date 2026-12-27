@@ -28,6 +28,7 @@ import {
 } from '../../../guard/index.js'
 import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../../helper/bigint.js'
 import {
+  onBigints,
   onReadValue,
   additionalBesideCombinator,
   objectBesideCombinator,
@@ -358,9 +359,20 @@ export function arktype(
   }
 
   /** A schema that checks a value the node has read, a parameter's text included. */
-  function readValue(schemaOfValue: JSONSchema) {
-    const [member, memberOptions] = onReadValue(schemaOfValue, options)
+  function readValue(schemaOfValue: JSONSchema, read: JSONSchema, base: string) {
+    const [member, memberOptions] = onReadValue(onBase(schemaOfValue, read, base), options)
     return callbackType(arktype(member, rootName, isArktype, memberOptions), isArktype)
+  }
+
+  /**
+   * `schemaOfValue` as a check on `base`, the source of `read`, meets its value. In a scope a
+   * predicate on a definition (`[definition, ":", predicate]`) sees the value that was sent,
+   * whose `int64` is no bigint yet; anywhere else it sees the value read.
+   */
+  function onBase(schemaOfValue: JSONSchema, read: JSONSchema, base: string) {
+    return isArktype && isArktypeDefinition(base)
+      ? schemaOfValue
+      : onBigints(schemaOfValue, read, options?.definitions)
   }
 
   /** The value types other than an object, which a key check beside a union lets through. */
@@ -496,8 +508,13 @@ export function arktype(
     if (!isArktype || !isStringWireLocation(options?.paramIn)) return undefined
     // The value read has its default already.
     const { default: _default, ...value } = current
-    const { not, if: condition, then: _then, else: _else, dependentSchemas, ...open } = value
-    if (not === undefined && condition === undefined && dependentSchemas === undefined) {
+    const { not, if: condition, then: _then, else: _else, dependentSchemas, ...rest } = value
+    const { contains, minContains: _min, maxContains: _max, ...elements } = rest
+    // An element `contains` matches is evaluated, so beside `unevaluatedItems` the two are read
+    // together.
+    const isContained = contains !== undefined && value.unevaluatedItems === undefined
+    const open = isContained ? elements : rest
+    if ([not, condition, dependentSchemas].every((held) => held === undefined) && !isContained) {
       return undefined
     }
     if (open.$ref !== undefined || (hasCombinator(open) && not === undefined)) return undefined
@@ -510,12 +527,23 @@ export function arktype(
     // A member that transforms its value would do so again in that definition, so the value is
     // checked without its members and handed on as it was read.
     const checks: JSONSchema = Object.fromEntries(
-      Object.entries(member).filter(
-        ([key]) => READ_VALUE_KEYWORDS.has(key) || key.endsWith('-message'),
+      Object.entries(value).filter(
+        ([key]) =>
+          READ_VALUE_KEYWORDS.has(key) ||
+          key.endsWith('-message') ||
+          (isContained && /^(?:min|max)?contains$/iu.test(key)),
       ),
     )
-    const check = callbackType(arktype(checks, rootName, isArktype, memberOptions), isArktype)
-    return `[${base},"=>",(data) => { const result: unknown = ${check}(data); return result instanceof type.errors ? result : data }]`
+    const [held] = onReadValue(onBigints(checks, open, options.definitions), options)
+    const check = callbackType(arktype(held, rootName, isArktype, memberOptions), isArktype)
+    // TypeScript infers `never` for a list of a definition that decodes a bigint.
+    const items = itemsSchemaOf(open.items)
+    const isBigintList =
+      isSchemaObject(items) &&
+      open.prefixItems === undefined &&
+      bigintFormatOf(items, options.definitions, isBigintSchema) !== undefined
+    const param = isBigintList ? 'data: bigint[]' : 'data'
+    return `[${base},"=>",(${param}) => { const result: unknown = ${check}(data); return result instanceof type.errors ? result : data }]`
   }
 
   function node(current: JSONSchema): string {
@@ -532,14 +560,14 @@ export function arktype(
     const conditional = conditionalOutsideObject(current, options)
     if (conditional !== undefined) {
       const { rest, condition, consequent, alternative } = conditional
-      const member = readValue
-      const ifS = member(condition)
+      const conditioned = node(rest)
+      const ifS = readValue(condition, rest, conditioned)
       const narrows = [
         ...(consequent === undefined
           ? []
           : [
               valueNarrow(
-                `!${ifS}.allows(data) || ${member(consequent)}.allows(data)`,
+                `!${ifS}.allows(data) || ${readValue(consequent, rest, conditioned)}.allows(data)`,
                 nonEmptyMessage(conditional.thenMessage),
               ),
             ]),
@@ -547,7 +575,7 @@ export function arktype(
           ? []
           : [
               valueNarrow(
-                `${ifS}.allows(data) || ${member(alternative)}.allows(data)`,
+                `${ifS}.allows(data) || ${readValue(alternative, rest, conditioned)}.allows(data)`,
                 nonEmptyMessage(conditional.elseMessage),
               ),
             ]),
@@ -557,7 +585,7 @@ export function arktype(
           isArktype && isArktypeDefinition(base)
             ? `[${base},":",${predicate}]`
             : `${asRuntime(base)}.narrow(${predicate})`,
-        node(rest),
+        conditioned,
       )
     }
     // `additionalProperties` beside a combinator holds the keys the node itself leaves.
@@ -861,6 +889,7 @@ export function arktype(
       // reads it into another one, an int64 into a bigint, say, it is checked ahead of them. On
       // the string wire the value read is checked, as the input is text (#724).
       const members = current.oneOf ?? current.anyOf ?? current.allOf
+      const base = arktype(withoutNot, rootName, isArktype, options)
       const predicate = (() => {
         const bigint = isBigintFormat(withoutNot)
         const shared = notPredicate(inner, 'data', 'data: unknown', bigint)
@@ -868,11 +897,12 @@ export function arktype(
         if (soleKeyword(inner) === 'enum' && inner.enum?.every(isPrimitive) === true) {
           return `(data: unknown) => !${valueListLiteral(inner.enum, bigint)}.includes(data as never)`
         }
-        if (inner.$ref) return undefined
+        const held = onBase(inner, withoutNot, base)
+        if (held.$ref) return undefined
         // Anything else is refused when the inner schema, read whole, takes the value. An
         // inner schema read as any value (an unknown keyword, a `format` with no type) is
         // left out: refusing every value for a keyword it cannot check would be worse.
-        const [read, readOptions] = onReadValue(inner, options)
+        const [read, readOptions] = onReadValue(held, options)
         const whole = arktype(read, rootName, isArktype, readOptions)
         // `.allows` reads the input of a transform alone, so the value that was sent is run
         // through a schema that holds one.
@@ -884,12 +914,11 @@ export function arktype(
         }
         return whole === '"unknown"'
           ? undefined
-          : `(data: unknown) => !${callbackType(whole, isArktype)}.allows(data)`
+          : callbackReturn('(data: unknown)', `!${callbackType(whole, isArktype)}.allows(data)`)
       })()
       // The keywords beside `not` still hold, with or without a `type` among them (#653): the
       // predicate narrows what they take, not any value. Beside nothing that takes fewer values
       // than any, the node is the predicate alone.
-      const base = arktype(withoutNot, rootName, isArktype, options)
       if (predicate && !isStringWireParam && transformsValues(members, options?.definitions)) {
         const checked = isArktype
           ? `["unknown",":",${predicate}]`
@@ -1179,7 +1208,10 @@ export function arktype(
             )
           : lengthExpr
       // `contains: false` is a schema too: no element meets it.
-      const containsRt = current.contains === undefined ? undefined : readValue(current.contains)
+      const containsRt =
+        current.contains === undefined
+          ? undefined
+          : readValue(current.contains, itemsSchemaOf(current.items) ?? {}, uniqueExpr)
       const unevalItemsMessage = nonEmptyMessage(current['x-unevaluatedItems-message'])
       const unevaluatedNarrows = (() => {
         if (!isContainsRestNarrowed || containsRt === undefined) return []

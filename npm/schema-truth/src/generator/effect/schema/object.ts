@@ -22,6 +22,7 @@ import {
   effectTakes,
   makeOwnKey,
   wholeValueMessage,
+  onBigints,
 } from '../../../helper/index.js'
 import type { SchemaDefinitions } from '../../../helper/index.js'
 import { withRegex } from '../../../helper/regex.js'
@@ -62,8 +63,10 @@ export function object(
 
   // The sources that ask whether `member` takes the object being read, and the `value` of a key
   // of it that the struct does not declare, which is held to the side it is read from.
-  const takes = (member: JSONSchema) =>
-    effectTakes(member, effect(member, rootName, isEffect, options), 'input', options)
+  const takes = (schemaOfValue: JSONSchema) => {
+    const member = onBigints(schemaOfValue, schema, options?.definitions)
+    return effectTakes(member, effect(member, rootName, isEffect, options), 'input', options)
+  }
   const takesValue = (member: JSONSchema) => {
     const code = effectEncoded(member, effect(member, rootName, isEffect, options), options)
     return effectTakes(member, code, 'value', options)

@@ -1,0 +1,71 @@
+{
+  "title": "Order",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer",
+      "format": "int64",
+      "not": {
+        "maximum": 2
+      }
+    },
+    "size": {
+      "type": "integer",
+      "format": "int64",
+      "if": {
+        "minimum": 3
+      },
+      "then": {
+        "maximum": 10
+      }
+    },
+    "parent": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "int64",
+      "not": {
+        "type": "integer",
+        "multipleOf": 3
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "format": "int64"
+      },
+      "contains": {
+        "minimum": 3
+      }
+    },
+    "owner": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "if": {
+        "properties": {
+          "id": {
+            "const": 3
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "then": {
+        "required": [
+          "name"
+        ]
+      }
+    }
+  }
+}

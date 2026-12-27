@@ -26,6 +26,7 @@ import {
   effectPreprocess,
   effectWrap as _effectWrap,
   foldAllOfMembers,
+  onBigints,
   onReadValue,
   hasParameterSerialization,
   impliedWireType,
@@ -470,7 +471,7 @@ export function effect(
     // Anything else is refused when the inner schema, read whole, takes the value. An
     // inner schema read as any value (an unknown keyword, a `format` with no type) is
     // left out: refusing every value for a keyword it cannot check would be worse.
-    const [read, readOptions] = onReadValue(inner, options)
+    const [read, readOptions] = onReadValue(onBigints(inner, beside, options?.definitions), options)
     const whole = effect(read, rootName, isEffect, readOptions)
     if (whole === 'Schema.Unknown') return undefined
     // Beside a combinator `input` is the value that was sent, which a schema that transforms
@@ -481,7 +482,8 @@ export function effect(
   }
 
   /** The source that asks whether `member` takes the value `input`. */
-  function takes(member: JSONSchema, input: string) {
+  function takes(schemaOfValue: JSONSchema, input: string, read: JSONSchema = {}) {
+    const member = onBigints(schemaOfValue, read, options?.definitions)
     return effectTakes(member, effect(member, rootName, isEffect, options), input, options)
   }
 
@@ -497,17 +499,17 @@ export function effect(
     })
     if (conditional === undefined) return undefined
     const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
-    const isMet = takes(condition, 'input')
+    const isMet = takes(condition, 'input', rest)
     const checks = [
       ...(consequent === undefined
         ? []
         : [
-            `Schema.makeFilter((input)=>!${isMet}||${takes(consequent, 'input')}${effectErrorPart(thenMessage)})`,
+            `Schema.makeFilter((input)=>!${isMet}||${takes(consequent, 'input', rest)}${effectErrorPart(thenMessage)})`,
           ]),
       ...(alternative === undefined
         ? []
         : [
-            `Schema.makeFilter((input)=>${isMet}||${takes(alternative, 'input')}${effectErrorPart(elseMessage)})`,
+            `Schema.makeFilter((input)=>${isMet}||${takes(alternative, 'input', rest)}${effectErrorPart(elseMessage)})`,
           ]),
     ]
     return { rest, checks }
@@ -1000,7 +1002,7 @@ export function effect(
         const contains = current.contains
         // `contains: false` is a schema too: no element meets it.
         if (contains === undefined) return []
-        const isFound = takes(contains, 'item')
+        const isFound = takes(contains, 'item', itemsSchemaOf(current.items) ?? {})
         const minC = current.minContains
         const maxC = current.maxContains
         const errorMessage = current['x-error-message']

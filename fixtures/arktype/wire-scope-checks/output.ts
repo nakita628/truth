@@ -36,7 +36,7 @@ const $ = scope({
         [
           'string[]',
           ':',
-          (data: unknown) =>
+          (data: unknown): boolean =>
             !type('unknown')
               .narrow(
                 (data): boolean =>
@@ -95,7 +95,7 @@ const $ = scope({
           'tags?': [
             'string[]',
             ':',
-            (data: unknown) =>
+            (data: unknown): boolean =>
               !type('unknown')
                 .narrow(
                   (data): boolean =>

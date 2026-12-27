@@ -126,6 +126,11 @@ export function notPredicate(
     return `(${parameter}) => ${param} !== ${literal(inner.const, bigint)}`
   }
   if (sole !== 'type') return undefined
+  // A bigint is an integer of these formats, and no `number`.
+  const isNumeric = normalizeTypes(inner.type).some(
+    (type) => type === 'integer' || type === 'number',
+  )
+  if (bigint && isNumeric) return undefined
   if (typeof inner.type === 'string') {
     const body = notTypeBody(inner.type, param)
     return body === undefined ? undefined : `(${parameter}) => ${body}`
