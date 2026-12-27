@@ -11,6 +11,7 @@ import {
 import { readCodeExtension } from './code-extensions.js'
 import type { CodeExtensionOptions } from './code-extensions.js'
 import { coerceDefault } from './default.js'
+import { effectError } from './message.js'
 import { serializeJSValue } from './meta.js'
 import { examplesOf } from './schema.js'
 import type { SchemaDefinitions } from './schema.js'
@@ -83,7 +84,10 @@ export function effectWrap(effectStr: string, schema: JSONSchema, options?: Effe
     (nullText && !isNullMatchedFirst(schema))
   // `Schema.NullOr` wraps a schema, so it goes inside the decoding default:
   // `withDecodingDefault` composes onto whatever schema it is piped from.
-  const withNullable = nullable ? `Schema.NullOr(${effectStr})` : effectStr
+  // The union reports a value that is neither, with the message of the node.
+  const nullOrMessage = schema['x-error-message']
+  const nullOrAnnotation = nullOrMessage ? `.annotate(${effectError(nullOrMessage)})` : ''
+  const withNullable = nullable ? `Schema.NullOr(${effectStr})${nullOrAnnotation}` : effectStr
   const withNullText = nullText
     ? effectPreprocess([wireNullText('input')], withNullable)
     : withNullable

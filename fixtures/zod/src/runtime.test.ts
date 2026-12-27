@@ -29,6 +29,7 @@ import { UserSchema as DefsUser } from '../$defs/output.ts'
 import { ConfigSchema as AdditionalPropertiesConfig } from '../additional-properties/output.ts'
 import { BoundedSchema as Bounded } from '../allof-keyword/output.ts'
 import { ChoiceSchema as EnumBesideKeywords } from '../enum-beside-keywords/output.ts'
+import { RequestSchema as ObjectErrorMessage } from '../object-error-message/output.ts'
 import { MessagedSchema as Messaged } from '../allof-keyword-messages/output.ts'
 import { LimitsSchema as Limits } from '../bigint-defaults/output.ts'
 import { AmountSchema as Amount } from '../not-int64/output.ts'
@@ -856,6 +857,36 @@ describe('enum-beside-keywords: a listed value meets the keywords beside it (#73
 
   it.each([{ pick: {} }, { pick: { id: 2 } }, { code: 'a' }, { level: 9 }, { none: 'a' }, { none: 'abc' }])('rejects %j', (value) => {
     expect(EnumBesideKeywords.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('object-error-message: x-error-message is reported for the failures of an object (#749)', () => {
+  it.each([
+    [{ plain: 'x' }, 'bad'],
+    [{ open: 'x' }, 'bad'],
+    [{ record: 'x' }, 'bad'],
+    [{ least: {} }, 'bad'],
+    [{ most: { a: 1, b: 2 } }, 'bad'],
+    [{ names: { ab: 1 } }, 'bad'],
+    [{ patterns: { a: 1 } }, 'bad'],
+    [{ closed: { b: 1 } }, 'extra'],
+    [{ closed: 'x' }, 'bad'],
+    [{ list: 'x' }, 'bad'],
+    [{ nullable: 1 }, 'bad'],
+  ])('%j reports %j', (value, message) => {
+    expect(ObjectErrorMessage.safeParse(value).error?.issues.map((issue) => issue.message)).toStrictEqual([message])
+  })
+
+  it.each([{ plain: { a: 1 } }, { record: { a: 1 } }])('%j keeps the message of the key', (value) => {
+    expect(ObjectErrorMessage.safeParse(value).error?.issues.map((issue) => issue.message)).not.toContain('bad')
+  })
+
+  it.each([{}, { plain: { a: 'x' } }, { least: { a: 'x' } }, { closed: { a: 'x' } }, { nullable: null }])('accepts %j', (value) => {
+    expect(ObjectErrorMessage.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ plain: 'x' }, { least: {} }, { most: { a: 1, b: 2 } }])('rejects %j', (value) => {
+    expect(ObjectErrorMessage.safeParse(value).success).toBe(false)
   })
 })
 

@@ -103,14 +103,14 @@ export function object(
 
   const errorMessage = schema['x-error-message']
   const errorArg = valibotErrorPart(errorMessage)
-  const minimumMessage = schema['x-minProperties-message']
+  const minimumMessage = schema['x-minProperties-message'] ?? errorMessage
   const minErrorArg = valibotErrorPart(minimumMessage)
-  const maximumMessage = schema['x-maxProperties-message']
+  const maximumMessage = schema['x-maxProperties-message'] ?? errorMessage
   const maxErrorArg = valibotErrorPart(maximumMessage)
   // v3.0: 1 keyword = 1 message
-  const patternPropsMessage = schema['x-patternProperties-message']
+  const patternPropsMessage = schema['x-patternProperties-message'] ?? errorMessage
   const patternErrorArg = valibotErrorPart(patternPropsMessage)
-  const propNamesMessage = schema['x-propertyNames-message']
+  const propNamesMessage = schema['x-propertyNames-message'] ?? errorMessage
   const propNamesErrorArg = valibotErrorPart(propNamesMessage)
   const depReqMessage = schema['x-dependentRequired-message']
   const depReqErrorArg = depReqMessage ? `,${valibotError(depReqMessage)}` : errorArg
@@ -145,7 +145,7 @@ export function object(
     schema.properties === undefined &&
     !readsRecordKeys(schema)
   ) {
-    const record = `v.record(v.string(),${valibot(schema.additionalProperties, rootName, isValibot, options)})`
+    const record = `v.record(v.string(),${valibot(schema.additionalProperties, rootName, isValibot, options)}${errorArg})`
     const actions = [propertyNamesCheck()].filter((a) => a !== '')
     return actions.length > 0 ? `v.pipe(${record},${actions.join(',')})` : record
   }
@@ -180,11 +180,11 @@ export function object(
   const { patternProperties: _patterns, ...withoutPatterns } = schema
   if (!schema.properties && !readsObjectKeys(withoutPatterns)) {
     if (schema.patternProperties) {
-      const record = `v.record(v.string(),v.unknown())`
+      const record = `v.record(v.string(),v.unknown()${errorArg})`
       const actions = patternPropertiesChecks().filter((a) => a !== '')
       return actions.length > 0 ? `v.pipe(${record},${actions.join(',')})` : record
     }
-    return schema.additionalProperties === true ? 'v.looseObject({})' : 'v.object({})'
+    return `v.${schema.additionalProperties === true ? 'looseObject' : 'object'}({}${errorArg})`
   }
 
   // `v.object()` drops the keys it does not declare before a check sees the value, so a
@@ -275,9 +275,13 @@ export function object(
     .filter((p) => p !== null)
   const props = [...declaredProps, ...waitedEntries]
 
-  // `v.strictObject(entries, message)` surfaces the custom message on extras.
+  // The message of `v.strictObject` is that of every issue of the object, the one for an extra
+  // key (`expected: 'never'`) included, so two messages are told apart by the issue.
+  const strictMessage = objectKind === 'strictObject' ? strictExtrasMessage : undefined
   const objectMessage =
-    objectKind === 'strictObject' && strictExtrasMessage ? strictExtrasMessage : undefined
+    strictMessage === undefined || errorMessage === undefined || strictMessage === errorMessage
+      ? (strictMessage ?? errorMessage)
+      : `(issue)=>issue.expected==='never'?${issueMessageExpression(strictMessage)}:${issueMessageExpression(errorMessage)}`
   // valibot reports a missing key with the message of the object, never with that of the
   // key's schema (#175): a required key's `x-required-message`, also one its `$ref` names, is
   // given to the object for the issue of that key. A key read from the object's own value, or
@@ -342,7 +346,7 @@ export function object(
     const thenSchema = schema.then === undefined ? undefined : readValue(schema.then)
     const elseSchema = schema.else === undefined ? undefined : readValue(schema.else)
     if (!thenSchema && !elseSchema) return []
-    const ifMessage = schema['x-if-message']
+    const ifMessage = schema['x-if-message'] ?? errorMessage
     const thenMessage = schema['x-then-message'] ?? ifMessage
     const elseMessage = schema['x-else-message'] ?? ifMessage
     const parts: string[] = []

@@ -73,14 +73,16 @@ export function object(
   }
   const errorMessage = schema['x-error-message']
   const errorArg = effectErrorPart(errorMessage)
-  const minimumMessage = schema['x-minProperties-message']
+  // Reported for a value that is not an object; a key that fails keeps its own message.
+  const annotation = errorMessage ? `.annotate(${effectError(errorMessage)})` : ''
+  const minimumMessage = schema['x-minProperties-message'] ?? errorMessage
   const minErrorArg = effectErrorPart(minimumMessage)
-  const maximumMessage = schema['x-maxProperties-message']
+  const maximumMessage = schema['x-maxProperties-message'] ?? errorMessage
   const maxErrorArg = effectErrorPart(maximumMessage)
   // v3.0: 1 keyword = 1 message
-  const patternPropsMessage = schema['x-patternProperties-message']
+  const patternPropsMessage = schema['x-patternProperties-message'] ?? errorMessage
   const patternErrorArg = effectErrorPart(patternPropsMessage)
-  const propNamesMessage = schema['x-propertyNames-message']
+  const propNamesMessage = schema['x-propertyNames-message'] ?? errorMessage
   const propNamesErrorArg = effectErrorPart(propNamesMessage)
   const depReqMessage = schema['x-dependentRequired-message']
   const depReqErrorArg = depReqMessage ? `,${effectError(depReqMessage)}` : errorArg
@@ -114,7 +116,7 @@ export function object(
     schema.properties === undefined &&
     !readsRecordKeys(schema)
   ) {
-    const record = `Schema.Record(Schema.String,${effect(schema.additionalProperties, rootName, isEffect, options)})`
+    const record = `Schema.Record(Schema.String,${effect(schema.additionalProperties, rootName, isEffect, options)})${annotation}`
     const checks = [propertyNamesFilter()].filter((a) => a !== '')
     return checks.length > 0 ? `${record}.check(${checks.join(',')})` : record
   }
@@ -151,12 +153,12 @@ export function object(
   const { patternProperties: _patterns, ...withoutPatterns } = schema
   if (!schema.properties && !readsObjectKeys(withoutPatterns)) {
     if (schema.patternProperties) {
-      const record = 'Schema.Record(Schema.String,Schema.Unknown)'
+      const record = `Schema.Record(Schema.String,Schema.Unknown)${annotation}`
       const checks = patternPropertiesFilters().filter((a) => a !== '')
       return checks.length > 0 ? `${record}.check(${checks.join(',')})` : record
     }
     // `Schema.Struct({})` takes any value but `null` and `undefined` (#746).
-    return 'Schema.Record(Schema.String,Schema.Unknown)'
+    return `Schema.Record(Schema.String,Schema.Unknown)${annotation}`
   }
 
   const required = new Set(schema.required)
@@ -216,7 +218,9 @@ export function object(
       ? record
       : struct
   const propsMessage = schema['x-properties-message']
-  const partialBase = propsMessage ? wholeValueMessage(rawBase, propsMessage) : rawBase
+  const partialBase = propsMessage
+    ? wholeValueMessage(rawBase, propsMessage)
+    : `${rawBase}${annotation}`
 
   const minPropertiesFilter =
     typeof schema.minProperties === 'number'

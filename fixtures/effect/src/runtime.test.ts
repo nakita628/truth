@@ -31,6 +31,7 @@ import { BoundedSchema as Bounded } from '../allof-keyword/output.ts'
 import { MessagedSchema as Messaged } from '../allof-keyword-messages/output.ts'
 import { ChoiceSchema as EnumBesideKeywords } from '../enum-beside-keywords/output.ts'
 import { AmountSchema as Amount } from '../not-int64/output.ts'
+import { RequestSchema as ObjectErrorMessage } from '../object-error-message/output.ts'
 import { FiltersSchema as Filters } from '../object-default/output.ts'
 import { HeadersSchema as Headers } from '../param-header-array/output.ts'
 import { CommandSchema as ConstMember } from '../const-member/output.ts'
@@ -729,6 +730,40 @@ describe('enum-beside-keywords: a listed value meets the keywords beside it (#73
 
   it.each([{ pick: {} }, { pick: { id: 2 } }, { code: 'a' }, { level: 9 }, { none: 'a' }, { none: 'abc' }])('rejects %j', (value) => {
     expect(Schema.decodeUnknownResult(EnumBesideKeywords)(value)._tag === 'Success').toBe(false)
+  })
+})
+
+describe('object-error-message: x-error-message is reported for the failures of an object (#749)', () => {
+  it.each([
+    [{ plain: 'x' }, 'bad'],
+    [{ open: 'x' }, 'bad'],
+    [{ record: 'x' }, 'bad'],
+    [{ least: {} }, 'bad'],
+    [{ most: { a: 1, b: 2 } }, 'bad'],
+    [{ names: { ab: 1 } }, 'bad'],
+    [{ patterns: { a: 1 } }, 'bad'],
+    [{ closed: { b: 1 } }, 'extra'],
+    [{ closed: 'x' }, 'bad'],
+    [{ list: 'x' }, 'bad'],
+    [{ nullable: 1 }, 'bad'],
+  ])('%j reports %j', (value, message) => {
+    const result = Schema.decodeUnknownResult(ObjectErrorMessage)(value)
+    const text = result._tag === 'Failure' ? result.failure.message : ''
+    expect(text.split('\n')[0]).toBe(message)
+  })
+
+  it.each([{ plain: { a: 1 } }, { record: { a: 1 } }])('%j keeps the message of the key', (value) => {
+    const result = Schema.decodeUnknownResult(ObjectErrorMessage)(value)
+    const text = result._tag === 'Failure' ? result.failure.message : ''
+    expect(text).toContain('Expected string')
+  })
+
+  it.each([{}, { plain: { a: 'x' } }, { least: { a: 'x' } }, { closed: { a: 'x' } }, { nullable: null }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(ObjectErrorMessage)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ plain: 'x' }, { least: {} }, { most: { a: 1, b: 2 } }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(ObjectErrorMessage)(value)._tag === 'Success').toBe(false)
   })
 })
 

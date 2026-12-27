@@ -78,15 +78,17 @@ export function object(
     // of the object, the early returns below included, as the node drops its `description`
     // for it (#367 review).
     const propsMessage = nonEmptyMessage(schema['x-properties-message'])
+    const errorMessage = nonEmptyMessage(schema['x-error-message'])
+    // ArkType writes a description for the object itself: a key that fails keeps its own.
+    const ownMessage = propsMessage ?? errorMessage
     const describedBy = (expr: string) => {
-      if (propsMessage === undefined) return expr
+      if (ownMessage === undefined) return expr
       if (isArktype && isArktypeDefinition(expr)) {
-        return `[${expr},"@",${JSON.stringify(propsMessage)}]`
+        return `[${expr},"@",${JSON.stringify(ownMessage)}]`
       }
       const wrapped = isArktypeDefinition(expr) ? `type(${expr})` : expr
-      return `${wrapped}.describe(${JSON.stringify(propsMessage)})`
+      return `${wrapped}.describe(${JSON.stringify(ownMessage)})`
     }
-    const errorMessage = nonEmptyMessage(schema['x-error-message'])
     // A key-set keyword with no message of its own reads `x-error-message`, as the untyped
     // object-key check does. An empty message is none (#350).
     const minimumMessage = nonEmptyMessage(schema['x-minProperties-message']) ?? errorMessage

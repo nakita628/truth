@@ -940,7 +940,9 @@ export function effect(
       const members = unionPrimitiveTypes(types, isWireCoerced)
         .map(primitive)
         .filter((m) => m !== undefined)
-      return effectWrap(`Schema.Union([${members.join(',')}])`, current)
+      const message = current['x-error-message']
+      const annotation = message ? `.annotate(${effectError(message)})` : ''
+      return effectWrap(`Schema.Union([${members.join(',')}])${annotation}`, current)
     }
     for (const primitiveType of ['string', 'number', 'integer', 'boolean']) {
       if (!types.includes(primitiveType)) continue
@@ -993,6 +995,8 @@ export function effect(
           return i < shape.required ? item : `Schema.optionalKey(${item})`
         })
         const tuple = `Schema.Tuple([${items.join(',')}])`
+        const nodeMessage = current['x-error-message']
+        const annotation = nodeMessage ? `.annotate(${effectError(nodeMessage)})` : ''
         const positions =
           shape.rest === 'closed'
             ? tuple
@@ -1010,8 +1014,7 @@ export function effect(
               ]),
           ...containsChecks,
         ]
-        const tupleExpr =
-          lengths.length === 0 ? positions : `${positions}.check(${lengths.join(',')})`
+        const tupleExpr = `${positions}${annotation}${lengths.length === 0 ? '' : `.check(${lengths.join(',')})`}`
         const prefixItemsMessage = current['x-prefixItems-message']
         const wrapped = prefixItemsMessage
           ? elementMessageWrap(tupleExpr, prefixItemsMessage)
@@ -1027,11 +1030,12 @@ export function effect(
             ? 'Schema.Unknown'
             : effect(element.schema, rootName, isEffect, options)
       const itemsMessage = element.message
-      const arrayBase = `Schema.Array(${items})`
+      const nodeMessage = current['x-error-message']
+      const annotation = nodeMessage ? `.annotate(${effectError(nodeMessage)})` : ''
+      const arrayBase = `Schema.Array(${items})${annotation}`
       const base = itemsMessage ? elementMessageWrap(arrayBase, itemsMessage) : arrayBase
       const isFixedLength = hasFixedItemCount(current)
       // Per-keyword array messages; one with none of its own reports the node's (#358).
-      const nodeMessage = current['x-error-message']
       const lengthMessage = current['x-length-message']
       const minItemsMessage = current['x-minItems-message'] ?? lengthMessage ?? nodeMessage
       const minArg = effectErrorPart(minItemsMessage)

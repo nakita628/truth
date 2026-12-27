@@ -75,13 +75,13 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
   const errorMessage = schema['x-error-message']
   const errorArg = zodErrorPart(errorMessage)
   // v3.0: 1 keyword = 1 message
-  const minPropsMessage = schema['x-minProperties-message']
+  const minPropsMessage = schema['x-minProperties-message'] ?? errorMessage
   const minErrorArg = zodErrorPart(minPropsMessage)
-  const maxPropsMessage = schema['x-maxProperties-message']
+  const maxPropsMessage = schema['x-maxProperties-message'] ?? errorMessage
   const maxErrorArg = zodErrorPart(maxPropsMessage)
-  const patternPropsMessage = schema['x-patternProperties-message']
+  const patternPropsMessage = schema['x-patternProperties-message'] ?? errorMessage
   const patternErrorArg = zodErrorPart(patternPropsMessage)
-  const propNamesMessage = schema['x-propertyNames-message']
+  const propNamesMessage = schema['x-propertyNames-message'] ?? errorMessage
   const propNamesErrorArg = zodErrorPart(propNamesMessage)
   const propertyNamesCheck = propertyNamesKeyCheck(schema.propertyNames, 'val')
   const propertyNamesRefine =
@@ -106,7 +106,7 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
     schema.properties === undefined &&
     !readsRecordKeys(schema)
   ) {
-    const record = `z.record(z.string(),${zod(schema.additionalProperties, rootName, isZod, options)})`
+    const record = `z.record(z.string(),${zod(schema.additionalProperties, rootName, isZod, options)}${errorArg})`
     return `${record}${propertyNamesRefine}`
   }
 
@@ -137,7 +137,7 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
       : schema['x-unevaluatedProperties-message']
   // With no `properties`, an object no keyword reads the keys of is any object, open or not.
   if (!schema.properties && !readsObjectKeys(schema)) {
-    return schema.additionalProperties === true ? 'z.looseObject({})' : 'z.object({})'
+    return `z.${schema.additionalProperties === true ? 'looseObject' : 'object'}({}${errorArg})`
   }
 
   // `z.object()` strips the keys it does not declare before a refine sees the value, so a
@@ -222,7 +222,7 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
   const objectParams =
     objectType === 'strictObject' && strictMessage
       ? `,{error:(issue)=>issue.code==='unrecognized_keys'?${issueMessageExpression(strictMessage)}:${errorMessage ? issueMessageExpression(errorMessage) : 'undefined'}}`
-      : ''
+      : errorArg
 
   const rawBase = `z.${objectType}({${props.join(',')}}${objectParams})${withoutAbsent}`
   const propsMessage = schema['x-properties-message']
@@ -271,7 +271,7 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
     const thenS = schema.then === undefined ? undefined : readValue(schema.then)
     const elseS = schema.else === undefined ? undefined : readValue(schema.else)
     if (!thenS && !elseS) return ''
-    const ifMessage = schema['x-if-message']
+    const ifMessage = schema['x-if-message'] ?? errorMessage
     const thenMessage = schema['x-then-message'] ?? ifMessage
     const elseMessage = schema['x-else-message'] ?? ifMessage
     const parts: string[] = []

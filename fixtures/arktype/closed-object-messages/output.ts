@@ -8,13 +8,15 @@ export const ClosedSchema = type({
         ctx.mustBe('no extra keys'),
     ),
   ),
-  'fallback?': type({ a: 'string' }).and(
-    type('object').narrow(
-      (data, ctx) =>
-        globalThis.Object.keys(data).every((key) => ['a'].includes(key)) ||
-        ctx.mustBe('a bad object'),
-    ),
-  ),
+  'fallback?': type({ a: 'string' })
+    .and(
+      type('object').narrow(
+        (data, ctx) =>
+          globalThis.Object.keys(data).every((key) => ['a'].includes(key)) ||
+          ctx.mustBe('a bad object'),
+      ),
+    )
+    .describe('a bad object'),
   'described?': type({ 'a?': 'string' })
     .and(
       type('object').narrow(

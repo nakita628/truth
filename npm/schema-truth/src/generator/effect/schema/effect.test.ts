@@ -1756,7 +1756,7 @@ describe('an array keyword with no message of its own reports x-error-message (#
         'x-error-message': 'bad',
       }),
     ).toBe(
-      'Schema.Array(Schema.String).check(Schema.isMinLength(1,{message:"bad"}),Schema.isMaxLength(3,{message:"few"}),Schema.isUnique({message:"bad"}))',
+      'Schema.Array(Schema.String).annotate({message:"bad"}).check(Schema.isMinLength(1,{message:"bad"}),Schema.isMaxLength(3,{message:"few"}),Schema.isUnique({message:"bad"}))',
     )
   })
 })
