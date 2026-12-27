@@ -60,6 +60,7 @@ def test_a_module_loads(case: str) -> None:
         ("not", "NotString", 1),
         ("not-beside-combinator", "Exclusions", {"code": "admin", "name": "ab", "id": 1}),
         ("not-beside-combinator", "Exclusions", {"code": 1, "pet": {"meow": "m"}, "id": True}),
+        ("not-only-ref", "Account", {"name": "abc", "size": 3, "owner": {"nick": None}}),
         ("nullable", "Nullable", {"name": None, "owner": None}),
         ("nullable", "Nullable", {"name": "a", "owner": {"id": 1}, "note": None}),
         ("number-limits", "Limits", {"uint32": 4294967295, "even": 2, "ratio": -1.5}),
@@ -170,6 +171,7 @@ def test_a_value_of_the_schema_is_written_back_as_it_came(
                 ("not_operation_failed", "method"),
             ],
         ),
+        ("not-only-ref", "Account", {"name": "ab"}, [("predicate_failed", "name")]),
         (
             "nullable",
             "Nullable",
