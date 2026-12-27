@@ -28,6 +28,7 @@ import * as z from 'zod'
 import { UserSchema as DefsUser } from '../$defs/output.ts'
 import { ConfigSchema as AdditionalPropertiesConfig } from '../additional-properties/output.ts'
 import { BoundedSchema as Bounded } from '../allof-keyword/output.ts'
+import { ChoiceSchema as EnumBesideKeywords } from '../enum-beside-keywords/output.ts'
 import { MessagedSchema as Messaged } from '../allof-keyword-messages/output.ts'
 import { LimitsSchema as Limits } from '../bigint-defaults/output.ts'
 import { AmountSchema as Amount } from '../not-int64/output.ts'
@@ -827,6 +828,16 @@ describe('zod fixtures: simple runtime', () => {
         },
       ])
     }
+  })
+})
+
+describe('enum-beside-keywords: a listed value meets the keywords beside it (#733)', () => {
+  it.each([{}, { pick: { id: 1 } }, { code: 'abc' }, { level: 1 }, { level: 5 }, { plain: {} }, { plain: { id: 1 } }])('accepts %j', (value) => {
+    expect(EnumBesideKeywords.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ pick: {} }, { pick: { id: 2 } }, { code: 'a' }, { level: 9 }, { none: 'a' }, { none: 'abc' }])('rejects %j', (value) => {
+    expect(EnumBesideKeywords.safeParse(value).success).toBe(false)
   })
 })
 

@@ -68,7 +68,7 @@ export const Schema = type({
       (data) =>
         ((re) => globalThis.Object.keys(data).every((key) => re.test(key)))(
           new globalThis.RegExp('^[a-z]+$'),
-        ) && globalThis.Object.keys(data).every((key) => ['a', 'B'].includes(key)),
+        ) && globalThis.Object.keys(data).every((key) => ['a'].includes(key)),
     )
     .and(
       type('object').narrow(

@@ -35,6 +35,7 @@ import { BoundedSchema as Bounded } from '../allof-keyword/output.ts'
 import { MessagedSchema as Messaged } from '../allof-keyword-messages/output.ts'
 import { AmountSchema as Amount } from '../not-int64/output.ts'
 import { HeadersSchema as Headers } from '../param-header-array/output.ts'
+import { ChoiceSchema as EnumBesideKeywords } from '../enum-beside-keywords/output.ts'
 import { MetadataSchema as Metadata } from '../pattern-hex/output.ts'
 import { CombinedSchema as AllofCombined } from '../allof/output.ts'
 import { CommandSchema as ConstMember } from '../const-member/output.ts'
@@ -952,6 +953,16 @@ describe('const-member: a const holds beside a $ref and in an allOf (#739)', () 
 
   it.each([{ either: { mode: 'publish' } }, { either: { mode: 'publish', title: 42 } }, { mode: 'publish' }, { id: 6 }, { none: 'a' }])('rejects %j', (value) => {
     expect(!(ConstMember(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('enum-beside-keywords: a listed value meets the keywords beside it (#733)', () => {
+  it.each([{}, { pick: { id: 1 } }, { code: 'abc' }, { level: 1 }, { level: 5 }, { plain: {} }, { plain: { id: 1 } }])('accepts %j', (value) => {
+    expect(!(EnumBesideKeywords(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ pick: {} }, { pick: { id: 2 } }, { code: 'a' }, { level: 9 }, { none: 'a' }, { none: 'abc' }])('rejects %j', (value) => {
+    expect(!(EnumBesideKeywords(value) instanceof type.errors)).toBe(false)
   })
 })
 

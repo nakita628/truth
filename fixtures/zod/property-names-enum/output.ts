@@ -39,7 +39,7 @@ export const Schema = z.object({
       (val) =>
         ((re) => globalThis.Object.keys(val).every((key) => re.test(key)))(
           new globalThis.RegExp('^[a-z]+$'),
-        ) && globalThis.Object.keys(val).every((key) => ['a', 'B'].includes(key)),
+        ) && globalThis.Object.keys(val).every((key) => ['a'].includes(key)),
     )
     .exactOptional(),
   closed: z
