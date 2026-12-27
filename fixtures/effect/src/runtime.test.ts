@@ -62,6 +62,7 @@ import { DigitsSchema as DigitDefaults } from '../int64-digit-default/output.ts'
 import { SearchSchema as TypeList } from '../type-list/output.ts'
 import { BatchSchema as Batch } from '../ref-array-items/output.ts'
 import { QuerySchema as WireDefaultReader } from '../wire-default-reader/output.ts'
+import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
 import { QuerySchema as WireUnionBigintDefault } from '../wire-union-bigint-default/output.ts'
 import { RefSiblingsSchema as RefSiblings } from '../ref-siblings/output.ts'
 import { UntypedSchema as Untyped } from '../untyped-keywords/output.ts'
@@ -1855,6 +1856,16 @@ describe('not-beside-combinator: a not holds with the combinator beside it (#723
     [{ pet: { meow: 'm', moo: 1 } }, 'a cow is no pet\n  at ["pet"]'],
   ])('%j reports %j', (value, expected) => {
     expect(message(value)).toBe(expected)
+  })
+})
+
+describe('wire-checks: a keyword that holds a schema checks the value read from the text (#724)', () => {
+  it.each([{}, {page: '3'}, {size: '9'}, {size: '15'}, {tags: ['x', 'y']}, {ids: ['1', '7']}, {limit: '1'}, {limit: 'true'}, {from: '1', to: '7'}, {to: '1'}])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(WireChecks)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{page: '1'}, {page: 'x'}, {size: '11'}, {tags: ['x']}, {ids: ['1', '2']}, {limit: '0'}, {from: '1', to: '1'}])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(WireChecks)(value)._tag === 'Success').toBe(false)
   })
 })
 

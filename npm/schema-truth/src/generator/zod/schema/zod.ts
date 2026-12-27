@@ -14,6 +14,7 @@ import {
 } from '../../../guard/index.js'
 import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../../helper/bigint.js'
 import {
+  onReadValue,
   additionalBesideCombinator,
   objectBesideCombinator,
   checkOnlySplit,
@@ -97,7 +98,8 @@ export function zod(
    * The `not` predicate of an inner schema, as the source of a `(val) => ...` arrow, or
    * `undefined` when the inner schema has none this generator can express.
    */
-  function zodNotPredicate(inner: JSONSchema, parent: JSONSchema, isJoined = false) {
+  function zodNotPredicate(refused: JSONSchema, parent: JSONSchema, isJoined = false) {
+    const [inner] = onReadValue(refused, options)
     if (inner.$ref) return undefined
     const bigint = isBigintFormat(parent)
     // What a combinator reads (`isJoined`) has the types of its members, and TypeScript refuses
@@ -122,6 +124,12 @@ export function zod(
       ...(options?.constNames !== undefined && { constNames: options.constNames }),
     })
     return whole === 'z.any()' ? undefined : `(val) => !${whole}.safeParse(val).success`
+  }
+
+  /** A schema that checks a value the node has read, a parameter's text included. */
+  function readValue(schemaOfValue: JSONSchema) {
+    const [member, memberOptions] = onReadValue(schemaOfValue, options)
+    return zod(member, rootName, isZod, memberOptions)
   }
 
   /** A keyword-only `allOf` member: the keywords apply when the value has their type. */
@@ -191,15 +199,15 @@ export function zod(
     const conditional = conditionalOutsideObject(current, options)
     if (conditional !== undefined) {
       const { rest, condition, consequent, alternative, thenMessage, elseMessage } = conditional
-      const ifS = zod(condition, rootName, isZod, options)
+      const ifS = readValue(condition)
       const thenCheck =
         consequent === undefined
           ? ''
-          : `.refine((val)=>!${ifS}.safeParse(val).success||${zod(consequent, rootName, isZod, options)}.safeParse(val).success${zodErrorPart(thenMessage)})`
+          : `.refine((val)=>!${ifS}.safeParse(val).success||${readValue(consequent)}.safeParse(val).success${zodErrorPart(thenMessage)})`
       const elseCheck =
         alternative === undefined
           ? ''
-          : `.refine((val)=>${ifS}.safeParse(val).success||${zod(alternative, rootName, isZod, options)}.safeParse(val).success${zodErrorPart(elseMessage)})`
+          : `.refine((val)=>${ifS}.safeParse(val).success||${readValue(alternative)}.safeParse(val).success${zodErrorPart(elseMessage)})`
       // `x-catch` stands in for a value a branch refuses too, so it goes after the checks.
       const { 'x-catch': _caught, ...open } = rest
       return _zodWrap(`${node(open)}${thenCheck}${elseCheck}`, rest, {
@@ -280,11 +288,11 @@ export function zod(
     // The `not` beside a combinator holds for the value that was sent (#723). A member may leave
     // out a key of it or read it into another value, so there the input is checked ahead of the
     // combinator. Where reading hands the value back it is checked after, and the schema keeps
-    // its input type. On the string wire the input is text, which no `not` speaks of (#724).
+    // its input type. On the string wire the input is text, so the value read from it is checked (#724).
     const notCheck = (combinator: string, members: readonly JSONSchema[]) => {
       const { not: inner, ...beside } = current
-      if (!isPlainObject(inner) || isStringWireParam) return combinator
-      const isJoined = isReadAsSent(members, options?.definitions)
+      if (!isPlainObject(inner)) return combinator
+      const isJoined = isStringWireParam || isReadAsSent(members, options?.definitions)
       const predicate = notPredicateOf(inner, beside, isJoined)
       if (predicate === undefined) return combinator
       const check = `.refine(${predicate}${zodErrorPart(current['x-not-message'])})`
@@ -569,7 +577,7 @@ export function zod(
         const containsSchema = current.contains
         // `contains: false` is a schema too: no element meets it.
         if (containsSchema === undefined) return ''
-        const containsZod = zod(containsSchema, rootName, isZod, options)
+        const containsZod = readValue(containsSchema)
         const minC = current.minContains
         const maxC = current.maxContains
         const fallback = current['x-contains-message'] ?? errorMessage
