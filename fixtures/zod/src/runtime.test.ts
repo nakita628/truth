@@ -30,6 +30,7 @@ import { BoundedSchema as Bounded } from '../allof-keyword/output.ts'
 import { MessagedSchema as Messaged } from '../allof-keyword-messages/output.ts'
 import { LimitsSchema as Limits } from '../bigint-defaults/output.ts'
 import { AmountSchema as Amount } from '../not-int64/output.ts'
+import { CommandSchema as ConstMember } from '../const-member/output.ts'
 import { FiltersSchema as Filters } from '../object-default/output.ts'
 import { HeadersSchema as Headers } from '../param-header-array/output.ts'
 import { MetadataSchema as Metadata } from '../pattern-hex/output.ts'
@@ -836,6 +837,16 @@ describe('zod fixtures: title runtime', () => {
         },
       ])
     }
+  })
+})
+
+describe('const-member: a const holds beside a $ref and in an allOf (#739)', () => {
+  it.each([{}, { either: { mode: 'draft' } }, { either: { mode: 'publish', title: 'R' } }, { mode: 'draft' }, { id: 5 }, { none: null }])('accepts %j', (value) => {
+    expect(ConstMember.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ either: { mode: 'publish' } }, { either: { mode: 'publish', title: 42 } }, { mode: 'publish' }, { id: 6 }, { none: 'a' }])('rejects %j', (value) => {
+    expect(ConstMember.safeParse(value).success).toBe(false)
   })
 })
 

@@ -1,0 +1,75 @@
+{
+  "title": "Command",
+  "type": "object",
+  "$defs": {
+    "Mode": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "publish"
+      ]
+    },
+    "Id": {
+      "type": "integer",
+      "format": "int64"
+    },
+    "Note": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "properties": {
+    "either": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "mode"
+          ],
+          "properties": {
+            "mode": {
+              "$ref": "#/$defs/Mode",
+              "const": "draft"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "mode",
+            "title"
+          ],
+          "properties": {
+            "mode": {
+              "$ref": "#/$defs/Mode",
+              "const": "publish"
+            },
+            "title": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "mode": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Mode"
+        },
+        {
+          "const": "draft"
+        }
+      ]
+    },
+    "id": {
+      "$ref": "#/$defs/Id",
+      "const": 5
+    },
+    "none": {
+      "$ref": "#/$defs/Note",
+      "const": null
+    }
+  }
+}

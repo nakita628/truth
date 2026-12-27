@@ -36,6 +36,7 @@ import { AmountSchema as Amount } from '../not-int64/output.ts'
 import { HeadersSchema as Headers } from '../param-header-array/output.ts'
 import { MetadataSchema as Metadata } from '../pattern-hex/output.ts'
 import { CombinedSchema as AllofCombined } from '../allof/output.ts'
+import { CommandSchema as ConstMember } from '../const-member/output.ts'
 import { MergedSchema as AllofMessageMerged } from '../allof-message/output.ts'
 import { StringOrNumberSchema as AnyofStringOrNumber } from '../anyof/output.ts'
 import { BrandedTypesSchema as BrandedTypes } from '../brand/output.ts'
@@ -926,6 +927,16 @@ describe('content-encoding-base64', () => {
     expect(issues(result)).toStrictEqual([
       { path: ['image'], code: 'domain', message: 'image must be a string (was a number)' },
     ])
+  })
+})
+
+describe('const-member: a const holds beside a $ref and in an allOf (#739)', () => {
+  it.each([{}, { either: { mode: 'draft' } }, { either: { mode: 'publish', title: 'R' } }, { mode: 'draft' }, { id: 5 }, { none: null }])('accepts %j', (value) => {
+    expect(!(ConstMember(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ either: { mode: 'publish' } }, { either: { mode: 'publish', title: 42 } }, { mode: 'publish' }, { id: 6 }, { none: 'a' }])('rejects %j', (value) => {
+    expect(!(ConstMember(value) instanceof type.errors)).toBe(false)
   })
 })
 

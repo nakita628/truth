@@ -14,7 +14,6 @@ import {
   isArktypeDefinition,
   isArrowExpression,
   isComposite,
-  isConstOnlyMember,
   isDeepLocalPointer,
   isDefaultOnlyMember,
   isDefinitionKeyword,
@@ -231,20 +230,18 @@ describe('guard', () => {
   })
 
   describe('allOf members', () => {
-    it('tells a null member, a default-only member and a const-only member apart', () => {
+    it('tells a null member and a default-only member apart', () => {
       expect(isNullTypeMember({ type: 'null' })).toBe(true)
       expect(isNullTypeMember({ nullable: true })).toBe(true)
       expect(isNullTypeMember({ nullable: true, type: 'string' })).toBe(false)
       expect(isDefaultOnlyMember({ default: 1 })).toBe(true)
       expect(isDefaultOnlyMember({ default: 1, type: 'number' })).toBe(false)
-      expect(isConstOnlyMember({ const: 'a' })).toBe(true)
-      expect(isConstOnlyMember({ const: 'a', type: 'string' })).toBe(false)
     })
 
     it.concurrent.each<[JSONSchema, boolean]>([
       [{ type: 'null' }, true],
       [{ default: null }, true],
-      [{ const: 1 }, true],
+      [{ const: 1 }, false],
       [{ type: 'string' }, false],
       [{ $ref: '#/$defs/A' }, false],
     ])('isShapelessMember(%j) → %s', (schema, expected) => {

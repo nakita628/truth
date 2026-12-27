@@ -31,6 +31,7 @@ import { MessagedSchema as Messaged } from '../allof-keyword-messages/output.ts'
 import { AmountSchema as Amount } from '../not-int64/output.ts'
 import { FiltersSchema as Filters } from '../object-default/output.ts'
 import { HeadersSchema as Headers } from '../param-header-array/output.ts'
+import { CommandSchema as ConstMember } from '../const-member/output.ts'
 import { MetadataSchema as Metadata } from '../pattern-hex/output.ts'
 import { CombinedSchema as Combined } from '../allof/output.ts'
 import { UploadSchema as BinaryFileUpload } from '../binary-file-def/output.ts'
@@ -697,6 +698,16 @@ describe('self-reference runtime', () => {
           'Expected array\n  at ["children"]',
       })
     }
+  })
+})
+
+describe('const-member: a const holds beside a $ref and in an allOf (#739)', () => {
+  it.each([{}, { either: { mode: 'draft' } }, { either: { mode: 'publish', title: 'R' } }, { mode: 'draft' }, { id: 5 }, { none: null }])('accepts %j', (value) => {
+    expect(Schema.decodeUnknownResult(ConstMember)(value)._tag === 'Success').toBe(true)
+  })
+
+  it.each([{ either: { mode: 'publish' } }, { either: { mode: 'publish', title: 42 } }, { mode: 'publish' }, { id: 6 }, { none: 'a' }])('rejects %j', (value) => {
+    expect(Schema.decodeUnknownResult(ConstMember)(value)._tag === 'Success').toBe(false)
   })
 })
 

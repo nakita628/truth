@@ -5,6 +5,7 @@ import {
   hasStringKeyword,
   isDefaultOnlyMember,
   isNullTypeMember,
+  isPrimitive,
   isShapelessMember,
 } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
@@ -12,6 +13,7 @@ import { normalizeTypes } from '../utils/index.js'
 import { bigintDivisor, bigintLiteral } from './bigint.js'
 import { definitionOf } from './default.js'
 import { fractionalMultipleOfTest } from './multiple-of.js'
+import { decidingKeywords } from './not.js'
 import { regexConstructor } from './regex.js'
 import type { SchemaDefinitions } from './schema.js'
 
@@ -256,7 +258,59 @@ export function foldAllOfMembers(
     ...collapse(numericLeftovers, 'number', isWire),
     ...collapse(stringLeftovers, 'string', isWire),
   ]
-  return isWire ? onReader(folded, definitions) : folded
+  const valued =
+    isWire || (holdsBigint !== undefined && folded.some(holdsBigint))
+      ? withValues(folded, definitions)
+      : folded
+  return isWire ? onReader(valued, definitions) : valued
+}
+
+/** Whether an `allOf` member is a `const` or an `enum` of scalars with nothing but annotations. */
+function isValueMember(member: JSONSchema) {
+  const [keyword, ...others] = decidingKeywords(member)
+  if (others.length > 0) return false
+  if (keyword === 'const') return isPrimitive(member.const)
+  return keyword === 'enum' && member.enum?.every(isPrimitive) === true
+}
+
+/** `member` with the definition its `$ref` names in place of the `$ref`, however many follow. */
+function resolved(
+  member: JSONSchema,
+  definitions: SchemaDefinitions | undefined,
+  seen: readonly string[] = [],
+): JSONSchema | undefined {
+  const { $ref, ...beside } = member
+  if ($ref === undefined) return member
+  const definition = seen.includes($ref) ? undefined : definitionOf($ref, definitions)
+  return definition === undefined
+    ? undefined
+    : resolved({ ...definition, ...beside }, definitions, [...seen, $ref])
+}
+
+/**
+ * The members with a `const` or an `enum` that is a member of its own put on the member that
+ * reads a number or a boolean. That member gives a bigint, or the value of a text, and the value
+ * member compared what was sent, so the two never met (#739). Beside other keywords the value is
+ * a condition, as a node with a `const` is read by its `const` alone.
+ */
+function withValues(members: readonly JSONSchema[], definitions: SchemaDefinitions | undefined) {
+  const values = members.filter(isValueMember)
+  if (values.length === 0) return members
+  const readers = members.filter((member) => !isValueMember(member))
+  const targets = readers.map((reader) => resolved(reader, definitions))
+  const at = targets.findIndex((target) =>
+    ['integer', 'number', 'boolean'].some((type) => target?.type === type),
+  )
+  const host = targets[at]
+  if (host === undefined) return members
+  const isPlain = decidingKeywords(host).every((key) => key === 'type' || key === 'format')
+  const conditions = values.slice(isPlain ? 1 : 0).map((value): JSONSchema => {
+    const message = value['x-const-message'] ?? value['x-enum-message'] ?? value['x-error-message']
+    const not = { not: value }
+    return message === undefined ? { not } : { not, 'x-not-message': message }
+  })
+  const held = conditions.reduce(withCondition, isPlain ? { ...host, ...values[0] } : host)
+  return readers.map((reader, index) => (index === at ? held : reader))
 }
 
 /** Whether an `allOf` member is a `not` or a conditional with nothing but annotations beside it. */
