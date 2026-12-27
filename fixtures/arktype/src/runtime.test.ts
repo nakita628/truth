@@ -67,6 +67,8 @@ import { BesideSchema as UnionBesideType } from '../union-beside-type/output.ts'
 import { ConditionalSchema as Conditional } from '../conditional-beside/output.ts'
 import { AmountsSchema as Amounts } from '../allof-int64-integer/output.ts'
 import { OrderSchema as DecodedChecksOrder } from '../allof-decoded-checks/output.ts'
+import { QuerySchema as WireScopeChecks } from '../wire-scope-checks/output.ts'
+import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
 import { BatchSchema as Batch } from '../ref-array-items/output.ts'
 import { RefSiblingsSchema as RefSiblings } from '../ref-siblings/output.ts'
 import { QuerySchema as WireUnionRefMorph } from '../wire-union-ref-morph/output.ts'
@@ -1608,6 +1610,26 @@ describe('sibling-object-keys (#179)', () => {
     { stringOrObject: { a: 1 } },
   ])('rejects %j', (value) => {
     expect(!(SiblingObjectKeys(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('wire-scope-checks: the same in a scope (#724)', () => {
+  it.each([{tags: ['x', 'y']}, {names: ['x']}, {names: ['x', 'y']}, {from: '1', to: '7'}, {to: '1'}])('accepts %j', (value) => {
+    expect(!(WireScopeChecks(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{tags: ['x']}, {names: ['x', 'y', 'z']}, {names: ['abcd']}, {from: '1', to: '1'}])('rejects %j', (value) => {
+    expect(!(WireScopeChecks(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('wire-checks: a keyword that holds a schema checks the value read from the text (#724)', () => {
+  it.each([{}, {page: '3'}, {size: '9'}, {size: '15'}, {tags: ['x', 'y']}, {ids: ['1', '7']}, {limit: '1'}, {limit: 'true'}, {from: '1', to: '7'}, {to: '1'}])('accepts %j', (value) => {
+    expect(!(WireChecks(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{page: '1'}, {page: 'x'}, {size: '11'}, {tags: ['x']}, {ids: ['1', '2']}, {limit: '0'}, {from: '1', to: '1'}])('rejects %j', (value) => {
+    expect(!(WireChecks(value) instanceof type.errors)).toBe(false)
   })
 })
 

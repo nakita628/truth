@@ -7,6 +7,7 @@ import {
   readsRecordKeys,
 } from '../../../guard/index.js'
 import {
+  onReadValue,
   hasBranchKeys,
   isOptionalByKeptDefault,
   evaluatedObjectKeysCheck,
@@ -89,6 +90,12 @@ export function object(
 
   const schema = withoutShadowedUnevaluated(input)
   if (hasCombinator(schema)) return valibot(schema, rootName, isValibot, options)
+
+  /** A schema that checks a value the object has read, a parameter's text included. */
+  function readValue(schemaOfValue: JSONSchema) {
+    const [member, memberOptions] = onReadValue(schemaOfValue, options)
+    return valibot(member, rootName, isValibot, memberOptions)
+  }
 
   const errorMessage = schema['x-error-message']
   const errorArg = valibotErrorPart(errorMessage)
@@ -316,7 +323,7 @@ export function object(
     ? Object.entries(schema.dependentSchemas)
         .filter(([key]) => isReadKey(key))
         .map(([key, subSchema]) => {
-          const s = valibot(subSchema, rootName, isValibot, options)
+          const s = readValue(subSchema)
           return `v.check((input)=>!${ownKeyCheck('input', key)}||v.safeParse(${s},input).success${depSchErrorArg})`
         })
     : []
@@ -327,11 +334,9 @@ export function object(
   const ifThenElseChecks = (() => {
     // A `false` branch is a schema too: one no value meets.
     if (schema.if === undefined) return []
-    const ifSchema = valibot(schema.if, rootName, isValibot, options)
-    const thenSchema =
-      schema.then === undefined ? undefined : valibot(schema.then, rootName, isValibot, options)
-    const elseSchema =
-      schema.else === undefined ? undefined : valibot(schema.else, rootName, isValibot, options)
+    const ifSchema = readValue(schema.if)
+    const thenSchema = schema.then === undefined ? undefined : readValue(schema.then)
+    const elseSchema = schema.else === undefined ? undefined : readValue(schema.else)
     if (!thenSchema && !elseSchema) return []
     const ifMessage = schema['x-if-message']
     const thenMessage = schema['x-then-message'] ?? ifMessage
