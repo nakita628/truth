@@ -1062,8 +1062,20 @@ export function typebox(
   // typed the node before.
   if (isUntypedObjectCheck(schema)) {
     const objectSchema = typebox(untypedObjectSchema(schema), rootName, isTypebox, childOptions)
-    const nonObjects =
-      'Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Array(Type.Unknown())'
+    // The keywords of a string, a number or a list beside those of an object (#737).
+    const held = new Map(
+      untypedChecks(schema).map((check) => [
+        check.kind,
+        typebox(check.schema, rootName, isTypebox, childOptions),
+      ]),
+    )
+    const nonObjects = [
+      held.get('string') ?? 'Type.String()',
+      held.get('number') ?? 'Type.Number()',
+      'Type.Boolean()',
+      'Type.Null()',
+      held.get('array') ?? 'Type.Array(Type.Unknown())',
+    ].join(',')
     const opts = [
       ...typeboxRefOpt(hostRef),
       ...typeboxMetaOpts(schema),

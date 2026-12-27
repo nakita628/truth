@@ -1,0 +1,40 @@
+{
+  "title": "Batch",
+  "type": "object",
+  "properties": {
+    "payload": {
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "tag": {
+      "minLength": 2,
+      "maximum": 5,
+      "minProperties": 1
+    },
+    "rule": {
+      "minItems": 1,
+      "if": {
+        "required": [
+          "a"
+        ]
+      },
+      "then": {
+        "required": [
+          "b"
+        ]
+      }
+    }
+  }
+}

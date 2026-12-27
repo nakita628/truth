@@ -30,6 +30,15 @@ describe('untypedChecks', () => {
     ])
   })
 
+  it.each<[JSONSchema]>([[{ required: ['id'], minItems: 1 }], [{ if: {}, else: {}, minItems: 1 }]])(
+    'holds the keywords of a list beside those of an object in %j (#737)',
+    (schema) => {
+      expect(untypedChecks(schema)).toStrictEqual([
+        { kind: 'array', schema: { minItems: 1, type: 'array' } },
+      ])
+    },
+  )
+
   it.each<[JSONSchema]>([
     [{}],
     [{ description: 'no keyword of one type' }],
@@ -40,7 +49,6 @@ describe('untypedChecks', () => {
     [{ properties: {}, minItems: 1 }],
     [{ allOf: [{}], minItems: 1 }],
     [{ not: {}, minItems: 1 }],
-    [{ if: {}, else: {}, minItems: 1 }],
     [{ 'x-minItems-message': 'a message without its keyword' }],
   ])('has none for %j', (schema) => {
     expect(untypedChecks(schema)).toStrictEqual([])

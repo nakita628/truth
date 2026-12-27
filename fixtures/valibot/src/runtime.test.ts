@@ -39,6 +39,7 @@ import { PetSchema as DiscriminatedPet } from '../discriminated-union/output.ts'
 import { AddressSchema as IfThenElseAddress } from '../if-then-else/output.ts'
 import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.ts'
 import { CodeSchema as LengthMessageCode } from '../length-message/output.ts'
+import { BatchSchema as ListBesideObjectKeywords } from '../list-beside-object-keywords/output.ts'
 import { StringOrNumberSchema as StringOrNumber } from '../anyof/output.ts'
 import { BrandedTypesSchema as BrandedTypes } from '../brand/output.ts'
 import { ASchema as CircularA } from '../circular/output.ts'
@@ -1766,6 +1767,16 @@ describe('valibot fixtures: wire-query runtime', () => {
     expect(result.issues?.map((issue) => issue.path?.map((item) => item.key))).toStrictEqual([
       [key],
     ])
+  })
+})
+
+describe('list-beside-object-keywords: the keywords of every type hold (#737)', () => {
+  it.each([{}, { payload: [{ id: 42 }] }, { payload: { id: 1 } }, { payload: null }, { payload: 'ok' }, { tag: 'ab' }, { tag: 5 }, { tag: { a: 1 } }, { tag: true }, { rule: [1] }, { rule: { a: 1, b: 1 } }, { rule: { c: 1 } }])('accepts %j', (value) => {
+    expect(v.safeParse(ListBesideObjectKeywords, value).success).toBe(true)
+  })
+
+  it.each([{ payload: [{}] }, { payload: [{ id: '42' }] }, { payload: [null] }, { payload: {} }, { tag: 'a' }, { tag: 6 }, { tag: {} }, { rule: [] }, { rule: { a: 1 } }])('rejects %j', (value) => {
+    expect(v.safeParse(ListBesideObjectKeywords, value).success).toBe(false)
   })
 })
 

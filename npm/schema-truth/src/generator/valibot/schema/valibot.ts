@@ -884,31 +884,29 @@ export function valibot(
     if (typeof current.additionalProperties === 'object') {
       return readonly(valibotWrap(object(current, rootName, isValibot, options), current))
     }
-    // Keywords that read an object's keys, with no `type`, hold only when the value is one.
-    if (isUntypedObjectCheck(current)) {
-      const checks = untypedObjectChecks(current).map(
-        (check) =>
-          `v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(${valibot(check.schema, rootName, isValibot, options)},input).success${valibotErrorPart(check.message)})`,
-      )
-      return valibotWrap(`v.pipe(v.any(),${checks.join(',')})`, current)
-    }
-
-    // Keywords of one type, with no `type`, hold only when the value has that type (#465).
-    const untyped = untypedChecks(current)
-    if (untyped.length > 0) {
-      const test = untyped
-        .map(
+    // Keywords of one type, with no `type`, hold only when the value has that type (#170, #465).
+    const objectChecks = isUntypedObjectCheck(current)
+      ? untypedObjectChecks(current).map(
           (check) =>
-            `(${untypedGuard(check.kind, 'input')}||v.safeParse(${valibot(check.schema, rootName, isValibot, options)},input).success)`,
+            `v.check((input)=>typeof input!=='object'||input===null||globalThis.Array.isArray(input)||v.safeParse(${valibot(check.schema, rootName, isValibot, options)},input).success${valibotErrorPart(check.message)})`,
         )
-        .join('&&')
-      return valibotWrap(
-        `v.pipe(v.any(),v.check((input)=>${test}${valibotErrorPart(current['x-error-message'])}))`,
-        current,
+      : []
+    const test = untypedChecks(current)
+      .map(
+        (check) =>
+          `(${untypedGuard(check.kind, 'input')}||v.safeParse(${valibot(check.schema, rootName, isValibot, options)},input).success)`,
       )
-    }
-
-    return valibotWrap('v.any()', current)
+      .join('&&')
+    const checks = [
+      ...objectChecks,
+      ...(test === ''
+        ? []
+        : [`v.check((input)=>${test}${valibotErrorPart(current['x-error-message'])})`]),
+    ]
+    return valibotWrap(
+      checks.length > 0 ? `v.pipe(v.any(),${checks.join(',')})` : 'v.any()',
+      current,
+    )
   }
 
   // The parameter's serialization reads the root's text; the nodes under it see none.
