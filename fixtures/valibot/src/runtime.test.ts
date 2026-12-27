@@ -84,6 +84,7 @@ import { QuerySchema as WireEnumShadowed } from '../wire-enum-shadowed/output.ts
 import { QuerySchema as WireAllOfDefault } from '../wire-allof-default/output.ts'
 import { QuerySchema as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { QuerySchema as WireConstUnion } from '../wire-const-union/output.ts'
+import { ProfileSchema as KeywordsBesideCombinator } from '../keywords-beside-combinator/output.ts'
 import { QuerySchema as WireConstUnionMixed } from '../wire-const-union-mixed/output.ts'
 import { QuerySchema as WireDefaultReader } from '../wire-default-reader/output.ts'
 import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
@@ -2508,6 +2509,16 @@ describe('allof-siblings: a union or a type beside an allOf applies with it (#44
 
   it('accepts an object that leaves every property out', () => {
     expect(v.safeParse(AllOfSiblings, {}).success).toBe(true)
+  })
+})
+
+describe('keywords-beside-combinator: every keyword beside a combinator holds (#740)', () => {
+  it.each([{}, { nickname: 'abc' }, { code: 'abc' }, { code: null }, { count: 3 }, { list: ['a', 'b'] }, { list: null }, { unit: 'a' }, { kind: 'a' }, { owner: 1 }, { owner: [1, 2] }])('accepts %j', (value) => {
+    expect(v.safeParse(KeywordsBesideCombinator, value).success).toBe(true)
+  })
+
+  it.each([{ nickname: 'abcd' }, { code: 'x' }, { count: 9 }, { list: ['a'] }, { list: [1, 2] }, { unit: 'x' }, { kind: 'x' }, { owner: [1] }])('rejects %j', (value) => {
+    expect(v.safeParse(KeywordsBesideCombinator, value).success).toBe(false)
   })
 })
 

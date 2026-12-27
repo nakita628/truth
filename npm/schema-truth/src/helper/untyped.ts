@@ -2,7 +2,7 @@ import { hasCombinator, hasConditional } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 
 /** The keywords that apply to a value of one type only, by that type. */
-const TYPED_KEYWORDS = {
+export const TYPED_KEYWORDS = {
   array: [
     'items',
     'prefixItems',

@@ -81,6 +81,7 @@ import { BesideSchema as AllOfSiblings } from '../allof-siblings/output.ts'
 import { BesideSchema as UnionBesideType } from '../union-beside-type/output.ts'
 import { ConditionalSchema as Conditional } from '../conditional-beside/output.ts'
 import { CounterSchema as BigintNumberCounter } from '../bigint-number-type/output.ts'
+import { ProfileSchema as KeywordsBesideCombinator } from '../keywords-beside-combinator/output.ts'
 import { AmountsSchema as Amounts } from '../allof-int64-integer/output.ts'
 import { DigitsSchema as DigitDefaults } from '../int64-digit-default/output.ts'
 import { FallbacksSchema as Fallbacks } from '../catch-prefault-values/output.ts'
@@ -1833,6 +1834,16 @@ describe('untyped-keywords: keywords of one type hold a value of that type only 
     ['bounded', ['a', 'b'], false],
   ])('%s: %j is accepted: %s', (key, value, accepted) => {
     expect(Untyped.safeParse({ [key]: value }).success).toBe(accepted)
+  })
+})
+
+describe('keywords-beside-combinator: every keyword beside a combinator holds (#740)', () => {
+  it.each([{}, { nickname: 'abc' }, { code: 'abc' }, { code: null }, { count: 3 }, { list: ['a', 'b'] }, { list: null }, { unit: 'a' }, { kind: 'a' }, { owner: 1 }, { owner: [1, 2] }])('accepts %j', (value) => {
+    expect(KeywordsBesideCombinator.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ nickname: 'abcd' }, { code: 'x' }, { count: 9 }, { list: ['a'] }, { list: [1, 2] }, { unit: 'x' }, { kind: 'x' }, { owner: [1] }])('rejects %j', (value) => {
+    expect(KeywordsBesideCombinator.safeParse(value).success).toBe(false)
   })
 })
 

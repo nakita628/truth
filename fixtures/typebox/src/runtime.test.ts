@@ -53,6 +53,7 @@ import { NotStringSchema as NotString } from '../not/output.ts'
 import { UserSchema as MetaUser } from '../meta/output.ts'
 import { OrderSchema as NestedOrder } from '../nested/output.ts'
 import { ShapeSchema as OneofShape } from '../oneof/output.ts'
+import { ProfileSchema as KeywordsBesideCombinator } from '../keywords-beside-combinator/output.ts'
 import { ConfigSchema as ReadonlyConfig } from '../readonly/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
 import { OrderSchema as SplitNestedOrder } from '../split-nested/output.ts'
@@ -1438,6 +1439,16 @@ describe('items-list: a draft 2019-09 items list is read position by position (#
     ['filled', [2, 'b'], false],
   ])('%s: %j is accepted: %s', (key, value, accepted) => {
     expect(Value.Check(Lists, { [key]: value })).toBe(accepted)
+  })
+})
+
+describe('keywords-beside-combinator: every keyword beside a combinator holds (#740)', () => {
+  it.each([{}, { nickname: 'abc' }, { code: 'abc' }, { code: null }, { count: 3 }, { list: ['a', 'b'] }, { list: null }, { unit: 'a' }, { kind: 'a' }, { owner: 1 }, { owner: [1, 2] }])('accepts %j', (value) => {
+    expect(Value.Check(KeywordsBesideCombinator, value)).toBe(true)
+  })
+
+  it.each([{ nickname: 'abcd' }, { code: 'x' }, { count: 9 }, { list: ['a'] }, { list: [1, 2] }, { unit: 'x' }, { kind: 'x' }, { owner: [1] }])('rejects %j', (value) => {
+    expect(Value.Check(KeywordsBesideCombinator, value)).toBe(false)
   })
 })
 

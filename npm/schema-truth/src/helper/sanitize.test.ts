@@ -264,6 +264,27 @@ describe('sanitizeSchema keywords beside an allOf', () => {
     })
   })
 
+  it('reads the keywords of a type as a member where no type is named (#740)', () => {
+    expect(
+      sanitizeSchema({
+        minLength: 1,
+        'x-minLength-message': 'one or more',
+        enum: ['a', 'b'],
+        const: 'a',
+        description: 'kept',
+        allOf: [{ type: 'string' }],
+      }),
+    ).toStrictEqual({
+      description: 'kept',
+      allOf: [
+        { minLength: 1, 'x-minLength-message': 'one or more' },
+        { const: 'a' },
+        { enum: ['a', 'b'] },
+        { type: 'string' },
+      ],
+    })
+  })
+
   it('reads a type and the keywords of its type as a member', () => {
     expect(
       sanitizeSchema({
@@ -281,7 +302,6 @@ describe('sanitizeSchema keywords beside an allOf', () => {
   it.each([
     [{ type: 'object', properties: { a: {} }, allOf: [{ required: ['a'] }] }],
     [{ type: ['string', 'null'], allOf: [{ minLength: 1 }] }],
-    [{ minLength: 1, allOf: [{ type: 'string' }] }],
     [{ description: 'd', nullable: true, allOf: [{ type: 'string' }] }],
   ])('leaves %j as it is', (schema) => {
     expect(sanitizeSchema(wild(schema))).toStrictEqual(schema)
@@ -445,6 +465,16 @@ describe('typeBesideUnion', () => {
     })
   })
 
+  it('splits the keywords of a type and the values from a union (#740)', () => {
+    const anyOf: readonly JSONSchema[] = [{ type: 'string' }, { type: 'null' }]
+    expect(typeBesideUnion({ minLength: 1, anyOf })).toStrictEqual({
+      allOf: [{ anyOf }, { minLength: 1 }],
+    })
+    expect(typeBesideUnion({ type: 'string', enum: ['a'], anyOf })).toStrictEqual({
+      allOf: [{ anyOf }, { type: 'string' }, { enum: ['a'] }],
+    })
+  })
+
   it('reads a $ref branch as the definition it names, once', () => {
     const oneOf: readonly JSONSchema[] = [{ $ref: '#/$defs/A' }, { $ref: '#/$defs/B' }]
     const schema: JSONSchema = { type: 'string', oneOf }
@@ -462,7 +492,6 @@ describe('typeBesideUnion', () => {
   it.each([
     [{ type: 'object', properties: { a: {} }, anyOf: [{ required: ['a'] }] }],
     [{ type: ['string', 'null'], anyOf: [{ minLength: 1 }] }],
-    [{ minLength: 1, anyOf: [{ type: 'string' }] }],
     [{ type: 'string', minLength: 1 }],
     [{ type: 'string', anyOf: [{ maxLength: 1 }], allOf: [{ minLength: 1 }] }],
     // The type adds nothing: every branch keeps to it already.

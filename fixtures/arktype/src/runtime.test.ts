@@ -103,6 +103,7 @@ import { FilterSchema as DiscriminatorOwnValuesFilter } from '../discriminator-o
 import { NodeSchema as ScopeArraysNode } from '../scope-arrays/output.ts'
 import { Schema as UnionOperandSchema } from '../union-operand/output.ts'
 import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
+import { ProfileSchema as KeywordsBesideCombinator } from '../keywords-beside-combinator/output.ts'
 import { Schema as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
 import { QuerySchema as WireNumberQuery } from '../wire-number/output.ts'
 import { FormatsSchema as StringFormats } from '../string-formats/output.ts'
@@ -2156,6 +2157,16 @@ describe('wire-default-reader: a default beside a $ref, an allOf or an array (#4
 
   it('refuses text where an allOf member reads the value (#428)', () => {
     expect(WireDefaultReader({ limit: '20' })).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('keywords-beside-combinator: every keyword beside a combinator holds (#740)', () => {
+  it.each([{}, { nickname: 'abc' }, { code: 'abc' }, { code: null }, { count: 3 }, { list: ['a', 'b'] }, { list: null }, { unit: 'a' }, { kind: 'a' }, { owner: 1 }, { owner: [1, 2] }])('accepts %j', (value) => {
+    expect(!(KeywordsBesideCombinator(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ nickname: 'abcd' }, { code: 'x' }, { count: 9 }, { list: ['a'] }, { list: [1, 2] }, { unit: 'x' }, { kind: 'x' }, { owner: [1] }])('rejects %j', (value) => {
+    expect(!(KeywordsBesideCombinator(value) instanceof type.errors)).toBe(false)
   })
 })
 
