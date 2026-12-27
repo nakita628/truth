@@ -37,6 +37,15 @@ describe('hasRootSelfReference', () => {
     ).toBe(false)
   })
 
+  it.each<[JSONSchema, boolean]>([
+    [{ type: 'object', example: { $ref: '#' } }, false],
+    [{ type: 'object', properties: { a: { default: { $ref: '#' } } } }, false],
+    [{ type: 'object', properties: { example: { $ref: '#' } } }, true],
+    [{ type: 'object', properties: { properties: { example: { $ref: '#' } } } }, false],
+  ])('reads data as data, and a property by its name: %o', (schema, expected) => {
+    expect(hasRootSelfReference(schema)).toBe(expected)
+  })
+
   it('honours a custom self-reference predicate', () => {
     const schema: JSONSchema = {
       type: 'object',

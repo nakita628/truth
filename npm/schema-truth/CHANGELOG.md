@@ -1,5 +1,43 @@
 # schema-truth
 
+## 0.27.2
+
+### Patch Changes
+
+- [#759](https://github.com/nakita628/truth/pull/759) [`d05e7c8`](https://github.com/nakita628/truth/commit/d05e7c8e2fcbd1d71a428888276e1b4021f70b96) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: a root that refers to itself (`"$ref": "#"`) loads. Without definitions its module threw `ParseError: ... is unresolvable`, and with the `readonly` option, an `x-readonly` or an `x-brand` it overflowed the stack. Like a recursive definition, such a root is left mutable and without its brand; the values it takes are the same.
+
+- [#757](https://github.com/nakita628/truth/pull/757) [`5272fc0`](https://github.com/nakita628/truth/commit/5272fc0e1301b86791cef9773a517021b88d090c) Thanks [@nakita628](https://github.com/nakita628)! - Effect: a `not` that is only a `$ref` is checked. It was left out, so `{ "type": "string", "not": { "$ref": "#/$defs/Reserved" } }` took what `Reserved` takes.
+
+- [#764](https://github.com/nakita628/truth/pull/764) [`c7699f3`](https://github.com/nakita628/truth/commit/c7699f37821950e3cd2055243655c34cf5c3a763) Thanks [@nakita628](https://github.com/nakita628)! - A list of types with `array` or `object` beside another type is the union of them. `{ "type": ["array", "string"] }` was a string only, so every array was refused. TypeBox did so for every list, `["string", "number"]` included; a `default` there is written as the document has it (`5`, no longer `"5"`).
+
+## 0.27.1
+
+### Patch Changes
+
+- [#758](https://github.com/nakita628/truth/pull/758) [`afa6bca`](https://github.com/nakita628/truth/commit/afa6bca79123c7fd291d6d16e5763236867d9dff) Thanks [@nakita628](https://github.com/nakita628)! - ArkType: a definition with `x-brand` or `x-readonly` type-checks where another schema refers to it. The module failed with TS7022, and every type of the document was `any`.
+
+- [#755](https://github.com/nakita628/truth/pull/755) [`96e48ff`](https://github.com/nakita628/truth/commit/96e48ffd96670961cb5a51d4a17259e5fc0b0110) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect and ArkType: in a query, header, path or cookie parameter, a `not`, an `if` / `then` / `else`, a `contains` or a `dependentSchemas` checks the value read from the text. Its schema was generated to read text, so Valibot and ArkType took `page=1` for `{ "type": "integer", "not": { "type": "integer", "maximum": 2 } }` and refused valid requests for others. A `not` beside an `allOf`, an `anyOf` or a `oneOf` is checked in a parameter too.
+
+## 0.27.0
+
+### Minor Changes
+
+- [#728](https://github.com/nakita628/truth/pull/728) [`5430ae0`](https://github.com/nakita628/truth/commit/5430ae02f4c1083aa9667e0e9068c46f881f4e4c) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect and ArkType: a `not` beside an `allOf`, an `anyOf` or a `oneOf` is checked. It was left out, so `{ "anyOf": [{ "type": "string" }, { "type": "number" }], "not": { "const": "a" } }` took `"a"`. The `not` holds for the value that was sent. Where the combinator may change that value (an object leaves out an undeclared key, an int64 is read into a bigint), the `not` is checked first and the input type of the schema is `unknown`.
+
+  Zod, Valibot, Effect, TypeBox and ArkType: an `if` / `then` / `else` with no `type` beside it holds for a value of any type. It held for an object alone, so `{ "enum": ["s", "xl"], "if": { "const": "s" }, "then": { "minLength": 2 } }` took `"s"`. Beside a combinator it also reports its `x-if-message`, `x-then-message` or `x-else-message`, which was lost there.
+
+  A query, header, path or cookie parameter is generated as before.
+
+  New export `isInputChecked(schema)`: whether a keyword beside a combinator may be checked on the input before the combinator reads it, which makes the input type `unknown`.
+
+  Zod's `x-catch` and Valibot's `x-fallback` stand in for a value that an `if` / `then` / `else` refuses, too. They were applied before the conditional was checked, so the value was refused.
+
+### Patch Changes
+
+- [#720](https://github.com/nakita628/truth/pull/720) [`8738490`](https://github.com/nakita628/truth/commit/873849095bb5f633d317eaeb956d215df6177337) Thanks [@nakita628](https://github.com/nakita628)! - Zod, Valibot, Effect, TypeBox and ArkType: a root keeps what it asserts when its title spells the `const` of one of its definitions. With the title `OrderSchema` (or `Order`) over a required `order` that refers to `#/$defs/Order`, the module was the definition alone, so `{}` and `{ "order": 42 }` passed. The root is now `OrderSchema` and the definition `OrderSchemaSchema`. A definition is still written as the root when the root is a `$ref` to it, says the same, or says nothing but `type: "object"` under its name.
+
+  Three related names are fixed as well. Two definitions that spell one `const` (`user` and `User`) declared `UserSchema` twice, and are now `UserSchema` and `UserSchemaSchema`. Where the root is a `$ref` to a definition, a `#` in another definition names that root, and is no longer read as the definition it stands in. Effect declares the type `Schema_` once, where a definition refers to `#` in a document without a title.
+
 ## 0.26.0
 
 ### Minor Changes

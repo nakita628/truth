@@ -127,7 +127,7 @@ export type User = typeof UserSchema.infer
 
 ArkType reads a declared key through the prototype chain, so an optional property named like an `Object.prototype` member (`toString`, `valueOf`, `constructor`, ...) is declared `unknown` and checked in a narrow only when it is an own key. Its inferred type is `unknown`, and a transform on it (an int64 bigint, a default) does not run.
 
-With the `readonly` option, a definition that reaches itself (a tree, a linked list) is left mutable: inside a scope a readonly object is a thunk, and the thunk of a recursive definition resolves itself without end. `.readonly()` changes the inferred type only, so what the schema accepts is the same.
+With the `readonly` option or an `x-readonly`, a definition or a root that reaches itself (a tree, a linked list) is left mutable, and its `x-brand` is left out: inside a scope a readonly or branded object is a thunk, and the thunk of a recursive schema resolves itself without end. `.readonly()` and `.brand()` change the inferred type only, so what the schema accepts is the same.
 
 A required property of such a name keeps its type and its transforms. When the key is missing, the object is refused, but for the inherited member's type (`toString must be a string (was an object)`) rather than as a missing key: declaring the key `unknown` to report it as missing would lose its inferred type and its transforms, which matter more than the wording of one message.
 
@@ -169,7 +169,7 @@ export const User = yup.object({
 
 In the Zod, Valibot, Effect Schema, TypeBox and ArkType output, a schema is the `const` `<Name>Schema` and its type is `<Name>`, read from the `title` (`User` gives `UserSchema` and `User`; a title that already ends in `Schema` is not given it twice). A document without a title is `Schema`, and `Schema_` in Effect, where `Schema` is the import.
 
-Each `$defs` / `definitions` entry is a `const` of its own (`AddressSchema`), declared ahead of what refers to it, and read by its name. A reference to one declared after it, as in a cycle, is read in the library's own form: a getter in Zod, `v.lazy` in Valibot and `Schema.suspend` in Effect. Only a `const` such a reference joins carries a type, written out under the name the module exports for it:
+Each `$defs` / `definitions` entry is a `const` of its own (`AddressSchema`), declared ahead of what refers to it, and read by its name. An entry whose name gives the `const` of the root or of another entry has `Schema` after it once more: under the title `OrderSchema`, the entry `Order` is `OrderSchemaSchema`. A reference to one declared after it, as in a cycle, is read in the library's own form: a getter in Zod, `v.lazy` in Valibot and `Schema.suspend` in Effect. Only a `const` such a reference joins carries a type, written out under the name the module exports for it:
 
 ```ts
 import * as z from 'zod'
@@ -237,6 +237,14 @@ The keywords written beside a `$ref` apply together with the schema it names, as
 A `type` written beside a `oneOf` or an `anyOf` applies together with it, as JSON Schema reads every keyword of a schema: `{ "type": "array", "minItems": 1, "anyOf": [{ "maxItems": 1 }, { "minItems": 3 }] }` is `allOf: [{ "type": "array", "minItems": 1 }, { "anyOf": [{ "maxItems": 1 }, { "minItems": 3 }] }]`, so `[]` is refused. The Zod, Valibot, Effect, TypeBox and ArkType outputs read it so; Ajv compiles the schema as it is. When the type only repeats what each member already says (`{ "type": "string", "oneOf": [{ "const": "a" }, { "const": "b" }] }`), the union is read alone. An `object` type has a reading of its own, and a list of types with `null` is read as it is written.
 
 A `oneOf` and an `anyOf` written on one schema both apply too, each as a member of its own: `{ "oneOf": [{ "required": ["email"] }, { "required": ["phone"] }], "anyOf": [{ "required": ["first"] }, { "required": ["last"] }] }` is `allOf: [{ "oneOf": ... }, { "anyOf": ... }]`, whichever is written first, so `{ "email": "a" }` is refused (#643). A `type` beside the two is a third member.
+
+## `not` and `if` beside other keywords
+
+A `not` written beside an `allOf`, an `anyOf` or a `oneOf` applies together with it: `{ "anyOf": [{ "type": "string" }, { "type": "number" }], "not": { "const": "a" } }` refuses `"a"`. An `if` / `then` / `else` applies to a value of any type, with or without a `type` beside it: `{ "enum": ["s", "xl"], "if": { "const": "s" }, "then": { "minLength": 2 } }` refuses `"s"` (#723). TypeBox reads the `if` this way, and leaves every `not` out: it has no check for that keyword.
+
+The `not` holds for the value that was sent, and a combinator may change that value: an object leaves out an undeclared key, and an int64 is read into a bigint. Where it does, the Zod, Valibot, Effect and ArkType outputs check the `not` before the combinator reads the value, so the input type of that schema is `unknown`.
+
+A query, header, path or cookie parameter is read from text, and a `not`, an `if` / `then` / `else`, a `contains` or a `dependentSchemas` checks the value read from it: with `{ "type": "integer", "not": { "type": "integer", "maximum": 2 } }`, `page=1` is refused and `page=3` is accepted (#724). There an `if` with no `type` beside it holds for an object alone.
 
 ## Discriminator values
 

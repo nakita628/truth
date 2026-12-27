@@ -2,6 +2,7 @@ import { Value } from 'typebox/value'
 import { describe, expect, it } from 'vite-plus/test'
 import { PaymentSchema as DependentPayment } from '../dependent-schemas/output.ts'
 import { ConditionalsSchema as ScalarConditionals } from '../conditional-scalar/output.ts'
+import { LimitsSchema as UntypedConditionals } from '../conditional-untyped/output.ts'
 import { OrderSchema as FalseSchema } from '../false-schema/output.ts'
 import { ContactsSchema as Contacts } from '../not-beside-keywords/output.ts'
 import { ParcelSchema as RefInConditional } from '../ref-in-conditional/output.ts'
@@ -10,6 +11,9 @@ import { BatchSchema as UniqueBatch } from '../unique-items-equality/output.ts'
 import { OrderSchema as UnevaluatedOrder } from '../unevaluated-items-array/output.ts'
 import { SurveySchema as Survey } from '../required-message/output.ts'
 import { LengthsSchema as CodePointLengths } from '../string-length-code-points/output.ts'
+import { OrderSchema as RootNameCollision } from '../root-name-collision/output.ts'
+import { EnvelopeSchema as RootNameDistinct } from '../root-name-distinct/output.ts'
+import { NodeSchema as RootNameCollisionCyclic } from '../root-name-collision-cyclic/output.ts'
 import { NodeSchema as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { FallbacksSchema as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { HeldSchema as UnevaluatedUnionSchema } from '../unevaluated-union-schema/output.ts'
@@ -37,6 +41,7 @@ import { StringOrNumberSchema as AnyofStringOrNumber } from '../anyof/output.ts'
 import { ASchema as CircularA } from '../circular/output.ts'
 import { ASchema as DefinitionsA } from '../definitions/output.ts'
 import { PetSchema as DiscriminatedPet } from '../discriminated-union/output.ts'
+import { SearchSchema as TypeList } from '../type-list/output.ts'
 import { UserSchema as ErrUser } from '../error-messages/output.ts'
 import { ConditionalSchema as IfThenElseConditional } from '../if-then-else/output.ts'
 import { CodeSchema as LengthMessageCode } from '../length-message/output.ts'
@@ -76,6 +81,35 @@ describe('root-ref-in-definition: `#` in a definition names the document, not th
     [{ kind: 'twig' }, false],
   ])('takes %j: %s', (value, expected) => {
     expect(Value.Check(RootRefInDefinition, value)).toBe(expected)
+  })
+})
+
+describe('root-name-collision: a title that spells the const of a definition changes no value (#717)', () => {
+  describe.each([
+    ['OrderSchema', RootNameCollision],
+    ['Envelope', RootNameDistinct],
+  ])('titled %s', (_, schema) => {
+    it.each<[unknown, unknown]>([
+      [{}, null],
+      [{ order: 42 }, null],
+      [{ order: { note: 10 } }, null],
+      [{ order: { note: 'ok' } }, { order: { note: 'ok' } }],
+    ])('reads %j as %j', (value, expected) => {
+      expect(Value.Check(schema, value) ? value : null).toStrictEqual(expected)
+    })
+  })
+})
+
+describe('root-name-collision-cyclic: the root and the definition refer to each other (#717)', () => {
+  it.each<[unknown, boolean]>([
+    [{ first: { value: 1 } }, true],
+    [{ first: { value: 1, next: { value: 2 }, list: { first: { value: 3 } } } }, true],
+    // `next` is the definition and `list` the root: neither is read as the other.
+    [{ first: { value: 1, next: { first: { value: 2 } } } }, false],
+    [{ first: { value: 1, list: { value: 2 } } }, false],
+    [{ value: 1 }, false],
+  ])('takes %j: %s', (value, expected) => {
+    expect(Value.Check(RootNameCollisionCyclic, value)).toBe(expected)
   })
 })
 
@@ -1070,7 +1104,7 @@ describe('fixed-width-range (#121)', () => {
 describe('default-emitted (#127)', () => {
   it('fills defaults the emitted properties and items accept', () => {
     const value = Value.Default(Defaults, {})
-    expect(value).toStrictEqual({ box: { n: '5' }, list: ['5', '6'] })
+    expect(value).toStrictEqual({ box: { n: 5 }, list: [5, 6] })
     expect(Value.Check(Defaults, value)).toBe(true)
   })
 })
@@ -1102,7 +1136,7 @@ describe('default-depth (#166)', () => {
     const filled = Value.Default(DefaultDepth, {})
     expect(Value.Check(DefaultDepth, filled)).toBe(true)
     expect(filled).toStrictEqual({
-      loose: { n: '5', extra: 'x' },
+      loose: { n: 5, extra: 'x' },
       record: { a: 1 },
       pattern: { id: 'a', n1: 2 },
       tuple: [3, '4'],
@@ -1174,6 +1208,16 @@ describe('combinator-beside (#321)', () => {
     { any: 1 },
   ])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
+  })
+})
+
+describe('type-list: a list of types with an array or an object takes each of them (#760)', () => {
+  it.each([{}, { tags: 'ab' }, { tags: ['a'] }, { owner: { name: 'a' } }, { owner: 'a' }, { owner: null }, { limit: 1 }, { limit: '' }, { node: [1] }, { node: { id: 1 } }])('accepts %j', (value) => {
+    expect(Value.Check(TypeList, value)).toBe(true)
+  })
+
+  it.each([{ tags: 'a' }, { tags: [1] }, { tags: 1 }, { owner: {} }, { owner: 1 }, { limit: 0 }, { limit: true }, { node: ['a'] }, { node: {} }, { node: 'a' }])('rejects %j', (value) => {
+    expect(Value.Check(TypeList, value)).toBe(false)
   })
 })
 
@@ -1504,6 +1548,16 @@ describe('conditional-scalar: if / then / else hold on a string, a number and an
 
   it.each([{ code: 'a' }, { code: '' }, { level: 11 }, { level: 4 }, { tags: [] }])('rejects %j', (value) => {
     expect(Value.Check(ScalarConditionals, value)).toBe(false)
+  })
+})
+
+describe('conditional-untyped: if / then / else hold for a value of any type (#723)', () => {
+  it.each([{}, { amount: '12' }, { amount: 0 }, { size: 'xl' }, { size: 1 }, { note: 'ab' }, { note: 1 }, { note: null }, { contact: 'a' }, { contact: { phone: '110' } }])('accepts %j', (value) => {
+    expect(Value.Check(UntypedConditionals, value)).toBe(true)
+  })
+
+  it.each([{ amount: 'a' }, { amount: '' }, { amount: -1 }, { amount: true }, { size: 20 }, { size: 'm' }, { note: 'a' }, { contact: {} }, { contact: { phone: '1' } }, { contact: 1 }])('rejects %j', (value) => {
+    expect(Value.Check(UntypedConditionals, value)).toBe(false)
   })
 })
 

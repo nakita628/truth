@@ -1,0 +1,53 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "not": {
+        "maxItems": 1
+      }
+    },
+    "names": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Name"
+      },
+      "if": {
+        "minItems": 2
+      },
+      "then": {
+        "maxItems": 2
+      }
+    },
+    "from": {
+      "type": "integer"
+    },
+    "to": {
+      "type": "integer"
+    }
+  },
+  "dependentSchemas": {
+    "from": {
+      "$ref": "#/$defs/End"
+    }
+  },
+  "$defs": {
+    "Name": {
+      "type": "string",
+      "maxLength": 3
+    },
+    "End": {
+      "type": "object",
+      "properties": {
+        "to": {
+          "type": "integer",
+          "minimum": 5
+        }
+      }
+    }
+  }
+}

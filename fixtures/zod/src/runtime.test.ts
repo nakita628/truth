@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { ConditionalsSchema as ScalarConditionals } from '../conditional-scalar/output.ts'
+import { LimitsSchema as UntypedConditionals } from '../conditional-untyped/output.ts'
+import { ExclusionsSchema as Exclusions } from '../not-beside-combinator/output.ts'
 import { NotsSchema as NotKeywords } from '../not-keywords/output.ts'
 import { OrderSchema as FalseSchema } from '../false-schema/output.ts'
+import { AccountSchema as NotOnlyRef } from '../not-only-ref/output.ts'
 import { ContactsSchema as Contacts } from '../not-beside-keywords/output.ts'
 import { TicketSchema as RefInNot } from '../ref-in-not/output.ts'
 import { ParcelSchema as RefInConditional } from '../ref-in-conditional/output.ts'
 import { ContactSchema as Contact } from '../oneof-beside-anyof/output.ts'
 import { BatchSchema as UniqueBatch } from '../unique-items-equality/output.ts'
 import { OrderSchema as UnevaluatedOrder } from '../unevaluated-items-array/output.ts'
+import { OrderSchema as RootNameCollision } from '../root-name-collision/output.ts'
+import { EnvelopeSchema as RootNameDistinct } from '../root-name-distinct/output.ts'
+import { NodeSchema as RootNameCollisionCyclic } from '../root-name-collision-cyclic/output.ts'
 import { NodeSchema as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { RankedSchema as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { UploadSchema as BinaryStringKeywords } from '../binary-string-keywords/output.ts'
@@ -39,7 +45,12 @@ import { QuerySchema as WireEnumInt64 } from '../wire-enum-int64/output.ts'
 import { QuerySchema as WireConstUnion } from '../wire-const-union/output.ts'
 import { QuerySchema as WireConstUnionMixed } from '../wire-const-union-mixed/output.ts'
 import { QuerySchema as WireDefaultReader } from '../wire-default-reader/output.ts'
+import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
 import { QuerySchema as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
+import { OrderSchema as Int64InnerChecks } from '../int64-inner-checks/output.ts'
+import { FilterSchema as WireAllOfConditions } from '../wire-all-of-conditions/output.ts'
+import { SearchSchema as WireAllOfRoot } from '../wire-all-of-root/output.ts'
+import { BatchSchema as Int64RefChecks } from '../int64-ref-checks/output.ts'
 import { FilterSchema as DiscriminatorOwnValuesFilter } from '../discriminator-own-values/output.ts'
 import { Schema as UnevaluatedBranchesSchema } from '../unevaluated-branches/output.ts'
 import { Schema as PropertyNamesEnumSchema } from '../property-names-enum/output.ts'
@@ -55,6 +66,7 @@ import { CodeSchema as LengthMessageCode } from '../length-message/output.ts'
 import { UserSchema as MetaUser } from '../meta/output.ts'
 import { OrderSchema as NestedOrder } from '../nested/output.ts'
 import { NotStringSchema as NotString } from '../not/output.ts'
+import { SearchSchema as TypeList } from '../type-list/output.ts'
 import { ShapeSchema as Shape } from '../oneof/output.ts'
 import { ConfigSchema as ReadonlyConfig } from '../readonly/output.ts'
 import { Schema as SelfRefSchema } from '../self-reference/output.ts'
@@ -106,6 +118,36 @@ describe('root-ref-in-definition: `#` in a definition names the document, not th
     [{ kind: 'twig' }, false],
   ])('takes %j: %s', (value, expected) => {
     expect(RootRefInDefinition.safeParse(value).success).toBe(expected)
+  })
+})
+
+describe('root-name-collision: a title that spells the const of a definition changes no value (#717)', () => {
+  describe.each([
+    ['OrderSchema', RootNameCollision],
+    ['Envelope', RootNameDistinct],
+  ])('titled %s', (_, schema) => {
+    it.each<[unknown, unknown]>([
+      [{}, null],
+      [{ order: 42 }, null],
+      [{ order: { note: 10 } }, null],
+      [{ order: { note: 'ok' } }, { order: { note: 'ok' } }],
+    ])('reads %j as %j', (value, expected) => {
+      const result = schema.safeParse(value)
+      expect(result.success ? result.data : null).toStrictEqual(expected)
+    })
+  })
+})
+
+describe('root-name-collision-cyclic: the root and the definition refer to each other (#717)', () => {
+  it.each<[unknown, boolean]>([
+    [{ first: { value: 1 } }, true],
+    [{ first: { value: 1, next: { value: 2 }, list: { first: { value: 3 } } } }, true],
+    // `next` is the definition and `list` the root: neither is read as the other.
+    [{ first: { value: 1, next: { first: { value: 2 } } } }, false],
+    [{ first: { value: 1, list: { value: 2 } } }, false],
+    [{ value: 1 }, false],
+  ])('takes %j: %s', (value, expected) => {
+    expect(RootNameCollisionCyclic.safeParse(value).success).toBe(expected)
   })
 })
 
@@ -1225,6 +1267,46 @@ describe('zod fixtures: unevaluated-branches runtime', () => {
   })
 })
 
+describe('wire-all-of-conditions: a not and an if in an allOf check the value read (#762)', () => {
+  it.each([{}, { page: '1' }, { size: '15' }, { from: '4' }, { from: '10' }, { id: '3' }, { level: '15' }, { level: 'true' }, { tags: ['1', '2'] }])('accepts %j', (value) => {
+    expect(WireAllOfConditions.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ page: '3' }, { size: '3' }, { size: '11' }, { from: '1' }, { from: '5' }, { from: '11' }, { id: '2' }, { level: '11' }, { tags: ['1', '3'] }])('rejects %j', (value) => {
+    expect(WireAllOfConditions.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('wire-all-of-root: an if in the allOf of the parameters checks the values read (#762)', () => {
+  it.each([{}, { page: '1' }, { page: '2', sort: 'name' }])('accepts %j', (value) => {
+    expect(WireAllOfRoot.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ page: '2' }, { page: 'a', sort: 'name' }, { page: '1', cursor: 'x' }])('rejects %j', (value) => {
+    expect(WireAllOfRoot.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('int64-ref-checks: a check reads an int64 behind a $ref (#761)', () => {
+  it.each([{}, { ids: [1, 3] }, { others: [1, 2] }, { owner: { id: 1 } }, { owner: { id: 3, name: 'a' } }])('accepts %j', (value) => {
+    expect(Int64RefChecks.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ ids: [1, 2] }, { others: [1, 3] }, { owner: { id: 3 } }])('rejects %j', (value) => {
+    expect(Int64RefChecks.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('int64-inner-checks: a not, an if and a contains read the bigint (#761)', () => {
+  it.each([{}, { id: 3 }, { id: '3' }, { size: 1 }, { size: 10 }, { parent: 4 }, { parent: null }, { items: [1, 3] }, { owner: { id: 1 } }, { owner: { id: 3, name: 'a' } }])('accepts %j', (value) => {
+    expect(Int64InnerChecks.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ id: 1 }, { id: '2' }, { size: 15 }, { parent: 3 }, { items: [1, 2] }, { owner: { id: 3 } }])('rejects %j', (value) => {
+    expect(Int64InnerChecks.safeParse(value).success).toBe(false)
+  })
+})
+
 describe('zod fixtures: discriminator-own-values runtime', () => {
   it.each([{ type: 'eq', key: 'k' }, { type: 'ne', key: 'k' }, { type: 'and' }, { type: 'or' }])("accepts %j, whose type is a member's own value", (value) => {
     expect(DiscriminatorOwnValuesFilter.safeParse(value).success).toBe(true)
@@ -1434,6 +1516,16 @@ describe('unevaluated-union (#381)', () => {
     { beside: { a: 'x' } },
   ])('rejects %j', (value) => {
     expect(passes(value)).toBe(false)
+  })
+})
+
+describe('type-list: a list of types with an array or an object takes each of them (#760)', () => {
+  it.each([{}, { tags: 'ab' }, { tags: ['a'] }, { owner: { name: 'a' } }, { owner: 'a' }, { owner: null }, { limit: 1 }, { limit: '' }, { node: [1] }, { node: { id: 1 } }])('accepts %j', (value) => {
+    expect(TypeList.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ tags: 'a' }, { tags: [1] }, { tags: 1 }, { owner: {} }, { owner: 1 }, { limit: 0 }, { limit: true }, { node: ['a'] }, { node: {} }, { node: 'a' }])('rejects %j', (value) => {
+    expect(TypeList.safeParse(value).success).toBe(false)
   })
 })
 
@@ -1948,6 +2040,69 @@ describe('conditional-scalar: if / then / else hold on a string, a number and an
 
   it.each([{ code: 'a' }, { code: '' }, { level: 11 }, { level: 4 }, { tags: [] }])('rejects %j', (value) => {
     expect(ScalarConditionals.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('conditional-untyped: if / then / else hold for a value of any type (#723)', () => {
+  it.each([{}, { amount: '12' }, { amount: 0 }, { size: 'xl' }, { size: 1 }, { note: 'ab' }, { note: 1 }, { note: null }, { contact: 'a' }, { contact: { phone: '110' } }])('accepts %j', (value) => {
+    expect(UntypedConditionals.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ amount: 'a' }, { amount: '' }, { amount: -1 }, { amount: true }, { size: 20 }, { size: 'm' }, { note: 'a' }, { contact: {} }, { contact: { phone: '1' } }, { contact: 1 }])('rejects %j', (value) => {
+    expect(UntypedConditionals.safeParse(value).success).toBe(false)
+  })
+
+  const message = (value: unknown) => {
+    const result = UntypedConditionals.safeParse(value)
+    return result.success ? 'ok' : result.error.issues.map((issue) => issue.message).join('; ')
+  }
+
+  it.each<[unknown, string]>([
+    [{ amount: 'a' }, 'digits only'],
+    [{ amount: -1 }, 'not below zero'],
+  ])('%j reports %j', (value, expected) => {
+    expect(message(value)).toBe(expected)
+  })
+})
+
+describe('not-beside-combinator: a not holds with the combinator beside it (#723)', () => {
+  it.each([{}, { code: 'admin' }, { code: 1 }, { name: 'ab' }, { pet: { meow: 'm' } }, { pet: { bark: 'b', age: 1 } }, { id: 1 }, { id: true }])('accepts %j', (value) => {
+    expect(Exclusions.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ code: 'root' }, { code: true }, { name: 'xy' }, { name: 'a' }, { pet: { meow: 'm', moo: 1 } }, { pet: {} }, { id: 0 }, { id: false }, { id: 'a' }])('rejects %j', (value) => {
+    expect(Exclusions.safeParse(value).success).toBe(false)
+  })
+
+  const message = (value: unknown) => {
+    const result = Exclusions.safeParse(value)
+    return result.success ? 'ok' : result.error.issues.map((issue) => issue.message).join('; ')
+  }
+
+  it.each<[unknown, string]>([
+    [{ pet: { meow: 'm', moo: 1 } }, 'a cow is no pet'],
+  ])('%j reports %j', (value, expected) => {
+    expect(message(value)).toBe(expected)
+  })
+})
+
+describe('wire-checks: a keyword that holds a schema checks the value read from the text (#724)', () => {
+  it.each([{}, {page: '3'}, {size: '9'}, {size: '15'}, {tags: ['x', 'y']}, {ids: ['1', '7']}, {limit: '1'}, {limit: 'true'}, {from: '1', to: '7'}, {to: '1'}])('accepts %j', (value) => {
+    expect(WireChecks.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{page: '1'}, {page: 'x'}, {size: '11'}, {tags: ['x']}, {ids: ['1', '2']}, {limit: '0'}, {from: '1', to: '1'}])('rejects %j', (value) => {
+    expect(WireChecks.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('not-only-ref: a not that is only a $ref refuses what the definition takes (#725)', () => {
+  it.each([{}, { name: 'abc' }, { level: 'abc' }, { size: 3 }, { size: 'a' }, { owner: { nick: 'abc' } }, { owner: { nick: null } }])('accepts %j', (value) => {
+    expect(NotOnlyRef.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ name: 'ab' }, { level: 'a' }, { size: 2 }, { owner: { nick: 'ab' } }])('rejects %j', (value) => {
+    expect(NotOnlyRef.safeParse(value).success).toBe(false)
   })
 })
 

@@ -12,8 +12,8 @@ import type { JSONSchema } from '../parser/index.js'
 import { normalizeTypes, safeDecode } from '../utils/index.js'
 import { isPlainIntegerMember } from './all-of.js'
 import { bigintValueLiteral } from './bigint.js'
-import { schemaConstName } from './document.js'
-import { makeSafeKey, toPascalCase } from './identifier.js'
+import { schemaConstNamer } from './document.js'
+import { makeSafeKey } from './identifier.js'
 import { arrayElementOf } from './schema.js'
 import { tupleShape } from './tuple.js'
 import { jsLiteral } from './value.js'
@@ -28,6 +28,8 @@ export type TypeFlavour = {
   readonly omitsProto?: boolean
   /** The type a definition is read as, given the `const` it is declared as (`NameSchema`). */
   readonly refType: (constName: string) => string
+  /** The `const` each definition is declared as, where a document's plan gives them. */
+  readonly constNames?: ReadonlyMap<string, string> | undefined
 }
 
 /**
@@ -58,17 +60,16 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
 
   if (schema.$ref) {
     if (isRootRef(schema.$ref)) return flavour.inferRoot(rootName)
+    const toName = schemaConstNamer(false, flavour.constNames)
     for (const prefix of DEFINITION_REF_PREFIXES) {
       if (schema.$ref.startsWith(prefix)) {
-        return flavour.refType(
-          schemaConstName(toPascalCase(safeDecode(schema.$ref.slice(prefix.length)))),
-        )
+        return flavour.refType(toName(safeDecode(schema.$ref.slice(prefix.length))))
       }
     }
     if (schema.$ref.startsWith('#')) {
       const refName = safeDecode(schema.$ref.slice(1))
       if (refName === '') return flavour.inferRoot(rootName)
-      if (!refName.includes('/')) return flavour.refType(schemaConstName(toPascalCase(refName)))
+      if (!refName.includes('/')) return flavour.refType(toName(refName))
     }
     return 'unknown'
   }

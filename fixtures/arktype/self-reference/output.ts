@@ -1,10 +1,18 @@
-import { type } from 'arktype'
+import { scope } from 'arktype'
 
-export const Schema = type({ 'children?': 'Schema[]' }).and(
-  type('object').narrow(
-    (data, ctx) =>
-      (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
-  ),
-)
+const types = scope({
+  Schema: [
+    { 'children?': 'Schema[]' },
+    '&',
+    [
+      'object',
+      ':',
+      (data, ctx) =>
+        (!globalThis.Array.isArray(data) && typeof data !== 'function') || ctx.mustBe('an object'),
+    ],
+  ],
+}).export()
+
+export const Schema = types.Schema
 
 export type Schema = typeof Schema.infer

@@ -2,6 +2,8 @@ import { type } from 'arktype'
 import { describe, expect, it } from 'vite-plus/test'
 import { BoundsSchema as LibraryErrors } from '../library-errors/output.ts'
 import { ConditionalsSchema as ScalarConditionals } from '../conditional-scalar/output.ts'
+import { LimitsSchema as UntypedConditionals } from '../conditional-untyped/output.ts'
+import { ExclusionsSchema as Exclusions } from '../not-beside-combinator/output.ts'
 import { NotsSchema as NotKeywords } from '../not-keywords/output.ts'
 import { OrderSchema as FalseSchema } from '../false-schema/output.ts'
 import { ContactsSchema as Contacts } from '../not-beside-keywords/output.ts'
@@ -11,6 +13,9 @@ import { ContactSchema as Contact } from '../oneof-beside-anyof/output.ts'
 import { BatchSchema as UniqueBatch } from '../unique-items-equality/output.ts'
 import { OrderSchema as UnevaluatedOrder } from '../unevaluated-items-array/output.ts'
 import { LengthsSchema as CodePointLengths } from '../string-length-code-points/output.ts'
+import { OrderSchema as RootNameCollision } from '../root-name-collision/output.ts'
+import { EnvelopeSchema as RootNameDistinct } from '../root-name-distinct/output.ts'
+import { NodeSchema as RootNameCollisionCyclic } from '../root-name-collision-cyclic/output.ts'
 import { NodeSchema as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { DocumentSchema as ScopeUnionLarge } from '../scope-union-large/output.ts'
 import { RequestSchema as DefaultInUnion } from '../default-in-union/output.ts'
@@ -53,6 +58,10 @@ import { MaybeStringSchema as MaybeString } from '../nullable-default/output.ts'
 import { Schema as NullableLongEnum } from '../nullable-long-enum/output.ts'
 import { ShapeSchema as OneofShape } from '../oneof/output.ts'
 import { PatternBagSchema as PatternBag } from '../pattern-properties/output.ts'
+import { OrderSchema as Int64InnerChecks } from '../int64-inner-checks/output.ts'
+import { FilterSchema as WireAllOfConditions } from '../wire-all-of-conditions/output.ts'
+import { SearchSchema as WireAllOfRoot } from '../wire-all-of-root/output.ts'
+import { BatchSchema as Int64RefChecks } from '../int64-ref-checks/output.ts'
 import { TupleSchema as Tuple } from '../prefix-items-unevaluated/output.ts'
 import { ConfigSchema as ReadonlyConfig } from '../readonly/output.ts'
 import { OrganizationSchema as ScopeMetadataOrganization } from '../scope-metadata/output.ts'
@@ -64,12 +73,15 @@ import { BesideSchema as UnionBesideType } from '../union-beside-type/output.ts'
 import { ConditionalSchema as Conditional } from '../conditional-beside/output.ts'
 import { AmountsSchema as Amounts } from '../allof-int64-integer/output.ts'
 import { OrderSchema as DecodedChecksOrder } from '../allof-decoded-checks/output.ts'
+import { QuerySchema as WireScopeChecks } from '../wire-scope-checks/output.ts'
+import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
 import { BatchSchema as Batch } from '../ref-array-items/output.ts'
 import { RefSiblingsSchema as RefSiblings } from '../ref-siblings/output.ts'
 import { QuerySchema as WireUnionRefMorph } from '../wire-union-ref-morph/output.ts'
 import { UntypedSchema as Untyped } from '../untyped-keywords/output.ts'
 import { TypedInheritedSchema as TypedInherited } from '../required-inherited-typed/output.ts'
 import { Schema as SimpleSchema } from '../simple/output.ts'
+import { SearchSchema as TypeList } from '../type-list/output.ts'
 import { QuerySchema as WireQuery } from '../wire-query/output.ts'
 import { QuerySchema as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
 import { QuerySchema as WireAllOfDefault } from '../wire-allof-default/output.ts'
@@ -94,6 +106,7 @@ import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/out
 import { FilterSchema as ParamDeepObjectFilter } from '../param-deep-object/output.ts'
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
 import { OrderSchema as SplitNestedOrder } from '../split-nested/output.ts'
+import { PostSchema as WrappedDefinitions } from '../scope-wrapped-definitions/output.ts'
 import { UserSchema as SplitRefsUser } from '../split-refs/output.ts'
 import { UserSchema as TitleUser } from '../title/output.ts'
 import { AccountSchema as Account } from '../write-only-password/output.ts'
@@ -106,6 +119,8 @@ import { ProtoSchema as Proto } from '../proto-key/output.ts'
 import { BoxSchema as ReadonlyScope } from '../readonly-scope/output.ts'
 import { OptionalSchema as OptionalInherited } from '../optional-inherited-key/output.ts'
 import { OpenSchema as OpenObjectKeys } from '../open-object-keys/output.ts'
+import { FolderSchema as ReadonlyRootCycle } from '../readonly-root-cycle/output.ts'
+import { Schema as SelfReference } from '../self-reference/output.ts'
 import { KeysSchema as AllofUnicodeKeys } from '../allof-unicode-keys/output.ts'
 import { SiblingsSchema as SiblingObjectKeys } from '../sibling-object-keys/output.ts'
 import { BesideSchema as Beside } from '../combinator-beside/output.ts'
@@ -140,6 +155,36 @@ describe('root-ref-in-definition: `#` in a definition names the document, not th
     [{ kind: 'twig' }, false],
   ])('takes %j: %s', (value, expected) => {
     expect(!(RootRefInDefinition(value) instanceof type.errors)).toBe(expected)
+  })
+})
+
+describe('root-name-collision: a title that spells the const of a definition changes no value (#717)', () => {
+  describe.each([
+    ['OrderSchema', RootNameCollision],
+    ['Envelope', RootNameDistinct],
+  ])('titled %s', (_, schema) => {
+    it.each<[unknown, unknown]>([
+      [{}, null],
+      [{ order: 42 }, null],
+      [{ order: { note: 10 } }, null],
+      [{ order: { note: 'ok' } }, { order: { note: 'ok' } }],
+    ])('reads %j as %j', (value, expected) => {
+      const result = schema(value)
+      expect(result instanceof type.errors ? null : result).toStrictEqual(expected)
+    })
+  })
+})
+
+describe('root-name-collision-cyclic: the root and the definition refer to each other (#717)', () => {
+  it.each<[unknown, boolean]>([
+    [{ first: { value: 1 } }, true],
+    [{ first: { value: 1, next: { value: 2 }, list: { first: { value: 3 } } } }, true],
+    // `next` is the definition and `list` the root: neither is read as the other.
+    [{ first: { value: 1, next: { first: { value: 2 } } } }, false],
+    [{ first: { value: 1, list: { value: 2 } } }, false],
+    [{ value: 1 }, false],
+  ])('takes %j: %s', (value, expected) => {
+    expect(!(RootNameCollisionCyclic(value) instanceof type.errors)).toBe(expected)
   })
 })
 
@@ -1345,6 +1390,46 @@ describe('unevaluated-branches', () => {
   })
 })
 
+describe('wire-all-of-conditions: a not and an if in an allOf check the value read (#762)', () => {
+  it.each([{}, { page: '1' }, { size: '15' }, { from: '4' }, { from: '10' }, { id: '3' }, { level: '15' }, { level: 'true' }, { tags: ['1', '2'] }])('accepts %j', (value) => {
+    expect(!(WireAllOfConditions(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ page: '3' }, { size: '3' }, { size: '11' }, { from: '1' }, { from: '5' }, { from: '11' }, { id: '2' }, { level: '11' }, { tags: ['1', '3'] }])('rejects %j', (value) => {
+    expect(!(WireAllOfConditions(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('wire-all-of-root: an if in the allOf of the parameters checks the values read (#762)', () => {
+  it.each([{}, { page: '1' }, { page: '2', sort: 'name' }])('accepts %j', (value) => {
+    expect(!(WireAllOfRoot(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ page: '2' }, { page: 'a', sort: 'name' }, { page: '1', cursor: 'x' }])('rejects %j', (value) => {
+    expect(!(WireAllOfRoot(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('int64-ref-checks: a check reads an int64 behind a $ref (#761)', () => {
+  it.each([{}, { ids: [1, 3] }, { others: [1, 2] }, { owner: { id: 1 } }, { owner: { id: 3, name: 'a' } }])('accepts %j', (value) => {
+    expect(!(Int64RefChecks(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ ids: [1, 2] }, { others: [1, 3] }, { owner: { id: 3 } }])('rejects %j', (value) => {
+    expect(!(Int64RefChecks(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('int64-inner-checks: a not, an if and a contains read the bigint (#761)', () => {
+  it.each([{}, { id: 3 }, { id: '3' }, { size: 1 }, { size: 10 }, { parent: 4 }, { parent: null }, { items: [1, 3] }, { owner: { id: 1 } }, { owner: { id: 3, name: 'a' } }])('accepts %j', (value) => {
+    expect(!(Int64InnerChecks(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ id: 1 }, { id: '2' }, { size: 15 }, { parent: 3 }, { items: [1, 2] }, { owner: { id: 3 } }])('rejects %j', (value) => {
+    expect(!(Int64InnerChecks(value) instanceof type.errors)).toBe(false)
+  })
+})
+
 describe('wire-query nullable array (#155)', () => {
   it.each([
     ['a', ['a']],
@@ -1578,6 +1663,26 @@ describe('sibling-object-keys (#179)', () => {
   })
 })
 
+describe('wire-scope-checks: the same in a scope (#724)', () => {
+  it.each([{tags: ['x', 'y']}, {names: ['x']}, {names: ['x', 'y']}, {from: '1', to: '7'}, {to: '1'}])('accepts %j', (value) => {
+    expect(!(WireScopeChecks(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{tags: ['x']}, {names: ['x', 'y', 'z']}, {names: ['abcd']}, {from: '1', to: '1'}])('rejects %j', (value) => {
+    expect(!(WireScopeChecks(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('wire-checks: a keyword that holds a schema checks the value read from the text (#724)', () => {
+  it.each([{}, {page: '3'}, {size: '9'}, {size: '15'}, {tags: ['x', 'y']}, {ids: ['1', '7']}, {limit: '1'}, {limit: 'true'}, {from: '1', to: '7'}, {to: '1'}])('accepts %j', (value) => {
+    expect(!(WireChecks(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{page: '1'}, {page: 'x'}, {size: '11'}, {tags: ['x']}, {ids: ['1', '2']}, {limit: '0'}, {from: '1', to: '1'}])('rejects %j', (value) => {
+    expect(!(WireChecks(value) instanceof type.errors)).toBe(false)
+  })
+})
+
 describe('optional-inherited-key (#182)', () => {
   const passes = (value: unknown) => !(OptionalInherited(value) instanceof type.errors)
   it.each([{}, { name: 'a' }, { toString: 'x', valueOf: 1 }])('accepts %j', (value) => {
@@ -1717,6 +1822,16 @@ describe('wire-scope-enum: an enum read from text is held to a not and an if in 
 
   it.each([{ level: '1' }, { level: '2' }, { level: '4' }, { step: '1' }])('rejects %j', (value) => {
     expect(WireScopeEnumQuery(value)).toBeInstanceOf(type.errors)
+  })
+})
+
+describe('type-list: a list of types with an array or an object takes each of them (#760)', () => {
+  it.each([{}, { tags: 'ab' }, { tags: ['a'] }, { owner: { name: 'a' } }, { owner: 'a' }, { owner: null }, { limit: 1 }, { limit: '' }, { node: [1] }, { node: { id: 1 } }])('accepts %j', (value) => {
+    expect(!(TypeList(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ tags: 'a' }, { tags: [1] }, { tags: 1 }, { owner: {} }, { owner: 1 }, { limit: 0 }, { limit: true }, { node: ['a'] }, { node: {} }, { node: 'a' }])('rejects %j', (value) => {
+    expect(!(TypeList(value) instanceof type.errors)).toBe(false)
   })
 })
 
@@ -2000,6 +2115,16 @@ describe('wire-default-reader: a default beside a $ref, an allOf or an array (#4
   })
 })
 
+describe('scope-wrapped-definitions: a branded or readonly definition is checked where it is named (#727)', () => {
+  it.each([{}, { tags: ['a'] }, { author: { name: 'n', tags: [] } }, { related: [1] }])('accepts %j', (value) => {
+    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ tags: [''] }, { author: {} }, { author: { name: 'n', tags: [1] } }, { related: ['a'] }])('rejects %j', (value) => {
+    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(false)
+  })
+})
+
 describe('wire-const-union-ref-enum: a $ref or one-value enum member reads as its const (#421)', () => {
   it('reads each text as the first member that takes it', () => {
     expect(
@@ -2031,6 +2156,16 @@ describe('wire-const-union-mixed: a union of consts and other members reads in m
   it('refuses a text no member reads', () => {
     expect(WireConstUnionMixed({ level: '2' }) instanceof type.errors).toBe(true)
     expect(WireConstUnionMixed({ flag: '2' }) instanceof type.errors).toBe(true)
+  })
+})
+
+describe('scope-wrapped-definitions: a branded or readonly definition is checked where it is named (#727)', () => {
+  it.each([{}, { tags: ['a'] }, { author: { name: 'n', tags: [] } }, { related: [1] }])('accepts %j', (value) => {
+    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ tags: [''] }, { author: {} }, { author: { name: 'n', tags: [1] } }, { related: ['a'] }])('rejects %j', (value) => {
+    expect(!(WrappedDefinitions(value) instanceof type.errors)).toBe(false)
   })
 })
 
@@ -2307,6 +2442,26 @@ describe('allof-decoded-checks: a keyword beside a 64-bit reference reads the de
   })
 })
 
+describe('readonly-root-cycle: so does one with the readonly option (#726)', () => {
+  it.each([{ name: 'a' }, { name: 'a', folders: [{ name: 'b' }] }])('accepts %j', (value) => {
+    expect(!(ReadonlyRootCycle(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{}, { name: 'a', folders: [{ name: '' }] }])('rejects %j', (value) => {
+    expect(!(ReadonlyRootCycle(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('self-reference: a root that refers to itself loads (#726)', () => {
+  it.each([{}, { children: [] }, { children: [{ children: [] }] }])('accepts %j', (value) => {
+    expect(!(SelfReference(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ children: [1] }, { children: [{ children: 1 }] }])('rejects %j', (value) => {
+    expect(!(SelfReference(value) instanceof type.errors)).toBe(false)
+  })
+})
+
 describe('ref-array-items: an array beside a $ref applies with the reference (#432)', () => {
   it.each([
     [{ ids: [1, 2] }, true],
@@ -2387,6 +2542,50 @@ describe('conditional-scalar: if / then / else hold on a string, a number and an
 
   it.each([{ code: 'a' }, { code: '' }, { level: 11 }, { level: 4 }, { tags: [] }])('rejects %j', (value) => {
     expect(!(ScalarConditionals(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('conditional-untyped: if / then / else hold for a value of any type (#723)', () => {
+  it.each([{}, { amount: '12' }, { amount: 0 }, { size: 'xl' }, { size: 1 }, { note: 'ab' }, { note: 1 }, { note: null }, { contact: 'a' }, { contact: { phone: '110' } }])('accepts %j', (value) => {
+    expect(!(UntypedConditionals(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ amount: 'a' }, { amount: '' }, { amount: -1 }, { amount: true }, { size: 20 }, { size: 'm' }, { note: 'a' }, { contact: {} }, { contact: { phone: '1' } }, { contact: 1 }])('rejects %j', (value) => {
+    expect(!(UntypedConditionals(value) instanceof type.errors)).toBe(false)
+  })
+
+  const message = (value: unknown) => {
+    const out = UntypedConditionals(value)
+    return out instanceof type.errors ? out.summary : 'ok'
+  }
+
+  it.each<[unknown, string]>([
+    [{ amount: 'a' }, 'amount must be digits only (was "a")'],
+    [{ amount: -1 }, 'amount must be not below zero (was -1)'],
+  ])('%j reports %j', (value, expected) => {
+    expect(message(value)).toBe(expected)
+  })
+})
+
+describe('not-beside-combinator: a not holds with the combinator beside it (#723)', () => {
+  it.each([{}, { code: 'admin' }, { code: 1 }, { name: 'ab' }, { pet: { meow: 'm' } }, { pet: { bark: 'b', age: 1 } }, { id: 1 }, { id: true }])('accepts %j', (value) => {
+    expect(!(Exclusions(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ code: 'root' }, { code: true }, { name: 'xy' }, { name: 'a' }, { pet: { meow: 'm', moo: 1 } }, { pet: {} }, { id: 0 }, { id: false }, { id: 'a' }])('rejects %j', (value) => {
+    expect(!(Exclusions(value) instanceof type.errors)).toBe(false)
+  })
+
+  const message = (value: unknown) => {
+    const out = Exclusions(value)
+    return out instanceof type.errors ? out.summary : 'ok'
+  }
+
+  it.each<[unknown, string]>([
+    // ArkType reports what each member of a union misses.
+    [{ pet: { meow: 'm', moo: 1 } }, 'pet.bark must be a string (was missing) or pet must be a cow is no pet (was {"meow":"m","moo":1})'],
+  ])('%j reports %j', (value, expected) => {
+    expect(message(value)).toBe(expected)
   })
 })
 

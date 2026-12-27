@@ -7,6 +7,8 @@ import {
   readsRecordKeys,
 } from '../../../guard/index.js'
 import {
+  onBigints,
+  onReadValue,
   makeOwnKey,
   nestedIssueMessageWrap,
   refTarget,
@@ -59,6 +61,15 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
 
   const schema = withoutShadowedUnevaluated(input)
   if (hasCombinator(schema)) return zod(schema, rootName, isZod, options)
+
+  /** A schema that checks a value the object has read, a parameter's text included. */
+  function readValue(schemaOfValue: JSONSchema) {
+    const [member, memberOptions] = onReadValue(
+      onBigints(schemaOfValue, schema, options?.definitions),
+      options,
+    )
+    return zod(member, rootName, isZod, memberOptions)
+  }
 
   const errorMessage = schema['x-error-message']
   const errorArg = zodErrorPart(errorMessage)
@@ -175,7 +186,7 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
     cyclicRefs !== undefined &&
     [...walkSchema(propSchema)].some((node) => {
       if (typeof node.$ref !== 'string') return false
-      const target = refTarget(node.$ref, rootName, isZod, options?.openapi)
+      const target = refTarget(node.$ref, rootName, isZod, options)
       return target.kind === 'lazy' && cyclicRefs.has(target.name)
     })
   const props = Object.entries(properties)
@@ -246,7 +257,7 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
     ? Object.entries(schema.dependentSchemas)
         .filter(([key]) => isReadKey(key))
         .map(([key, subSchema]) => {
-          const subZod = zod(subSchema, rootName, isZod, options)
+          const subZod = readValue(subSchema)
           return `.refine((val)=>!${ownKeyCheck('val', key)}||${subZod}.safeParse(val).success${depSchErrorArg})`
         })
         .join('')
@@ -255,9 +266,9 @@ export function object(input: JSONSchema, rootName: string, isZod: boolean, opti
   const ifThenElse = (() => {
     // A `false` branch is a schema too: one no value meets.
     if (schema.if === undefined) return ''
-    const ifS = zod(schema.if, rootName, isZod, options)
-    const thenS = schema.then === undefined ? undefined : zod(schema.then, rootName, isZod, options)
-    const elseS = schema.else === undefined ? undefined : zod(schema.else, rootName, isZod, options)
+    const ifS = readValue(schema.if)
+    const thenS = schema.then === undefined ? undefined : readValue(schema.then)
+    const elseS = schema.else === undefined ? undefined : readValue(schema.else)
     if (!thenS && !elseS) return ''
     const ifMessage = schema['x-if-message']
     const thenMessage = schema['x-then-message'] ?? ifMessage

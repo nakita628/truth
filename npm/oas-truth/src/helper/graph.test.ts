@@ -140,6 +140,27 @@ describe('makeCyclicType', () => {
     )
   })
 
+  // A `not` or `unevaluatedProperties` beside a combinator is checked on the value that was sent,
+  // ahead of the combinator, so the input there is any value (#723).
+  it.each<[string, object]>([
+    ['a not', { not: { type: 'object', required: ['bark'] } }],
+    ['unevaluatedProperties', { unevaluatedProperties: false }],
+  ])('takes any value on the input side of a combinator with %s beside it', (_, beside) => {
+    const node = {
+      type: 'object',
+      properties: {
+        child: { anyOf: [ref('Node'), { type: 'null' }], ...beside },
+        peer: { anyOf: [ref('Node'), { type: 'null' }] },
+      },
+    } as never
+    expect(makeCyclicType('Node', 'NodeInput', node, infer, false, { defaultSide: 'input' })).toBe(
+      'type NodeInput={"child"?:unknown;"peer"?:(NodeInput|null)}',
+    )
+    expect(makeCyclicType('Node', 'NodeType', node, infer, false, { defaultSide: 'output' })).toBe(
+      'type NodeType={"child"?:(NodeType|null);"peer"?:(NodeType|null)}',
+    )
+  })
+
   it('marks properties and arrays readonly', () => {
     expect(
       makeCyclicType(
