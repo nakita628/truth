@@ -320,22 +320,11 @@ export function isDefaultOnlyMember(schema: JSONSchema) {
 }
 
 /**
- * An `allOf` member that only carries a `const`.
- *
- * The other members already describe the shape; a lone `const` would narrow it to a
- * single value in a way none of the target libraries express as an intersection, so it is
- * dropped rather than emitted.
- */
-export function isConstOnlyMember(schema: JSONSchema) {
-  return Object.keys(schema).length === 1 && schema.const !== undefined
-}
-
-/**
  * True for an `allOf` member that carries no shape of its own — the ones every generator
  * filters out before intersecting what is left.
  */
 export function isShapelessMember(schema: JSONSchema) {
-  return isNullTypeMember(schema) || isDefaultOnlyMember(schema) || isConstOnlyMember(schema)
+  return isNullTypeMember(schema) || isDefaultOnlyMember(schema)
 }
 
 // ── Emitted source ───────────────────────────────────────────────────────
