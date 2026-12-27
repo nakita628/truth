@@ -1,0 +1,60 @@
+{
+  "title": "Search",
+  "type": "object",
+  "properties": {
+    "tags": {
+      "type": [
+        "array",
+        "string"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "minLength": 2
+    },
+    "owner": {
+      "type": [
+        "object",
+        "string",
+        "null"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "limit": {
+      "type": [
+        "string",
+        "integer"
+      ],
+      "minimum": 1
+    },
+    "node": {
+      "$ref": "#/$defs/Node"
+    }
+  },
+  "$defs": {
+    "Node": {
+      "type": [
+        "object",
+        "array"
+      ],
+      "items": {
+        "type": "integer"
+      },
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

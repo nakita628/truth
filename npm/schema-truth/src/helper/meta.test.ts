@@ -326,19 +326,16 @@ describe('typeboxDefaultOpt reads properties and items as emitted (#127)', () =>
         properties: { n: { type: ['integer', 'string'] } },
         default: { n: 5 },
       },
-      ['default:{"n":"5"}'],
+      ['default:{"n":5}'],
     ],
-    [
-      { type: 'array', items: { type: ['integer', 'string'] }, default: [5, 6] },
-      ['default:["5","6"]'],
-    ],
+    [{ type: 'array', items: { type: ['integer', 'string'] }, default: [5, 6] }, ['default:[5,6]']],
     [
       {
         type: 'array',
         items: { type: 'object', properties: { n: { type: ['integer', 'string'] } } },
         default: [{ n: 5 }],
       },
-      ['default:[{"n":"5"}]'],
+      ['default:[{"n":5}]'],
     ],
   ])('%o → %o', (schema, expected) => {
     expect(typeboxDefaultOpt(schema)).toStrictEqual(expected)
@@ -391,7 +388,7 @@ describe('typeboxDefaultOpt reads a definition as emitted wherever the default r
         properties: { x: { $ref: '#/$defs/A' } },
         default: { x: { b: { n: 5 } } },
       },
-      ['default:{"x":{"b":{"n":"5"}}}'],
+      ['default:{"x":{"b":{"n":5}}}'],
     ],
     [
       'with a sibling that reads the other definition first',
@@ -400,12 +397,12 @@ describe('typeboxDefaultOpt reads a definition as emitted wherever the default r
         properties: { y: { $ref: '#/$defs/B' }, x: { $ref: '#/$defs/A' } },
         default: { x: { b: { n: 5 } } },
       },
-      ['default:{"x":{"b":{"n":"5"}}}'],
+      ['default:{"x":{"b":{"n":5}}}'],
     ],
     [
       'through a recursive definition',
       { $ref: '#/$defs/Node', default: { v: 5, children: [{ v: 6 }] } },
-      ['default:{"v":"5","children":[{"v":"6"}]}'],
+      ['default:{"v":5,"children":[{"v":6}]}'],
     ],
   ])('%s', (_, schema, expected) => {
     expect(typeboxDefaultOpt(schema, false, definitions)).toStrictEqual(expected)
@@ -420,9 +417,9 @@ describe('typeboxDefaultOpt reads a default as TypeBox emits it at every depth (
       ['default:[4]'],
     ],
     [
-      'a record of the first type TypeBox reads',
+      'a record of a list of types',
       { type: 'object', additionalProperties: { type: ['integer', 'string'] }, default: { a: 1 } },
-      ['default:{"a":"1"}'],
+      ['default:{"a":1}'],
     ],
     [
       'a nested Type.BigInt, which takes no number',
