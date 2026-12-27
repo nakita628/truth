@@ -62,13 +62,11 @@ describe('renderImport', () => {
 describe('toExpressionParts', () => {
   it('returns the marker comments apart from the expression', () => {
     expect(
-      makeAdapter('typebox').toExpressionParts?.({ type: 'string', not: { const: 'x' } }),
-    ).toStrictEqual({
-      expression: 'Type.String()',
-      comments: [
-        '// FIXME: JSON Schema `not` is not enforced by this generator; TypeBox v1 has no runtime `Type.Not` and `Value.Check` ignores the keyword (the schema is generated without it)',
-      ],
-    })
+      makeAdapter('typebox').toExpressionParts?.({ type: 'boolean', not: { const: true } }, 'query')
+        .comments,
+    ).toStrictEqual([
+      '// FIXME: JSON Schema `not` is enforced on a string parameter only; TypeBox checks the text of any other parameter, not the value read from it',
+    ])
   })
 
   it.each(['zod', 'valibot', 'arktype', 'typebox', 'effect'] as const)(

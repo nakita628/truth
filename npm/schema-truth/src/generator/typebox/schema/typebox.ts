@@ -8,6 +8,7 @@ import {
   STRINGBOOL_TRUTHY_PATTERN,
 } from '../../../constants/index.js'
 import {
+  hasCombinator,
   hasNumericKeyword,
   hasStringKeyword,
   isDeepLocalPointer,
@@ -453,6 +454,69 @@ export function typebox(
     ]
     return opts.length === 0 ? 'Type.Never()' : `Type.Never({${opts.join(',')}})`
   }
+  const readonly = (v: string) => (options?.readonly ? `Type.Readonly(${v})` : v)
+  const hostRef = options?.ref
+  const childOptions = nestedTypeboxOptions(options)
+  const definitions = options?.definitions
+
+  if (schema.not) {
+    const { not: refused, ...withoutNot } = schema
+    const base = typebox(withoutNot, rootName, isTypebox, options)
+    const isTyped =
+      withoutNot.type !== undefined ||
+      base !== typeboxWrap(tbPrim('Type.Any', withoutNot, [], hostRef), withoutNot)
+    // TypeBox checks a `not` on the value that was sent. A parameter's text is the value of a
+    // string alone, so beside any other type the `not` is left out there.
+    const isText = isStringWireLocation(options?.paramIn)
+    const { paramIn: _wire, ...bodyOptions } = childOptions ?? {}
+    // Beside a scalar type, keywords with no type of their own are read as that type's.
+    const isScalar =
+      ['string', 'number', 'integer'].some((type) => withoutNot.type === type) &&
+      !isNullable(withoutNot) &&
+      isKeywordOnlyMember(refused)
+    const not = typebox(
+      isScalar && withoutNot.type !== undefined ? { ...refused, type: withoutNot.type } : refused,
+      rootName,
+      isTypebox,
+      bodyOptions,
+    )
+    // What is read as any value (an unknown keyword, a `format` with no type) is left out:
+    // refusing every value for a keyword no one checks would be worse.
+    if (
+      (isText && withoutNot.type !== 'string') ||
+      /^Type\.(?:Any|Unknown)\((?!\{not:)/u.test(not)
+    ) {
+      return isTyped
+        ? base
+        : typeboxWrap(
+            tbPrim('Type.Any', schema, messageOpt(schema['x-not-message']), hostRef),
+            schema,
+          )
+    }
+    if (!isTyped) {
+      return typeboxWrap(
+        tbPrim('Type.Any', schema, [`not:${not}`, ...messageOpt(schema['x-not-message'])], hostRef),
+        schema,
+      )
+    }
+    // An object stays a `Type.Object`, which `Type.Partial` and the like read.
+    const isObject =
+      withoutNot.type === 'object' &&
+      !hasCombinator(withoutNot) &&
+      withoutNot.enum === undefined &&
+      withoutNot.const === undefined &&
+      !isNullable(withoutNot)
+    if (isObject) {
+      return readonly(
+        typeboxWrap(object(schema, rootName, isTypebox, options), schema, definitions),
+      )
+    }
+    const message = schema['x-not-message']
+    const errorMessage =
+      message === undefined ? '' : `,errorMessage:{not:${JSON.stringify(message)}}`
+    return `Type.Intersect([${base},Type.Unsafe<unknown>({not:${not}${errorMessage}})])`
+  }
+
   // Object keywords beside a combinator hold the keys the node names.
   const isStringWireParam = isStringWireLocation(options?.paramIn) && schema['x-coerce'] !== false
   // On the wire the alternatives for other values coerce the text, so a union beside
@@ -501,10 +565,6 @@ export function typebox(
   }
   const split = isWireUnion ? undefined : objectBesideCombinator(schema, options?.definitions, true)
   if (split !== undefined) return typebox(split, rootName, isTypebox, options)
-  const readonly = (v: string) => (options?.readonly ? `Type.Readonly(${v})` : v)
-  const hostRef = options?.ref
-  const childOptions = nestedTypeboxOptions(options)
-  const definitions = options?.definitions
 
   // A name emitted inside `Type.Cyclic($defs, root)` can only be reached by
   // name — the peer `const` it would otherwise reference may be declared later
@@ -734,30 +794,6 @@ export function typebox(
             hostRef,
           )
     return typeboxWrap(baseResult, withMergedDefault, definitions)
-  }
-
-  if (schema.not) {
-    // TypeBox v1 does not expose a runtime `Type.Not(...)` constructor and
-    // `Value.Check` does not evaluate the JSON Schema `not` keyword, so only the
-    // keyword itself is dropped, and the omission is surfaced via a file-level marker
-    // in `index.ts`. The keywords beside `not` still hold, with or without a `type` among
-    // them (#653), and are generated with their own constraints; a bare `not` falls back to
-    // a permissive `Type.Any()`.
-    // `x-not-message` rides through `errorMessage` for ajv-compatible
-    // downstreams; TypeBox's own `Value.Check` will not surface it.
-    // oxlint-disable-next-line no-unused-vars -- the binding is how the rest pattern leaves `not` out
-    const { not: dropped, ...withoutNot } = schema
-    const base = typebox(withoutNot, rootName, isTypebox, options)
-    if (
-      withoutNot.type !== undefined ||
-      base !== typeboxWrap(tbPrim('Type.Any', withoutNot, [], hostRef), withoutNot)
-    ) {
-      return base
-    }
-    return typeboxWrap(
-      tbPrim('Type.Any', schema, messageOpt(schema['x-not-message']), hostRef),
-      schema,
-    )
   }
 
   if (schema.const !== undefined) {

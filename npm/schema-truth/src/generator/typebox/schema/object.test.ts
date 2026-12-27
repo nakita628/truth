@@ -205,7 +205,7 @@ describe('typebox propertyNames checks the keys (#134)', () => {
     ],
     [
       { pattern: '^a', not: { const: 'ab' } },
-      'Type.Object({},{propertyNames:Type.String({pattern:"^a"})})',
+      'Type.Object({},{propertyNames:Type.Intersect([Type.String({pattern:"^a"}),Type.Unsafe<unknown>({not:Type.Literal("ab")})])})',
     ],
     [{ enum: ['a', { b: 1 }] }, 'Type.Object({},{propertyNames:Type.Literal("a")})'],
     [{ const: 1 }, 'Type.Object({},{propertyNames:Type.Never()})'],

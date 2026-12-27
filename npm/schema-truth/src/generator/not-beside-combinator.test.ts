@@ -51,13 +51,12 @@ describe('a not beside a combinator (#723)', () => {
       'type("string | number").narrow((data: unknown) => !["a",true].includes(data as never))',
       'type("string").narrow((data, ctx) => globalThis.Array.from(data).length >= 1 || ctx.reject({ code: "minLength", rule: 1, actual: globalThis.String(globalThis.Array.from(data).length) })).narrow((data: unknown) => !type("string").narrow((data, ctx) => globalThis.Array.from(data).length <= 2 || ctx.reject({ code: "maxLength", rule: 2, actual: globalThis.String(globalThis.Array.from(data).length) })).allows(data)).describe("three letters or more")',
     ],
-    // TypeBox does not enforce `not`; the combinator beside it is what it generates.
     [
       'typebox',
       (schema) => typebox(schema),
-      'Type.Union([Type.String(),Type.Number()])',
-      'Type.Union([Type.String(),Type.Number()])',
-      'Type.String({minLength:1})',
+      'Type.Intersect([Type.Union([Type.String(),Type.Number()]),Type.Unsafe<unknown>({not:Type.Literal("a")})])',
+      'Type.Intersect([Type.Union([Type.String(),Type.Number()]),Type.Unsafe<unknown>({not:Type.Union([Type.Literal("a"),Type.Literal(true)])})])',
+      'Type.Intersect([Type.String({minLength:1}),Type.Unsafe<unknown>({not:Type.String({maxLength:2}),errorMessage:{not:"three letters or more"}})])',
     ],
   ])('%s checks what the combinator takes', (_, generate, ...expected) => {
     expect([generate(scalars), generate(listed), generate(joined)]).toStrictEqual(expected)

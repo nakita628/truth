@@ -34,6 +34,7 @@ import { LabelsSchema as RecordRequired } from '../record-required/output.ts'
 import { ClosedSchema as AdditionalBesideAllOf } from '../additional-beside-allof/output.ts'
 import { RefSiblingsSchema as RefSiblings } from '../ref-siblings/output.ts'
 import { UntypedSchema as Untyped } from '../untyped-keywords/output.ts'
+import { UploadSchema as NotUndeclaredKey } from '../not-undeclared-key/output.ts'
 import { DefaultsSchema as Defaults } from '../default-emitted/output.ts'
 import { SizesSchema as Sizes } from '../fixed-width-range/output.ts'
 import { MetadataSchema as Metadata } from '../pattern-hex/output.ts'
@@ -875,13 +876,23 @@ describe('length-message', () => {
 })
 
 
-describe('not (TypeBox v1 falls back to Type.Any() — accepts any input)', () => {
-  it('accepts strings (fallback to Type.Any)', () => {
-    expect(Value.Check(NotString, 'hello')).toBe(true)
+describe('not (TypeBox checks the keyword on the value)', () => {
+  it('rejects strings', () => {
+    expect(Value.Check(NotString, 'hello')).toBe(false)
   })
 
-  it('accepts non-strings (fallback to Type.Any)', () => {
+  it('accepts non-strings', () => {
     expect(Value.Check(NotString, 42)).toBe(true)
+  })
+})
+
+describe('not-undeclared-key: a not sees a key the object does not declare (#767)', () => {
+  it.each([{}, { file: { path: 'a' } }, { file: { path: 'a', size: 1 } }, { range: { from: 1, to: 2 } }, { owner: { id: 1 } }])('accepts %j', (value) => {
+    expect(Value.Check(NotUndeclaredKey, value)).toBe(true)
+  })
+
+  it.each([{ file: { url: 'b' } }, { range: { from: 1, to: 2, step: 1 } }, { owner: { id: 0 } }, { owner: { id: 1, name: 'a' } }, { legacy: true }])('rejects %j', (value) => {
+    expect(Value.Check(NotUndeclaredKey, value)).toBe(false)
   })
 })
 

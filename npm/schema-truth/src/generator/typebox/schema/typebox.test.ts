@@ -145,28 +145,60 @@ describe('typebox', () => {
     })
   })
 
-  describe('not (TypeBox v1 has no runtime Type.Not — the keyword is dropped)', () => {
+  describe('not (TypeBox checks the keyword on the value that was sent)', () => {
     it.concurrent.each<[JSONSchema, string]>([
-      [{ not: { type: 'string' } }, 'Type.Any()'],
-      [{ not: { type: 'integer' } }, 'Type.Any()'],
-      [{ not: { type: 'boolean' } }, 'Type.Any()'],
-      [{ not: { type: 'number' } }, 'Type.Any()'],
-      [{ not: { type: 'string' }, nullable: true }, 'Type.Union([Type.Any(),Type.Null()])'],
-      [{ not: { type: 'string' }, type: ['null'] }, 'Type.Null()'],
+      [{ not: { type: 'string' } }, 'Type.Any({not:Type.String()})'],
+      [{ not: { type: 'integer' } }, 'Type.Any({not:Type.Integer()})'],
+      [{ not: { type: 'boolean' } }, 'Type.Any({not:Type.Boolean()})'],
+      [{ not: { type: 'number' } }, 'Type.Any({not:Type.Number()})'],
+      [
+        { not: { type: 'string' }, nullable: true },
+        'Type.Union([Type.Any({not:Type.String()}),Type.Null()])',
+      ],
+      [
+        { not: { type: 'string' }, type: ['null'] },
+        'Type.Intersect([Type.Null(),Type.Unsafe<unknown>({not:Type.String()})])',
+      ],
       // #15: a `type` beside `not` is generated with its own constraints.
-      [{ type: 'string', minLength: 1, not: { pattern: 'x' } }, 'Type.String({minLength:1})'],
+      [
+        { type: 'string', minLength: 1, not: { const: 'x' } },
+        'Type.Intersect([Type.String({minLength:1}),Type.Unsafe<unknown>({not:Type.Literal("x")})])',
+      ],
       [
         { type: ['string', 'null'], maxLength: 96, not: { enum: ['root'] } },
-        'Type.Union([Type.String({maxLength:96}),Type.Null()])',
+        'Type.Intersect([Type.Union([Type.String({maxLength:96}),Type.Null()]),Type.Unsafe<unknown>({not:Type.Literal("root")})])',
       ],
-      [{ type: 'integer', not: { const: 0 } }, 'Type.Integer()'],
+      [
+        { type: 'integer', not: { const: 0 } },
+        'Type.Intersect([Type.Integer(),Type.Unsafe<unknown>({not:Type.Literal(0)})])',
+      ],
       [
         {
           not: { type: 'object', properties: { a: { type: 'string' } }, required: ['a'] },
         },
-        'Type.Any()',
+        'Type.Any({not:Type.Object({a:Type.String()})})',
       ],
-      [{ not: { enum: ['admin', 'root'] } }, 'Type.Any()'],
+      [
+        { not: { enum: ['admin', 'root'] } },
+        'Type.Any({not:Type.Union([Type.Literal("admin"),Type.Literal("root")])})',
+      ],
+      [
+        { type: 'object', properties: { a: {} }, not: { const: 1 }, 'x-not-message': 'no' },
+        'Type.Object({a:Type.Optional(Type.Any())},{not:Type.Literal(1),errorMessage:{not:"no"}})',
+      ],
+      [
+        { type: 'string', not: { const: 'a' }, 'x-not-message': 'no' },
+        'Type.Intersect([Type.String(),Type.Unsafe<unknown>({not:Type.Literal("a"),errorMessage:{not:"no"}})])',
+      ],
+      [{ not: { note: 1 } } as JSONSchema, 'Type.Any()'],
+      [
+        { type: 'integer', not: { minimum: 3 } },
+        'Type.Intersect([Type.Integer(),Type.Unsafe<unknown>({not:Type.Integer({minimum:3})})])',
+      ],
+      [
+        { anyOf: [{ type: 'string' }, { type: 'integer' }], not: { const: 'a' } },
+        'Type.Intersect([Type.Union([Type.String(),Type.Integer()]),Type.Unsafe<unknown>({not:Type.Literal("a")})])',
+      ],
     ])('typebox(%o) → %s', (input, expected) => {
       expect(typebox(input)).toBe(expected)
     })
@@ -863,7 +895,7 @@ describe('typebox', () => {
   describe('x-not-message', () => {
     it('rides through Type.Any errorMessage for ajv-compatible downstreams', () => {
       expect(typebox({ not: { type: 'number' }, 'x-not-message': 'cannot be number' })).toBe(
-        'Type.Any({errorMessage:"cannot be number"})',
+        'Type.Any({not:Type.Number(),errorMessage:"cannot be number"})',
       )
     })
   })
