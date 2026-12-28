@@ -30,6 +30,7 @@ import {
   isBigintWire,
 } from '../../../helper/bigint.js'
 import {
+  decodePointerToken,
   enumWithoutWrappedNull,
   foldAllOfMembers,
   isKeywordOnlyMember,
@@ -595,7 +596,7 @@ export function typebox(
       const toName = schemaConstNamer(options?.openapi, options?.constNames)
       for (const prefix of DEFINITION_REF_PREFIXES) {
         if (s.$ref?.startsWith(prefix)) {
-          return named(toName(safeDecode(s.$ref.slice(prefix.length))), s)
+          return named(toName(decodePointerToken(s.$ref.slice(prefix.length))), s)
         }
       }
       if (s.$ref?.startsWith('#')) {

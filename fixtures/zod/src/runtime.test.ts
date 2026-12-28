@@ -17,6 +17,7 @@ import { NodeSchema as RootNameCollisionCyclic } from '../root-name-collision-cy
 import { NodeSchema as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { SettingSchema as CompositeValues } from '../composite-values/output.ts'
 import { AccountHolderSchema as DefinitionNames } from '../definition-names/output.ts'
+import { OwnerSchema as EscapedRefNames } from '../ref-escaped-names/output.ts'
 import { LabelSchema as StringLiterals } from '../string-literals/output.ts'
 import { RankedSchema as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { UploadSchema as BinaryStringKeywords } from '../binary-string-keywords/output.ts'
@@ -577,6 +578,16 @@ describe('definition-names: a name that is no identifier reads its own definitio
   it.each([{ name: '' }, { code: '2' }, { home: 'A' }, { work: { street: 'A' } }, { tree: { children: [1] } }])('rejects %j', (rest) => {
     const value = { name: 'Ada', ...rest }
     expect(DefinitionNames.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('ref-escaped-names: ~1 and ~0 of a $ref are / and ~', () => {
+  it.each([{}, { pet: 'Rex' }, { code: 1 }, { flag: true }, { tree: { next: { next: {} } } }])('accepts %j', (value) => {
+    expect(EscapedRefNames.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ pet: 1 }, { code: 'a' }, { flag: 'a' }, { tree: { next: 1 } }])('rejects %j', (value) => {
+    expect(EscapedRefNames.safeParse(value).success).toBe(false)
   })
 })
 

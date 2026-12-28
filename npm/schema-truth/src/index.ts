@@ -21,6 +21,8 @@ export * from './helper/default.js'
 export * from './helper/identifier.js'
 export * from './helper/message.js'
 export { jsonLiteral } from './helper/value.js'
+// What oas-truth reads and writes the name in a `$ref` with.
+export { decodePointerToken, encodePointerToken } from './helper/pointer.js'
 // What oas-truth reads to write the types of a recursive component.
 export { isInputChecked } from './helper/unevaluated.js'
 // What an emitter module exported beside its emitter before a generator module had to hold

@@ -1,6 +1,7 @@
 import type { JSONSchema } from '../parser/index.js'
 import { ownValue } from '../utils/index.js'
 import { definitionRef } from './definition-ref.js'
+import { encodePointerToken } from './pointer.js'
 
 type Definitions = { readonly [name: string]: JSONSchema }
 
@@ -50,7 +51,7 @@ export function separatePolymorphicBases(definitions: Definitions) {
         allOf: subtypeSchema.allOf.map((member) => {
           const parts = member.$ref === undefined ? undefined : definitionRef(member.$ref)
           return parts?.name === name
-            ? { ...member, $ref: `${parts.prefix}${encodeURIComponent(baseName)}` }
+            ? { ...member, $ref: `${parts.prefix}${encodePointerToken(baseName)}` }
             : member
         }),
       }

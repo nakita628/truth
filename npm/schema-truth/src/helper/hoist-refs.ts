@@ -1,7 +1,7 @@
 import { isSchemaNode } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
-import { safeDecode } from '../utils/index.js'
 import { definitionRef } from './definition-ref.js'
+import { decodePointerToken, encodePointerToken } from './pointer.js'
 
 /** Keywords whose values are data, not schemas: a `$ref` string there is not a reference. */
 export const DATA_KEYWORDS: ReadonlySet<string> = new Set([
@@ -12,13 +12,9 @@ export const DATA_KEYWORDS: ReadonlySet<string> = new Set([
   'examples',
 ])
 
-function decodeToken(token: string) {
-  return safeDecode(token).replaceAll('~1', '/').replaceAll('~0', '~')
-}
-
 function resolvePointer(document: unknown, ref: string) {
   let node = document
-  for (const token of ref.slice(2).split('/').map(decodeToken)) {
+  for (const token of ref.slice(2).split('/').map(decodePointerToken)) {
     if (typeof node !== 'object' || node === null || !Object.hasOwn(node, token)) return undefined
     node = Reflect.get(node, token)
   }
@@ -82,12 +78,12 @@ export function hoistNestedRefs(schema: JSONSchema) {
   for (const pointer of pointers) {
     const target = resolvePointer(schema, pointer)
     if (!isSchemaNode(target)) continue
-    const tokens = pointer.slice(2).split('/').map(decodeToken)
+    const tokens = pointer.slice(2).split('/').map(decodePointerToken)
     const base = tokens.at(-1) ?? 'Definition'
     let name = base
     for (let index = 2; taken.has(name); index += 1) name = `${base}${index}`
     taken.add(name)
-    refs.set(pointer, `#/${container}/${encodeURIComponent(name)}`)
+    refs.set(pointer, `#/${container}/${encodePointerToken(name)}`)
     hoisted.push([name, target])
   }
   const rewritten = rewriteRefs(schema, refs)

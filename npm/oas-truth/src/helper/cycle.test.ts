@@ -103,14 +103,14 @@ describe('acyclicSchemas (#244)', () => {
       },
     ],
     [
-      'a key is escaped as a reference is read: percent-decoded, and split at a slash',
-      () => ({ 'a/b 50%': node() }),
+      'a key is written as a pointer writes it',
+      () => ({ 'a/b~1 50%': node() }),
       {
-        'a/b 50%': {
+        'a/b~1 50%': {
           type: 'object',
           properties: {
             name: { type: 'string' },
-            next: { $ref: '#/components/schemas/a%2Fb 50%25' },
+            next: { $ref: '#/components/schemas/a~1b~01%2050%25' },
           },
         },
       },

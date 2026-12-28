@@ -94,6 +94,132 @@ OwnerSchema: Type.Object({pet:Type.Optional(Type.Ref('MyPetSchema'))})
   })
 })
 
+// A JSON Pointer writes `/` as `~1` and `~` as `~0` (RFC 6901 §4). Read without that,
+// `#/$defs/pets~1dog` named `Pets1dog`, which nothing declares.
+describe('a $ref with an escaped slash or tilde names the definition it spells', () => {
+  const document: JSONSchema = {
+    title: 'Owner',
+    type: 'object',
+    properties: { pet: { $ref: '#/$defs/pets~1dog' }, code: { $ref: '#/$defs/m~01n' } },
+    required: ['pet', 'code'],
+    $defs: { 'pets/dog': { type: 'string' }, 'm~1n': { type: 'boolean' } },
+  }
+
+  it.each([
+    [
+      'arktype',
+      `import { scope } from "arktype"
+
+const types = scope({M1nSchema:"boolean",PetsDogSchema:"string",OwnerSchema:{pet:"PetsDogSchema",code:"M1nSchema"}}).export()
+
+export const OwnerSchema = types.OwnerSchema`,
+    ],
+    [
+      'effect',
+      `import { Schema } from "effect"
+
+const M1nSchema = Schema.Boolean
+
+const PetsDogSchema = Schema.String
+
+export const OwnerSchema = Schema.Struct({pet:PetsDogSchema,code:M1nSchema})`,
+    ],
+    [
+      'typebox',
+      `import { Type, type Static } from 'typebox'
+
+const M1nSchema = Type.Boolean()
+
+const PetsDogSchema = Type.String()
+
+export const OwnerSchema = Type.Object({pet:PetsDogSchema,code:M1nSchema})`,
+    ],
+    [
+      'valibot',
+      `import * as v from 'valibot'
+
+const M1nSchema = v.boolean()
+
+const PetsDogSchema = v.string()
+
+export const OwnerSchema = v.object({pet:PetsDogSchema,code:M1nSchema})`,
+    ],
+    [
+      'zod',
+      `import * as z from 'zod'
+
+const M1nSchema = z.boolean()
+
+const PetsDogSchema = z.string()
+
+export const OwnerSchema = z.object({pet:PetsDogSchema,code:M1nSchema})`,
+    ],
+  ] as const)('%s', (library, expected) => {
+    expect(GENERATORS[library](document, { exportType: false })).toBe(expected)
+  })
+
+  // The type written beside a recursive schema reads the name too.
+  it.each([
+    [
+      'effect',
+      `import { Schema } from "effect"
+
+type PetsDog = {readonly friend?: PetsDog}
+
+const PetsDogSchema: Schema.Schema<PetsDog> = Schema.Struct({friend:Schema.optionalKey(Schema.suspend(() => PetsDogSchema))})
+
+export const OwnerSchema = Schema.Struct({pet:Schema.optionalKey(PetsDogSchema)})`,
+    ],
+    [
+      'typebox',
+      `import { Type, type Static } from 'typebox'
+
+export const OwnerSchema = Type.Cyclic({
+PetsDogSchema: Type.Object({friend:Type.Optional(Type.Ref('PetsDogSchema'))}),
+OwnerSchema: Type.Object({pet:Type.Optional(Type.Ref('PetsDogSchema'))})
+},'OwnerSchema')`,
+    ],
+    [
+      'valibot',
+      `import * as v from 'valibot'
+
+type PetsDog = {friend?: PetsDog}
+
+const PetsDogSchema: v.GenericSchema<unknown, PetsDog> = v.object({friend:v.exactOptional(v.lazy(() => PetsDogSchema))})
+
+export const OwnerSchema = v.object({pet:v.exactOptional(PetsDogSchema)})`,
+    ],
+  ] as const)('%s declares a cycle through one', (library, expected) => {
+    expect(
+      GENERATORS[library](
+        {
+          title: 'Owner',
+          type: 'object',
+          properties: { pet: { $ref: '#/$defs/pets~1dog' } },
+          $defs: {
+            'pets/dog': { type: 'object', properties: { friend: { $ref: '#/$defs/pets~1dog' } } },
+          },
+        },
+        { exportType: false },
+      ),
+    ).toBe(expected)
+  })
+
+  it.each([
+    ['arktype', 'type(PetsDogSchema).array()'],
+    ['effect', 'Schema.Array(PetsDogSchema)'],
+    ['typebox', 'Type.Array(PetsDogSchema)'],
+    ['valibot', 'v.array(PetsDogSchema)'],
+    ['zod', 'z.array(PetsDogSchema)'],
+  ] as const)('%s generates a component it names', (library, expected) => {
+    const code = GENERATORS[library](
+      { title: 'Owner', type: 'array', items: { $ref: '#/components/schemas/pets~1dog' } },
+      { exportType: false, openapi: true },
+    )
+    expect(code.split('\n').at(-1)).toBe(`export const OwnerSchema = ${expected}`)
+  })
+})
+
 // `100%` is no percent-encoding. The name is read as it is written, and nothing throws where
 // a reader decodes it: the component an OpenAPI `$ref` names did (`URIError: URI malformed`).
 describe('a $ref whose encoding is malformed names what it spells', () => {

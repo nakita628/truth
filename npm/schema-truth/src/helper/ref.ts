@@ -4,6 +4,7 @@ import type { EmitOptions } from '../options/index.js'
 import { safeDecode } from '../utils/index.js'
 import { schemaConstNamer } from './document.js'
 import { resolveOpenAPIRef } from './identifier.js'
+import { decodePointerToken } from './pointer.js'
 
 /**
  * Resolves a `$ref` for the Zod, Valibot and Effect generators, which name declarations
@@ -38,7 +39,9 @@ export function refTarget(
     return { kind: 'lazy', name } as const
   }
   for (const prefix of DEFINITION_REF_PREFIXES) {
-    if (ref.startsWith(prefix)) return declared(toName(safeDecode(ref.slice(prefix.length))))
+    if (ref.startsWith(prefix)) {
+      return declared(toName(decodePointerToken(ref.slice(prefix.length))))
+    }
   }
   if (ref.startsWith('#')) {
     const refName = safeDecode(ref.slice(1))

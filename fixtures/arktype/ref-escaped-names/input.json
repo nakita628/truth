@@ -1,0 +1,21 @@
+{
+  "title": "Owner",
+  "type": "object",
+  "properties": {
+    "pet": { "$ref": "#/$defs/pets~1dog" },
+    "code": { "$ref": "#/$defs/m~0n" },
+    "flag": { "$ref": "#/$defs/p~01q" },
+    "tree": { "$ref": "#/$defs/tree~1node" }
+  },
+  "$defs": {
+    "pets/dog": { "type": "string" },
+    "m~n": { "type": "integer" },
+    "p~1q": { "type": "boolean" },
+    "tree/node": {
+      "type": "object",
+      "properties": {
+        "next": { "$ref": "#/$defs/tree~1node" }
+      }
+    }
+  }
+}

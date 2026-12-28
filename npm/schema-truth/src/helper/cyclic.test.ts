@@ -191,6 +191,28 @@ describe('cyclicDefinitionNames', () => {
     ).toStrictEqual(['My Pet', 'Owner'])
   })
 
+  it('finds a cycle through a reference to a name with a slash', () => {
+    expect(
+      [
+        ...cyclicDefinitionNames({
+          $defs: {
+            'pets/dog': { properties: { owner: { $ref: '#/$defs/m~0n' } } },
+            'm~n': { properties: { pet: { $ref: '#/$defs/pets~1dog' } } },
+          },
+        }),
+      ].sort(),
+    ).toStrictEqual(['m~n', 'pets/dog'])
+  })
+
+  // An anchor is no JSON Pointer, and has no escapes.
+  it('reads a tilde of an anchor as it is written', () => {
+    expect([
+      ...cyclicDefinitionNames({
+        $defs: { 'a~1b': { properties: { next: { $ref: '#a~1b' } } } },
+      }),
+    ]).toStrictEqual(['a~1b'])
+  })
+
   it('reads a reference whose encoding is malformed as it is written', () => {
     expect([
       ...cyclicDefinitionNames({

@@ -32,8 +32,8 @@ Shared code sits outside the generator directories:
   through `helper`.
 
 - `npm/schema-truth/src/helper` — `cyclic`, `ref` (what a `$ref` names), `definition-ref`
-  (`definitionRef`: the definition a `$ref` names, its name percent-decoded; every helper that
-  looks a definition up reads the name through it),
+  (`definitionRef`: the definition a `$ref` names, its name decoded; every helper that looks a
+  definition up reads the name through it),
   `not` (the predicate a `not` schema refuses with), `type` (the TypeScript type beside a
   recursive schema), `wire` (what every target shares about a string-wire parameter),
   `format` (the regexes the targets check string formats with), `parameter` (a
@@ -81,12 +81,13 @@ generator, and the `no-restricted-imports` overrides hold it to that — see
   function hands the same file over in pieces. oas-truth reads that order, so keep it: what
   is above the import line is a comment, what is below it is declared, and a file that
   declares the root alone is the root's expression.
-- **A `$ref` writes a name percent-encoded, and every reader decodes it.** `#/$defs/My%20Pet`
-  names the definition `My Pet` (RFC 6901 §6). A helper that writes a `$ref` encodes the name
-  (`encodeURIComponent`), and whatever cuts a name out of one reads it through `safeDecode`
-  (`utils`), or through `definitionRef` to look the definition up. A reader that skips it
-  names `My20Pet`, which nothing declares. A sequence that is no encoding (`100%`) is read as
-  it is written: nothing throws.
+- **A `$ref` writes a name as a JSON Pointer token, and every reader decodes it.**
+  `#/$defs/My%20Pet` names the definition `My Pet`, and `#/$defs/pets~1dog` names `pets/dog`
+  (RFC 6901 §6 and §4). A helper that writes a `$ref` encodes the name with
+  `encodePointerToken` (`helper/pointer`), and whatever cuts a name out of one reads it through
+  `decodePointerToken`, or through `definitionRef` to look the definition up. A reader that
+  skips it names `My20Pet` or `Pets1dog`, which nothing declares. A sequence that is no
+  encoding (`100%`) is read as it is written: nothing throws.
 - **A string of the input goes into the code through `JSON.stringify`**, never between quotes
   the template writes. A quote, a line break or a backslash at the end closes such a literal
   early, and the rest of the string is read as code (#827). ArkType's string DSL has quotes of

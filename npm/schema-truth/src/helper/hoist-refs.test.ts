@@ -18,6 +18,29 @@ describe('hoistNestedRefs', () => {
     })
   })
 
+  it('writes the name of a hoisted definition as a pointer writes it', () => {
+    expect(
+      hoistNestedRefs({
+        type: 'object',
+        properties: {
+          'pets/dog': { type: 'string' },
+          'm~1n': { type: 'integer' },
+          pet: { $ref: '#/properties/pets~1dog' },
+          code: { $ref: '#/properties/m~01n' },
+        },
+      }),
+    ).toStrictEqual({
+      type: 'object',
+      properties: {
+        'pets/dog': { type: 'string' },
+        'm~1n': { type: 'integer' },
+        pet: { $ref: '#/$defs/pets~1dog' },
+        code: { $ref: '#/$defs/m~01n' },
+      },
+      $defs: { 'pets/dog': { type: 'string' }, 'm~1n': { type: 'integer' } },
+    })
+  })
+
   it('hoists what a nested pointer reaches into a definition (#404)', () => {
     const schema: JSONSchema = {
       $defs: {
