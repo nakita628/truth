@@ -17,6 +17,7 @@ import { LengthsSchema as CodePointLengths } from '../string-length-code-points/
 import { OrderSchema as RootNameCollision } from '../root-name-collision/output.ts'
 import { EnvelopeSchema as RootNameDistinct } from '../root-name-distinct/output.ts'
 import { SettingSchema as CompositeValues } from '../composite-values/output.ts'
+import { AnimalSchema as RootReadByDefinition } from '../root-read-by-definition/output.ts'
 import { RegistrySchema as DefinitionNamedSchema } from '../definition-named-schema/output.ts'
 import { AccountHolderSchema as DefinitionNames } from '../definition-names/output.ts'
 import { OwnerSchema as EscapedRefNames } from '../ref-escaped-names/output.ts'
@@ -703,6 +704,16 @@ describe('definition-names: a name that is no identifier reads its own definitio
   it.each([{ name: '' }, { code: '2' }, { home: 'A' }, { work: { street: 'A' } }, { tree: { children: [1] } }])('rejects %j', (rest) => {
     const value = { name: 'Ada', ...rest }
     expect(v.safeParse(DefinitionNames, value).success).toBe(false)
+  })
+})
+
+describe('root-read-by-definition: a definition may refer to the one that is the root', () => {
+  it.each([{ name: 'a' }, { name: 'a', color: 'red' }])('accepts %j', (value) => {
+    expect(v.safeParse(RootReadByDefinition, value).success).toBe(true)
+  })
+
+  it.each([{}, { name: 'a', color: 'green' }, [{ name: 'a' }]])('rejects %j', (value) => {
+    expect(v.safeParse(RootReadByDefinition, value).success).toBe(false)
   })
 })
 

@@ -988,3 +988,72 @@ export type Node = Static<typeof NodeSchema>`,
     expect(schemaToTypebox(schema, options)).toBe(expected)
   })
 })
+
+// The root is declared last, and `const` declarations are read in order: a definition that refers
+// to the root read it before it was declared, and the module did not load.
+describe('a definition that refers to the root', () => {
+  const Animal = { type: 'object', properties: { color: { $ref: '#/$defs/Color' } } } as const
+  const $defs = {
+    Alias: { $ref: '#/$defs/Animal' },
+    Animal,
+    Color: { type: 'string' },
+    Zoo: { type: 'array', items: { $ref: '#/$defs/Animal' } },
+  } as const
+
+  it.each<[string, JSONSchema]>([
+    ['is a $ref to it', { title: 'Animal', $ref: '#/$defs/Animal', $defs }],
+    ['is its title alone', { title: 'Animal', $defs }],
+    ['says what it says', { title: 'Animal', ...Animal, $defs }],
+  ])('is in one map with a root that %s', (_, schema) => {
+    expect(schemaToTypebox(schema)).toBe(`import { Type, type Static } from 'typebox'
+
+export const AnimalSchema = Type.Cyclic({
+ColorSchema: Type.String(),
+AliasSchema: Type.Ref('AnimalSchema'),
+ZooSchema: Type.Array(Type.Ref('AnimalSchema')),
+AnimalSchema: Type.Object({color:Type.Optional(Type.Ref('ColorSchema'))})
+},'AnimalSchema')
+
+export type Animal = Static<typeof AnimalSchema>`)
+  })
+
+  it('may name it as the whole document', () => {
+    expect(
+      schemaToTypebox(
+        { title: 'Node', type: 'string', $defs: { List: { type: 'array', items: { $ref: '#' } } } },
+        { exportType: false },
+      ),
+    ).toBe(`import { Type, type Static } from 'typebox'
+
+export const NodeSchema = Type.Cyclic({
+ListSchema: Type.Array(Type.Ref('NodeSchema')),
+NodeSchema: Type.String()
+},'NodeSchema')`)
+  })
+
+  it.each<[string, JSONSchema, string]>([
+    ['reads nothing of it', { type: 'string' }, 'Type.String()'],
+    [
+      'refers to it',
+      { type: 'object', properties: { list: { $ref: '#/$defs/List' } } },
+      "Type.Object({list:Type.Optional(Type.Ref('ListSchema'))})",
+    ],
+    ['is a $ref to it', { $ref: '#/$defs/List' }, "Type.Ref('ListSchema')"],
+  ])('may name it as a component, which %s', (_, component, expected) => {
+    expect(
+      schemaToTypebox(
+        {
+          title: 'Node',
+          ...component,
+          $defs: { List: { type: 'array', items: { $ref: '#/components/schemas/Node' } } },
+        },
+        { exportType: false, openapi: true },
+      ),
+    ).toBe(`import { Type, type Static } from 'typebox'
+
+export const NodeSchema = Type.Cyclic({
+ListSchema: Type.Array(Type.Ref('NodeSchema')),
+NodeSchema: ${expected}
+},'NodeSchema')`)
+  })
+})

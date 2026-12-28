@@ -1,0 +1,22 @@
+{
+  "title": "Animal",
+  "$ref": "#/$defs/Animal",
+  "$defs": {
+    "Animal": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "color": { "$ref": "#/$defs/Color" }
+      },
+      "required": ["name"]
+    },
+    "Color": { "type": "string", "enum": ["red", "blue"] },
+    "Town": {
+      "type": "object",
+      "properties": {
+        "zoo": { "$ref": "#/$defs/Zoo" }
+      }
+    },
+    "Zoo": { "type": "array", "items": { "$ref": "#/$defs/Animal" } }
+  }
+}

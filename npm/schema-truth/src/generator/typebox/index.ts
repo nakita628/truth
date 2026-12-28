@@ -9,11 +9,13 @@ import {
   hoistNestedRefs,
   missingDefinitionComment,
   planDocument,
+  refTarget,
   renderDefinitions,
   rootNameOf,
   sanitizeSchema,
   schemaConstNamer,
   schemaTypeName,
+  walkSchema,
   withPolymorphicBases,
   withRootDefinition,
   findCodeExtensionKeysInSchema,
@@ -82,7 +84,17 @@ export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOpti
     plan.root,
     (ref) => isRootRef(ref) || (openapi && resolveOpenAPIRef(ref) === rootName),
   )
-  const isCyclic = rootSelfReferential || cyclicDefinitionNames(schema).size > 0
+  // The root is declared last, so a definition that refers to it needs the map as well.
+  const isRootReadByDefinition = plan.nonRootNames.some((name) => {
+    const nodes = walkSchema(plan.definitions[name], { skipData: true, skipDefinitions: true })
+    return [...nodes].some(({ $ref }) => {
+      if (typeof $ref !== 'string') return false
+      const target = refTarget($ref, constNameOf(name), true, genOptions)
+      return 'name' in target && target.name === rootName
+    })
+  })
+  const isCyclic =
+    rootSelfReferential || isRootReadByDefinition || cyclicDefinitionNames(schema).size > 0
 
   if (isCyclic) {
     const cyclicRefs = new Set([...plan.orderedNames.map(constNameOf), rootName])
