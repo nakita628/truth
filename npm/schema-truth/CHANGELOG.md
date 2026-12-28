@@ -1,5 +1,12 @@
 # schema-truth
 
+## 0.28.7
+
+### Patch Changes
+
+- [#836](https://github.com/nakita628/truth/pull/836) [`d3f33e2`](https://github.com/nakita628/truth/commit/d3f33e2ff7bb61eab7ebdee2ad23939dd6f14a7a) Thanks [@nakita628](https://github.com/nakita628)! - Effect: declare a definition named `Schema` as `SchemaSchema`. The module declared `const Schema`
+  beside `import { Schema } from "effect"`, which is a syntax error.
+
 ## 0.28.6
 
 ### Patch Changes
