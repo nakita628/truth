@@ -21,6 +21,7 @@ import { DocumentSchema as ScopeUnionLarge } from '../scope-union-large/output.t
 import { RequestSchema as DefaultInUnion } from '../default-in-union/output.ts'
 import { RankedSchema as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { SettingSchema as CompositeValues } from '../composite-values/output.ts'
+import { RegistrySchema as DefinitionNamedSchema } from '../definition-named-schema/output.ts'
 import { AccountHolderSchema as DefinitionNames } from '../definition-names/output.ts'
 import { OwnerSchema as EscapedRefNames } from '../ref-escaped-names/output.ts'
 import { LabelSchema as StringLiterals } from '../string-literals/output.ts'
@@ -628,6 +629,16 @@ describe('definition-names: a name that is no identifier reads its own definitio
   it.each([{ name: '' }, { code: '2' }, { home: 'A' }, { work: { street: 'A' } }, { tree: { children: [1] } }])('rejects %j', (rest) => {
     const value = { name: 'Ada', ...rest }
     expect(!(DefinitionNames(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('definition-named-schema: a definition may have the name of the import', () => {
+  it.each([{}, { label: 'a' }, { schema: { name: 'a', of: { name: 'b' } } }])('accepts %j', (value) => {
+    expect(!(DefinitionNamedSchema(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ label: { name: 'a' } }, { schema: 'a' }, { schema: { name: 'a', of: {} } }])('rejects %j', (value) => {
+    expect(!(DefinitionNamedSchema(value) instanceof type.errors)).toBe(false)
   })
 })
 

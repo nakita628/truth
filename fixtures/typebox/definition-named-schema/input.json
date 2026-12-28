@@ -1,0 +1,19 @@
+{
+  "title": "Registry",
+  "type": "object",
+  "properties": {
+    "schema": { "$ref": "#/$defs/Schema" },
+    "label": { "$ref": "#/$defs/SchemaSchema" }
+  },
+  "$defs": {
+    "Schema": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "of": { "$ref": "#/$defs/Schema" }
+      },
+      "required": ["name"]
+    },
+    "SchemaSchema": { "type": "string" }
+  }
+}

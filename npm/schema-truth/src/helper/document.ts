@@ -188,7 +188,7 @@ export function rootDefinitionKey(
  * The `const` each definition is declared as, no two of them alike. The definition that is
  * the root has the root's. Any other has the one its name spells, with another `Schema`
  * after it for as long as the root or an earlier definition has that one already
- * (`OrderSchemaSchema`).
+ * (`OrderSchemaSchema`), or the module imports something by that name (`imported`).
  *
  * Names are told apart by the type declared beside the `const`: `Schema` and `SchemaSchema`
  * are two names and one type.
@@ -198,13 +198,16 @@ function constNamesOf(
   rootKey: string | undefined,
   rootName: string,
   toName: (name: string) => string,
+  imported: string | undefined,
 ) {
   const constNames = new Map(rootKey === undefined ? [] : [[rootKey, rootName]])
   const declared = new Set([schemaTypeName(rootName)])
   for (const key of keys) {
     if (key === rootKey) continue
     let constName = toName(key)
-    while (declared.has(schemaTypeName(constName))) constName = `${constName}Schema`
+    while (constName === imported || declared.has(schemaTypeName(constName))) {
+      constName = `${constName}Schema`
+    }
     declared.add(schemaTypeName(constName))
     constNames.set(key, constName)
   }
@@ -213,12 +216,14 @@ function constNamesOf(
 
 /**
  * The plan of a document: its definitions in dependency order, which of them, if any, is the
- * root, and the `const` each is declared as.
+ * root, and the `const` each is declared as. No definition is declared as `imported`, a name
+ * the module has from an import.
  */
 export function planDocument(
   schema: JSONSchema,
   rootName: string,
   toName: (name: string) => string,
+  imported?: string,
 ) {
   const definitions = collectDefinitions(schema)
   const hasDefinitions = Object.keys(definitions).length > 0
@@ -233,7 +238,7 @@ export function planDocument(
     rootDefinition,
     nonRootNames:
       rootDefinition === undefined ? orderedNames : orderedNames.filter((name) => name !== rootKey),
-    constNames: constNamesOf(Object.keys(definitions), rootKey, rootName, toName),
+    constNames: constNamesOf(Object.keys(definitions), rootKey, rootName, toName, imported),
     root: rootDefinition ?? schema,
   }
 }
