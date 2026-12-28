@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import {
+  directionSchema,
   isParamStyle,
   makeAdapter,
   makeMediaTypesCode,
@@ -16,7 +17,7 @@ import {
   toPascalCase,
   valueToCode,
 } from './index.js'
-import type { Components } from './index.js'
+import type { Components, Direction } from './index.js'
 
 describe('public API barrel', () => {
   it('re-exports parseOpenAPI as a function', () => {
@@ -58,6 +59,14 @@ describe('public API barrel', () => {
         },
       ),
     ).toStrictEqual({ ok: true, value: body })
+  })
+
+  it('re-exports directionSchema', () => {
+    const properties = { id: { type: 'integer', readOnly: true } } as const
+    const direction: Direction = 'request'
+    expect(
+      directionSchema({ type: 'object', required: ['id'], properties }, direction, undefined),
+    ).toStrictEqual({ type: 'object', properties })
   })
 
   it('re-exports isParamStyle', () => {

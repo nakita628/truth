@@ -9,6 +9,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { makeAdapter } from '../../adapter/index.js'
 import { analyzeSchemas } from '../../helper/graph.js'
 import type { Components, Schema } from '../../openapi/index.js'
+import { makePathItemsCode } from './path-items.js'
+import { makeRequestBodiesCode } from './request-bodies.js'
+import { makeResponsesCode } from './responses.js'
 import { makeSchemaDeclarations, makeSchemasCode, schemaImportLine } from './schemas.js'
 
 // The generated files are type-checked and imported from the system temporary directory (the
@@ -1969,4 +1972,225 @@ ${lib === 'typebox' ? "import { Value } from 'typebox/value'\n" : ''}export cons
       'export const TreeSchema=z.object({node:z.object({kids:z.array(z.object({kids:z.array(z.unknown()).exactOptional()})).exactOptional()}).exactOptional()})',
     ])
   })
+})
+
+// OpenAPI 3.0.3, Schema Object: a `required` on a `readOnly` property takes effect on the
+// response only, and one on a `writeOnly` property on the request only (#823).
+describe('a component a request and a response read apart (#823)', () => {
+  beforeEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+    fs.mkdirSync(tmpDir, { recursive: true })
+  })
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+
+  const pet: Schema = {
+    type: 'object',
+    required: ['id', 'name', 'draft'],
+    properties: {
+      id: { type: 'integer', readOnly: true },
+      name: { type: 'string' },
+      draft: { type: 'string', writeOnly: true },
+    },
+  }
+  const petRef = { $ref: '#/components/schemas/Pet' } as const
+
+  it('declares it as it is, then its form for each direction', () => {
+    expect(
+      makeSchemaDeclarations({ Pet: pet, Tag: { type: 'string' } }, zod).map(
+        ({ name, varName, fileName, code }) => [name, varName, fileName, code],
+      ),
+    ).toStrictEqual([
+      [
+        'Pet',
+        'PetSchema',
+        'pet',
+        'export const PetSchema=z.object({id:z.int().meta({readOnly:true}),name:z.string(),draft:z.string().meta({writeOnly:true})})',
+      ],
+      ['Tag', 'TagSchema', 'tag', 'export const TagSchema=z.string()'],
+      [
+        'PetRequest',
+        'PetRequestSchema',
+        'petRequest',
+        'export const PetRequestSchema=z.object({id:z.int().meta({readOnly:true}).exactOptional(),name:z.string(),draft:z.string().meta({writeOnly:true})})',
+      ],
+      [
+        'PetResponse',
+        'PetResponseSchema',
+        'petResponse',
+        'export const PetResponseSchema=z.object({id:z.int().meta({readOnly:true}),name:z.string(),draft:z.string().meta({writeOnly:true}).exactOptional()})',
+      ],
+    ])
+  })
+
+  it('declares no form for a direction that reads it the same, and one for what refers to it', () => {
+    const schemas = {
+      Row: {
+        type: 'object',
+        required: ['id'],
+        properties: { id: { type: 'string', readOnly: true } },
+      },
+      Page: { type: 'array', items: { $ref: '#/components/schemas/Row' } },
+      Free: { type: 'object', properties: { id: { type: 'string', readOnly: true } } },
+    } as const
+    expect(
+      makeSchemaDeclarations(schemas, zod, { exportTypes: true }).map(({ code }) => code),
+    ).toStrictEqual([
+      'export const RowSchema=z.object({id:z.string().meta({readOnly:true})})\n\nexport type Row=z.infer<typeof RowSchema>',
+      'export const PageSchema=z.array(RowSchema)\n\nexport type Page=z.infer<typeof PageSchema>',
+      'export const FreeSchema=z.object({id:z.string().meta({readOnly:true}).exactOptional()})\n\nexport type Free=z.infer<typeof FreeSchema>',
+      'export const RowRequestSchema=z.object({id:z.string().meta({readOnly:true}).exactOptional()})\n\nexport type RowRequest=z.infer<typeof RowRequestSchema>',
+      'export const PageRequestSchema=z.array(RowRequestSchema)\n\nexport type PageRequest=z.infer<typeof PageRequestSchema>',
+    ])
+  })
+
+  it('names a form apart from every component of the document', () => {
+    const schemas = { pet, Pet: pet, PetRequest: { type: 'string' } } as const
+    expect(makeSchemaDeclarations(schemas, zod).map(({ varName }) => varName)).toStrictEqual([
+      'PetSchema',
+      'Pet2Schema',
+      'PetRequestSchema',
+      'PetRequest2Schema',
+      'Pet2RequestSchema',
+      'PetResponseSchema',
+      'Pet2ResponseSchema',
+    ])
+  })
+
+  const requests = [
+    [{ name: 'Milo', draft: 'rename' }, true],
+    [{ id: 7, name: 'Milo', draft: 'rename' }, true],
+    [{ id: 7, draft: 'rename' }, false],
+    [{ id: 7, name: 'Milo' }, false],
+    [{ id: 'x', name: 'Milo', draft: 'rename' }, false],
+  ] as const
+  const responses = [
+    [{ id: 7, name: 'Milo' }, true],
+    [{ id: 7, name: 'Milo', draft: 'rename' }, true],
+    [{ id: 7, draft: 'rename' }, false],
+    [{ name: 'Milo', draft: 'rename' }, false],
+    [{ id: 7, name: 'Milo', draft: 1 }, false],
+  ] as const
+
+  // One content object in every place, as a YAML alias (`content: *pet`) gives it.
+  const slots = libs.flatMap((lib) =>
+    [['a reference', petRef] as const, ['an inline schema', pet] as const].map(
+      ([kind, schema]) => [lib, kind, { 'application/json': { schema } }] as const,
+    ),
+  )
+
+  it.each(slots)(
+    '%s, %s: a request does without the readOnly id, a response without the writeOnly draft',
+    async (lib, kind, content) => {
+      const components: Components = {
+        schemas: { Pet: pet },
+        requestBodies: { Create: { required: true, content } },
+        responses: { Saved: { description: 'OK', content } },
+        pathItems: {
+          Pets: {
+            post: {
+              requestBody: { required: true, content },
+              responses: { '200': { description: 'OK', content } },
+            },
+          },
+        },
+      }
+      const adapter = makeAdapter(lib)
+      const media = `content['application/json'].schema`
+      const calls = [
+        [`CreateRequestBody.${media}`, requests],
+        [`PetsPathItem.post.requestBody.${media}`, requests],
+        [`SavedResponse.${media}`, responses],
+        [`PetsPathItem.post.responses['200'].${media}`, responses],
+      ] as const
+      const source = [
+        makeSchemasCode(components, adapter),
+        lib === 'typebox' ? "import { Value } from 'typebox/value'" : '',
+        makeRequestBodiesCode(components, adapter, false),
+        makeResponsesCode(components, adapter, false),
+        makePathItemsCode(components, adapter, false),
+        `export const results = [${calls
+          .map(
+            ([slot, rows]) =>
+              `[${rows.map(([value]) => `(${checks[lib](slot)})(${JSON.stringify(value)})`).join(',')}]`,
+          )
+          .join(',')}]`,
+      ].join('\n')
+      const file = path.join(tmpDir, `${lib}-${kind.replaceAll(' ', '-')}-direction.mts`)
+      fs.writeFileSync(file, source)
+      const { results } = (await import(pathToFileURL(file).href)) as {
+        results: readonly (readonly boolean[])[]
+      }
+      expect(results).toStrictEqual(calls.map(([, rows]) => rows.map((row) => row[1])))
+    },
+  )
+
+  const recursive = {
+    Category: {
+      type: 'object',
+      required: ['id', 'name', 'owner'],
+      properties: {
+        id: { type: 'integer', readOnly: true },
+        name: { type: 'string' },
+        owner: { $ref: '#/components/schemas/Owner' },
+        children: { type: 'array', items: { $ref: '#/components/schemas/Category' } },
+      },
+    },
+    Owner: {
+      type: 'object',
+      properties: {
+        categories: { type: 'array', items: { $ref: '#/components/schemas/Category' } },
+      },
+    },
+  } as const
+
+  const recursiveRows = [
+    [{ name: 'a', owner: {} }, true],
+    [{ name: 'a', owner: {}, children: [{ name: 'b', owner: {}, children: [] }] }, true],
+    [{ name: 'a', owner: { categories: [{ name: 'b', owner: {} }] } }, true],
+    [{ name: 'a', owner: {}, children: [{ owner: {} }] }, false],
+    [{ name: 'a', owner: { categories: [{ id: 'x', name: 'b', owner: {} }] } }, false],
+  ] as const
+
+  it.each(libs)(
+    '%s: reads a recursive component so at every depth, and type-checks',
+    { timeout: 30_000 },
+    async (lib) => {
+      const adapter = makeAdapter(lib)
+      const components: Components = {
+        schemas: recursive,
+        requestBodies: {
+          Create: {
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Category' } } },
+          },
+        },
+      }
+      const slot = `CreateRequestBody.content['application/json'].schema`
+      const calls = recursiveRows.map(
+        ([value]) => `(${checks[lib](slot)})(${JSON.stringify(value)})`,
+      )
+      // The module of an ArkType cycle imports `scope` alone.
+      const imports = {
+        arktype: "import { type } from 'arktype'",
+        typebox: "import { Value } from 'typebox/value'",
+      } as const
+      const source = `${makeSchemasCode(components, adapter, { exportTypes: true })}
+${lib === 'arktype' || lib === 'typebox' ? imports[lib] : ''}
+${makeRequestBodiesCode(components, adapter, false)}
+export const request: CategoryRequest = { name: 'a', owner: {}, children: [{ name: 'b', owner: {} }] }
+// @ts-expect-error a component read as it is holds an id
+export const category: Category = { name: 'a', owner: {} }
+export const results = [${calls.join(',')}]
+`
+      expect(typecheck(`${lib}-direction-cycle.ts`, source, exactOptional)).toBe('')
+      const file = path.join(tmpDir, `${lib}-direction-cycle.mts`)
+      fs.writeFileSync(file, source)
+      const { results } = (await import(pathToFileURL(file).href)) as {
+        results: readonly boolean[]
+      }
+      expect(results).toStrictEqual(recursiveRows.map((row) => row[1]))
+    },
+  )
 })

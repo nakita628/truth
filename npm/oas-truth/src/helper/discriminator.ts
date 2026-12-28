@@ -47,15 +47,22 @@ export function subschemas(schema: Schema): readonly Schema[] {
 
 /**
  * Rewrites a schema bottom-up with `rewrite`, following only subschemas (never example or default
- * values). A boolean schema, which OpenAPI 3.1 takes wherever a schema goes (JSON Schema §4.3.2),
- * holds nothing to rewrite and comes back as it is: rebuilt as an object, `false` became `{}`,
- * which takes any value (#682).
+ * values), and of those only the ones under a keyword `follows` takes, all of them without it. A
+ * boolean schema, which OpenAPI 3.1 takes wherever a schema goes (JSON Schema §4.3.2), holds
+ * nothing to rewrite and comes back as it is: rebuilt as an object, `false` became `{}`, which
+ * takes any value (#682).
  */
-export function mapSchema(schema: Schema, rewrite: (node: Schema) => Schema) {
+export function mapSchema(
+  schema: Schema,
+  rewrite: (node: Schema) => Schema,
+  follows?: (keyword: string) => boolean,
+) {
   if (!isSchema(schema)) return schema
-  const map = (value: unknown): unknown => (isSchema(value) ? mapSchema(value, rewrite) : value)
+  const map = (value: unknown): unknown =>
+    isSchema(value) ? mapSchema(value, rewrite, follows) : value
   const node = Object.fromEntries(
     Object.entries(schema).map(([key, value]) => {
+      if (follows?.(key) === false) return [key, value]
       if (SUBSCHEMA_KEYS.has(key)) return [key, Array.isArray(value) ? value.map(map) : map(value)]
       if (SUBSCHEMA_MAP_KEYS.has(key) && isRecord(value)) {
         return [key, Object.fromEntries(Object.entries(value).map(([k, v]) => [k, map(v)]))]
@@ -89,7 +96,7 @@ export function mappingTargetKey(target: string) {
 }
 
 /** A keyword's value as a list, or none when the unsanitized document holds something else. */
-function listOf(value: unknown): readonly unknown[] {
+export function listOf(value: unknown): readonly unknown[] {
   return Array.isArray(value) ? value : []
 }
 
@@ -275,7 +282,7 @@ export function readSchemas(schemas: { readonly [k: string]: Schema }) {
 }
 
 /** An inline schema as every builder reads it: as {@link readSchemas} reads a component. */
-function readSchema(schema: Schema, schemas: { readonly [k: string]: Schema } | undefined) {
+export function readSchema(schema: Schema, schemas: { readonly [k: string]: Schema } | undefined) {
   const held = acyclicSchema(schema, schemas)
   return schemas === undefined ? held : withPointersRead(held, acyclicSchemas(schemas))
 }
@@ -337,7 +344,7 @@ function isWireText(
 }
 
 /** The schema `schemas` holds under `key` itself: never a name it inherits. */
-function ownSchema(schemas: { readonly [k: string]: Schema }, key: string) {
+export function ownSchema(schemas: { readonly [k: string]: Schema }, key: string) {
   const schema: unknown = ownValue(schemas, key)
   return isSchema(schema) ? schema : undefined
 }

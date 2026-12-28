@@ -1,6 +1,7 @@
 import { toIdentifierPascalCase } from 'schema-truth'
 
 import type { ComponentAdapter } from '../../adapter/index.js'
+import { directionSchemas } from '../../helper/direction.js'
 import {
   componentSchemaKey,
   definitionsOption,
@@ -232,13 +233,16 @@ export function schemaImportLine(
  * One `export const <X>Schema=...` declaration per `components.schemas` entry,
  * in dependency-first order. Only references inside a `$ref` cycle are lazy
  * (and their declarations get the annotation TypeScript needs); every other
- * reference is a plain identifier, declared earlier.
+ * reference is a plain identifier, declared earlier. An entry a request or a response reads
+ * otherwise has a declaration for that too, after them (`PetRequestSchema`): the slots of the
+ * other kinds name it.
  */
 export function makeSchemaDeclarations(
-  schemas: { readonly [k: string]: Schema },
+  components: { readonly [k: string]: Schema },
   adapter: ComponentAdapter,
   options?: SchemasOptions,
 ) {
+  const schemas = directionSchemas(components)
   const identifiers = makeSchemaIdentifiers(schemas)
   // A recursion the document holds as an object is a reference from here on, and a pointer
   // into a component is the part it points at: the graph below follows the part (#681).

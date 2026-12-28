@@ -425,3 +425,58 @@ describe('a parameter whose schema is a boolean in a path item (#824)', () => {
     )
   })
 })
+
+/** The code of a `content` whose JSON schema is `schema`, and of one read from its text. */
+const content = (schema: string) => `content:{"application/json":{schema:${schema}}}`
+const textContent = (schema: string) =>
+  content(
+    `z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},${schema})`,
+  )
+
+// A request does without a required `readOnly` property, and a response without a `writeOnly`
+// one (OpenAPI 3.0.3, Schema Object).
+describe('a component a request and a response read apart, in a path item (#823)', () => {
+  it('names its form for the direction of each slot, though they share one object', () => {
+    // One object in every place, as a YAML alias gives it.
+    const shared = {
+      content: { 'application/json': { schema: { $ref: '#/components/schemas/Pet' } } },
+    }
+    const components = {
+      schemas: {
+        Pet: {
+          type: 'object',
+          required: ['id', 'draft'],
+          properties: {
+            id: { type: 'integer', readOnly: true },
+            draft: { type: 'string', writeOnly: true },
+          },
+        },
+      },
+      pathItems: {
+        Pets: {
+          post: {
+            parameters: [{ name: 'like', in: 'query', ...shared }],
+            requestBody: { ...shared },
+            responses: {
+              '200': { description: 'OK', headers: { requestBody: shared }, ...shared },
+            },
+            // A callback has requests and responses of its own.
+            callbacks: {
+              responses: {
+                '{$url}': {
+                  post: {
+                    requestBody: { ...shared },
+                    responses: { '200': { description: 'Read', ...shared } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    } as unknown as Components
+    expect(makePathItemsCode(components, zod, false)).toBe(
+      `export const PetsPathItem={post:{parameters:[{name:"like",in:"query",${textContent('PetRequestSchema')}}],requestBody:{${content('PetRequestSchema')}},responses:{"200":{description:"OK",headers:{requestBody:{${textContent('PetResponseSchema')}}},${content('PetResponseSchema')}}},callbacks:{responses:{"{$url}":{post:{requestBody:{${content('PetRequestSchema')}},responses:{"200":{description:"Read",${content('PetResponseSchema')}}}}}}}}}`,
+    )
+  })
+})
