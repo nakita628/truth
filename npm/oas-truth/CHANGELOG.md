@@ -1,5 +1,14 @@
 # oas-truth
 
+## 0.27.2
+
+### Patch Changes
+
+- [#840](https://github.com/nakita628/truth/pull/840) [`8cdd458`](https://github.com/nakita628/truth/commit/8cdd458e97c1465138d022564c900cf451bb824d) Thanks [@nakita628](https://github.com/nakita628)! - Leave out the `$defs` and `definitions` an inline schema carries, as a component's are left out
+  already. Each was declared where an expression belongs, so a parameter, header, media type, request
+  body or response with such a schema did not parse. So did a query parameter that refers to a component
+  that carries them.
+
 ## 0.27.1
 
 ### Patch Changes
