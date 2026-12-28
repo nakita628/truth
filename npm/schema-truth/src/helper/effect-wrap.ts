@@ -93,7 +93,9 @@ export function effectWrap(effectStr: string, schema: JSONSchema, options?: Effe
     : withNullable
   const brand = schema['x-brand']
   const withBrand =
-    typeof brand === 'string' ? `${withNullText}.pipe(Schema.brand("${brand}"))` : withNullText
+    typeof brand === 'string'
+      ? `${withNullText}.pipe(Schema.brand(${JSON.stringify(brand)}))`
+      : withNullText
   const filter = readCodeExtension(schema, 'x-filter', options)
   const transformExt = readCodeExtension(schema, 'x-transform', options)
   const pipeExt = readCodeExtension(schema, 'x-pipe', options)

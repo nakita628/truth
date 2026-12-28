@@ -401,7 +401,7 @@ describe('a parameter declaration carries the comments schema-truth wrote for it
       `import * as z from 'zod'
 
 // ⚠️ enum member 1 is never read from the wire: its text "1" reads as the string member
-export const LevelParamsSchema=z.union([z.literal('1'),z.literal(1)]).default(1);export const SizeParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int())
+export const LevelParamsSchema=z.union([z.literal("1"),z.literal(1)]).default(1);export const SizeParamsSchema=z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int())
 `,
     ],
     [
@@ -409,7 +409,7 @@ export const LevelParamsSchema=z.union([z.literal('1'),z.literal(1)]).default(1)
       `import * as v from 'valibot'
 
 // ⚠️ enum member 1 is never read from the wire: its text "1" reads as the string member
-export const LevelParamsSchema=v.optional(v.union([v.literal('1'),v.literal(1)]),1);export const SizeParamsSchema=v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())
+export const LevelParamsSchema=v.optional(v.union([v.literal("1"),v.literal(1)]),1);export const SizeParamsSchema=v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger())
 `,
     ],
   ] as const)('%s writes the wire enum comment above the declaration', (library, expected) => {

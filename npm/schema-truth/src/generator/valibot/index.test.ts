@@ -680,7 +680,7 @@ export type Empty = v.InferOutput<typeof EmptySchema>`
         val: { $ref: '#/definitions/SingleVal' },
       },
     })
-    const expected = `import * as v from 'valibot'\n\nconst SingleValSchema = v.literal('only')\n\nexport const RootSchema = v.object({val:v.exactOptional(SingleValSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
+    const expected = `import * as v from 'valibot'\n\nconst SingleValSchema = v.literal("only")\n\nexport const RootSchema = v.object({val:v.exactOptional(SingleValSchema)})\n\nexport type Root = v.InferOutput<typeof RootSchema>`
     expect(result).toBe(expected)
   })
 

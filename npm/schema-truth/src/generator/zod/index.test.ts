@@ -1237,7 +1237,7 @@ export const Schema = z.string().transform((value) => value.trim())`,
 
 import * as z from 'zod'
 
-export const FlagSchema = z.union([z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()),z.literal('1')])`,
+export const FlagSchema = z.union([z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()),z.literal("1")])`,
     ],
   ])('schemaToZod(%o, %o)', (schema, options, expected) => {
     expect(schemaToZod(schema, options)).toBe(expected)

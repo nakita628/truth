@@ -92,8 +92,24 @@ describe('regex flags and literals (#175)', () => {
     ['', '/(?:)/'],
     ['a\\', '/a\\\\/'],
     ['*a', 'new globalThis.RegExp("*a")'],
+    // A class that is never closed takes the closing slash and the code after it (#827).
+    ['([', 'new globalThis.RegExp("([")'],
+    ['a[b\\]', 'new globalThis.RegExp("a[b\\\\]")'],
+    ['(?i)a[b', 'new globalThis.RegExp("a[b","i")'],
+    ['\\[a', '/\\[a/'],
+    ['[[]', '/[[]/'],
+    ['[]a', '/[]a/'],
+    ['[^]', '/[^]/u'],
   ])('regexLiteral(%j) → %s, one token', (pattern, expected) => {
     expect(regexLiteral(pattern)).toBe(expected)
+  })
+
+  it.each([
+    ['(?i)', '/(?:)/iu'],
+    ['(?i)*a', 'new globalThis.RegExp("*a","iu")'],
+    ['(?i)a[b', 'new globalThis.RegExp("a[b","iu")'],
+  ])('typeboxPattern(%j) → %s, one token (#827)', (pattern, expected) => {
+    expect(typeboxPattern(pattern)).toBe(expected)
   })
 
   it.each<[string, string]>([

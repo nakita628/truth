@@ -91,9 +91,10 @@ export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOpti
       ...plan.nonRootNames.map((name) => {
         const def = plan.definitions[name]
         const pc = constNameOf(name)
-        return def
-          ? `${pc}: ${typebox(def, pc, true, cyclicOptions)}`
-          : missingDefinitionComment(name)
+        // `false` is a schema too.
+        return def === undefined
+          ? missingDefinitionComment(name)
+          : `${pc}: ${typebox(def, pc, true, cyclicOptions)}`
       }),
       `${rootName}: ${typebox(plan.root, rootName, true, cyclicOptions)}`,
     ].join(',\n')

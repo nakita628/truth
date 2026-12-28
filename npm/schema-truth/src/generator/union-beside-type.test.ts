@@ -96,8 +96,8 @@ describe('a type beside a union (#622)', () => {
   }
 
   it.each<[string, Generate, string]>([
-    ['zod', zod, "z.intersection(z.xor([z.literal('cover'),z.boolean()]),z.string())"],
-    ['valibot', valibot, "v.intersect([v.union([v.literal('cover'),v.boolean()]),v.string()])"],
+    ['zod', zod, 'z.intersection(z.xor([z.literal("cover"),z.boolean()]),z.string())'],
+    ['valibot', valibot, 'v.intersect([v.union([v.literal("cover"),v.boolean()]),v.string()])'],
     [
       'effect',
       effect,

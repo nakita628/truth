@@ -6,7 +6,7 @@ import { _enum } from './enum.js'
 describe('valibot enum', () => {
   it.concurrent.each<[JSONSchema, string]>([
     [{ enum: ['A', 'B'] }, 'v.picklist(["A","B"])'],
-    [{ enum: ['active'] }, "v.literal('active')"],
+    [{ enum: ['active'] }, 'v.literal("active")'],
     [{ enum: [1, 2], type: 'number' }, 'v.union([v.literal(1),v.literal(2)])'],
     [{ enum: [true, false], type: 'boolean' }, 'v.union([v.literal(true),v.literal(false)])'],
     [{ enum: [null] }, 'v.null()'],
@@ -28,7 +28,7 @@ describe('valibot enum', () => {
           enum: ['active'],
           'x-error-message': 'Must be active',
         },
-        'v.literal(\'active\',"Must be active")',
+        'v.literal("active","Must be active")',
       ],
       [
         {

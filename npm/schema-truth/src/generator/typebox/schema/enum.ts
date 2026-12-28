@@ -5,7 +5,7 @@ import type { JSONSchema } from '../../../parser/index.js'
 
 export function _enum(schema: JSONSchema, ref?: string) {
   // A member is written as JSON holds it: a number stays a number, whatever the format.
-  const lit = (v: unknown) => enumLiteral(v, false, (text) => JSON.stringify(text))
+  const lit = (v: unknown) => enumLiteral(v, false)
 
   // v3.0: x-enum-message overrides x-error-message for enum mismatch.
   const enumMessage = schema['x-enum-message']

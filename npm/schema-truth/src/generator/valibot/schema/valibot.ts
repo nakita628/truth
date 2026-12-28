@@ -545,7 +545,7 @@ export function valibot(
       const errorPart = valibotErrorPart(oneOfMessage)
       const expr =
         discriminator && isDiscriminable && discriminator !== '__proto__'
-          ? `v.variant('${discriminator}',[${schemas.join(',')}]${errorPart})`
+          ? `v.variant(${JSON.stringify(discriminator)},[${schemas.join(',')}]${errorPart})`
           : `v.union([${schemas.join(',')}]${errorPart})`
       return valibotWrap(notCheck(objectKeysCheck(expr, current), current.oneOf), current, {
         typedDefault: isTypedDefault,

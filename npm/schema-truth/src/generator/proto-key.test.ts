@@ -102,7 +102,7 @@ export type P = v.InferOutput<typeof PSchema>`)
       '{"enum":[{"__proto__":1},"a"]}',
       `import * as z from 'zod'
 
-export const Schema = z.union([z.strictObject({["__proto__"]:z.literal(1)}),z.literal('a')])
+export const Schema = z.union([z.strictObject({["__proto__"]:z.literal(1)}),z.literal("a")])
 
 export type Schema = z.infer<typeof Schema>`,
     ],

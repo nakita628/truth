@@ -97,9 +97,12 @@ export function rootNameOf(
   return schema.title ? toName(schema.title) : fallback
 }
 
-/** The comment left where a `$ref` names a definition the document does not hold. */
+/**
+ * The comment left where a `$ref` names a definition the document does not hold. A line
+ * terminator in the name would end the comment, so it is written as a space.
+ */
 export function missingDefinitionComment(name: string) {
-  return `${MISSING_DEFINITION_PREFIX}${name}`
+  return `${MISSING_DEFINITION_PREFIX}${name.replaceAll(/[\n\r\u2028\u2029]/gu, ' ')}`
 }
 
 /** What a document generator has to lay out, read once from the schema. */

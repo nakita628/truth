@@ -105,14 +105,14 @@ describe('a conditional with no type beside it (#723)', () => {
       zod,
       'z.any().refine((val)=>!z.string().safeParse(val).success||z.string().min(2).safeParse(val).success)',
       'z.union([z.string(),z.number()],{error:"no such value"}).refine((val)=>!z.string().safeParse(val).success||z.string().min(2).safeParse(val).success,{error:"two letters"}).refine((val)=>z.string().safeParse(val).success||z.number().min(2).safeParse(val).success,{error:"no such value"})',
-      "z.union([z.literal('a'),z.literal(1)]).refine((val)=>!z.string().safeParse(val).success||z.union([z.object({b:z.string().exactOptional()}),z.any().refine((val) => typeof val !== 'object' || val === null || globalThis.Array.isArray(val))]).safeParse(val).success)",
+      'z.union([z.literal("a"),z.literal(1)]).refine((val)=>!z.string().safeParse(val).success||z.union([z.object({b:z.string().exactOptional()}),z.any().refine((val) => typeof val !== \'object\' || val === null || globalThis.Array.isArray(val))]).safeParse(val).success)',
     ],
     [
       'valibot',
       valibot,
       'v.pipe(v.any(),v.check((input)=>!v.safeParse(v.string(),input).success||v.safeParse(v.pipe(v.string(),v.minCodePoints(2)),input).success))',
       'v.pipe(v.union([v.string(),v.number()],"no such value"),v.check((input)=>!v.safeParse(v.string(),input).success||v.safeParse(v.pipe(v.string(),v.minCodePoints(2)),input).success,"two letters"),v.check((input)=>v.safeParse(v.string(),input).success||v.safeParse(v.pipe(v.number(),v.minValue(2)),input).success,"no such value"))',
-      "v.pipe(v.union([v.literal('a'),v.literal(1)]),v.check((input)=>!v.safeParse(v.string(),input).success||v.safeParse(v.union([v.object({b:v.exactOptional(v.string())}),v.custom<unknown>((input) => typeof input !== 'object' || input === null || globalThis.Array.isArray(input))]),input).success))",
+      'v.pipe(v.union([v.literal("a"),v.literal(1)]),v.check((input)=>!v.safeParse(v.string(),input).success||v.safeParse(v.union([v.object({b:v.exactOptional(v.string())}),v.custom<unknown>((input) => typeof input !== \'object\' || input === null || globalThis.Array.isArray(input))]),input).success))',
     ],
     [
       'effect',

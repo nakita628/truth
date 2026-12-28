@@ -372,9 +372,9 @@ describe('valibot', () => {
       ],
       [{ enum: [null] }, 'v.null()'],
       [{ enum: [null], type: ['null'] }, 'v.nullable(v.null())'],
-      [{ enum: ['abc'] }, "v.literal('abc')"],
-      [{ enum: ['abc'], type: ['string'], nullable: true }, "v.nullable(v.literal('abc'))"],
-      [{ enum: ['abc'], type: ['string', 'null'] }, "v.nullable(v.literal('abc'))"],
+      [{ enum: ['abc'] }, 'v.literal("abc")'],
+      [{ enum: ['abc'], type: ['string'], nullable: true }, 'v.nullable(v.literal("abc"))'],
+      [{ enum: ['abc'], type: ['string', 'null'] }, 'v.nullable(v.literal("abc"))'],
       [{ type: 'array', enum: [[1, 2]] }, 'v.tuple([v.literal(1),v.literal(2)])'],
       [
         { type: 'array', nullable: true, enum: [[1, 2]] },
@@ -1655,7 +1655,7 @@ describe('#217: an enum of strings and numbers on the wire', () => {
         paramIn: 'query',
       }),
     ).toBe(
-      'v.pipe(v.optional(v.pipe(v.string(),v.metadata({type:"string",enum:["none",1,2,"latest"]}),v.pipe(v.string(),v.transform((input)=>input==="1"?1:input==="2"?2:input),v.union([v.literal(\'none\'),v.literal(1),v.literal(2),v.literal(\'latest\')]))),"1"),v.metadata({default:1}))',
+      'v.pipe(v.optional(v.pipe(v.string(),v.metadata({type:"string",enum:["none",1,2,"latest"]}),v.pipe(v.string(),v.transform((input)=>input==="1"?1:input==="2"?2:input),v.union([v.literal("none"),v.literal(1),v.literal(2),v.literal("latest")]))),"1"),v.metadata({default:1}))',
     )
   })
 })
@@ -1699,11 +1699,11 @@ describe('#407: a 64-bit enum of strings and numbers on the wire', () => {
     // Each number text reads as the bigint its literal holds, the text default included.
     [
       { type: ['string', 'integer'], format: 'int64', enum: ['none', -1, 2], default: 2 },
-      'v.optional(v.pipe(v.string(),v.metadata({type:["string","integer"],format:"int64",enum:["none",-1,2]}),v.pipe(v.string(),v.transform((input)=>input==="-1"?-1n:input==="2"?2n:input),v.union([v.literal(\'none\'),v.literal(-1n),v.literal(2n)]))),"2")',
+      'v.optional(v.pipe(v.string(),v.metadata({type:["string","integer"],format:"int64",enum:["none",-1,2]}),v.pipe(v.string(),v.transform((input)=>input==="-1"?-1n:input==="2"?2n:input),v.union([v.literal("none"),v.literal(-1n),v.literal(2n)]))),"2")',
     ],
     [
       { type: ['string', 'integer', 'boolean'], format: 'uint64', enum: ['all', 0, true] },
-      'v.pipe(v.string(),v.metadata({type:["string","integer","boolean"],format:"uint64",enum:["all",0,true]}),v.pipe(v.string(),v.transform((input)=>input==="0"?0n:input==="true"?true:input),v.union([v.literal(\'all\'),v.literal(0n),v.literal(true)])))',
+      'v.pipe(v.string(),v.metadata({type:["string","integer","boolean"],format:"uint64",enum:["all",0,true]}),v.pipe(v.string(),v.transform((input)=>input==="0"?0n:input==="true"?true:input),v.union([v.literal("all"),v.literal(0n),v.literal(true)])))',
     ],
   ])('valibot(%o) -> %s', (schema, expected) => {
     expect(valibot(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)
@@ -1720,28 +1720,28 @@ describe('#292: a default on an enum member no wire text reads as', () => {
     // reader lets a value that is no text through.
     [
       { type: 'string', enum: ['1', 1, 2], default: 1 },
-      'v.optional(v.pipe(v.unknown(),v.metadata({type:"string",enum:["1",1,2]}),v.transform((input)=>input==="2"?2:input),v.union([v.literal(\'1\'),v.literal(1),v.literal(2)])),1)',
+      'v.optional(v.pipe(v.unknown(),v.metadata({type:"string",enum:["1",1,2]}),v.transform((input)=>input==="2"?2:input),v.union([v.literal("1"),v.literal(1),v.literal(2)])),1)',
     ],
     [
       { type: 'string', enum: ['true', true], default: true },
-      "v.optional(v.union([v.literal('true'),v.literal(true)]),true)",
+      'v.optional(v.union([v.literal("true"),v.literal(true)]),true)',
     ],
     // Beside a `$ref`, on an `allOf` or on a union, the default reaches the same enum.
     [{ $ref: '#/$defs/Level', default: 1 }, 'v.optional(LevelSchema,1)'],
     [{ allOf: [{ $ref: '#/$defs/Level' }], default: 1 }, 'v.optional(LevelSchema,1)'],
     [
       { anyOf: [{ type: 'string', enum: ['1', 1, 2] }], default: 1 },
-      'v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{type:"string",enum:["1",1,2]}]}),v.union([v.pipe(v.unknown(),v.metadata({type:"string",enum:["1",1,2]}),v.transform((input)=>input==="2"?2:input),v.union([v.literal(\'1\'),v.literal(1),v.literal(2)]))])),1)',
+      'v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{type:"string",enum:["1",1,2]}]}),v.union([v.pipe(v.unknown(),v.metadata({type:"string",enum:["1",1,2]}),v.transform((input)=>input==="2"?2:input),v.union([v.literal("1"),v.literal(1),v.literal(2)]))])),1)',
     ],
     // The enum's reader takes the member wherever the default is, and with none.
     [
       { type: 'string', enum: ['1', 1, 2] },
-      'v.pipe(v.unknown(),v.metadata({type:"string",enum:["1",1,2]}),v.transform((input)=>input==="2"?2:input),v.union([v.literal(\'1\'),v.literal(1),v.literal(2)]))',
+      'v.pipe(v.unknown(),v.metadata({type:"string",enum:["1",1,2]}),v.transform((input)=>input==="2"?2:input),v.union([v.literal("1"),v.literal(1),v.literal(2)]))',
     ],
     // A member a text reads as keeps the default given as text.
     [
       { type: 'string', enum: ['1', 1, 2], default: 2 },
-      'v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({type:"string",enum:["1",1,2]}),v.transform((input)=>input==="2"?2:input),v.union([v.literal(\'1\'),v.literal(1),v.literal(2)])),"2"),v.metadata({default:2}))',
+      'v.pipe(v.optional(v.pipe(v.unknown(),v.metadata({type:"string",enum:["1",1,2]}),v.transform((input)=>input==="2"?2:input),v.union([v.literal("1"),v.literal(1),v.literal(2)])),"2"),v.metadata({default:2}))',
     ],
   ])('valibot(%o) -> %s', (schema, expected) => {
     expect(valibot(schema, 'Schema', false, options)).toBe(expected)
@@ -2142,7 +2142,7 @@ describe('#421: a default on a union member written as a $ref or a one-value enu
     // A one-value `enum` reads as a `const` of that value, earlier or later.
     [
       { anyOf: [{ enum: ['1'] }, { const: 1 }], default: 1 },
-      `v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{enum:["1"]},{const:1}]}),v.union([v.literal('1'),v.union([${integerMember},v.literal(1)])])),1)`,
+      `v.optional(v.pipe(v.unknown(),v.metadata({anyOf:[{enum:["1"]},{const:1}]}),v.union([v.literal("1"),v.union([${integerMember},v.literal(1)])])),1)`,
     ],
     [
       { anyOf: [{ const: '1' }, { enum: [1] }], default: 1 },

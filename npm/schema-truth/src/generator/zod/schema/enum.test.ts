@@ -9,7 +9,7 @@ describe('_enum', () => {
     [{ enum: [1, 2], type: 'number' }, 'z.union([z.literal(1),z.literal(2)])'],
     [{ enum: [true, false], type: 'boolean' }, 'z.union([z.literal(true),z.literal(false)])'],
     [{ enum: [null] }, 'z.literal(null)'],
-    [{ enum: ['abc'] }, "z.literal('abc')"],
+    [{ enum: ['abc'] }, 'z.literal("abc")'],
     [{ type: 'array', enum: [[1, 2]] }, 'z.tuple([z.literal(1),z.literal(2)])'],
     [
       {
@@ -21,7 +21,7 @@ describe('_enum', () => {
       },
       'z.union([z.tuple([z.literal(1),z.literal(2)]),z.tuple([z.literal(3),z.literal(4)])])',
     ],
-    [{ enum: [1, 'a', true] }, "z.union([z.literal(1),z.literal('a'),z.literal(true)])"],
+    [{ enum: [1, 'a', true] }, 'z.union([z.literal(1),z.literal("a"),z.literal(true)])'],
     // Non-primitive enum members use structural matchers (Zod v4 z.literal is primitive-only)
     [{ type: 'object', enum: [{ a: 1 }] }, 'z.strictObject({a:z.literal(1)})'],
     [{ enum: [{}, []] }, 'z.union([z.strictObject({}),z.tuple([])])'],

@@ -52,4 +52,10 @@ describe('arktype enum of an int64 beyond 1e21', () => {
   ])('_enum(%o) → %s', (input, expected) => {
     expect(_enum(input)).toBe(expected)
   })
+
+  it('is a bigint literal beside a string the DSL cannot hold', () => {
+    expect(_enum({ type: ['string', 'integer'], format: 'int64', enum: ["it's", 1] })).toBe(
+      `type.enumerated("it's",1n)`,
+    )
+  })
 })

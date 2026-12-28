@@ -22,7 +22,7 @@ import type { JSONSchema } from '../../../parser/index.js'
 export function _enum(schema: JSONSchema) {
   // The members of an int64 / uint64 enum are bigint literals, as the value they match is.
   const isBigint = isInt64(schema)
-  const lit = (v: unknown) => enumLiteral(v, isBigint, (text) => `'${text.replaceAll("'", "\\'")}'`)
+  const lit = (v: unknown) => enumLiteral(v, isBigint)
   if (!schema.enum || schema.enum.length === 0) return 'z.any()'
   // v3.0: x-enum-message overrides x-error-message for the enum wrapper.
   // Zod v4 `z.enum` emits a single issue code (`invalid_value`) for both

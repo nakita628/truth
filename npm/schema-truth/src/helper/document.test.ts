@@ -259,7 +259,11 @@ describe('renderDefinitions', () => {
     ).toBe(['a:string', 'b:ref', missingDefinitionComment('Missing')].join('\n\n'))
   })
 
-  it('writes the missing-definition comment with the name', () => {
-    expect(missingDefinitionComment('User')).toBe('// ⚠️ missing definition for User')
+  it.each([
+    ['User', '// ⚠️ missing definition for User'],
+    // Each of these ends a comment, and the rest of the name would be code (#827).
+    ['a\nb\rc\u2028d\u2029e', '// ⚠️ missing definition for a b c d e'],
+  ])('writes the missing-definition comment with the name %j', (name, expected) => {
+    expect(missingDefinitionComment(name)).toBe(expected)
   })
 })
