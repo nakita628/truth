@@ -1,4 +1,5 @@
 import { DEFAULT_ROOT_NAME, MISSING_DEFINITION_PREFIX } from '../constants/index.js'
+import { isValidIdentifier } from '../guard/index.js'
 import type { EmitOptions, GenerateOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { ownValue } from '../utils/index.js'
@@ -58,11 +59,12 @@ export function definitionsOf(
 }
 
 /**
- * How a document names its schemas, always by a valid identifier. A plain JSON Schema title
- * keeps its underscores for back-compat, where an OpenAPI component name does not.
+ * How a document names its schemas, always by a valid identifier. A plain JSON Schema name
+ * that is one keeps its underscores for back-compat, where an OpenAPI component name does not.
  */
 export function schemaNamer(openapi: boolean | undefined) {
-  return openapi === true ? toIdentifierPascalCase : toPascalCase
+  return (name: string) =>
+    openapi === true || !isValidIdentifier(name) ? toIdentifierPascalCase(name) : toPascalCase(name)
 }
 
 /** The `const` a schema is declared as: its name with `Schema` after it, written once. */
