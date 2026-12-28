@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
+import { makeAdapter } from '../adapter/index.js'
 import { makeSchemaReplacements } from './schema-replacements.js'
 
 describe('makeSchemaReplacements detection', () => {
@@ -465,5 +466,42 @@ describe('makeSchemaReplacements direction (#823)', () => {
     const schema = { $ref: '#/components/schemas/Pet' }
     const map = makeSchemaReplacements({ schema }, adapter, { schemas, ...(slot && { slot }) })
     expect(map.get(schema)).toBe(expected)
+  })
+})
+
+// Definitions hold schemas for a `$ref` to name and say nothing of the value. Each was declared
+// beside the schema, so a slot was given statements where an expression belongs.
+describe('makeSchemaReplacements for a schema that carries definitions', () => {
+  const held = {
+    type: 'string',
+    $defs: { Other: { type: 'integer' } },
+    definitions: { Old: { type: 'boolean' } },
+  }
+
+  it.each([
+    ['zod', 'z.string()'],
+    ['valibot', 'v.string()'],
+    ['arktype', 'type("string")'],
+    ['effect', 'Schema.String'],
+    ['typebox', 'Type.String()'],
+  ] as const)('%s writes the schema alone', (lib, expected) => {
+    expect(makeSchemaReplacements({ schema: held }, makeAdapter(lib)).get(held)).toBe(expected)
+  })
+
+  it('reads the text of a parameter whose definition refers to no component', () => {
+    const $defs = { Self: { $ref: '#/paths/~1a/get/parameters/0/schema' } }
+    const parameter = { name: 'n', in: 'query', schema: { type: 'boolean', $defs } }
+    const map = makeSchemaReplacements({ parameters: [parameter] }, makeAdapter('zod'))
+    expect(map.get(parameter)).toBe('{name:"n",in:"query",schema:z.stringbool()}')
+  })
+
+  it('writes the schema of a parameter alone', () => {
+    const bySchema = { name: 'a', in: 'query', schema: held }
+    const byContent = { name: 'b', in: 'query', content: { 'text/plain': { schema: held } } }
+    const map = makeSchemaReplacements({ parameters: [bySchema, byContent] }, makeAdapter('zod'))
+    expect([map.get(bySchema), map.get(byContent)]).toStrictEqual([
+      '{name:"a",in:"query",schema:z.string()}',
+      '{name:"b",in:"query",content:{"text/plain":{schema:z.string()}}}',
+    ])
   })
 })

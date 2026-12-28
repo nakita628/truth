@@ -403,3 +403,15 @@ describe('two keys that read as one identifier (#582)', () => {
     )
   })
 })
+
+describe('a header whose schema carries definitions', () => {
+  it('writes the schema alone', () => {
+    const components = {
+      headers: { Flag: { schema: { type: 'string', $defs: { A: {} }, definitions: { B: {} } } } },
+    } as unknown as Components
+    expect(makeHeadersCode(components, zod)).toBe(`import * as z from 'zod'
+
+export const FlagHeaderSchema=z.string()
+`)
+  })
+})

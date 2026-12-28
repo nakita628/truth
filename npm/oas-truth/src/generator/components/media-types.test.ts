@@ -126,3 +126,17 @@ describe('two keys that read as one identifier (#582)', () => {
     )
   })
 })
+
+describe('a media type whose schema carries definitions', () => {
+  it('writes the schema alone', () => {
+    const components = {
+      mediaTypes: {
+        Flag: { schema: { type: 'string', $defs: { A: {} }, definitions: { B: {} } } },
+      },
+    } as unknown as Components
+    expect(makeMediaTypesCode(components, zod)).toBe(`import * as z from 'zod'
+
+export const FlagMediaTypeSchema=z.string()
+`)
+  })
+})

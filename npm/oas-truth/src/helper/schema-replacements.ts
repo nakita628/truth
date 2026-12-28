@@ -12,6 +12,7 @@ import {
   isPointerIntoComponent,
   isSchema,
   schemaIdentifiersOf,
+  withoutDefinitions,
 } from './discriminator.js'
 import { makeSchemaVarName } from './naming.js'
 import { isParameterLocation } from './parameter.js'
@@ -160,8 +161,10 @@ function parameterSlot(
   identifiers: ReadonlyMap<string, string> | undefined,
 ) {
   if (!isRecord(v) || path.at(-2) !== 'parameters' || !isParameterLocation(v.in)) return undefined
-  if (typeof v.schema !== 'boolean' && !isRecord(v.schema)) return undefined
-  if (hasForeignReference(v.schema, identifiers)) return undefined
+  if (typeof v.schema !== 'boolean' && !isSchema(v.schema)) return undefined
+  // The definitions a schema carries are left out, and what they refer to with them.
+  const read = typeof v.schema === 'boolean' ? v.schema : withoutDefinitions(v.schema)
+  if (hasForeignReference(read, identifiers)) return undefined
   return {
     schema: v.schema,
     paramIn: v.in,
