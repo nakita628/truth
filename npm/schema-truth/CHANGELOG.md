@@ -1,5 +1,12 @@
 # schema-truth
 
+## 0.28.6
+
+### Patch Changes
+
+- [#834](https://github.com/nakita628/truth/pull/834) [`3d87b61`](https://github.com/nakita628/truth/commit/3d87b61b6b65fd3ef1e39955a80d4cb659bd198f) Thanks [@nakita628](https://github.com/nakita628)! - Read `~1` and `~0` in a `$ref` as `/` and `~` (RFC 6901). `#/$defs/pets~1dog` names the definition
+  `pets/dog`, but the generated code named a `Pets1dogSchema` that nothing declares, so it did not load.
+
 ## 0.28.5
 
 ### Patch Changes
