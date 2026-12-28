@@ -22,7 +22,7 @@ import type { JSONSchema } from '../../../parser/index.js'
 export function _enum(schema: JSONSchema) {
   if (!schema.enum || schema.enum.length === 0) return 'Schema.Unknown'
   const isBigint = isInt64(schema)
-  const lit = (v: unknown) => enumLiteral(v, isBigint, (text) => `"${text}"`)
+  const lit = (v: unknown) => enumLiteral(v, isBigint)
 
   // v3.0: x-enum-message overrides x-error-message for the enum wrapper.
   const enumMessage = schema['x-enum-message']

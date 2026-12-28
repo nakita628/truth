@@ -11,6 +11,7 @@ import { BatchSchema as UniqueBatch } from '../unique-items-equality/output.ts'
 import { OrderSchema as UnevaluatedOrder } from '../unevaluated-items-array/output.ts'
 import { SurveySchema as Survey } from '../required-message/output.ts'
 import { SettingSchema as CompositeValues } from '../composite-values/output.ts'
+import { LabelSchema as StringLiterals } from '../string-literals/output.ts'
 import { LengthsSchema as CodePointLengths } from '../string-length-code-points/output.ts'
 import { OrderSchema as RootNameCollision } from '../root-name-collision/output.ts'
 import { EnvelopeSchema as RootNameDistinct } from '../root-name-distinct/output.ts'
@@ -337,6 +338,19 @@ describe('allof', () => {
 describe('pattern-hex', () => {
   it('treats a braced hex escape as a unicode range', () => {
     expect(Value.Check(Metadata, 'あ')).toBe(true)
+  })
+})
+
+describe('string-literals: a string is matched as it is, whatever it holds (#827)', () => {
+  // Both quotes, a line break and a backslash at the end.
+  const text = `it's "a"\n\\`
+
+  it.each([{ one: text }, { mixed: text }, { mixed: 1 }, { listed: [text] }, { constant: text }, { lines: 'a\nb' }, { lines: 'c' }, { line: 'a\nb' }, { branded: text }, { tagged: { [text]: 'a' } }, { tagged: { [text]: 'b' } }])('accepts %j', (value) => {
+    expect(Value.Check(StringLiterals, value)).toBe(true)
+  })
+
+  it.each([{ one: `it's "a"\n` }, { mixed: 2 }, { listed: ['a'] }, { constant: 'a' }, { lines: 'a' }, { line: 'a\\nb' }, { branded: 1 }, { tagged: { [text]: 'c' } }, { tagged: {} }])('rejects %j', (value) => {
+    expect(Value.Check(StringLiterals, value)).toBe(false)
   })
 })
 

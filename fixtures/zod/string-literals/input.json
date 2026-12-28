@@ -1,0 +1,28 @@
+{
+  "title": "Label",
+  "type": "object",
+  "properties": {
+    "one": { "enum": ["it's \"a\"\n\\"] },
+    "mixed": { "enum": ["it's \"a\"\n\\", 1] },
+    "listed": { "enum": [["it's \"a\"\n\\"], 1] },
+    "constant": { "const": "it's \"a\"\n\\" },
+    "lines": { "enum": ["a\nb", "c"] },
+    "line": { "const": "a\nb" },
+    "branded": { "type": "string", "x-brand": "it's \"a\"\n\\" },
+    "tagged": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "it's \"a\"\n\\": { "const": "a" } },
+          "required": ["it's \"a\"\n\\"]
+        },
+        {
+          "type": "object",
+          "properties": { "it's \"a\"\n\\": { "const": "b" } },
+          "required": ["it's \"a\"\n\\"]
+        }
+      ],
+      "discriminator": { "propertyName": "it's \"a\"\n\\" }
+    }
+  }
+}

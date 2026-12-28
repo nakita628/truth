@@ -226,7 +226,8 @@ function withoutIdentityEscapes(source: string) {
  * Build a JavaScript regular-expression literal from a JSON Schema `pattern`, with the
  * flags {@link regexParts} gives it. An unescaped `/` and a line terminator are escaped, so
  * the literal stays one token. A pattern the engine refuses stays a literal, so the type
- * check of the generated code reports it.
+ * check of the generated code reports it, unless it would not stay one token
+ * ({@link regexExpression}).
  *
  * @example
  * ```ts
@@ -234,14 +235,34 @@ function withoutIdentityEscapes(source: string) {
  * regexLiteral('^\\p{L}+$')     // '/^\\p{L}+$/u'
  * regexLiteral('a/b')           // '/a\\/b/'
  * regexLiteral('\\x{FFFF}')     // '/\\uFFFF/'
+ * regexLiteral('a[b')           // 'new globalThis.RegExp("a[b")'
  * ```
  */
 export function regexLiteral(pattern: string) {
   const { source, flags } = regexParts(pattern)
-  // A leading `*` would open a block comment (`/*`): the engine refuses such a source
-  // anyway, so it is written as a constructor, which reports it.
-  if (source.startsWith('*')) return regexConstructor(pattern)
+  return regexExpression(source, flags)
+}
+
+/**
+ * The regex of `source` as a literal, or as a constructor when the literal would not end at its
+ * closing `/`: a leading `*` opens a block comment (`/*`), and a class that is never closed
+ * (`a[b`) takes the `/` and the code after it. The engine refuses such a source anyway, and a
+ * constructor reports it.
+ */
+function regexExpression(source: string, flags: string) {
+  if (source.startsWith('*') || hasOpenClass(source)) return constructorOf(source, flags)
   return `/${source === '' ? '(?:)' : literalBody(source)}/${flags}`
+}
+
+function hasOpenClass(source: string) {
+  let isInClass = false
+  for (let index = 0; index < source.length; index++) {
+    const char = source.charAt(index)
+    if (char === '\\') index += 1
+    else if (char === '[') isInClass = true
+    else if (char === ']') isInClass = false
+  }
+  return isInClass
 }
 
 /** A regex source as a literal body: an unescaped `/` and each line terminator escaped. */
@@ -284,6 +305,10 @@ export function literalBody(source: string) {
  */
 export function regexConstructor(pattern: string) {
   const { source, flags } = regexParts(pattern)
+  return constructorOf(source, flags)
+}
+
+function constructorOf(source: string, flags: string) {
   return `new globalThis.RegExp(${JSON.stringify(source)}${flags === '' ? '' : `,"${flags}"`})`
 }
 
@@ -322,7 +347,7 @@ function unicodePattern(pattern: string) {
 /** The `pattern` option of a TypeBox string: a string holds no flags, so one that asks for a flag is a RegExp. */
 export function typeboxPattern(pattern: string) {
   const { source, flags } = unicodePattern(pattern)
-  return flags === '' ? JSON.stringify(source) : `/${literalBody(source)}/${flags}u`
+  return flags === '' ? JSON.stringify(source) : regexExpression(source, `${flags}u`)
 }
 
 /** A TypeBox `patternProperties` key, which is always a string: its flags are a modifier group. */

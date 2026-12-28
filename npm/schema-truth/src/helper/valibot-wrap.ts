@@ -332,7 +332,7 @@ export function valibotWrap(valibotStr: string, schema: JSONSchema, options?: Va
 
   const brand = schema['x-brand']
   if (typeof brand === 'string') {
-    actions.push(`v.brand("${brand}")`)
+    actions.push(`v.brand(${JSON.stringify(brand)})`)
   }
 
   const check = readCodeExtension(schema, 'x-check', options)

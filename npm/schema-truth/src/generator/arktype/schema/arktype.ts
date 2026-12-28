@@ -319,7 +319,7 @@ export function arktype(
   }
 
   function formatConst(value: JSONValue, isBigint: boolean) {
-    if (typeof value === 'string') return `"'${value}'"`
+    if (typeof value === 'string') return JSON.stringify(`'${value}'`)
     if (typeof value === 'number' && isBigint) return `"${bigintValueLiteral(value)}"`
     if (typeof value === 'number' || typeof value === 'boolean') {
       return `"${String(value)}"`
@@ -970,8 +970,8 @@ export function arktype(
       // v3.0: x-const-message attaches a `.describe(msg)` to the literal type.
       const constMessage =
         nonEmptyMessage(current['x-const-message']) ?? nonEmptyMessage(current['x-error-message'])
-      // A quote or backslash in the value breaks both the arktype string DSL
-      // literal and the surrounding JS string; such consts use the runtime unit form.
+      // A quote or backslash in the value breaks the arktype string DSL literal; such consts
+      // use the runtime unit form.
       if (typeof current.const === 'string' && QUOTE_OR_BACKSLASH_PATTERN.test(current.const)) {
         const unit = `type.unit(${JSON.stringify(current.const)})`
         return arktypeWrap(

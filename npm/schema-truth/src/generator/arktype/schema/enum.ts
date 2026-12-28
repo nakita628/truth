@@ -21,34 +21,24 @@ export function _enum(schema: JSONSchema) {
 
   if (!schema.enum || schema.enum.length === 0) return '"unknown"'
   const isBigint = isInt64(schema)
-  const lit = (v: unknown) => enumLiteral(v, isBigint, (text) => `'${text}'`)
 
   // A `"a | b | c"` string union holds scalars alone, so an enum with an array or an object is
   // compared by content (#742).
   if (schema.enum.some(isComposite)) return `${arktypeDeepEqual(schema.enum)}${describe}`
 
-  // A quote or backslash in a member breaks both the arktype string DSL literal
-  // and the surrounding JS string; such enums use the runtime enumerated form.
+  // A quote or backslash in a member breaks the arktype string DSL literal; such enums use the
+  // runtime enumerated form.
   const hasUnsafeString = schema.enum.some(
     (v) => typeof v === 'string' && QUOTE_OR_BACKSLASH_PATTERN.test(v),
   )
-  if (hasUnsafeString) {
-    const expr = `type.enumerated(${schema.enum.map((v) => JSON.stringify(v)).join(',')})`
-    if (errorMessage) return `${expr}${describe}`
-    return expr
+  const members = schema.enum.map((v) =>
+    typeof v === 'string' ? `'${v}'` : enumLiteral(v, isBigint),
+  )
+  if (hasUnsafeString || members.length > arktypeUnionLimit(members)) {
+    const values = schema.enum.map((v) => enumLiteral(v, isBigint))
+    return `type.enumerated(${values.join(',')})${describe}`
   }
-
-  if (schema.enum.length === 1) {
-    const expr = `"${lit(schema.enum[0])}"`
-    if (errorMessage) return `type(${expr})${describe}`
-    return expr
-  }
-
-  const members = schema.enum.map(lit)
-  if (members.length > arktypeUnionLimit(members)) {
-    return `type.enumerated(${members.join(',')})${describe}`
-  }
-  const expr = `"${members.join(' | ')}"`
+  const expr = JSON.stringify(members.join(' | '))
   if (errorMessage) return `type(${expr})${describe}`
   return expr
 }

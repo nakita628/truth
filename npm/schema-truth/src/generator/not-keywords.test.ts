@@ -19,13 +19,13 @@ describe('not with a keyword beside its type (#591)', () => {
       'zod',
       zod,
       'z.any().refine((val) => !z.string().max(1).safeParse(val).success)',
-      "z.string().refine((val) => !z.literal('root').safeParse(val).success)",
+      'z.string().refine((val) => !z.literal("root").safeParse(val).success)',
     ],
     [
       'valibot',
       valibot,
       'v.custom<unknown>((input) => !v.safeParse(v.pipe(v.string(),v.maxCodePoints(1)),input).success)',
-      "v.pipe(v.string(),v.check((input) => !v.safeParse(v.literal('root'),input).success))",
+      'v.pipe(v.string(),v.check((input) => !v.safeParse(v.literal("root"),input).success))',
     ],
     [
       'effect',

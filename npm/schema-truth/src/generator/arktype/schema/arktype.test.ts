@@ -1042,7 +1042,7 @@ describe('a union too long for the string DSL (#21)', () => {
     ],
     [
       { type: 'string', enum: Array.from({ length: 17 }, (_, i) => `v${i}`) },
-      "type.enumerated('v0','v1','v2','v3','v4','v5','v6','v7','v8','v9','v10','v11','v12','v13','v14','v15','v16')",
+      'type.enumerated("v0","v1","v2","v3","v4","v5","v6","v7","v8","v9","v10","v11","v12","v13","v14","v15","v16")',
     ],
     [
       {
@@ -1053,7 +1053,7 @@ describe('a union too long for the string DSL (#21)', () => {
     ],
     [
       { type: ['string', 'null'], enum: Array.from({ length: 17 }, (_, i) => `v${i}`) },
-      `type(type.enumerated('v0','v1','v2','v3','v4','v5','v6','v7','v8','v9','v10','v11','v12','v13','v14','v15','v16')).or("null")`,
+      `type(type.enumerated("v0","v1","v2","v3","v4","v5","v6","v7","v8","v9","v10","v11","v12","v13","v14","v15","v16")).or("null")`,
     ],
     [
       {
@@ -1093,7 +1093,10 @@ describe('a union with a member that is not a string literal is shorter in the s
       { anyOf: [{ type: 'string' }, { type: 'string', enum: values }, { type: 'null' }] },
       `type("string | ${literals.slice(0, 11).join(' | ')}").or("'v11' | null")`,
     ],
-    [{ enum: [...values, 1] }, `type.enumerated(${literals.join(',')},1)`],
+    [
+      { enum: [...values, 1] },
+      'type.enumerated("v0","v1","v2","v3","v4","v5","v6","v7","v8","v9","v10","v11",1)',
+    ],
     [
       { anyOf: [{ type: 'string', enum: ['a | b', 'c'] }, { type: 'null' }] },
       `"'a | b' | 'c' | null"`,
@@ -1112,7 +1115,7 @@ describe('an unevaluatedItems rest that is an expression stays an expression (#5
         prefixItems: [{ type: 'string' }],
         unevaluatedItems: { enum: [...Array.from({ length: 12 }, (_, i) => `v${i}`), null] },
       },
-      `type([["string","?"],"...",type.enumerated(${literals.join(',')},null).array()])`,
+      'type([["string","?"],"...",type.enumerated("v0","v1","v2","v3","v4","v5","v6","v7","v8","v9","v10","v11",null).array()])',
     ],
     [
       {

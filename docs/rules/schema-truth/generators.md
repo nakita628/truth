@@ -87,6 +87,13 @@ generator, and the `no-restricted-imports` overrides hold it to that — see
   (`utils`), or through `definitionRef` to look the definition up. A reader that skips it
   names `My20Pet`, which nothing declares. A sequence that is no encoding (`100%`) is read as
   it is written: nothing throws.
+- **A string of the input goes into the code through `JSON.stringify`**, never between quotes
+  the template writes. A quote, a line break or a backslash at the end closes such a literal
+  early, and the rest of the string is read as code (#827). ArkType's string DSL has quotes of
+  its own, so a string that breaks them is written outside it (`type.unit`,
+  `type.enumerated`). A pattern goes through `regexLiteral`, and a value that names a part of
+  the library's API (`x-normalize`, `x-uuidVersion`) is held to a closed list in
+  `helper/sanitize.ts`.
 - **A definition is declared as the `const` its document's plan gives it.** Where the root or
   another definition has the name already, `planDocument` writes `Schema` after it once more
   (`OrderSchemaSchema`), never a number, and the emit options carry the result as

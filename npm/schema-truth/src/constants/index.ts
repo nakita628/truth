@@ -333,7 +333,7 @@ export const UNICODE_ESCAPE_PATTERN = /\\[pP]\{|\\u\{/u
 /** A non-ASCII character, which an identifier cannot carry as is. */
 export const NON_IDENTIFIER_CHARACTER_PATTERN = /[^A-Za-z0-9_-]/u
 
-/** A character that breaks a string-DSL literal and the JS string around it. */
+/** A character that breaks a string-DSL literal. */
 export const QUOTE_OR_BACKSLASH_PATTERN = /['"\\]/u
 
 /** The code-emitting extensions each target honours, in the order they are chained. */

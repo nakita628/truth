@@ -21,6 +21,7 @@ import { DocumentSchema as ScopeUnionLarge } from '../scope-union-large/output.t
 import { RequestSchema as DefaultInUnion } from '../default-in-union/output.ts'
 import { RankedSchema as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { SettingSchema as CompositeValues } from '../composite-values/output.ts'
+import { LabelSchema as StringLiterals } from '../string-literals/output.ts'
 import { MessagesSchema as NullableAndTupleMessages } from '../nullable-and-tuple-messages/output.ts'
 import { FallbacksSchema as MessageFallbacks } from '../message-fallbacks/output.ts'
 import { KeysSchema as UntypedKeywordMessages } from '../untyped-keyword-messages/output.ts'
@@ -612,6 +613,19 @@ describe('nested', () => {
           'status must be "confirmed", "delivered", "pending" or "shipped" (was "unknown")',
       },
     ])
+  })
+})
+
+describe('string-literals: a string is matched as it is, whatever it holds (#827)', () => {
+  // Both quotes, a line break and a backslash at the end.
+  const text = `it's "a"\n\\`
+
+  it.each([{ one: text }, { mixed: text }, { mixed: 1 }, { listed: [text] }, { constant: text }, { lines: 'a\nb' }, { lines: 'c' }, { line: 'a\nb' }, { branded: text }, { tagged: { [text]: 'a' } }, { tagged: { [text]: 'b' } }])('accepts %j', (value) => {
+    expect(!(StringLiterals(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{ one: `it's "a"\n` }, { mixed: 2 }, { listed: ['a'] }, { constant: 'a' }, { lines: 'a' }, { line: 'a\\nb' }, { branded: 1 }, { tagged: { [text]: 'c' } }, { tagged: {} }])('rejects %j', (value) => {
+    expect(!(StringLiterals(value) instanceof type.errors)).toBe(false)
   })
 })
 

@@ -402,7 +402,7 @@ export function zod(
       // first member that reads it wins rather than every match failing the other.
       const z =
         discriminator && isDiscriminable
-          ? `z.discriminatedUnion('${discriminator}',[${schemas.join(',')}]${errorPart})`
+          ? `z.discriminatedUnion(${JSON.stringify(discriminator)},[${schemas.join(',')}]${errorPart})`
           : isWireCoerced
             ? `z.union([${schemas.join(',')}]${errorPart})`
             : `z.xor([${schemas.join(',')}]${errorPart})`

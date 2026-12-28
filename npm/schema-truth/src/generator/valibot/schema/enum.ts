@@ -31,8 +31,7 @@ export function _enum(schema: JSONSchema) {
   const litSchema = (v: unknown, errPart: string) => {
     if (v === null) return `v.null(${errPart.replace(/^,/, '')})`
     if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
-      const literal = enumLiteral(v, isBigint, (text) => `'${text.replaceAll("'", "\\'")}'`)
-      return `v.literal(${literal}${errPart})`
+      return `v.literal(${enumLiteral(v, isBigint)}${errPart})`
     }
     return `v.custom<${JSON.stringify(v)}>((input) => ${deepEqualExpression(v, 'input')}${errPart})`
   }

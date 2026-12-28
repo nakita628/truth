@@ -114,7 +114,8 @@ export function zodWrap(zodStr: string, schema: JSONSchema, options?: ZodWrapOpt
   if (options?.isCatchOnly === true) return `${zodStr}${caught}`
   const withCatch = `${withPrefault}${caught}`
   const brand = schema['x-brand']
-  const withBrand = typeof brand === 'string' ? `${withCatch}.brand<"${brand}">()` : withCatch
+  const withBrand =
+    typeof brand === 'string' ? `${withCatch}.brand<${JSON.stringify(brand)}>()` : withCatch
 
   const refine = readCodeExtension(schema, 'x-refine', options)
   const transform = readCodeExtension(schema, 'x-transform', options)

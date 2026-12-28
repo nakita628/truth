@@ -377,9 +377,9 @@ describe('zod', () => {
         ],
         [{ enum: [null] }, 'z.literal(null)'],
         [{ enum: [null], type: ['null'] }, 'z.literal(null).nullable()'],
-        [{ enum: ['abc'] }, `z.literal('abc')`],
-        [{ enum: ['abc'], type: ['string'], nullable: true }, `z.literal('abc').nullable()`],
-        [{ enum: ['abc'], type: ['string', 'null'] }, `z.literal('abc').nullable()`],
+        [{ enum: ['abc'] }, `z.literal("abc")`],
+        [{ enum: ['abc'], type: ['string'], nullable: true }, `z.literal("abc").nullable()`],
+        [{ enum: ['abc'], type: ['string', 'null'] }, `z.literal("abc").nullable()`],
         [{ type: 'array', enum: [[1, 2]] }, 'z.tuple([z.literal(1),z.literal(2)])'],
         [
           { type: 'array', nullable: true, enum: [[1, 2]] },
@@ -2489,7 +2489,7 @@ describe('#217: an enum of strings and numbers on the wire', () => {
         paramIn: 'query',
       }),
     ).toBe(
-      'z.preprocess((val)=>val==="1"?1:val==="2"?2:val,z.union([z.literal(\'none\'),z.literal(1),z.literal(2),z.literal(\'latest\')])).default(1)',
+      'z.preprocess((val)=>val==="1"?1:val==="2"?2:val,z.union([z.literal("none"),z.literal(1),z.literal(2),z.literal("latest")])).default(1)',
     )
   })
 })
@@ -2532,7 +2532,7 @@ describe('a 64-bit digit-string default (#312)', () => {
         enum: ['9223372036854775807'],
         default: '9223372036854775807',
       }),
-    ).toBe('z.literal(\'9223372036854775807\').default("9223372036854775807")')
+    ).toBe('z.literal("9223372036854775807").default("9223372036854775807")')
   })
 
   it('writes digits through the union member that reads them, in either order (#336 review)', () => {
@@ -2565,7 +2565,7 @@ describe('a 64-bit digit-string default (#312)', () => {
     expect(
       zod({ anyOf: [int64, { type: 'string', enum: ['a'] }], default: '9223372036854775807' }),
     ).toBe(
-      "z.union([z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64()),z.literal('a')]).default(9223372036854775807n)",
+      'z.union([z.union([z.bigint(),z.number().int(),z.string().regex(/^-?\\d+$/)]).transform((val)=>globalThis.BigInt(val)).pipe(z.int64()),z.literal("a")]).default(9223372036854775807n)',
     )
     // Only the uint64 member's range holds the value.
     expect(zod({ oneOf: [int64, uint64], default: '18446744073709551615' })).toBe(
@@ -2675,11 +2675,11 @@ describe('#407: a 64-bit enum of strings and numbers on the wire', () => {
     // Each number text reads as the bigint its literal holds.
     [
       { type: ['string', 'integer'], format: 'int64', enum: ['none', -1, 2], default: 2 },
-      'z.preprocess((val)=>val==="-1"?-1n:val==="2"?2n:val,z.union([z.literal(\'none\'),z.literal(-1n),z.literal(2n)])).default(2n)',
+      'z.preprocess((val)=>val==="-1"?-1n:val==="2"?2n:val,z.union([z.literal("none"),z.literal(-1n),z.literal(2n)])).default(2n)',
     ],
     [
       { type: ['string', 'integer', 'boolean'], format: 'uint64', enum: ['all', 0, true] },
-      'z.preprocess((val)=>val==="0"?0n:val==="true"?true:val,z.union([z.literal(\'all\'),z.literal(0n),z.literal(true)]))',
+      'z.preprocess((val)=>val==="0"?0n:val==="true"?true:val,z.union([z.literal("all"),z.literal(0n),z.literal(true)]))',
     ],
   ])('zod(%o) -> %s', (schema, expected) => {
     expect(zod(schema, 'Schema', false, { paramIn: 'query' })).toBe(expected)

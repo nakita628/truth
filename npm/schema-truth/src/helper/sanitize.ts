@@ -34,6 +34,7 @@ type Shape =
   | 'discriminator'
   | 'examples'
   | 'normalizationForm'
+  | 'uuidVersion'
 
 const SHAPES = {
   $schema: 'string',
@@ -100,10 +101,23 @@ const SHAPES = {
   xml: 'object',
   externalDocs: 'object',
   'x-normalize': 'normalizationForm',
+  'x-uuidVersion': 'uuidVersion',
 } as const satisfies { readonly [keyword: string]: Shape }
 
 /** The forms `String.prototype.normalize` takes; it throws for any other (#750). */
 const NORMALIZATION_FORMS: ReadonlySet<unknown> = new Set(['NFC', 'NFD', 'NFKC', 'NFKD'])
+
+/** The versions RFC 9562 defines; Zod and ArkType throw for any other (#827). */
+const UUID_VERSIONS: ReadonlySet<unknown> = new Set([
+  'v1',
+  'v2',
+  'v3',
+  'v4',
+  'v5',
+  'v6',
+  'v7',
+  'v8',
+])
 
 /** A schema position holds an object or a boolean schema. */
 function isSchemaValue(value: unknown) {
@@ -131,6 +145,8 @@ function conform(shape: Shape, value: unknown, hasUnions: boolean): unknown {
       return typeof value === 'string' ? value : undefined
     case 'normalizationForm':
       return NORMALIZATION_FORMS.has(value) ? value : undefined
+    case 'uuidVersion':
+      return UUID_VERSIONS.has(value) ? value : undefined
     case 'boolean':
       return typeof value === 'boolean' ? value : undefined
     case 'number':

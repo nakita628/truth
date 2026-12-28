@@ -296,6 +296,21 @@ describe('sanitizeSchema keywords beside an allOf', () => {
     ).toStrictEqual({ type: 'string', maxLength: 20 })
   })
 
+  it.each(['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8'])('keeps x-uuidVersion %s', (version) => {
+    const schema = wild({ type: 'string', format: 'uuid', 'x-uuidVersion': version })
+    expect(sanitizeSchema(schema)).toStrictEqual(schema)
+  })
+
+  // ArkType reads the version as a part of its string DSL, where `v4 | number` is a union.
+  it.each(['v9', 'V4', '4', '', 'v4 | number', 4])(
+    'leaves out x-uuidVersion %j (#827)',
+    (version) => {
+      expect(
+        sanitizeSchema(wild({ type: 'string', format: 'uuid', 'x-uuidVersion': version })),
+      ).toStrictEqual({ type: 'string', format: 'uuid' })
+    },
+  )
+
   it('reads a type and the keywords of its type as a member', () => {
     expect(
       sanitizeSchema({

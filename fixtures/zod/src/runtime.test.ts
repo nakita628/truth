@@ -16,6 +16,7 @@ import { EnvelopeSchema as RootNameDistinct } from '../root-name-distinct/output
 import { NodeSchema as RootNameCollisionCyclic } from '../root-name-collision-cyclic/output.ts'
 import { NodeSchema as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { SettingSchema as CompositeValues } from '../composite-values/output.ts'
+import { LabelSchema as StringLiterals } from '../string-literals/output.ts'
 import { RankedSchema as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { UploadSchema as BinaryStringKeywords } from '../binary-string-keywords/output.ts'
 import { FallbacksSchema as MessageFallbacks } from '../message-fallbacks/output.ts'
@@ -562,6 +563,19 @@ describe('zod fixtures: allof-message runtime', () => {
         },
       ])
     }
+  })
+})
+
+describe('string-literals: a string is matched as it is, whatever it holds (#827)', () => {
+  // Both quotes, a line break and a backslash at the end.
+  const text = `it's "a"\n\\`
+
+  it.each([{ one: text }, { mixed: text }, { mixed: 1 }, { listed: [text] }, { constant: text }, { lines: 'a\nb' }, { lines: 'c' }, { line: 'a\nb' }, { branded: text }, { tagged: { [text]: 'a' } }, { tagged: { [text]: 'b' } }])('accepts %j', (value) => {
+    expect(StringLiterals.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ one: `it's "a"\n` }, { mixed: 2 }, { listed: ['a'] }, { constant: 'a' }, { lines: 'a' }, { line: 'a\\nb' }, { branded: 1 }, { tagged: { [text]: 'c' } }, { tagged: {} }])('rejects %j', (value) => {
+    expect(StringLiterals.safeParse(value).success).toBe(false)
   })
 })
 

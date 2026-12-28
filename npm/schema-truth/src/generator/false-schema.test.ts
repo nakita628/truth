@@ -6,6 +6,7 @@ import { schemaToArktype } from './arktype/index.js'
 import { arktype } from './arktype/schema/arktype.js'
 import { schemaToEffect } from './effect/index.js'
 import { effect } from './effect/schema/effect.js'
+import { schemaToTypebox } from './typebox/index.js'
 import { typebox } from './typebox/schema/typebox.js'
 import { valibot } from './valibot/schema/valibot.js'
 import { yup } from './yup/schema/yup.js'
@@ -155,6 +156,26 @@ describe('a boolean schema (#649)', () => {
   it('arktype writes a boolean definition into the scope', () => {
     expect(schemaToArktype(defined)).toBe(
       'import { scope } from "arktype"\n\nconst types = scope({AnythingSchema:"unknown",NothingSchema:"never",SSchema:[{"a?":"NothingSchema","b?":"AnythingSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]}).export()\n\nexport const SSchema = types.SSchema\n\nexport type S = typeof SSchema.infer',
+    )
+  })
+
+  // A cycle holds every definition in one map, where `false` was taken for a missing one (#827).
+  it('typebox writes a boolean definition into the cycle', () => {
+    expect(
+      schemaToTypebox(
+        parsed({
+          title: 'Node',
+          type: 'object',
+          properties: {
+            next: { $ref: '#' },
+            a: { $ref: '#/$defs/Nothing' },
+            b: { $ref: '#/$defs/Anything' },
+          },
+          $defs: { Nothing: false, Anything: true },
+        }),
+      ),
+    ).toBe(
+      "import { Type, type Static } from 'typebox'\n\nexport const NodeSchema = Type.Cyclic({\nAnythingSchema: Type.Any(),\nNothingSchema: Type.Never(),\nNodeSchema: Type.Object({next:Type.Optional(Type.Ref('NodeSchema')),a:Type.Optional(Type.Ref('NothingSchema')),b:Type.Optional(Type.Ref('AnythingSchema'))})\n},'NodeSchema')\n\nexport type Node = Static<typeof NodeSchema>",
     )
   })
 
