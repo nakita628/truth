@@ -28,6 +28,7 @@ import {
 } from '../../../guard/index.js'
 import { bigintFormatOf, bigintValueLiteral, isBigintSchema } from '../../../helper/bigint.js'
 import {
+  decodePointerToken,
   onBigints,
   onReadValue,
   additionalBesideCombinator,
@@ -772,7 +773,7 @@ export function arktype(
         const toName = schemaConstNamer(options?.openapi, options?.constNames)
         for (const prefix of DEFINITION_REF_PREFIXES) {
           if (s.$ref?.startsWith(prefix)) {
-            return emitRef(toName(safeDecode(s.$ref.slice(prefix.length))))
+            return emitRef(toName(decodePointerToken(s.$ref.slice(prefix.length))))
           }
         }
         if (s.$ref?.startsWith('#')) {

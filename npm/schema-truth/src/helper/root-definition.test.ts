@@ -30,6 +30,28 @@ describe('withRootDefinition', () => {
     })
   })
 
+  it('writes the name of the root as a pointer writes it', () => {
+    expect(
+      withRootDefinition(
+        {
+          $ref: '#/$defs/m~01n',
+          $defs: {
+            'm~1n': { type: 'object', properties: { list: { $ref: '#/$defs/List' } } },
+            List: { type: 'array', items: { $ref: '#' } },
+          },
+        },
+        'm~1n',
+        String,
+      ),
+    ).toStrictEqual({
+      $ref: '#/$defs/m~01n',
+      $defs: {
+        'm~1n': { type: 'object', properties: { list: { $ref: '#/$defs/List' } } },
+        List: { type: 'array', items: { $ref: '#/$defs/m~01n' } },
+      },
+    })
+  })
+
   it('keeps the container the document uses', () => {
     expect(
       withRootDefinition(

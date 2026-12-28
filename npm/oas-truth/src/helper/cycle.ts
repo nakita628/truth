@@ -1,4 +1,4 @@
-import { analyzeGraph } from 'schema-truth'
+import { analyzeGraph, encodePointerToken } from 'schema-truth'
 
 import type { Ref, Schema } from '../openapi/index.js'
 import { isRecord } from '../utils/index.js'
@@ -66,19 +66,13 @@ function recursionOf(schemas: { readonly [k: string]: Schema }) {
   const { cycles } = analyzeGraph<object>(Object.values(schemas).filter(isHolder), (value) =>
     Object.values(value).filter(isHolder),
   )
-  // The first key that holds a schema names it. A reader of the reference percent-decodes the
-  // name and splits the pointer at `/`, so those two characters are escaped.
+  // The first key that holds a schema names it.
   const references = new Map(
     Object.entries(schemas)
       .toReversed()
       .flatMap(([key, schema]) =>
         cycles.has(schema)
-          ? [
-              [
-                schema,
-                `#/components/schemas/${key.replaceAll('%', '%25').replaceAll('/', '%2F')}` as const,
-              ] as const,
-            ]
+          ? [[schema, `#/components/schemas/${encodePointerToken(key)}` as const] as const]
           : [],
       ),
   )

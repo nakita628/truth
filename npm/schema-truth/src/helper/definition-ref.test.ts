@@ -10,6 +10,9 @@ describe('definitionRef', () => {
     // A name is written percent-encoded in a `$ref` (RFC 6901 §6), and read decoded.
     ['#/$defs/My%20Pet', { prefix: '#/$defs/', name: 'My Pet' }],
     ['#/$defs/%E4%B8%AD%E6%96%87', { prefix: '#/$defs/', name: '中文' }],
+    // A name writes `/` as `~1` and `~` as `~0` (RFC 6901 §4).
+    ['#/$defs/pets~1dog', { prefix: '#/$defs/', name: 'pets/dog' }],
+    ['#/definitions/m~01n', { prefix: '#/definitions/', name: 'm~1n' }],
     // A sequence that is no encoding is read as it is written, and nothing throws.
     ['#/$defs/100%', { prefix: '#/$defs/', name: '100%' }],
     ['#/$defs/%ZZ', { prefix: '#/$defs/', name: '%ZZ' }],

@@ -1,15 +1,15 @@
-import { safeDecode, toIdentifierPascalCase } from 'schema-truth'
+import { decodePointerToken, toIdentifierPascalCase } from 'schema-truth'
 
 import { claimName } from '../utils/index.js'
 
 /**
- * Extract the component name from a `$ref`, decoding percent-encoding so the
- * result matches the (decoded) key under `components.schemas`. Pure-ASCII refs
- * are returned unchanged. Used for component lookup, not variable naming.
+ * Extract the component name from a `$ref`, decoding the JSON Pointer token so the
+ * result matches the key under `components.schemas`. Used for component lookup, not
+ * variable naming.
  */
 export function schemaRefToName(ref: string) {
   const parts = ref.split('/')
-  return safeDecode(parts.at(-1) ?? '')
+  return decodePointerToken(parts.at(-1) ?? '')
 }
 
 /**
@@ -53,6 +53,6 @@ export function makeSchemaVarName(ref: string, identifiers?: ReadonlyMap<string,
   const match = /^#\/components\/schemas\/([^/]+)$/u.exec(ref)
   const name = match?.[1]
   if (name === undefined) return undefined
-  const key = safeDecode(name)
+  const key = decodePointerToken(name)
   return `${identifiers?.get(key) ?? toIdentifierPascalCase(key)}Schema`
 }

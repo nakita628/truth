@@ -1,4 +1,4 @@
-import { ownValue, safeDecode } from 'schema-truth'
+import { decodePointerToken, ownValue } from 'schema-truth'
 
 import type { Components, Schema } from '../openapi/index.js'
 import { isRecord } from '../utils/index.js'
@@ -20,10 +20,7 @@ function resolveMedia(
   const ref = entry.$ref
   if (typeof ref !== 'string') return entry
   if (!ref.startsWith(MEDIA_TYPE_REF_PREFIX) || seen.has(ref)) return undefined
-  // A URI fragment is percent-decoded first, then RFC 6901 reads `~1` as `/` and `~0` as `~`.
-  const name = safeDecode(ref.slice(MEDIA_TYPE_REF_PREFIX.length))
-    .replaceAll('~1', '/')
-    .replaceAll('~0', '~')
+  const name = decodePointerToken(ref.slice(MEDIA_TYPE_REF_PREFIX.length))
   return resolveMedia(
     mediaTypes === undefined ? undefined : ownValue(mediaTypes, name),
     mediaTypes,

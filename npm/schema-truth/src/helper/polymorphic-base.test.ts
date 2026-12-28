@@ -25,6 +25,19 @@ describe('separatePolymorphicBases', () => {
     })
   })
 
+  it('writes the name of the base as a pointer writes it', () => {
+    expect(
+      separatePolymorphicBases({
+        'pets~1/Pet': { type: 'object', oneOf: [{ $ref: '#/$defs/Dog' }] },
+        Dog: { allOf: [{ $ref: '#/$defs/pets~01~1Pet' }] },
+      }),
+    ).toStrictEqual({
+      'pets~1/Pet': { type: 'object', oneOf: [{ $ref: '#/$defs/Dog' }] },
+      'pets~1/PetBase': { type: 'object' },
+      Dog: { allOf: [{ $ref: '#/$defs/pets~01~1PetBase' }] },
+    })
+  })
+
   it('points the subtypes at the base without its union (#402)', () => {
     const result = separatePolymorphicBases({
       Connection: connection,

@@ -14,6 +14,9 @@ describe('schemaRefToName', () => {
   it('decodes percent-encoding', () => {
     expect(schemaRefToName('#/components/schemas/User%20Name')).toBe('User Name')
   })
+  it('reads ~1 and ~0 as / and ~', () => {
+    expect(schemaRefToName('#/components/schemas/pets~1m~0n')).toBe('pets/m~n')
+  })
   it('returns an empty string for empty input', () => {
     expect(schemaRefToName('')).toBe('')
   })
@@ -47,6 +50,11 @@ describe('makeSchemaVarName', () => {
   })
   it('decodes and identifier-cases a percent-encoded ref', () => {
     expect(makeSchemaVarName('#/components/schemas/User%20Name')).toBe('UserNameSchema')
+  })
+  it('reads the key ~1 and ~0 spell, and its identifier in the collision map', () => {
+    const ref = '#/components/schemas/pets~1dog'
+    expect(makeSchemaVarName(ref)).toBe('PetsDogSchema')
+    expect(makeSchemaVarName(ref, new Map([['pets/dog', 'PetsDog2']]))).toBe('PetsDog2Schema')
   })
   it('returns undefined for a non-schema ref', () => {
     expect(makeSchemaVarName('#/components/responses/X')).toBeUndefined()

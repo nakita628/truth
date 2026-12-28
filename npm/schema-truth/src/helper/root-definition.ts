@@ -3,6 +3,7 @@ import { isRootRef, isSchemaNode } from '../guard/index.js'
 import type { JSONSchema, Ref } from '../parser/index.js'
 import { rootDefinitionKey } from './document.js'
 import { DATA_KEYWORDS, rewriteRefs } from './hoist-refs.js'
+import { encodePointerToken } from './pointer.js'
 
 /** Whether a schema refers to the whole document (`$ref: "#"`) anywhere in it. */
 function refersToRoot(node: unknown): boolean {
@@ -46,7 +47,7 @@ export function withRootDefinition(
     while (Object.hasOwn(held, rootKey)) rootKey = `#${rootKey}`
   }
   const container = $defs === undefined && definitions !== undefined ? 'definitions' : '$defs'
-  const ref: Ref = `#/${container}/${encodeURIComponent(rootKey)}`
+  const ref: Ref = `#/${container}/${encodePointerToken(rootKey)}`
   const refs = new Map(ROOT_REFS.map((rootRef) => [rootRef, ref]))
   const rewritten = rewriteRefs(heldKey === undefined ? { ...held, [rootKey]: root } : held, refs)
   if (!isSchemaNode(rewritten)) return schema

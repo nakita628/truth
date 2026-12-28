@@ -2,19 +2,21 @@ import { ANCHOR_REF_PATTERN, DEFINITION_POINTER_PATTERN } from '../constants/ind
 import { isRootRef } from '../guard/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { analyzeGraph, safeDecode } from '../utils/index.js'
+import { decodePointerToken } from './pointer.js'
 import { collectDefinitions } from './schema.js'
 import { walkSchema } from './walk.js'
 
 /**
  * The definition a local `$ref` names, in any form the generators understand:
- * `#/definitions/X`, `#/$defs/X` and the bare `#X` shorthand, percent-decoded as the other
- * readers of a `$ref` read it. `undefined` for the whole-document reference and for a
- * pointer into a sub-schema.
+ * `#/definitions/X`, `#/$defs/X` and the bare `#X` shorthand, decoded as the other readers of
+ * a `$ref` read it. The shorthand is no JSON Pointer, so its `~` is no escape. `undefined` for
+ * the whole-document reference and for a pointer into a sub-schema.
  */
 export function localDefinitionName(ref: string) {
-  const name =
-    DEFINITION_POINTER_PATTERN.exec(ref)?.groups?.name ?? ANCHOR_REF_PATTERN.exec(ref)?.groups?.name
-  return name === undefined ? undefined : safeDecode(name)
+  const token = DEFINITION_POINTER_PATTERN.exec(ref)?.groups?.name
+  if (token !== undefined) return decodePointerToken(token)
+  const anchor = ANCHOR_REF_PATTERN.exec(ref)?.groups?.name
+  return anchor === undefined ? undefined : safeDecode(anchor)
 }
 
 /**

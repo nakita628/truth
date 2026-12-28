@@ -14,6 +14,7 @@ import { isPlainIntegerMember } from './all-of.js'
 import { bigintValueLiteral } from './bigint.js'
 import { schemaConstNamer } from './document.js'
 import { makeSafeKey } from './identifier.js'
+import { decodePointerToken } from './pointer.js'
 import { arrayElementOf } from './schema.js'
 import { tupleShape } from './tuple.js'
 import { jsLiteral } from './value.js'
@@ -63,7 +64,7 @@ function nonNullType(schema: JSONSchema, flavour: TypeFlavour, rootName: string)
     const toName = schemaConstNamer(false, flavour.constNames)
     for (const prefix of DEFINITION_REF_PREFIXES) {
       if (schema.$ref.startsWith(prefix)) {
-        return flavour.refType(toName(safeDecode(schema.$ref.slice(prefix.length))))
+        return flavour.refType(toName(decodePointerToken(schema.$ref.slice(prefix.length))))
       }
     }
     if (schema.$ref.startsWith('#')) {

@@ -94,6 +94,9 @@ describe('resolveOpenAPIRef', () => {
     ['#', null],
     // URL-encoded $ref
     ['#/components/schemas/My%20Schema', 'MySchemaSchema'],
+    // A name writes `/` as `~1` and `~` as `~0`
+    ['#/components/schemas/pets~1dog', 'PetsDogSchema'],
+    ['#/components/parameters/m~0n', 'MNParamsSchema'],
     // Empty component name
     ['#/components/schemas/', 'SchemaSchema'],
     // Non-ASCII component names: a percent-encoded $ref resolves to the same
