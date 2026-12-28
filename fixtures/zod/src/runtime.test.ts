@@ -16,6 +16,7 @@ import { EnvelopeSchema as RootNameDistinct } from '../root-name-distinct/output
 import { NodeSchema as RootNameCollisionCyclic } from '../root-name-collision-cyclic/output.ts'
 import { NodeSchema as RootRefInDefinition } from '../root-ref-in-definition/output.ts'
 import { SettingSchema as CompositeValues } from '../composite-values/output.ts'
+import { AccountHolderSchema as DefinitionNames } from '../definition-names/output.ts'
 import { LabelSchema as StringLiterals } from '../string-literals/output.ts'
 import { RankedSchema as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { UploadSchema as BinaryStringKeywords } from '../binary-string-keywords/output.ts'
@@ -563,6 +564,19 @@ describe('zod fixtures: allof-message runtime', () => {
         },
       ])
     }
+  })
+})
+
+describe('definition-names: a name that is no identifier reads its own definition', () => {
+  it.each([{}, { code: 2 }, { home: { street: 'A' } }, { work: 'A' }, { tree: { children: [{ children: [] }] } }])('accepts %j', (rest) => {
+    const value = { name: 'Ada', ...rest }
+    expect(DefinitionNames.safeParse(value).success).toBe(true)
+  })
+
+  // `Address-2` is an object and `Address2` a string.
+  it.each([{ name: '' }, { code: '2' }, { home: 'A' }, { work: { street: 'A' } }, { tree: { children: [1] } }])('rejects %j', (rest) => {
+    const value = { name: 'Ada', ...rest }
+    expect(DefinitionNames.safeParse(value).success).toBe(false)
   })
 })
 
