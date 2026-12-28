@@ -1,6 +1,7 @@
 import type { ComponentAdapter } from '../../adapter/index.js'
 import { isParamStyle } from '../../adapter/index.js'
 import { contentSchema } from '../../helper/content.js'
+import { directionSchema, directionSchemas } from '../../helper/direction.js'
 import {
   prepareInlineSchema,
   definitionsOption,
@@ -18,6 +19,7 @@ export function makeParametersDeclarations(
   adapter: ComponentAdapter,
   options?: ComponentCodeOptions,
 ) {
+  const schemas = components.schemas && directionSchemas(components.schemas)
   return entriesWithIdentifiers(components.parameters ?? {}).flatMap(([name, entry, ident]) => {
     // An entry may be a Reference Object to another one, with a description of its own: it
     // is declared as the parameter it names, under its own name (#642). One that names no
@@ -31,8 +33,10 @@ export function makeParametersDeclarations(
       param.schema !== undefined || adapter.readsContentType !== true
         ? undefined
         : contentSchema(param.content, components.mediaTypes)
-    const schema = param.schema ?? content?.schema
-    if (schema === undefined) return []
+    const given = param.schema ?? content?.schema
+    if (given === undefined) return []
+    // A parameter is sent with a request.
+    const schema = typeof given === 'boolean' ? given : directionSchema(given, 'request', schemas)
     const parts = declarationParts(
       adapter,
       // A boolean schema holds nothing to prepare.
@@ -41,8 +45,8 @@ export function makeParametersDeclarations(
         : prepareInlineSchema(
             // A parameter given by `schema` is text on the wire, so a component it refers to is
             // read as text too; one given by `content` is parsed first, and stays a reference.
-            content === undefined ? inlineWireReferences(schema, components.schemas) : schema,
-            components.schemas,
+            content === undefined ? inlineWireReferences(schema, schemas) : schema,
+            schemas,
             options?.identifiers,
           ),
       param.in,
@@ -53,7 +57,7 @@ export function makeParametersDeclarations(
           isParamStyle(param.style) && { style: param.style }),
         ...(content === undefined && param.explode !== undefined && { explode: param.explode }),
         ...(param.allowEmptyValue !== undefined && { allowEmptyValue: param.allowEmptyValue }),
-        ...definitionsOption(components.schemas, options?.identifiers),
+        ...definitionsOption(schemas, options?.identifiers),
         ...(content !== undefined && { contentType: content.mediaType }),
       },
     )

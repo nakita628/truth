@@ -1,6 +1,8 @@
 export * from './openapi/index.js'
 export * from './adapter/index.js'
 export { valueToCode } from './helper/ref-resolver.js'
+export { directionSchema } from './helper/direction.js'
+export type { Direction } from './helper/direction.js'
 export { resolveParameter } from './helper/parameter.js'
 export { resolveRequestBody } from './helper/request-body.js'
 export { resolveResponse } from './helper/response.js'

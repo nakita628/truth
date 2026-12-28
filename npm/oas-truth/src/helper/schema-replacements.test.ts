@@ -436,3 +436,34 @@ describe('makeSchemaReplacements inline parameters and unread content (#301)', (
     expect(map.get(body)).toBe('EXPR')
   })
 })
+
+describe('makeSchemaReplacements direction (#823)', () => {
+  const schemas = {
+    Pet: {
+      type: 'object',
+      required: ['id', 'draft'],
+      properties: {
+        id: { type: 'integer', readOnly: true },
+        draft: { type: 'string', writeOnly: true },
+      },
+    },
+  } as const
+  const adapter = {
+    renderImport: () => '',
+    toExpression: () => 'EXPR',
+    renderTypeInfer: () => '',
+  }
+
+  it.each([
+    ['request-content', 'PetRequestSchema'],
+    ['parameter', 'PetRequestSchema'],
+    ['response-content', 'PetResponseSchema'],
+    ['header', 'PetSchema'],
+    ['media-type', 'PetSchema'],
+    [undefined, 'PetSchema'],
+  ] as const)('a slot given as %s names %s', (slot, expected) => {
+    const schema = { $ref: '#/components/schemas/Pet' }
+    const map = makeSchemaReplacements({ schema }, adapter, { schemas, ...(slot && { slot }) })
+    expect(map.get(schema)).toBe(expected)
+  })
+})

@@ -141,3 +141,35 @@ describe('two keys that read as one identifier (#582)', () => {
     )
   })
 })
+
+describe('a schema a request and a response read apart, in a callback (#823)', () => {
+  it('reads each slot for its direction', () => {
+    const content = {
+      'application/json': {
+        schema: {
+          type: 'object',
+          required: ['id', 'draft'],
+          properties: {
+            id: { type: 'integer', readOnly: true },
+            draft: { type: 'string', writeOnly: true },
+          },
+        },
+      },
+    } as const
+    const components: Components = {
+      callbacks: {
+        OnSaved: {
+          '{$url}': {
+            post: {
+              requestBody: { content },
+              responses: { '200': { description: 'Read', content } },
+            },
+          },
+        },
+      },
+    }
+    expect(makeCallbacksCode(components, zod, false)).toBe(
+      'export const OnSavedCallback={"{$url}":{post:{requestBody:{content:{"application/json":{schema:z.object({id:z.int().meta({readOnly:true}).exactOptional(),draft:z.string().meta({writeOnly:true})})}}},responses:{"200":{description:"Read",content:{"application/json":{schema:z.object({id:z.int().meta({readOnly:true}),draft:z.string().meta({writeOnly:true}).exactOptional()})}}}}}}}',
+    )
+  })
+})

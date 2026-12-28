@@ -647,3 +647,30 @@ describe('a parameter whose schema is a boolean (#824)', () => {
     ])
   })
 })
+
+// A parameter is sent with a request, which does without a required `readOnly` property.
+describe('a parameter that requires a readOnly property (#823)', () => {
+  const schema = {
+    type: 'object',
+    required: ['id', 'name'],
+    properties: { id: { type: 'string', readOnly: true }, name: { type: 'string' } },
+  } as const
+  const pet = { $ref: '#/components/schemas/Pet' } as const
+  const parameters: Components['parameters'] = {
+    Inline: { name: 'inline', in: 'query', schema },
+    Component: { name: 'component', in: 'query', schema: pet },
+    Json: { name: 'json', in: 'query', content: { 'application/json': { schema: pet } } },
+  }
+
+  it('leaves the property optional, inline, through a component and in its content', () => {
+    const codes = makeParametersDeclarations({ schemas: { Pet: schema }, parameters }, zod).map(
+      ({ code }) => code,
+    )
+    const object = 'z.object({id:z.string().meta({readOnly:true}).exactOptional(),name:z.string()})'
+    expect(codes).toStrictEqual([
+      `export const InlineParamsSchema=${object}`,
+      `export const ComponentParamsSchema=${object}`,
+      "export const JsonParamsSchema=z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},PetRequestSchema)",
+    ])
+  })
+})

@@ -3,36 +3,44 @@ import { isParamStyle } from '../adapter/index.js'
 import type { Components, Schema } from '../openapi/index.js'
 import { isRecord } from '../utils/index.js'
 import { contentSchema } from './content.js'
+import { directionSchema, directionSchemas } from './direction.js'
+import type { Direction } from './direction.js'
 import {
   prepareInlineSchema,
   definitionsOption,
   inlineWireReferences,
   isPointerIntoComponent,
+  isSchema,
   schemaIdentifiersOf,
 } from './discriminator.js'
 import { makeSchemaVarName } from './naming.js'
 import { isParameterLocation } from './parameter.js'
 import { valueToCode, valueToLiteral } from './ref-resolver.js'
 
-function isInlineSchema(value: unknown): value is Schema {
-  if (!isRecord(value)) return false
+function isInlineSchema(schema: Schema) {
   // A pointer into a component names a part of it, which no module declares: the part is
   // written where it is referenced (#681).
-  if ('$ref' in value) return typeof value.$ref === 'string' && isPointerIntoComponent(value.$ref)
+  if ('$ref' in schema) {
+    return typeof schema.$ref === 'string' && isPointerIntoComponent(schema.$ref)
+  }
   return (
-    'type' in value ||
-    'properties' in value ||
-    'items' in value ||
-    'oneOf' in value ||
-    'anyOf' in value ||
-    'allOf' in value ||
-    'enum' in value ||
-    'const' in value ||
-    'not' in value
+    'type' in schema ||
+    'properties' in schema ||
+    'items' in schema ||
+    'oneOf' in schema ||
+    'anyOf' in schema ||
+    'allOf' in schema ||
+    'enum' in schema ||
+    'const' in schema ||
+    'not' in schema
   )
 }
 
 export type SchemaReplacementsOptions = {
+  /**
+   * What `value` holds: it names the slot a host's `wrapSchema` is given, and the direction its
+   * schemas are read for (`request-content` as a request, `response-content` as a response).
+   */
   readonly slot?: SchemaSlot
   readonly identifiers?: ReadonlyMap<string, string>
   /**
@@ -178,6 +186,32 @@ function isUnreadContentSchema(path: readonly string[], adapter: ComponentAdapte
   return owner === 'headers' || owner === 'parameters'
 }
 
+/** The direction of what an operation holds under each keyword, and of what each slot holds. */
+const DIRECTIONS: ReadonlyMap<string, Direction> = new Map<string, Direction>([
+  ['requestBody', 'request'],
+  ['parameters', 'request'],
+  ['responses', 'response'],
+  ['request-content', 'request'],
+  ['parameter', 'request'],
+  ['response-content', 'response'],
+])
+
+/**
+ * `schema` as the direction of the slot at `path` reads it. The nearest keyword of an operation
+ * over the slot decides (a callback of an operation has requests of its own), and without one
+ * the slot the caller named. A slot of neither direction reads the schema as it is.
+ */
+function slotSchema(
+  schema: Schema,
+  path: readonly string[],
+  options: SchemaReplacementsOptions | undefined,
+) {
+  const direction = [options?.slot ?? '', ...keywordsOf(path, options?.isNamed === true)]
+    .map((key) => DIRECTIONS.get(key))
+    .findLast((found) => found !== undefined)
+  return direction === undefined ? schema : directionSchema(schema, direction, options?.schemas)
+}
+
 function slotAt(path: readonly string[], fallback?: SchemaSlot) {
   if (path.includes('headers')) return 'header'
   if (path.includes('parameters')) return 'parameter'
@@ -200,14 +234,16 @@ export function makeSchemaReplacements(
   adapter: ComponentAdapter,
   options?: SchemaReplacementsOptions,
 ) {
+  // A slot may name the form a component has for its direction.
+  const schemas = options?.schemas === undefined ? undefined : directionSchemas(options.schemas)
   // A `$ref` slot and a nested `$ref` read one collision map: the caller's, or the one
   // `components.schemas` declarations are named by.
   const identifiers =
-    options?.identifiers ??
-    (options?.schemas === undefined ? undefined : schemaIdentifiersOf(options.schemas))
+    options?.identifiers ?? (schemas === undefined ? undefined : schemaIdentifiersOf(schemas))
   return new Map(
     makeEntries(value, adapter, new Set(), [], {
       ...options,
+      ...(schemas !== undefined && { schemas }),
       ...(identifiers !== undefined && { identifiers }),
     }),
   )
@@ -226,22 +262,22 @@ function makeEntries(
   if (seen.has(v)) return []
   // An example's value or a Link Object is data, whatever its keys are named: a path that
   // reaches one holds no slot.
-  const isData = keywordsOf(path, options?.isNamed === true).some(
-    (key) => key === 'examples' || key === 'example' || key === 'links',
-  )
+  const keywords = keywordsOf(path, options?.isNamed === true)
+  const isData = keywords.some((key) => key === 'examples' || key === 'example' || key === 'links')
   if (isData) return []
   if (isUnreadContentSchema(path, adapter)) return [[v, valueToLiteral(v)]]
-  if (path.at(-1) === 'schema') {
-    if (isInlineSchema(v)) {
+  if (path.at(-1) === 'schema' && isSchema(v)) {
+    const schema = slotSchema(v, path, options)
+    if (isInlineSchema(schema)) {
       const raw = adapter.toExpression(
-        prepareInlineSchema(v, options?.schemas, options?.identifiers),
+        prepareInlineSchema(schema, options?.schemas, options?.identifiers),
         undefined,
         definitionsOption(options?.schemas, options?.identifiers),
       )
       return [[v, wrapSlot(raw, adapter, path, options)]]
     }
-    if (isRecord(v) && typeof v.$ref === 'string') {
-      const varName = makeSchemaVarName(v.$ref, options?.identifiers)
+    if (typeof schema.$ref === 'string') {
+      const varName = makeSchemaVarName(schema.$ref, options?.identifiers)
       if (varName) return [[v, wrapSlot(varName, adapter, path, options)]]
     }
   }
@@ -264,7 +300,13 @@ function makeEntries(
         )
       : []
   seen.delete(v)
-  return entries
+  // An object that a request and a response share (one YAML anchor) is read apart in each, so
+  // each of the two is replaced as a whole, by the code its own slots give.
+  const own = keywords.at(-1)
+  const isDirected = own === path.at(-1) && (own === 'requestBody' || own === 'responses')
+  return isDirected
+    ? [...entries, [v, valueToCode(v, new Map(entries), options?.identifiers)]]
+    : entries
 }
 
 /**
@@ -289,7 +331,7 @@ function parameterSlotCode(
     typeof schema === 'boolean'
       ? schema
       : prepareInlineSchema(
-          inlineWireReferences(schema, options?.schemas),
+          inlineWireReferences(slotSchema(schema, path, options), options?.schemas),
           options?.schemas,
           options?.identifiers,
         ),
@@ -327,7 +369,11 @@ function contentSlotCode(
   const mediaPath = [...path, 'content', content.mediaType]
   const contentPath = [...mediaPath, 'schema']
   const raw = adapter.toExpression(
-    prepareInlineSchema(content.schema, options?.schemas, options?.identifiers),
+    prepareInlineSchema(
+      slotSchema(content.schema, path, options),
+      options?.schemas,
+      options?.identifiers,
+    ),
     content.paramIn,
     {
       contentType: content.mediaType,

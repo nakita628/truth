@@ -86,6 +86,42 @@ if (!response.ok) throw new Error(response.error)
 response.value.content // the media types of the response the reference names
 ```
 
+## Read-only and write-only properties
+
+A required property marked `readOnly` may be left out of a request, and one marked `writeOnly` out of a response: `required` "will take effect on the response only", or on the request only (OpenAPI 3.0.3, Schema Object). OpenAPI 3.1 leaves the check to the tool, and a 3.1 document is read the same way.
+
+A component that this changes keeps its declaration, and has one more for each direction that reads it otherwise. So has every component that refers to it.
+
+```yaml
+Pet:
+  type: object
+  required: [id, name, draft]
+  properties:
+    id: { type: integer, readOnly: true }
+    name: { type: string }
+    draft: { type: string, writeOnly: true }
+```
+
+| declaration         | requires              | read by                                                         |
+| ------------------- | --------------------- | --------------------------------------------------------------- |
+| `PetSchema`         | `id`, `name`, `draft` | the entries of `components.headers` and `components.mediaTypes` |
+| `PetRequestSchema`  | `name`, `draft`       | a `requestBody` and a parameter                                 |
+| `PetResponseSchema` | `id`, `name`          | a response and its headers                                      |
+
+With `exportTypes` the types are `PetRequest` and `PetResponse`. A document that has a `PetRequest` of its own keeps it, and the one for a request is `PetRequest2`. An inline schema is written for its direction where it stands.
+
+Only `required` changes. A property that is sent anyway is taken and checked, as the specification only says that it should not be sent. A mark counts on the property's own schema, on a component it refers to and in an `allOf` member. An `anyOf` or `oneOf` alternative goes by its own marks, and `not`, `if` and `dependentRequired` stay as they are written.
+
+`makeSchemaReplacements` does this for what is under a `requestBody`, `parameters` or `responses` key, and for its whole value when the `slot` it is given has a direction (`request-content`, `parameter`, `response-content`). A host that calls `toExpression` itself passes the schema through `directionSchema` first:
+
+```ts
+const schema = directionSchema(media.schema, 'request', components.schemas)
+schema // { $ref: '#/components/schemas/PetRequest' } for a reference to Pet
+adapter.toExpression(schema) // PetRequestSchema
+```
+
+A host that gathers the parameters of one location into one object does this to the schema of each parameter, not to the object: its `required` names the parameters that have to be sent, whatever their schemas are marked. A host that writes the imports takes the names from `makeSchemaDeclarations` (`varName`), as `makeSchemaIdentifiers` holds the keys of the document alone.
+
 ## Component schemas
 
 `makeSchemasCode` emits one file: the library import and every `components.schemas` declaration, in
