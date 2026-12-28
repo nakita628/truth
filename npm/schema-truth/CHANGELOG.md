@@ -1,5 +1,13 @@
 # schema-truth
 
+## 0.28.8
+
+### Patch Changes
+
+- [#838](https://github.com/nakita628/truth/pull/838) [`e65ac30`](https://github.com/nakita628/truth/commit/e65ac306435e0d922ae062faf89135f3139493ba) Thanks [@nakita628](https://github.com/nakita628)! - TypeBox: write a document whose definition refers to the root as one `Type.Cyclic` map. The
+  definition read the root's `const` before it was declared, so the module did not load (`Cannot access
+  'AnimalSchema' before initialization`).
+
 ## 0.28.7
 
 ### Patch Changes
