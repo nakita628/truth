@@ -143,8 +143,8 @@ function hasForeignReference(
 /**
  * The Parameter Object `v` at `path` given by `schema`, with the options its text is read
  * by: its location, `style`, `explode` and `allowEmptyValue`, as `components.parameters`
- * reads it (#301). Any schema counts, a typeless one included, unless it refers to
- * something other than a component schema, which stays as it was.
+ * reads it (#301). Any schema counts, a typeless one and a boolean included, unless it refers
+ * to something other than a component schema, which stays as it was.
  */
 function parameterSlot(
   v: unknown,
@@ -152,7 +152,7 @@ function parameterSlot(
   identifiers: ReadonlyMap<string, string> | undefined,
 ) {
   if (!isRecord(v) || path.at(-2) !== 'parameters' || !isParameterLocation(v.in)) return undefined
-  if (!isRecord(v.schema)) return undefined
+  if (typeof v.schema !== 'boolean' && !isRecord(v.schema)) return undefined
   if (hasForeignReference(v.schema, identifiers)) return undefined
   return {
     schema: v.schema,
@@ -283,9 +283,16 @@ function parameterSlotCode(
   options: SchemaReplacementsOptions | undefined,
 ) {
   const schemaPath = [...path, 'schema']
-  const schema = inlineWireReferences(parameter.schema, options?.schemas)
+  const { schema } = parameter
   const raw = adapter.toExpression(
-    prepareInlineSchema(schema, options?.schemas, options?.identifiers),
+    // A boolean schema holds nothing to prepare.
+    typeof schema === 'boolean'
+      ? schema
+      : prepareInlineSchema(
+          inlineWireReferences(schema, options?.schemas),
+          options?.schemas,
+          options?.identifiers,
+        ),
     parameter.paramIn,
     { ...parameter.options, ...definitionsOption(options?.schemas, options?.identifiers) },
   )

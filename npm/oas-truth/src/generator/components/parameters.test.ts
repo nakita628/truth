@@ -605,3 +605,45 @@ describe('makeParametersDeclarations with a parameter alias', () => {
     ])
   })
 })
+
+// OpenAPI 3.1 takes a boolean as a Schema Object: `true` is the empty schema, and `false` the
+// schema no value matches (JSON Schema §4.3.2).
+describe('a parameter whose schema is a boolean (#824)', () => {
+  const components: Components = {
+    parameters: {
+      Any: { name: 'any', in: 'query', required: true, schema: true },
+      Empty: { name: 'empty', in: 'query', required: true, schema: {} },
+      None: { name: 'none', in: 'query', schema: false },
+      Alias: { $ref: '#/components/parameters/None', description: 'Retired' },
+    },
+  }
+
+  it.each([
+    ['zod', 'z.any()', 'z.never()'],
+    ['valibot', 'v.any()', 'v.never()'],
+    ['arktype', 'type("unknown")', 'type("never")'],
+    ['effect', 'Schema.Unknown', 'Schema.Never'],
+    ['typebox', 'Type.Any()', 'Type.Never()'],
+  ] as const)('%s: true takes any value, as {} does, and false takes none', (lib, any, never) => {
+    expect(
+      makeParametersDeclarations(components, makeAdapter(lib)).map(({ code }) => code),
+    ).toStrictEqual([
+      `export const AnyParamsSchema=${any}`,
+      `export const EmptyParamsSchema=${any}`,
+      `export const NoneParamsSchema=${never}`,
+      `export const AliasParamsSchema=${never}`,
+    ])
+  })
+
+  it('reads it as the text of its parameter, in a document with component schemas too', () => {
+    const flag = { name: 'flag', in: 'query', allowEmptyValue: true, schema: false } as const
+    expect(
+      makeParametersDeclarations(
+        { schemas: { Id: { type: 'integer' } }, parameters: { Flag: flag } },
+        zod,
+      ).map(({ code }) => code),
+    ).toStrictEqual([
+      "export const FlagParamsSchema=z.preprocess((val)=>(val===''?undefined:val),z.never())",
+    ])
+  })
+})

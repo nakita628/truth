@@ -21,7 +21,8 @@ export const PARAMETER_KIND: ReferenceKind = { object: 'Parameter Object', refer
 
 /**
  * Whether `value` has the shape of a Parameter Object: a `name`, an `in` it may name, and what
- * else it holds of its type.
+ * else it holds of its type. A `schema` may be a boolean, as any Schema Object of OpenAPI 3.1
+ * may (#824).
  */
 export function isParameter(value: unknown): value is Parameter {
   return (
@@ -30,7 +31,7 @@ export function isParameter(value: unknown): value is Parameter {
     isParameterLocation(value.in) &&
     (value.description === undefined || typeof value.description === 'string') &&
     (value.required === undefined || typeof value.required === 'boolean') &&
-    (value.schema === undefined || isRecord(value.schema)) &&
+    (value.schema === undefined || typeof value.schema === 'boolean' || isRecord(value.schema)) &&
     (value.content === undefined || isRecord(value.content))
   )
 }

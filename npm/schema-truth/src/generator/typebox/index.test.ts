@@ -899,6 +899,24 @@ export const OddSchema = Type.Object({},{not:Type.String()})`,
 
 export const Schema = Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))`,
     ],
+    // A `not` that the text of a parameter cannot be held to is said above the module. A schema
+    // no value matches has one too, and `Type.Never()` holds the text to it (#824).
+    [
+      { type: 'integer', not: { const: 0 } },
+      { exportType: false, paramIn: 'query' },
+      `// FIXME: JSON Schema \`not\` is enforced on a string parameter only; TypeBox checks the text of any other parameter, not the value read from it
+
+import { Codec, Type, type Static } from 'typebox'
+
+export const Schema = Codec(Type.Refine(Type.String({pattern:"^-?(?:0|[1-9]\\\\d*)$"}),(value)=>globalThis.Number.isSafeInteger(globalThis.Number(value)),()=>"must be a safe integer")).Decode((value)=>globalThis.Number(value)).Encode((value)=>globalThis.String(value))`,
+    ],
+    [
+      { not: {} },
+      { exportType: false, paramIn: 'query' },
+      `import { Type, type Static } from 'typebox'
+
+export const Schema = Type.Never()`,
+    ],
   ])('schemaToTypebox(%o, %o)', (schema, options, expected) => {
     expect(schemaToTypebox(schema, options)).toBe(expected)
   })

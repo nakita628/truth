@@ -74,6 +74,8 @@ if (!parameter.ok) throw new Error(parameter.error)
 parameter.value.name // 'limit', the name of the parameter the reference names
 ```
 
+OpenAPI 3.1 takes a boolean as a Schema Object, so the `schema` of a parameter is typed `Schema | boolean`: `true` takes any value, as `{}` does, and `false` takes none. A required parameter has to be sent whatever its schema takes. `toExpression` reads either (`z.any()` and `z.never()` in Zod).
+
 ## Responses
 
 An entry of `components.responses` may be a Reference Object to another one, with a description of its own: `Alias: { $ref: '#/components/responses/Pet', description: 'Found' }`. The bundle keeps such an alias as it is written, so an operation's response may name it, and the alias has no `content` of its own. A host reads a response through `resolveResponse`, which follows any reference inside the document to the Response Object it stands for, with the description of the reference nearest the response. It never throws: a reference that names nothing, one that names no Response Object and one that leads back to itself come back as `{ ok: false, error }`, so a host can stop before it emits a route that checks no response body. `makeResponsesDeclarations` declares an alias, under its own name, as the response it names, and leaves out one it cannot resolve.

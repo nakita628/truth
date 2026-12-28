@@ -127,6 +127,24 @@ describe('toExpression strips the export wrapper and routes per library', () => 
   })
 })
 
+// OpenAPI 3.1 takes a boolean as a Schema Object: `true` is `{}`, and `false` is `{ not: {} }`
+// (JSON Schema §4.3.2), as the value of a body and as the text of a parameter alike.
+describe('toExpression for a boolean schema (#824)', () => {
+  it.each<[SchemaLib, string, string]>([
+    ['zod', 'z.any()', 'z.never()'],
+    ['valibot', 'v.any()', 'v.never()'],
+    ['arktype', 'type("unknown")', 'type("never")'],
+    ['effect', 'Schema.Unknown', 'Schema.Never'],
+    ['typebox', 'Type.Any()', 'Type.Never()'],
+  ])('%s takes any value for true and none for false, with no comment', (lib, any, never) => {
+    const { toExpressionParts } = makeAdapter(lib)
+    expect(toExpressionParts?.(true)).toStrictEqual({ expression: any, comments: [] })
+    expect(toExpressionParts?.(true, 'query')).toStrictEqual({ expression: any, comments: [] })
+    expect(toExpressionParts?.(false)).toStrictEqual({ expression: never, comments: [] })
+    expect(toExpressionParts?.(false, 'query')).toStrictEqual({ expression: never, comments: [] })
+  })
+})
+
 describe('toExpression for a complex object schema (per library)', () => {
   const schema: Schema = {
     type: 'object',

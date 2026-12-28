@@ -407,3 +407,21 @@ describe('two keys that read as one identifier (#582)', () => {
     )
   })
 })
+
+describe('a parameter whose schema is a boolean in a path item (#824)', () => {
+  it('writes what the schema means, and leaves every other boolean as it is', () => {
+    const components: Components = {
+      pathItems: {
+        Item: {
+          parameters: [
+            { name: 'any', in: 'query', required: true, schema: true },
+            { name: 'none', in: 'query', deprecated: true, explode: false, schema: false },
+          ],
+        },
+      },
+    }
+    expect(makePathItemsCode(components, zod, false)).toBe(
+      'export const ItemPathItem={parameters:[{name:"any",in:"query",required:true,schema:z.any()},{name:"none",in:"query",deprecated:true,explode:false,schema:z.never()}]}',
+    )
+  })
+})
