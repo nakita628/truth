@@ -674,3 +674,27 @@ describe('a parameter that requires a readOnly property (#823)', () => {
     ])
   })
 })
+
+// Definitions say nothing of the value, and each was declared where an expression belongs. A
+// parameter reads a component as text, so it is written with what the component carries.
+describe('a parameter whose schema carries definitions', () => {
+  it('writes the schema alone, a component it refers to as well', () => {
+    const Flag = { type: 'boolean', $defs: { Other: {} }, definitions: { Old: {} } }
+    const components = {
+      schemas: { Flag },
+      parameters: {
+        Inline: { name: 'inline', in: 'query', schema: Flag },
+        Named: { name: 'named', in: 'query', schema: { $ref: '#/components/schemas/Flag' } },
+        Beside: {
+          name: 'beside',
+          in: 'query',
+          schema: { $ref: '#/components/schemas/Flag', $defs: { Other: {} } },
+        },
+      },
+    } as unknown as Components
+    expect(makeParametersCode(components, zod)).toBe(`import * as z from 'zod'
+
+export const InlineParamsSchema=z.stringbool();export const NamedParamsSchema=z.stringbool();export const BesideParamsSchema=z.stringbool()
+`)
+  })
+})

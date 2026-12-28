@@ -239,15 +239,32 @@ export function schemaIdentifiersOf(schemas: { readonly [k: string]: Schema }) {
 }
 
 /**
+ * A schema without the `definitions` and `$defs` it carries. They hold schemas for a `$ref`
+ * to name and say nothing of the value themselves (JSON Schema Core §8.2.4). Left in, a
+ * library generator declared each one beside the schema, and what came back was statements
+ * where one expression was asked for: `export const AccountSchema=type _AccountSchema = …`
+ * (#214).
+ */
+export function withoutDefinitions(schema: Schema) {
+  if (!('definitions' in schema) && !('$defs' in schema)) return schema
+  const kept = Object.fromEntries(
+    Object.entries(schema).filter(([key]) => key !== 'definitions' && key !== '$defs'),
+  )
+  return isSchema(kept) ? kept : schema
+}
+
+/**
  * `schema` with each `$ref` that points into a component read as the part it points at in
  * `schemas`, as if the document wrote the part there (#681). A value beside the reference
  * applies with the part, as one beside a component's reference does. A pointer that names no
  * schema object stays as it is, and so does one met again inside the part it points at,
- * which only a declaration of its own could write: the library reads either as any value.
+ * which only a declaration of its own could write: the library reads either as any value. With
+ * its pointers read, nothing reads the definitions a schema carries, and they are left out.
  */
 function withPointersRead(schema: Schema, schemas: { readonly [k: string]: Schema }) {
   const read = (node: Schema, following: ReadonlySet<string>): Schema =>
-    mapSchema(node, (each) => {
+    mapSchema(node, (mapped) => {
+      const each = withoutDefinitions(mapped)
       const ref = each.$ref
       if (typeof ref !== 'string' || !isPointerIntoComponent(ref) || following.has(ref)) {
         return each
@@ -284,7 +301,7 @@ export function readSchemas(schemas: { readonly [k: string]: Schema }) {
 /** An inline schema as every builder reads it: as {@link readSchemas} reads a component. */
 export function readSchema(schema: Schema, schemas: { readonly [k: string]: Schema } | undefined) {
   const held = acyclicSchema(schema, schemas)
-  return schemas === undefined ? held : withPointersRead(held, acyclicSchemas(schemas))
+  return withPointersRead(held, schemas === undefined ? {} : acyclicSchemas(schemas))
 }
 
 /**
