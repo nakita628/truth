@@ -31,9 +31,23 @@ describe('emitOptionsOf', () => {
 })
 
 describe('schemaNamer / rootNameOf', () => {
-  it('keeps hyphens for a plain title and makes an identifier for an OpenAPI component', () => {
-    expect(schemaNamer(false)('user-profile')).toBe('User-profile')
-    expect(schemaNamer(true)('user-profile')).toBe('UserProfile')
+  // A name with a hyphen or a digit first is no identifier: `const User-profile` does not parse.
+  it.each([
+    ['userProfile', 'UserProfile', 'UserProfile'],
+    ['user_profile', 'User_profile', 'UserProfile'],
+    ['_user', '_user', 'User'],
+    ['Address2', 'Address2', 'Address2'],
+    ['user-profile', 'UserProfile', 'UserProfile'],
+    ['Address-2', 'Address2', 'Address2'],
+    ['user-profile_page', 'UserProfilePage', 'UserProfilePage'],
+    ['404', '_404', '_404'],
+    ['2fa', '_2Fa', '_2Fa'],
+    ['user profile', 'UserProfile', 'UserProfile'],
+    ['user$profile', 'UserProfile', 'UserProfile'],
+    ['-', 'Schema', 'Schema'],
+  ])('names %j %s, and %s for an OpenAPI component', (name, plain, component) => {
+    expect(schemaNamer(false)(name)).toBe(plain)
+    expect(schemaNamer(true)(name)).toBe(component)
   })
 
   it('names the root after the title, or the fallback', () => {
@@ -106,6 +120,19 @@ describe('rootDefinitionKey', () => {
     expect(rootDefinitionKey(schema, 'OrderSchema', schemaConstNamer(false))).toBeUndefined()
   })
 
+  // `user-name` and `userName` make one identifier, and are two names.
+  it.each([false, true])(
+    'is none when the title only makes the same identifier, openapi: %s',
+    (openapi) => {
+      const schema = {
+        title: 'user-name',
+        type: 'object',
+        $defs: { userName: { type: 'string' } },
+      } as const
+      expect(rootDefinitionKey(schema, 'UserNameSchema', schemaConstNamer(openapi))).toBeUndefined()
+    },
+  )
+
   it('reads the one the root is a $ref to where two definitions spell its const', () => {
     const schema = {
       title: 'Order',
@@ -165,7 +192,7 @@ describe('planDocument', () => {
       { type: 'array', $defs: { Order: {}, 'order-line': {} } },
       [
         ['Order', 'OrderSchema'],
-        ['order-line', 'Order-lineSchema'],
+        ['order-line', 'OrderLineSchema'],
       ],
     ],
     [
@@ -196,6 +223,14 @@ describe('planDocument', () => {
       [
         ['user', 'UserSchema'],
         ['User', 'UserSchemaSchema'],
+      ],
+    ],
+    [
+      'two that make one identifier apart',
+      { type: 'array', $defs: { 'user-name': {}, userName: {} } },
+      [
+        ['user-name', 'UserNameSchema'],
+        ['userName', 'UserNameSchemaSchema'],
       ],
     ],
     // The type beside `Schema` is `Schema`, and so would the one beside `SchemaSchema` be.

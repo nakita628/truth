@@ -46,7 +46,7 @@ describe('valibot type', () => {
     })
 
     it('should handle kebab-case definition name', () => {
-      expect(type({ $ref: '#/definitions/user-profile' }, 'Schema')).toBe('User-profile')
+      expect(type({ $ref: '#/definitions/user-profile' }, 'Schema')).toBe('UserProfile')
     })
   })
 

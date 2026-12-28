@@ -12,8 +12,8 @@ import { encodeNonAscii, safeDecode } from '../utils/index.js'
  * When the input contains characters that are not valid in a TypeScript
  * identifier (whitespace, dots, slashes, etc.) the input is routed through
  * {@link toIdentifierPascalCase} so the generated variable name remains
- * parseable. Hyphens and underscores are preserved for back-compat with
- * upstream titles that already generated working code.
+ * parseable. Hyphens and underscores are preserved, which tells `user-name`
+ * from `userName`: `schemaNamer` makes a name with a hyphen an identifier.
  *
  * @example
  * ```ts

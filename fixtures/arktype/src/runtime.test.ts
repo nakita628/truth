@@ -21,6 +21,7 @@ import { DocumentSchema as ScopeUnionLarge } from '../scope-union-large/output.t
 import { RequestSchema as DefaultInUnion } from '../default-in-union/output.ts'
 import { RankedSchema as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { SettingSchema as CompositeValues } from '../composite-values/output.ts'
+import { AccountHolderSchema as DefinitionNames } from '../definition-names/output.ts'
 import { LabelSchema as StringLiterals } from '../string-literals/output.ts'
 import { MessagesSchema as NullableAndTupleMessages } from '../nullable-and-tuple-messages/output.ts'
 import { FallbacksSchema as MessageFallbacks } from '../message-fallbacks/output.ts'
@@ -613,6 +614,19 @@ describe('nested', () => {
           'status must be "confirmed", "delivered", "pending" or "shipped" (was "unknown")',
       },
     ])
+  })
+})
+
+describe('definition-names: a name that is no identifier reads its own definition', () => {
+  it.each([{}, { code: 2 }, { home: { street: 'A' } }, { work: 'A' }, { tree: { children: [{ children: [] }] } }])('accepts %j', (rest) => {
+    const value = { name: 'Ada', ...rest }
+    expect(!(DefinitionNames(value) instanceof type.errors)).toBe(true)
+  })
+
+  // `Address-2` is an object and `Address2` a string.
+  it.each([{ name: '' }, { code: '2' }, { home: 'A' }, { work: { street: 'A' } }, { tree: { children: [1] } }])('rejects %j', (rest) => {
+    const value = { name: 'Ada', ...rest }
+    expect(!(DefinitionNames(value) instanceof type.errors)).toBe(false)
   })
 })
 

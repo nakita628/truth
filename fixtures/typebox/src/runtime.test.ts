@@ -11,6 +11,7 @@ import { BatchSchema as UniqueBatch } from '../unique-items-equality/output.ts'
 import { OrderSchema as UnevaluatedOrder } from '../unevaluated-items-array/output.ts'
 import { SurveySchema as Survey } from '../required-message/output.ts'
 import { SettingSchema as CompositeValues } from '../composite-values/output.ts'
+import { AccountHolderSchema as DefinitionNames } from '../definition-names/output.ts'
 import { LabelSchema as StringLiterals } from '../string-literals/output.ts'
 import { LengthsSchema as CodePointLengths } from '../string-length-code-points/output.ts'
 import { OrderSchema as RootNameCollision } from '../root-name-collision/output.ts'
@@ -338,6 +339,19 @@ describe('allof', () => {
 describe('pattern-hex', () => {
   it('treats a braced hex escape as a unicode range', () => {
     expect(Value.Check(Metadata, 'あ')).toBe(true)
+  })
+})
+
+describe('definition-names: a name that is no identifier reads its own definition', () => {
+  it.each([{}, { code: 2 }, { home: { street: 'A' } }, { work: 'A' }, { tree: { children: [{ children: [] }] } }])('accepts %j', (rest) => {
+    const value = { name: 'Ada', ...rest }
+    expect(Value.Check(DefinitionNames, value)).toBe(true)
+  })
+
+  // `Address-2` is an object and `Address2` a string.
+  it.each([{ name: '' }, { code: '2' }, { home: 'A' }, { work: { street: 'A' } }, { tree: { children: [1] } }])('rejects %j', (rest) => {
+    const value = { name: 'Ada', ...rest }
+    expect(Value.Check(DefinitionNames, value)).toBe(false)
   })
 })
 
