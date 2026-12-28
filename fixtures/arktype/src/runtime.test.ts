@@ -21,6 +21,7 @@ import { DocumentSchema as ScopeUnionLarge } from '../scope-union-large/output.t
 import { RequestSchema as DefaultInUnion } from '../default-in-union/output.ts'
 import { RankedSchema as EnumInt64MixedBody } from '../enum-int64-mixed-body/output.ts'
 import { SettingSchema as CompositeValues } from '../composite-values/output.ts'
+import { AnimalSchema as RootReadByDefinition } from '../root-read-by-definition/output.ts'
 import { RegistrySchema as DefinitionNamedSchema } from '../definition-named-schema/output.ts'
 import { AccountHolderSchema as DefinitionNames } from '../definition-names/output.ts'
 import { OwnerSchema as EscapedRefNames } from '../ref-escaped-names/output.ts'
@@ -629,6 +630,16 @@ describe('definition-names: a name that is no identifier reads its own definitio
   it.each([{ name: '' }, { code: '2' }, { home: 'A' }, { work: { street: 'A' } }, { tree: { children: [1] } }])('rejects %j', (rest) => {
     const value = { name: 'Ada', ...rest }
     expect(!(DefinitionNames(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('root-read-by-definition: a definition may refer to the one that is the root', () => {
+  it.each([{ name: 'a' }, { name: 'a', color: 'red' }])('accepts %j', (value) => {
+    expect(!(RootReadByDefinition(value) instanceof type.errors)).toBe(true)
+  })
+
+  it.each([{}, { name: 'a', color: 'green' }, [{ name: 'a' }]])('rejects %j', (value) => {
+    expect(!(RootReadByDefinition(value) instanceof type.errors)).toBe(false)
   })
 })
 
