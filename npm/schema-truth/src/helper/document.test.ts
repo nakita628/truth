@@ -247,6 +247,17 @@ describe('planDocument', () => {
     expect([...plan.constNames]).toStrictEqual(expected)
   })
 
+  // Effect's module imports `Schema`, so no definition is declared as that.
+  it('declares no definition by the name the module imports', () => {
+    const schema = { type: 'array', $defs: { Schema: {}, SchemaSchema: {}, Zoo: {} } } as const
+    const plan = planDocument(schema, 'Schema_', schemaConstNamer(false), 'Schema')
+    expect([...plan.constNames]).toStrictEqual([
+      ['Schema', 'SchemaSchema'],
+      ['SchemaSchema', 'SchemaSchemaSchema'],
+      ['Zoo', 'ZooSchema'],
+    ])
+  })
+
   it('plans a document without definitions as its root alone', () => {
     const plan = planDocument({ type: 'string' }, 'Schema', schemaConstNamer(false))
     expect(plan.hasDefinitions).toBe(false)

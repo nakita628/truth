@@ -38,14 +38,14 @@ export function schemaToEffect(input: JSONSchema, options?: GenerateOptions) {
   const codeExtensionsPresent =
     baseOptions.unsafeCodeExtensions && findCodeExtensionKeysInSchema(prepared).length > 0
   const toName = schemaConstNamer(baseOptions.openapi)
-  // A root named `Schema` would collide with `import { Schema } from 'effect'`.
+  // A root or a definition named `Schema` would collide with `import { Schema } from 'effect'`.
   const pascalTitle = rootNameOf(prepared, toName, EFFECT_ROOT_FALLBACK)
   const rootNameOfDocument = pascalTitle === DEFAULT_ROOT_NAME ? EFFECT_ROOT_FALLBACK : pascalTitle
   // A definition that refers to the whole document names the root as a definition (#560).
   const schema = baseOptions.openapi
     ? prepared
     : withRootDefinition(prepared, rootNameOfDocument, toName)
-  const plan = planDocument(schema, rootNameOfDocument, toName)
+  const plan = planDocument(schema, rootNameOfDocument, toName, DEFAULT_ROOT_NAME)
   const definitions = definitionsOf(baseOptions, plan.definitions)
   const { rootName, constNames } = plan
   const constNameOf = schemaConstNamer(baseOptions.openapi, constNames)
