@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.28.3
+
+### Patch Changes
+
+- [#825](https://github.com/nakita628/truth/pull/825) [`5ec8e33`](https://github.com/nakita628/truth/commit/5ec8e33e663f5f14af276d642a775e24bebee4c8) Thanks [@nakita628](https://github.com/nakita628)! - TypeBox: a parameter schema that no value matches (`{ not: {} }`) no longer carries the comment that its `not` is not enforced. It is written as `Type.Never()`, which refuses every value.
+
 ## 0.28.2
 
 ### Patch Changes
