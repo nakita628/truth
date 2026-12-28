@@ -135,8 +135,9 @@ export type CyclicTypeStyle = {
  */
 export type ComponentAdapter = {
   readonly renderImport: (options?: RenderImportOptions) => string
+  /** A boolean is a schema too (OpenAPI 3.1): `true` takes any value, and `false` none. */
   readonly toExpression: (
-    schema: Schema,
+    schema: Schema | boolean,
     paramIn?: ParamIn,
     options?: ToExpressionOptions,
   ) => string
@@ -145,7 +146,7 @@ export type ComponentAdapter = {
    * adapter `makeAdapter` returns has it; a host adapter without it gets no comments.
    */
   readonly toExpressionParts?: (
-    schema: Schema,
+    schema: Schema | boolean,
     paramIn?: ParamIn,
     options?: ToExpressionOptions,
   ) => ExpressionParts
@@ -219,9 +220,16 @@ function expressionMethods(
   adapterOptions: AdapterOptions | undefined,
   lazy?: RegExp,
 ) {
-  function toExpressionParts(schema: Schema, paramIn?: ParamIn, options?: ToExpressionOptions) {
+  function toExpressionParts(
+    schema: Schema | boolean,
+    paramIn?: ParamIn,
+    options?: ToExpressionOptions,
+  ) {
+    // schema-truth takes an object as the root, so a boolean is handed over as the object that
+    // says the same (JSON Schema §4.3.2).
+    const node = schema === true ? {} : schema === false ? { not: {} } : schema
     const module = generate(
-      schema,
+      node,
       {
         exportType: false,
         openapi: true,
@@ -263,7 +271,7 @@ function expressionMethods(
   }
   return {
     toExpressionParts,
-    toExpression: (schema: Schema, paramIn?: ParamIn, options?: ToExpressionOptions) =>
+    toExpression: (schema: Schema | boolean, paramIn?: ParamIn, options?: ToExpressionOptions) =>
       toExpressionParts(schema, paramIn, options).expression,
   }
 }

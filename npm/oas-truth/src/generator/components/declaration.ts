@@ -127,7 +127,7 @@ export function slottedCode(
  */
 export function declarationParts(
   adapter: ComponentAdapter,
-  schema: Schema,
+  schema: Schema | boolean,
   paramIn?: ParamIn,
   options?: ToExpressionOptions,
 ) {

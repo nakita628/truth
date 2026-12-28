@@ -665,7 +665,8 @@ export type Parameter = {
   readonly style?: string
   readonly explode?: boolean
   readonly allowReserved?: boolean
-  readonly schema?: Schema
+  /** OpenAPI 3.1 takes a boolean here: `true` takes any value, as `{}` does, and `false` none. */
+  readonly schema?: Schema | boolean
   readonly content?: Content
   readonly example?: unknown
   readonly examples?: {

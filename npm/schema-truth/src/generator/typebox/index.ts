@@ -1,5 +1,5 @@
 import { NOT_KEYWORD_UNSUPPORTED_MARKER, UNSAFE_GENERATED_MARKER } from '../../constants/index.js'
-import { isRootRef, isStringWireLocation } from '../../guard/index.js'
+import { isFalseSchema, isRootRef, isStringWireLocation } from '../../guard/index.js'
 import {
   cyclicDefinitionNames,
   definitionsOf,
@@ -63,7 +63,8 @@ export function schemaToTypebox(input: JSONSchema, options?: TypeboxGenerateOpti
     options?.unsafeCodeExtensions === true && findCodeExtensionKeysInSchema(prepared).length > 0
   const comments = [
     ...(codeExtensionsPresent ? [UNSAFE_GENERATED_MARKER] : []),
-    ...(isStringWireLocation(options?.paramIn) && hasNotKeyword(schema)
+    // A schema no value matches (`{ not: {} }`) is `Type.Never()`, which leaves nothing out.
+    ...(isStringWireLocation(options?.paramIn) && hasNotKeyword(schema) && !isFalseSchema(schema)
       ? [NOT_KEYWORD_UNSUPPORTED_MARKER]
       : []),
   ]

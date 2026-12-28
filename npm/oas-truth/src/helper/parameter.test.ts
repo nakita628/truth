@@ -97,7 +97,74 @@ describe('resolveParameter', () => {
   ])('reports %s instead of a parameter', (ref, error) => {
     expect(resolveParameter({ $ref: ref } as never, document)).toStrictEqual({ ok: false, error })
   })
+
+  // OpenAPI 3.1 takes a boolean as a Schema Object (#824): `true` takes any value, `false` none.
+  it.each([true, false])('hands back a parameter whose schema is %s', (schema) => {
+    const flag: Parameter = { name: 'flag', in: 'query', required: true, schema }
+    const held: OpenAPI = {
+      ...document,
+      components: {
+        parameters: {
+          Flag: flag,
+          Alias: { $ref: '#/components/parameters/Flag', description: 'A flag' },
+        },
+      },
+    }
+    const inline = resolveParameter(flag, held)
+    expect(inline.ok && inline.value).toBe(flag)
+    const named = resolveParameter({ $ref: '#/components/parameters/Flag' }, held)
+    expect(named.ok && named.value).toBe(flag)
+    expect(resolveParameter({ $ref: '#/components/parameters/Alias' }, held)).toStrictEqual({
+      ok: true,
+      value: { ...flag, description: 'A flag' },
+    })
+  })
+
+  it.each([['true'], [1], [null], [[]]])('refuses a parameter whose schema is %j', (schema) => {
+    expect(
+      resolveParameter({ name: 'flag', in: 'query', schema } as never, document),
+    ).toStrictEqual({ ok: false, error: 'Not a Parameter Object' })
+  })
 })
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oas-truth-parameter-'))
+fs.symlinkSync(
+  path.resolve(import.meta.dirname, '../../node_modules'),
+  path.join(dir, 'node_modules'),
+  'dir',
+)
+afterAll(() => {
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+/**
+ * The query validator a host emits from the parameters of `GET /items` in the document `source`,
+ * merged by location and name, and the document's components. The document goes through the
+ * bundle, and each parameter is the one it resolves to.
+ */
+async function queryOf(name: string, source: string) {
+  const file = path.join(dir, `${name}.yaml`)
+  fs.writeFileSync(file, source)
+  const parsed = await parseOpenAPI(file as `${string}.yaml`)
+  if (!parsed.ok) throw new Error(parsed.error)
+  const adapter = makeAdapter('zod')
+  const parameters = parsed.value.paths?.['/items']?.get?.parameters ?? []
+  const properties = parameters.map((entry) => {
+    const resolved = resolveParameter(entry, parsed.value)
+    if (!resolved.ok) throw new Error(resolved.error)
+    const { name: key, in: location, required, schema } = resolved.value
+    if (schema === undefined) throw new Error('no schema')
+    const value = adapter.toExpression(schema, location)
+    return `${key}:${required === true ? value : `${value}.optional()`}`
+  })
+  const module = path.join(dir, `${name}.mjs`)
+  fs.writeFileSync(
+    module,
+    `${adapter.renderImport()}\nexport const Query=z.object({${properties.join(',')}})\n`,
+  )
+  const { Query } = await import(pathToFileURL(module).href)
+  return { Query, components: parsed.value.components ?? {} }
+}
 
 /** The issue's document, its operation's parameter given as the parameter `parameter` names. */
 function yaml(parameter: string) {
@@ -125,48 +192,60 @@ components:
 `
 }
 
-// The issue's document, through the bundle and a query validator emitted from the parameter it
-// resolves to, as a host merges an operation's parameters by location and name.
 describe('resolveParameter on a described alias (#642)', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oas-truth-parameter-'))
-  fs.symlinkSync(
-    path.resolve(import.meta.dirname, '../../node_modules'),
-    path.join(dir, 'node_modules'),
-    'dir',
-  )
-  afterAll(() => {
-    fs.rmSync(dir, { recursive: true, force: true })
-  })
-
   it.each(['Limit', 'Bare', 'Alias'])(
     'a query given as %s refuses a missing limit and limit=0, and takes limit=1',
     async (name) => {
-      const file = path.join(dir, `${name}.yaml`)
-      fs.writeFileSync(file, yaml(name))
-      const parsed = await parseOpenAPI(file as `${string}.yaml`)
-      if (!parsed.ok) throw new Error(parsed.error)
-      const entry = parsed.value.paths?.['/items']?.get?.parameters?.[0]
-      if (entry === undefined) throw new Error('no parameter')
-      const resolved = resolveParameter(entry, parsed.value)
-      if (!resolved.ok) throw new Error(resolved.error)
-      const { name: key, in: location, required, schema } = resolved.value
-      if (schema === undefined) throw new Error('no schema')
-      const adapter = makeAdapter('zod')
-      const value = adapter.toExpression(schema, location)
-      const module = path.join(dir, `${name}.mjs`)
-      fs.writeFileSync(
-        module,
-        `${adapter.renderImport()}\nexport const Query=z.object({${key}:${required === true ? value : `${value}.optional()`}})\n`,
-      )
-      const { Query } = await import(pathToFileURL(module).href)
+      const { Query, components } = await queryOf(name, yaml(name))
       expect([
         Query.safeParse({}).success,
         Query.safeParse({ limit: '0' }).success,
         Query.safeParse({ limit: '1' }).success,
       ]).toStrictEqual([false, false, true])
       expect(
-        makeParametersDeclarations(parsed.value.components ?? {}, adapter).map((d) => d.name),
+        makeParametersDeclarations(components, makeAdapter('zod')).map((d) => d.name),
       ).toStrictEqual(['Limit', 'Bare', 'Alias'])
+    },
+  )
+})
+
+// `required` asks for the key whatever its schema takes, so a parameter that takes any value may
+// still not be left out, and one that takes none may only be left out.
+describe('resolveParameter on a boolean schema (#824)', () => {
+  it.each([
+    [
+      'inline',
+      `- { name: any, in: query, required: true, schema: true }
+        - { name: none, in: query, schema: false }`,
+    ],
+    [
+      'referenced',
+      `- $ref: '#/components/parameters/Any'
+        - $ref: '#/components/parameters/None'`,
+    ],
+  ])(
+    '%s: a required true refuses a missing value and keeps a given one, an optional false refuses any',
+    async (name, parameters) => {
+      const { Query } = await queryOf(
+        name,
+        `openapi: 3.1.1
+info: { title: Example, version: '1' }
+paths:
+  /items:
+    get:
+      parameters:
+        ${parameters}
+      responses:
+        '204': { description: ok }
+components:
+  parameters:
+    Any: { name: any, in: query, required: true, schema: true }
+    None: { name: none, in: query, schema: false }
+`,
+      )
+      expect(Query.safeParse({}).success).toBe(false)
+      expect(Query.safeParse({ any: 'abc' })).toStrictEqual({ success: true, data: { any: 'abc' } })
+      expect(Query.safeParse({ any: 'abc', none: 'x' }).success).toBe(false)
     },
   )
 })

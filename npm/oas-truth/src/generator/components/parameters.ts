@@ -28,20 +28,23 @@ export function makeParametersDeclarations(
     // A parameter given by `content` holds the schema of its one media type, and its text is
     // serialized as that media type (JSON parsed before the check).
     const content =
-      param.schema || adapter.readsContentType !== true
+      param.schema !== undefined || adapter.readsContentType !== true
         ? undefined
         : contentSchema(param.content, components.mediaTypes)
     const schema = param.schema ?? content?.schema
     if (schema === undefined) return []
     const parts = declarationParts(
       adapter,
-      prepareInlineSchema(
-        // A parameter given by `schema` is text on the wire, so a component it refers to is
-        // read as text too; one given by `content` is parsed first, and stays a reference.
-        content === undefined ? inlineWireReferences(schema, components.schemas) : schema,
-        components.schemas,
-        options?.identifiers,
-      ),
+      // A boolean schema holds nothing to prepare.
+      typeof schema === 'boolean'
+        ? schema
+        : prepareInlineSchema(
+            // A parameter given by `schema` is text on the wire, so a component it refers to is
+            // read as text too; one given by `content` is parsed first, and stays a reference.
+            content === undefined ? inlineWireReferences(schema, components.schemas) : schema,
+            components.schemas,
+            options?.identifiers,
+          ),
       param.in,
       {
         // `style` and `explode` do not apply to a parameter given by `content`.
