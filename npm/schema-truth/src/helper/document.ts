@@ -58,8 +58,8 @@ export function definitionsOf(
 }
 
 /**
- * How a document names its schemas. An OpenAPI component name is always made a valid
- * identifier; a plain JSON Schema title keeps its hyphens and underscores for back-compat.
+ * How a document names its schemas, always by a valid identifier. A plain JSON Schema title
+ * keeps its underscores for back-compat, where an OpenAPI component name does not.
  */
 export function schemaNamer(openapi: boolean | undefined) {
   return openapi === true ? toIdentifierPascalCase : toPascalCase

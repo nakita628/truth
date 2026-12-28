@@ -31,8 +31,10 @@ describe('emitOptionsOf', () => {
 })
 
 describe('schemaNamer / rootNameOf', () => {
-  it('keeps hyphens for a plain title and makes an identifier for an OpenAPI component', () => {
-    expect(schemaNamer(false)('user-profile')).toBe('User-profile')
+  it('keeps underscores for a plain title, and makes an identifier either way', () => {
+    expect(schemaNamer(false)('user_profile')).toBe('User_profile')
+    expect(schemaNamer(true)('user_profile')).toBe('UserProfile')
+    expect(schemaNamer(false)('user-profile')).toBe('UserProfile')
     expect(schemaNamer(true)('user-profile')).toBe('UserProfile')
   })
 
@@ -165,7 +167,7 @@ describe('planDocument', () => {
       { type: 'array', $defs: { Order: {}, 'order-line': {} } },
       [
         ['Order', 'OrderSchema'],
-        ['order-line', 'Order-lineSchema'],
+        ['order-line', 'OrderLineSchema'],
       ],
     ],
     [
@@ -196,6 +198,14 @@ describe('planDocument', () => {
       [
         ['user', 'UserSchema'],
         ['User', 'UserSchemaSchema'],
+      ],
+    ],
+    [
+      'two that make one identifier apart',
+      { type: 'array', $defs: { 'user-name': {}, userName: {} } },
+      [
+        ['user-name', 'UserNameSchema'],
+        ['userName', 'UserNameSchemaSchema'],
       ],
     ],
     // The type beside `Schema` is `Schema`, and so would the one beside `SchemaSchema` be.

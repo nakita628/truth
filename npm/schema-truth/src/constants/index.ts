@@ -330,8 +330,8 @@ export const ARROW_FUNCTION_PATTERN = /^\s*\(.*?\)\s*=>/u
  */
 export const UNICODE_ESCAPE_PATTERN = /\\[pP]\{|\\u\{/u
 
-/** A non-ASCII character, which an identifier cannot carry as is. */
-export const NON_IDENTIFIER_CHARACTER_PATTERN = /[^A-Za-z0-9_-]/u
+/** What keeps a name from being an identifier as it is: a digit first, or any other character. */
+export const NON_IDENTIFIER_CHARACTER_PATTERN = /^[0-9]|[^A-Za-z0-9_]/u
 
 /** A character that breaks a string-DSL literal. */
 export const QUOTE_OR_BACKSLASH_PATTERN = /['"\\]/u

@@ -1,0 +1,24 @@
+{
+  "title": "account-holder",
+  "type": "object",
+  "properties": {
+    "name": { "$ref": "#/$defs/user-name" },
+    "code": { "$ref": "#/$defs/2fa" },
+    "home": { "$ref": "#/$defs/Address-2" },
+    "work": { "$ref": "#/$defs/Address2" },
+    "tree": { "$ref": "#/$defs/tree-node" }
+  },
+  "required": ["name"],
+  "$defs": {
+    "user-name": { "type": "string", "minLength": 1 },
+    "2fa": { "type": "integer" },
+    "Address-2": { "type": "object", "properties": { "street": { "type": "string" } } },
+    "Address2": { "type": "string" },
+    "tree-node": {
+      "type": "object",
+      "properties": {
+        "children": { "type": "array", "items": { "$ref": "#/$defs/tree-node" } }
+      }
+    }
+  }
+}

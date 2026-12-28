@@ -9,16 +9,16 @@ import { encodeNonAscii, safeDecode } from '../utils/index.js'
 /**
  * Convert string to PascalCase (first character uppercase).
  *
- * When the input contains characters that are not valid in a TypeScript
- * identifier (whitespace, dots, slashes, etc.) the input is routed through
- * {@link toIdentifierPascalCase} so the generated variable name remains
- * parseable. Hyphens and underscores are preserved for back-compat with
- * upstream titles that already generated working code.
+ * When the input is not a TypeScript identifier (it holds whitespace, a hyphen, a dot, or
+ * starts with a digit) it is routed through {@link toIdentifierPascalCase} so the generated
+ * variable name remains parseable. Underscores are preserved.
  *
  * @example
  * ```ts
  * toPascalCase('animal')                     // 'Animal'
  * toPascalCase('userProfile')                // 'UserProfile'
+ * toPascalCase('user_profile')               // 'User_profile'
+ * toPascalCase('user-profile')               // 'UserProfile'
  * toPascalCase('Self-Referencing Entities')  // 'SelfReferencingEntities'
  * ```
  */

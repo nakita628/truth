@@ -46,7 +46,7 @@ describe('effect type', () => {
     })
 
     it('should handle kebab-case definition name', () => {
-      expect(type({ $ref: '#/definitions/user-profile' }, 'Schema_')).toBe('User-profile')
+      expect(type({ $ref: '#/definitions/user-profile' }, 'Schema_')).toBe('UserProfile')
     })
   })
 

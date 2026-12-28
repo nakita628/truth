@@ -9,8 +9,24 @@ import {
 } from './identifier.js'
 
 describe('toPascalCase', () => {
-  it('should return the pascal case of the given string', () => {
-    expect(toPascalCase('foo')).toBe('Foo')
+  it.each([
+    ['foo', 'Foo'],
+    ['fooBar', 'FooBar'],
+    // An identifier stays as it is.
+    ['foo_bar', 'Foo_bar'],
+    ['_foo', '_foo'],
+    ['Foo2', 'Foo2'],
+    // Any other name is made one: `const Foo-barSchema` does not parse.
+    ['foo-bar', 'FooBar'],
+    ['Foo-2', 'Foo2'],
+    ['foo-bar_baz', 'FooBarBaz'],
+    ['404', '_404'],
+    ['2fa', '_2Fa'],
+    ['foo bar', 'FooBar'],
+    ['foo$bar', 'FooBar'],
+    ['-', 'Schema'],
+  ])('toPascalCase(%j) → %s', (name, expected) => {
+    expect(toPascalCase(name)).toBe(expected)
   })
 })
 
