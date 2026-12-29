@@ -1,5 +1,15 @@
 # schema-truth
 
+## 0.28.9
+
+### Patch Changes
+
+- [#848](https://github.com/nakita628/truth/pull/848) [`2b427dd`](https://github.com/nakita628/truth/commit/2b427ddc910b3aa5958df6048c067f5fdf3bfe08) Thanks [@nakita628](https://github.com/nakita628)! - Check a keyword of a number or a string written beside an `anyOf` or a `oneOf` on a value read as
+  text (a query, header, path or cookie parameter). The union was read alone there, so
+  `{ anyOf: [{ type: 'integer', minimum: 1 }], maximum: 5 }` took `"9"`. Zod, Valibot, ArkType and
+  Effect now check the keyword on the value the union reads from the text, as they do beside an
+  `allOf`. TypeBox still leaves it out there, as it leaves out a `not` beside a union.
+
 ## 0.28.8
 
 ### Patch Changes
