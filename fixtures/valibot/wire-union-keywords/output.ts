@@ -61,6 +61,22 @@ export const QuerySchema = v.object({
       v.check((input) => typeof input !== 'string' || globalThis.Array.from(input).length <= 3),
     ),
   ),
+  level: v.exactOptional(
+    v.pipe(
+      v.union([
+        v.pipe(
+          v.string(),
+          v.regex(/^-?(?:0|[1-9]\d*)$/),
+          v.metadata({ type: 'integer' }),
+          v.transform((input) => globalThis.Number(input)),
+          v.number(),
+          v.safeInteger(),
+        ),
+        v.string(),
+      ]),
+      v.check((input) => (typeof input !== 'number' && typeof input !== 'bigint') || input <= 5),
+    ),
+  ),
 })
 
 export type Query = v.InferOutput<typeof QuerySchema>

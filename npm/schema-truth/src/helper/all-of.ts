@@ -85,6 +85,11 @@ const NUMBER_AND_STRING_KEYWORDS: ReadonlySet<string> = new Set([
  * were left out of it, and `"9"` passed `maximum: 5` (#845). Every keyword of a node applies to
  * the value, so the caller checks them on the value the union reads from the text, as the
  * members of an `allOf` check it there.
+ *
+ * The first member that reads the text gives that value, as it does for a `not` beside the
+ * union (#724): `{ anyOf: [{ type: 'integer' }, { type: 'string' }], maximum: 5 }` reads `"9"` as
+ * the integer 9 and refuses it. Were each member to check the keywords, a member of type
+ * `string` would take every text the others refuse, and no keyword would refuse any.
  */
 export function keywordsBesideUnion(schema: JSONSchema): JSONSchema | undefined {
   if (schema.oneOf === undefined && schema.anyOf === undefined) return undefined

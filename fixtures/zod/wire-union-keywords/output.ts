@@ -59,6 +59,29 @@ export const QuerySchema = z.object({
       }
     })
     .exactOptional(),
+  level: z
+    .union([
+      z.preprocess(
+        (val) =>
+          typeof val === 'string' && /^-?(?:0|[1-9]\d*)$/.test(val) ? globalThis.Number(val) : val,
+        z.number().int(),
+      ),
+      z.string(),
+    ])
+    .check((ctx) => {
+      const val = ctx.value
+      if (!((typeof val !== 'number' && typeof val !== 'bigint') || val <= 5)) {
+        ctx.issues.push({
+          code: 'too_big',
+          origin: typeof val,
+          maximum: 5,
+          inclusive: true,
+          input: val,
+          continue: true,
+        })
+      }
+    })
+    .exactOptional(),
 })
 
 export type Query = z.infer<typeof QuerySchema>

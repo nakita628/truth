@@ -2388,12 +2388,12 @@ describe('required-message: a missing key reports its x-required-message (#637)'
   })
 })
 
-describe('wire-union-keywords: a keyword beside a union checks the value read from the text (#845)', () => {
-  it.each([{}, { count: '3' }, { count: '5' }, { rank: '2' }, { rank: 'true' }, { code: '123456' }, { code: 'abc' }])('accepts %j', (value) => {
+describe('wire-union-keywords: a keyword beside a union checks the value the union reads from the text (#845)', () => {
+  it.each([{}, { count: '3' }, { count: '5' }, { rank: '2' }, { rank: 'true' }, { code: '123456' }, { code: 'abc' }, { level: '3' }, { level: 'high' }])('accepts %j', (value) => {
     expect(Schema.decodeUnknownResult(WireUnionKeywords)(value)._tag === 'Success').toBe(true)
   })
 
-  it.each([{ count: '9' }, { count: '0' }, { rank: '6' }, { code: 'abcd' }])('rejects %j', (value) => {
+  it.each([{ count: '9' }, { count: '0' }, { rank: '6' }, { code: 'abcd' }, { level: '9' }])('rejects %j', (value) => {
     expect(Schema.decodeUnknownResult(WireUnionKeywords)(value)._tag === 'Success').toBe(false)
   })
 })

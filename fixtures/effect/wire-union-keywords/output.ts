@@ -71,6 +71,26 @@ export const QuerySchema = Schema.Struct({
       ),
     ),
   ),
+  level: Schema.optionalKey(
+    Schema.Union([
+      Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\d*)$/))
+        .pipe(
+          Schema.decodeTo(
+            Schema.Finite,
+            SchemaTransformation.transform({
+              decode: (input) => globalThis.Number(input),
+              encode: (output) => globalThis.String(output),
+            }),
+          ),
+        )
+        .check(Schema.isInt()),
+      Schema.String,
+    ]).check(
+      Schema.makeFilter(
+        (input) => (typeof input !== 'number' && typeof input !== 'bigint') || input <= 5,
+      ),
+    ),
+  ),
 })
 
 export type Query = typeof QuerySchema.Type
