@@ -1426,3 +1426,43 @@ export const NodeSchema: z.ZodType<Node> = z.object({first:NodeSchemaSchema})`,
     expect(schemaToZod(schema, options)).toBe(expected)
   })
 })
+
+// Under a root read as JSON, a definition is reached from inside the JSON value only, and read
+// each value as JSON text again: `"abc"` was refused, and `"5"` read as `5` (#876).
+describe('#876: a definition under a root read as JSON reads no text', () => {
+  const options: GenerateOptions = {
+    exportType: false,
+    paramIn: 'query',
+    contentType: 'application/json',
+  }
+
+  it.concurrent.each<[string, JSONSchema, string]>([
+    [
+      'a definition a property refers to',
+      {
+        title: 'Filter',
+        type: 'object',
+        properties: { name: { $ref: '#/$defs/Name' }, count: { $ref: '#/$defs/Count' } },
+        $defs: { Name: { type: 'string' }, Count: { type: 'integer' } },
+      },
+      `import * as z from 'zod'
+
+const CountSchema = z.int()
+
+const NameSchema = z.string()
+
+export const FilterSchema = z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},z.object({name:NameSchema.exactOptional(),count:CountSchema.exactOptional()}))`,
+    ],
+    [
+      'the definition a root that is a reference names',
+      { title: 'Word', $ref: '#/$defs/Name', $defs: { Name: { type: 'string' } } },
+      `import * as z from 'zod'
+
+const NameSchema = z.string()
+
+export const WordSchema = z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},NameSchema)`,
+    ],
+  ])('%s', (_, schema, expected) => {
+    expect(schemaToZod(schema, options)).toBe(expected)
+  })
+})

@@ -128,6 +128,7 @@ import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/out
 import { FilterSchema as ParamDeepObjectFilter } from '../param-deep-object/output.ts'
 import { RequestSchema as ObjectDefaultKeys } from '../object-default-keys/output.ts'
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
+import { FilterSchema as ParamJsonContentDefs } from '../param-json-content-defs/output.ts'
 import { QuerySchema as ParamJsonContentText } from '../param-json-content-text/output.ts'
 import { OrderSchema as SplitNestedOrder } from '../split-nested/output.ts'
 import { PostSchema as WrappedDefinitions } from '../scope-wrapped-definitions/output.ts'
@@ -3000,5 +3001,19 @@ describe('param-json-content-text: text that is not JSON is an issue, never the 
 
   it.each(['abc', '', '{', '123'])('rejects %j', (value) => {
     expect(!(ParamJsonContentText(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('param-json-content-defs: a definition reads the JSON value, not text (#876)', () => {
+  it.each<[string, unknown]>([
+    ['{"name":"abc"}', { name: 'abc' }],
+    ['{"name":"123"}', { name: '123' }],
+    ['{"count":5}', { count: 5 }],
+  ])('reads %s', (text, expected) => {
+    expect(ParamJsonContentDefs(text)).toStrictEqual(expected)
+  })
+
+  it.each(['{"count":"5"}', '{"name":1}', 'abc'])('rejects %j', (value) => {
+    expect(!(ParamJsonContentDefs(value) instanceof type.errors)).toBe(false)
   })
 })

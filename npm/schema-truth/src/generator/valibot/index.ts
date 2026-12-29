@@ -1,5 +1,6 @@
 import { UNSAFE_GENERATED_MARKER } from '../../constants/index.js'
 import {
+  definitionEmitOptions,
   definitionsOf,
   emitOptionsOf,
   findCodeExtensionKeysInSchema,
@@ -69,7 +70,12 @@ export function schemaToValibot(input: JSONSchema, options?: GenerateOptions) {
       code:
         def === undefined
           ? undefined
-          : valibot(def, name, true, { ...emitOptions, cyclicRefs: new Set(names.slice(index)) }),
+          : valibot(def, name, true, {
+              ...(index === plan.nonRootNames.length
+                ? emitOptions
+                : definitionEmitOptions(emitOptions)),
+              cyclicRefs: new Set(names.slice(index)),
+            }),
     }
   })
   // A schema read in its own initializer needs its type written out (TS7022): the `const`

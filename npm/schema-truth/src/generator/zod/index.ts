@@ -1,5 +1,6 @@
 import { UNSAFE_GENERATED_MARKER } from '../../constants/index.js'
 import {
+  definitionEmitOptions,
   definitionsOf,
   emitOptionsOf,
   findCodeExtensionKeysInSchema,
@@ -62,7 +63,12 @@ export function schemaToZod(input: JSONSchema, options?: GenerateOptions) {
       code:
         def === undefined
           ? undefined
-          : zod(def, name, true, { ...emitOptions, cyclicRefs: new Set(names.slice(index)) }),
+          : zod(def, name, true, {
+              ...(index === plan.nonRootNames.length
+                ? emitOptions
+                : definitionEmitOptions(emitOptions)),
+              cyclicRefs: new Set(names.slice(index)),
+            }),
     }
   })
   // A cycle no object property closes, as a tuple holding itself does, is read through

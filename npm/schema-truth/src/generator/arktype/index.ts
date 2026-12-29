@@ -2,6 +2,7 @@ import { UNSAFE_GENERATED_MARKER } from '../../constants/index.js'
 import { isArktypeScopeThunk } from '../../guard/index.js'
 import {
   cyclicDefinitionNames,
+  definitionEmitOptions,
   definitionsOf,
   emitOptionsOf,
   findCodeExtensionKeysInSchema,
@@ -18,7 +19,7 @@ import {
   withRootDefinition,
   issueMessageExpression,
 } from '../../helper/index.js'
-import type { GenerateOptions } from '../../options/index.js'
+import type { EmitOptions, GenerateOptions } from '../../options/index.js'
 import type { JSONSchema } from '../../parser/index.js'
 import { arktype } from './schema/index.js'
 
@@ -67,9 +68,13 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
     // a schema is written without the two. Both change the inferred type only; what the schema
     // accepts is the same (#323).
     const cyclic = cyclicDefinitionNames(schema)
-    const recursiveEntry = (definition: JSONSchema, name: string) => {
+    const recursiveEntry = (
+      definition: JSONSchema,
+      name: string,
+      entryOptions: EmitOptions = emitOptions,
+    ) => {
       const { 'x-readonly': _readonly, 'x-brand': _brand, ...rest } = definition
-      return arktype(rest, name, true, { ...emitOptions, readonly: false })
+      return arktype(rest, name, true, { ...entryOptions, readonly: false })
     }
     // A union its own members reach again is written ahead of the other entries. ArkType
     // resolves a scope's entries in the order they are written, and when it comes to such a
@@ -88,7 +93,13 @@ export function schemaToArktype(input: JSONSchema, options?: GenerateOptions) {
       const def = plan.definitions[name]
       if (def === undefined) return missingDefinitionComment(name)
       const pc = constNameOf(name)
-      const entry = cyclic.has(name) ? recursiveEntry(def, pc) : arktype(def, pc, true, emitOptions)
+      // The root's own definition is the root, and reads the root's text.
+      const entryOptions = plan.nonRootNames.includes(name)
+        ? definitionEmitOptions(emitOptions)
+        : emitOptions
+      const entry = cyclic.has(name)
+        ? recursiveEntry(def, pc, entryOptions)
+        : arktype(def, pc, true, entryOptions)
       // TypeScript infers an entry that is a thunk from `$`, and `$` from its entries, so the
       // scope is `any` as soon as another entry names this one (TS7022). As a member of a tuple
       // the thunk keeps its type, and a union with `never` takes what the thunk takes (#727).

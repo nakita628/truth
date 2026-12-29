@@ -1419,3 +1419,43 @@ export type Schema_ = {readonly child: Branch}
 export const Schema_: Schema.Schema<Schema_> = Schema.Struct({child:BranchSchema})`)
   })
 })
+
+// Under a root read as JSON, a definition is reached from inside the JSON value only, and read
+// each value as JSON text again: `"abc"` was refused, and `"5"` read as `5` (#876).
+describe('#876: a definition under a root read as JSON reads no text', () => {
+  const options: GenerateOptions = {
+    exportType: false,
+    paramIn: 'query',
+    contentType: 'application/json',
+  }
+
+  it.concurrent.each<[string, JSONSchema, string]>([
+    [
+      'a definition a property refers to',
+      {
+        title: 'Filter',
+        type: 'object',
+        properties: { name: { $ref: '#/$defs/Name' }, count: { $ref: '#/$defs/Count' } },
+        $defs: { Name: { type: 'string' }, Count: { type: 'integer' } },
+      },
+      `import { Effect, Schema, SchemaIssue, SchemaTransformation } from "effect"
+
+const CountSchema = Schema.Number.check(Schema.isInt())
+
+const NameSchema = Schema.String
+
+export const FilterSchema = Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transformEffect<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return Effect.succeed(input);try{return Effect.succeed(globalThis.JSON.parse(input))}catch{return Effect.fail(new SchemaIssue.InvalidValue({message:'Invalid JSON'},input))}},encode:(output)=>Effect.succeed(output)})),Schema.decodeTo(Schema.Struct({name:Schema.optionalKey(NameSchema),count:Schema.optionalKey(CountSchema)})))`,
+    ],
+    [
+      'the definition a root that is a reference names',
+      { title: 'Word', $ref: '#/$defs/Name', $defs: { Name: { type: 'string' } } },
+      `import { Effect, Schema, SchemaIssue, SchemaTransformation } from "effect"
+
+const NameSchema = Schema.String
+
+export const WordSchema = Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transformEffect<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return Effect.succeed(input);try{return Effect.succeed(globalThis.JSON.parse(input))}catch{return Effect.fail(new SchemaIssue.InvalidValue({message:'Invalid JSON'},input))}},encode:(output)=>Effect.succeed(output)})),Schema.decodeTo(NameSchema))`,
+    ],
+  ])('%s', (_, schema, expected) => {
+    expect(schemaToEffect(schema, options)).toBe(expected)
+  })
+})

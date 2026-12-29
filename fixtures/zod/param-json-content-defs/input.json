@@ -1,0 +1,12 @@
+{
+  "title": "Filter",
+  "type": "object",
+  "properties": {
+    "name": { "$ref": "#/$defs/Name" },
+    "count": { "$ref": "#/$defs/Count" }
+  },
+  "$defs": {
+    "Name": { "type": "string" },
+    "Count": { "type": "integer" }
+  }
+}
