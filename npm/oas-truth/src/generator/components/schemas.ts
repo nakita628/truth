@@ -44,11 +44,10 @@ export type SchemasOptions = {
    */
   readonly ref?: boolean
   /**
-   * The document's components, whose other kinds' declarations the type of a schema keeps apart
-   * from: the constant of each (`ErrorResponse` of the response `Error`) and the type beside a
-   * parameter, a header or a media type (`UserParams`). A host that writes each kind to a module
-   * of its own and re-exports them together then exports each name once (#851).
-   * `makeSchemasCode` passes the components it is given.
+   * The document's components, whose other kinds' constants the type of a schema keeps apart from:
+   * a response, a request body, an example, a link, a callback, a path item or a security scheme
+   * (`ErrorResponse` of the response `Error`), so a host that writes each kind to a module of its
+   * own can re-export them together (#851). `makeSchemasCode` passes the components it is given.
    */
   readonly components?: Components
 }
@@ -59,7 +58,7 @@ export type SchemaDeclaration = {
   /**
    * The type declared beside `varName`, which `exportTypes` exports: the key (`User`), or the
    * key with `Type` after it where the library's import, a global type of TypeScript's library,
-   * another schema's constant or a declaration of another kind (`components`) has that name
+   * another schema's constant or the constant of another kind (`components`) has that name
    * (`CompileType`, `RecordType`, `FooSchemaType`, `ErrorResponseType`), with a number when that
    * is taken too. A host that writes one file per schema imports the type under this name (#846).
    */
@@ -232,7 +231,7 @@ export function schemaImportLine(
 /**
  * The name of the type exported beside each component, by its key. It is the component's
  * identifier (`User`), unless the library's import takes that name, it is a global type of
- * TypeScript's library, which the type would hide in the module (`Record`, #846), a declaration
+ * TypeScript's library, which the type would hide in the module (`Record`, #846), the constant
  * of another kind has it (`ErrorResponse` of the response `Error`, #851), or another component's
  * constant has it (`FooSchema` beside the `FooSchema` of `Foo`, #842): then `Type` goes after
  * it, with a number when that is taken too, so every declaration has a name of its own.
@@ -249,16 +248,14 @@ function makeTypeNames(identifiers: ReadonlyMap<string, string>, reserved: reado
 }
 
 /**
- * The names the declarations of the other kinds of `components` export: the constant of each
- * (`ErrorResponse` of the response `Error`), and the type beside a parameter, a header or a media
- * type, named as its constant without `Schema` (`UserParams` beside `UserParamsSchema`).
+ * The constants the other kinds of `components` that are values are declared as, each named as
+ * its builder names it (`ErrorResponse` of the response `Error`). A parameter, a header and a media
+ * type are schemas, whose constant ends in `Schema` as a schema's does: one of those that a
+ * schema's name spells has that schema's constant too, which a type of another name leaves as it is.
  */
 function otherKindNames(components: Components | undefined) {
   if (components === undefined) return []
   const kinds = [
-    [components.parameters, 'ParamsSchema'],
-    [components.headers, 'HeaderSchema'],
-    [components.mediaTypes, 'MediaTypeSchema'],
     [components.securitySchemes, 'SecurityScheme'],
     [components.requestBodies, 'RequestBody'],
     [components.responses, 'Response'],
@@ -268,11 +265,7 @@ function otherKindNames(components: Components | undefined) {
     [components.pathItems, 'PathItem'],
   ] as const
   return kinds.flatMap(([entries, suffix]) =>
-    [...makeSchemaIdentifiers(entries ?? {}).values()].flatMap((ident) => {
-      const constant = `${ident}${suffix}`
-      const typeName = constant.replace(/Schema$/u, '')
-      return typeName === constant ? [constant] : [constant, typeName]
-    }),
+    [...makeSchemaIdentifiers(entries ?? {}).values()].map((ident) => `${ident}${suffix}`),
   )
 }
 
