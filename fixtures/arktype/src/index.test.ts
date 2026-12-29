@@ -22,6 +22,7 @@ const PARAM_FIXTURES: { readonly [name: string]: GenerateOptions } = {
   'wire-default-reader': { paramIn: 'query' },
   'wire-scope-checks': { paramIn: 'query' },
   'wire-checks': { paramIn: 'query' },
+  'wire-union-keywords': { paramIn: 'query' },
   'wire-union-ref-morph': { paramIn: 'query' },
   'wire-const-union-ref-enum': { paramIn: 'query' },
   'wire-const-union-mixed': { paramIn: 'query' },

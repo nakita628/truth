@@ -70,6 +70,38 @@ export function isKeywordOnlyMember(schema: JSONSchema) {
   return hasNumericKeyword(schema) || hasStringKeyword(schema)
 }
 
+/** The keywords of a number and a string. */
+const NUMBER_AND_STRING_KEYWORDS: ReadonlySet<string> = new Set([
+  ...NUMERIC_KEYWORDS,
+  ...STRING_KEYWORDS,
+])
+
+/**
+ * The keywords of a number and a string written beside a `oneOf` or an `anyOf`, with the
+ * messages they report, as a keyword-only member: `{ maximum: 5 }` of `{ anyOf: [...],
+ * maximum: 5 }`. `undefined` where the node holds no such pair.
+ *
+ * On the string wire a node is read as it is written (see `typeBesideUnion`), so these keywords
+ * were left out of it, and `"9"` passed `maximum: 5` (#845). Every keyword of a node applies to
+ * the value, so the caller checks them on the value the union reads from the text, as the
+ * members of an `allOf` check it there.
+ *
+ * The first member that reads the text gives that value, as it does for a `not` beside the
+ * union (#724): `{ anyOf: [{ type: 'integer' }, { type: 'string' }], maximum: 5 }` reads `"9"` as
+ * the integer 9 and refuses it. Were each member to check the keywords, a member of type
+ * `string` would take every text the others refuse, and no keyword would refuse any.
+ */
+export function keywordsBesideUnion(schema: JSONSchema): JSONSchema | undefined {
+  if (schema.oneOf === undefined && schema.anyOf === undefined) return undefined
+  const keywords: JSONSchema = Object.fromEntries(
+    Object.entries(schema).filter(([key]) => {
+      const keyword = /^x-(.+)-message$/u.exec(key)?.[1] ?? key
+      return keyword === 'error' || NUMBER_AND_STRING_KEYWORDS.has(keyword)
+    }),
+  )
+  return isKeywordOnlyMember(keywords) ? keywords : undefined
+}
+
 /**
  * `param` is a multiple of `multipleOf` (positive, finite). A number takes an exact
  * remainder against an integer step; against a fractional one its quotient is held to a

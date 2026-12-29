@@ -31,6 +31,7 @@ import {
   hasParameterSerialization,
   impliedWireType,
   isKeywordOnlyMember,
+  keywordsBesideUnion,
   isNullTextRead,
   isPrimitiveUnion,
   itemsSchemaOf,
@@ -523,13 +524,12 @@ export function effect(
     )
   }
 
-  /** A keyword-only `allOf` member: the keywords apply when the value has their type. */
-  function keywordConstraint(member: JSONSchema) {
-    const filters = constraintChecks(member, 'input').map(
+  /** The filters of a keyword-only member: the keywords apply when the value has their type. */
+  function keywordFilters(member: JSONSchema) {
+    return constraintChecks(member, 'input').map(
       ({ predicate, message }) =>
         `Schema.makeFilter((input) => ${predicate}${effectErrorPart(message)})`,
     )
-    return `Schema.Unknown.check(${filters.join(',')})`
   }
 
   function node(current: JSONSchema): string {
@@ -760,6 +760,13 @@ export function effect(
         ? `${combinator}.check(${filters.join(',')})`
         : `Schema.Unknown.check(${filters.join(',')}).pipe(Schema.decodeTo(${combinator}))`
     }
+    // On the string wire the keywords of a number and a string beside a union are checked on the
+    // value it reads from the text, as the members of an `allOf` check it there (#845).
+    const wireKeywords = isStringWireParam ? keywordsBesideUnion(current) : undefined
+    const keywordCheck = (combinator: string) =>
+      wireKeywords === undefined
+        ? combinator
+        : `${combinator}.check(${keywordFilters(wireKeywords).join(',')})`
 
     if (current.oneOf) {
       if (current.oneOf.length === 0) return effectWrap('Schema.Unknown', current)
@@ -786,9 +793,11 @@ export function effect(
       const expr = `Schema.Union([${schemas.join(',')}])`
       return effectWrap(
         notCheck(
-          objectKeysCheck(
-            oneOfMessage ? `${expr}.annotate(${effectError(oneOfMessage)})` : expr,
-            current,
+          keywordCheck(
+            objectKeysCheck(
+              oneOfMessage ? `${expr}.annotate(${effectError(oneOfMessage)})` : expr,
+              current,
+            ),
           ),
           current.oneOf,
         ),
@@ -804,9 +813,11 @@ export function effect(
       const expr = `Schema.Union([${schemas.join(',')}])`
       return effectWrap(
         notCheck(
-          objectKeysCheck(
-            anyOfMessage ? `${expr}.annotate(${effectError(anyOfMessage)})` : expr,
-            current,
+          keywordCheck(
+            objectKeysCheck(
+              anyOfMessage ? `${expr}.annotate(${effectError(anyOfMessage)})` : expr,
+              current,
+            ),
           ),
           current.anyOf,
         ),
@@ -828,8 +839,11 @@ export function effect(
         true,
       )
       const distributed = distributedUnion(members, options?.definitions)
+      // A keyword-only member: the keywords apply when the value has their type.
       const schemas = (distributed === undefined ? members : [distributed]).map((s) =>
-        isKeywordOnlyMember(s) ? keywordConstraint(s) : effect(s, rootName, isEffect, options),
+        isKeywordOnlyMember(s)
+          ? `Schema.Unknown.check(${keywordFilters(s).join(',')})`
+          : effect(s, rootName, isEffect, options),
       )
       if (schemas.length === 0) {
         return effectWrap(notCheck('Schema.Unknown', members, owners), { ...current, nullable })

@@ -44,6 +44,7 @@ import {
   hasParameterSerialization,
   impliedWireType,
   isKeywordOnlyMember,
+  keywordsBesideUnion,
   isNullMatchedFirst,
   isWireTextNode,
   isNullTextRead,
@@ -732,6 +733,19 @@ export function arktype(
     // reads the text through; unordered beside a member with overlapping input, ArkType refuses
     // the union as the scope is built. So such a member (`members`) counts as a morph too, unless
     // its definition takes the text as it is (#430).
+    // On the string wire the keywords of a number and a string beside a union are checked on the
+    // value it reads from the text, as the members of an `allOf` check it there (#845).
+    const wireKeywords = isStringWireParam ? keywordsBesideUnion(current) : undefined
+    const keywordCheck = (union: string) =>
+      wireKeywords === undefined
+        ? union
+        : narrowedBy(
+            union,
+            constraintChecks(wireKeywords, 'data').map(({ predicate, message }) =>
+              valueNarrow(predicate, message),
+            ),
+            current,
+          )
     const unionOf = (
       schemas: string[],
       message: string | undefined,
@@ -744,7 +758,7 @@ export function arktype(
       if (!isWireCoerced || !(schemas.some(isMorph) || hidesMorph)) {
         const union = unionStr(schemas, isArktype)
         const guarded = guard === undefined ? union : intersectionStr([union, guard], isArktype)
-        return arktypeWrap(describeWithMessage(guarded, message), current)
+        return arktypeWrap(keywordCheck(describeWithMessage(guarded, message)), current)
       }
       // The node's own `null` (a nullable type, a `null` literal) is taken ahead of the
       // members; a member's `null` is taken by that member, with its own extensions.
@@ -752,7 +766,7 @@ export function arktype(
       // parameter all the same (#388).
       const union = wireUnion(schemas, message, isArktype, isNullMatchedFirst(current))
       return arktypeWrap(
-        guard === undefined ? union : intersectionStr([union, guard], isArktype),
+        keywordCheck(guard === undefined ? union : intersectionStr([union, guard], isArktype)),
         withoutNullability(current),
       )
     }
