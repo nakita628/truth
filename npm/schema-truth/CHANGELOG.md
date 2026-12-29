@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.30.0
+
+### Minor Changes
+
+- [#853](https://github.com/nakita628/truth/pull/853) [`92c146d`](https://github.com/nakita628/truth/commit/92c146dc8668fb80bad19b9eb2d93d33a9afeb23) Thanks [@nakita628](https://github.com/nakita628)! - **Breaking (types only):** a keyword checked beside an `allOf`, `anyOf`, `oneOf` or `$ref` (`maximum`, `required`, `minItems`, a `not`, an `if`, …) no longer makes the inferred type `any` in Zod, Valibot and TypeBox. The check is a member of an intersection that says nothing of the value's type, and it was built on `any`, which TypeScript reads `T & any` as. Such a member is now typed `unknown`, and `T & unknown` is `T`: Valibot builds it on `v.unknown()`, TypeBox writes `Type.Unknown` or `Type.Unsafe<unknown>`, and Zod types it `as z.ZodType<unknown>`, since the issues it forwards from an inner schema do not type-check on `z.unknown()`. A union of such members beside a type (`{ type: 'string', oneOf: [{ maxLength: 1 }, { minLength: 3 }] }`) is one too. A member that gives the value a type, or holds code or a brand of its own, is left as it was, and so is an intersection with no member that gives a type. `{ allOf: [{ $ref: '#/components/schemas/Count' }], maximum: 5 }` now infers `number`. Code that relied on the `any` may no longer compile. The checks themselves do not change.
+
 ## 0.29.0
 
 ### Minor Changes
