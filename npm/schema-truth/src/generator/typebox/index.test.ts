@@ -160,7 +160,7 @@ export type Length = Static<typeof LengthSchema>`
 
 export const RequiredSchema = Type.Object({name:Type.String(),age:Type.Number()})
 
-export type Required = Static<typeof RequiredSchema>`
+export type RequiredType = Static<typeof RequiredSchema>`
     expect(result).toBe(expected)
   })
 
@@ -197,7 +197,7 @@ export type Int = Static<typeof IntSchema>`
 
 export const ArraySchema = Type.Object({items:Type.Optional(Type.Array(Type.String()))})
 
-export type Array = Static<typeof ArraySchema>`
+export type ArrayType = Static<typeof ArraySchema>`
     expect(result).toBe(expected)
   })
 

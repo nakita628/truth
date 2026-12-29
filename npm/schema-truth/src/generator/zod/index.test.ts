@@ -289,7 +289,7 @@ export type Const = z.infer<typeof ConstSchema>`
 
 export const ArraySchema = z.object({items:z.array(z.string()).exactOptional()})
 
-export type Array = z.infer<typeof ArraySchema>`
+export type ArrayType = z.infer<typeof ArraySchema>`
     expect(result).toBe(expected)
   })
 
@@ -329,7 +329,7 @@ export type Nested = z.infer<typeof NestedSchema>`
 
 export const RequiredSchema = z.object({name:z.string(),age:z.number()})
 
-export type Required = z.infer<typeof RequiredSchema>`
+export type RequiredType = z.infer<typeof RequiredSchema>`
     expect(result).toBe(expected)
   })
 

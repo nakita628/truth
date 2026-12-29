@@ -324,7 +324,7 @@ export type Length = v.InferOutput<typeof LengthSchema>`
 
 export const RequiredSchema = v.object({name:v.string(),age:v.number()})
 
-export type Required = v.InferOutput<typeof RequiredSchema>`
+export type RequiredType = v.InferOutput<typeof RequiredSchema>`
     expect(result).toBe(expected)
   })
 
@@ -375,7 +375,7 @@ export type Int = v.InferOutput<typeof IntSchema>`
 
 export const ArraySchema = v.object({items:v.exactOptional(v.array(v.string()))})
 
-export type Array = v.InferOutput<typeof ArraySchema>`
+export type ArrayType = v.InferOutput<typeof ArraySchema>`
     expect(result).toBe(expected)
   })
 

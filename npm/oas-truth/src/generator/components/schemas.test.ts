@@ -2195,6 +2195,59 @@ export const results = [${calls.join(',')}]
   )
 })
 
+// A type named after a global type of TypeScript's library hides it in the module: Valibot's key
+// check reads `Record<string,unknown>`, which failed with TS2315 beside `type Record` (#846).
+describe('a type named after a global type (#846)', () => {
+  beforeEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+    fs.mkdirSync(tmpDir, { recursive: true })
+  })
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+
+  const schemas = {
+    Record: {
+      allOf: [{ type: 'object', properties: { a: { type: 'string' } } }],
+      unevaluatedProperties: false,
+    },
+    Error: { type: 'object', properties: { message: { type: 'string' } } },
+  } as const
+
+  it('puts Type after the type a global type names', () => {
+    const codes = makeSchemaDeclarations(schemas, zod, { exportTypes: true }).map(({ code }) =>
+      code.slice(code.indexOf('export type')),
+    )
+    expect(codes).toStrictEqual([
+      'export type RecordType=z.infer<typeof RecordSchema>',
+      'export type ErrorType=z.infer<typeof ErrorSchema>',
+    ])
+  })
+
+  it('numbers the name when a component has it already', () => {
+    const codes = makeSchemaDeclarations(
+      { Record: { type: 'string' }, RecordType: { type: 'integer' } },
+      zod,
+      { exportTypes: true },
+    ).map(({ code }) => code.slice(code.indexOf('export type')))
+    expect(codes).toStrictEqual([
+      'export type RecordType2=z.infer<typeof RecordSchema>',
+      'export type RecordType=z.infer<typeof RecordTypeSchema>',
+    ])
+  })
+
+  it.each(libs)(
+    '%s: the module compiles, and the global types read as they are',
+    { timeout: 30_000 },
+    (lib) => {
+      const code = makeSchemasCode({ schemas }, makeAdapter(lib), { exportTypes: true })
+      const check = `${code}\nconst counts: Record<string, number> = { a: 1 }\nconst failure: Error = new globalThis.Error('a')\nexport { counts, failure }\n`
+      expect(typecheck(`${lib}-846.ts`, check)).toBe('')
+    },
+  )
+})
+
 describe('a type named like another component constant (#842)', () => {
   beforeEach(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true })

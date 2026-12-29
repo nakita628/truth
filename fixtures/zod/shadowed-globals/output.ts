@@ -17,4 +17,4 @@ export const ObjectSchema = z
   })
   .refine((val) => !globalThis.Object.hasOwn(val, 'a') || globalThis.Object.hasOwn(val, 'b'))
 
-export type Object = z.infer<typeof ObjectSchema>
+export type ObjectType = z.infer<typeof ObjectSchema>

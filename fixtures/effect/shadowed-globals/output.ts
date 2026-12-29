@@ -13,4 +13,4 @@ export const ObjectSchema = Schema.StructWithRest(
   ),
 )
 
-export type Object = typeof ObjectSchema.Type
+export type ObjectType = typeof ObjectSchema.Type

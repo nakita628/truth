@@ -132,8 +132,10 @@ A component is declared as `export const <Key>Schema`, and with `exportTypes` it
 exported under the key: `export type User=z.infer<typeof UserSchema>`, and `UserParams`,
 `UserHeader`, `UserMediaType` beside `UserParamsSchema`, `UserHeaderSchema`,
 `UserMediaTypeSchema`. A key the library's import takes gets `Type` after it (`CompileType` in
-TypeBox), and so does a schema key that another schema's constant is named (`FooSchemaType`
-beside `Foo`'s `FooSchema`), with a number when that name is taken too.
+TypeBox), and so does a key that names a global type of TypeScript's ECMAScript library, which the
+type would hide in the module (`RecordType`, `ErrorType`), and a schema key that another schema's
+constant is named (`FooSchemaType` beside `Foo`'s `FooSchema`), with a number when that name is
+taken too.
 
 Recursive `$ref` cycles write the type out so the const can be annotated (`z.ZodType<Node>`,
 `v.GenericSchema<Node>`, `Schema.Codec<Node, unknown>`), under the key's name: with
