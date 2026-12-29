@@ -1,0 +1,8 @@
+{
+  "title": "Search",
+  "type": "object",
+  "properties": {
+    "filter": { "type": "object", "properties": { "q": { "type": "string" } } },
+    "page": { "type": "integer" }
+  }
+}

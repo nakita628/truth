@@ -48,6 +48,7 @@ export function withoutParameterSerialization(options: EmitOptions | undefined) 
     ...(options?.properties !== undefined && { properties: options.properties }),
     ...(options?.constNames !== undefined && { constNames: options.constNames }),
     ...(options?.cyclicRefs !== undefined && { cyclicRefs: options.cyclicRefs }),
+    ...(options?.cyclicConsts !== undefined && { cyclicConsts: options.cyclicConsts }),
     ...(options?.deferred !== undefined && { deferred: options.deferred }),
   }
 }
@@ -97,6 +98,7 @@ export function propertyEmitOptions(
     ...(options.definitions !== undefined && { definitions: options.definitions }),
     ...(options.constNames !== undefined && { constNames: options.constNames }),
     ...(options.cyclicRefs !== undefined && { cyclicRefs: options.cyclicRefs }),
+    ...(options.cyclicConsts !== undefined && { cyclicConsts: options.cyclicConsts }),
     ...(options.deferred !== undefined && { deferred: options.deferred }),
     paramIn: options.paramIn,
     ...(style !== undefined && { style }),
@@ -108,6 +110,15 @@ export function propertyEmitOptions(
 
 function isJsonMediaType(contentType: string | undefined) {
   return contentType !== undefined && JSON_MEDIA_TYPE_PATTERN.test(contentType)
+}
+
+/**
+ * Whether the root's text is a JSON document: a `contentType` of a JSON media type. Such a
+ * parameter takes the value of its schema as its input type, which a contract client types
+ * the parameter with (#873).
+ */
+export function isJsonParameter(options: EmitOptions | undefined) {
+  return isJsonMediaType(options?.contentType)
 }
 
 /** The `style` a parameter has when its Parameter Object names none. */
@@ -215,12 +226,16 @@ export function jsonTextBody(
  * reader, then the one for a JSON `content` (`jsonReader`, which each target writes in its
  * own form, see `jsonTextBody`) or the parameter's `style` / `explode`. Each other reader is
  * the source of an arrow over `param`, the name the target library gives a predicate's input.
+ * `typed` says the input of the readers is typed (#873): the `allowEmptyValue` reader, the
+ * outermost one, then compares its argument through `unknown`, as the type may hold no string,
+ * and `typed.input` types that argument.
  */
 export function parameterReaders(
   schema: JSONSchema,
   options: EmitOptions | undefined,
   param: string,
   jsonReader: string,
+  typed?: { readonly input?: string },
 ) {
   // A parameter given by `content` is serialized as its media type, not by a style: JSON
   // is parsed, and any other media type is read as the text it is.
@@ -237,6 +252,10 @@ export function parameterReaders(
       : styleReader(param, schema, style, options?.explode ?? style === 'form')
   // An empty value stands for an absent parameter, so its default applies.
   const emptyValueReader =
-    options?.allowEmptyValue === true ? `(${param})=>(${param}===''?undefined:${param})` : undefined
+    options?.allowEmptyValue !== true
+      ? undefined
+      : typed === undefined
+        ? `(${param})=>(${param}===''?undefined:${param})`
+        : `(${typed.input === undefined ? param : `${param}:${typed.input}`})=>((${param} as unknown)===''?undefined:${param})`
   return [emptyValueReader, reader].filter((step) => step !== undefined)
 }

@@ -1374,7 +1374,7 @@ export const OrderSchema = z.object({list:z.preprocess((val)=>(val===undefined||
 
 const OrderSchemaSchema = z.string()
 
-export const OrderSchema = z.object({order:z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},OrderSchemaSchema)})`,
+export const OrderSchema = z.object({order:((s)=>z.preprocess((val:z.input<typeof s>,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s))(OrderSchemaSchema)})`,
     ],
     [
       'inside a not',
@@ -1451,7 +1451,7 @@ const CountSchema = z.int()
 
 const NameSchema = z.string()
 
-export const FilterSchema = z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},z.object({name:NameSchema.exactOptional(),count:CountSchema.exactOptional()}))`,
+export const FilterSchema = ((s)=>z.preprocess((val:z.input<typeof s>,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s))(z.object({name:NameSchema.exactOptional(),count:CountSchema.exactOptional()}))`,
     ],
     [
       'the definition a root that is a reference names',
@@ -1460,9 +1460,62 @@ export const FilterSchema = z.preprocess((val,ctx)=>{if(typeof val!=='string')re
 
 const NameSchema = z.string()
 
-export const WordSchema = z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},NameSchema)`,
+export const WordSchema = ((s)=>z.preprocess((val:z.input<typeof s>,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s))(NameSchema)`,
     ],
   ])('%s', (_, schema, expected) => {
+    expect(schemaToZod(schema, options)).toBe(expected)
+  })
+})
+
+// A parameter read as JSON types its input as the value of its schema, through an arrow called
+// on that schema. One that reads the `const` being declared keeps the untyped readers: its type
+// would name itself, which TypeScript reads as circular (TS7022, #873 review).
+describe('#873: a parameter read as JSON that refers to the schema being declared', () => {
+  it.concurrent.each<[string, JSONSchema, GenerateOptions, string]>([
+    [
+      'a property that refers to the root',
+      {
+        title: 'Search',
+        type: 'object',
+        properties: { filter: { $ref: '#' }, q: { type: 'string' } },
+      },
+      {
+        exportType: false,
+        paramIn: 'query',
+        properties: { filter: { contentType: 'application/json' } },
+      },
+      `import * as z from 'zod'
+
+export const SearchSchema = z.object({get filter(){return z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},SearchSchema).exactOptional()},q:z.string().exactOptional()})`,
+    ],
+    [
+      'a property whose definition refers back to the root',
+      {
+        title: 'Search',
+        type: 'object',
+        properties: { filter: { $ref: '#/$defs/Filter' } },
+        $defs: { Filter: { type: 'object', properties: { back: { $ref: '#' } } } },
+      },
+      {
+        exportType: false,
+        paramIn: 'query',
+        properties: { filter: { contentType: 'application/json' } },
+      },
+      `import * as z from 'zod'
+
+const FilterSchema = z.object({get back(){return SearchSchema.exactOptional()}})
+
+export const SearchSchema = z.object({filter:z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},FilterSchema).exactOptional()})`,
+    ],
+    [
+      'a root that refers to itself',
+      { title: 'Node', type: 'object', properties: { next: { $ref: '#' } } },
+      { exportType: false, paramIn: 'query', contentType: 'application/json' },
+      `import * as z from 'zod'
+
+export const NodeSchema = z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},z.object({get next(){return NodeSchema.exactOptional()}}))`,
+    ],
+  ])('%s keeps the untyped readers', (_, schema, options, expected) => {
     expect(schemaToZod(schema, options)).toBe(expected)
   })
 })

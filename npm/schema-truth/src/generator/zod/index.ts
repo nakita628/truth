@@ -1,5 +1,6 @@
 import { UNSAFE_GENERATED_MARKER } from '../../constants/index.js'
 import {
+  cyclicDefinitionNames,
   definitionEmitOptions,
   definitionsOf,
   emitOptionsOf,
@@ -47,6 +48,7 @@ export function schemaToZod(input: JSONSchema, options?: GenerateOptions) {
   const emitOptions = {
     ...baseOptions,
     constNames,
+    cyclicConsts: new Set([...cyclicDefinitionNames(schema)].map(constNameOf)),
     ...(definitions !== undefined && { definitions }),
   }
   // Each definition with the names declared from it on: a reference to one of those is

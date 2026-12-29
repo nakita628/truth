@@ -1239,7 +1239,7 @@ export const OrderSchema = v.object({list:v.pipe(v.unknown(),v.transform((input)
 
 const OrderSchemaSchema = v.string()
 
-export const OrderSchema = v.object({order:v.pipe(v.unknown(),v.rawTransform(({dataset,addIssue,NEVER})=>{const input=dataset.value;if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{addIssue({message:'Invalid JSON'});return NEVER}}),OrderSchemaSchema)})`,
+export const OrderSchema = v.object({order:((s)=>v.pipe(v.unknown() as v.GenericSchema<v.InferInput<typeof s>>,v.rawTransform(({dataset,addIssue,NEVER})=>{const input=dataset.value;if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{addIssue({message:'Invalid JSON'});return NEVER}}),s))(OrderSchemaSchema)})`,
     ],
     [
       'on a cycle, in its type as well,',
@@ -1292,7 +1292,7 @@ const CountSchema = v.pipe(v.number(),v.integer())
 
 const NameSchema = v.string()
 
-export const FilterSchema = v.pipe(v.unknown(),v.rawTransform(({dataset,addIssue,NEVER})=>{const input=dataset.value;if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{addIssue({message:'Invalid JSON'});return NEVER}}),v.object({name:v.exactOptional(NameSchema),count:v.exactOptional(CountSchema)}))`,
+export const FilterSchema = ((s)=>v.pipe(v.unknown() as v.GenericSchema<v.InferInput<typeof s>>,v.rawTransform(({dataset,addIssue,NEVER})=>{const input=dataset.value;if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{addIssue({message:'Invalid JSON'});return NEVER}}),s))(v.object({name:v.exactOptional(NameSchema),count:v.exactOptional(CountSchema)}))`,
     ],
     [
       'the definition a root that is a reference names',
@@ -1301,7 +1301,7 @@ export const FilterSchema = v.pipe(v.unknown(),v.rawTransform(({dataset,addIssue
 
 const NameSchema = v.string()
 
-export const WordSchema = v.pipe(v.unknown(),v.rawTransform(({dataset,addIssue,NEVER})=>{const input=dataset.value;if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{addIssue({message:'Invalid JSON'});return NEVER}}),NameSchema)`,
+export const WordSchema = ((s)=>v.pipe(v.unknown() as v.GenericSchema<v.InferInput<typeof s>>,v.rawTransform(({dataset,addIssue,NEVER})=>{const input=dataset.value;if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{addIssue({message:'Invalid JSON'});return NEVER}}),s))(NameSchema)`,
     ],
   ])('%s', (_, schema, expected) => {
     expect(schemaToValibot(schema, options)).toBe(expected)

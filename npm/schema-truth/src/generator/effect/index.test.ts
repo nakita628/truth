@@ -1370,7 +1370,7 @@ export const OrderSchema = Schema.Struct({list:Schema.Unknown.pipe(Schema.decode
 
 const OrderSchemaSchema = Schema.String
 
-export const OrderSchema = Schema.Struct({order:Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transformEffect<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return Effect.succeed(input);try{return Effect.succeed(globalThis.JSON.parse(input))}catch{return Effect.fail(new SchemaIssue.InvalidValue({message:'Invalid JSON'},input))}},encode:(output)=>Effect.succeed(output)})),Schema.decodeTo(OrderSchemaSchema))})`,
+export const OrderSchema = Schema.Struct({order:((s)=>Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transformEffect<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return Effect.succeed(input);try{return Effect.succeed(globalThis.JSON.parse(input))}catch{return Effect.fail(new SchemaIssue.InvalidValue({message:'Invalid JSON'},input))}},encode:(output)=>Effect.succeed(output)})),Schema.decodeTo(s)) as Schema.Codec<typeof s.Type,typeof s.Encoded,typeof s.DecodingServices,typeof s.EncodingServices>)(OrderSchemaSchema)})`,
     ],
     [
       'on a cycle, in its type as well,',
@@ -1444,7 +1444,7 @@ const CountSchema = Schema.Number.check(Schema.isInt())
 
 const NameSchema = Schema.String
 
-export const FilterSchema = Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transformEffect<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return Effect.succeed(input);try{return Effect.succeed(globalThis.JSON.parse(input))}catch{return Effect.fail(new SchemaIssue.InvalidValue({message:'Invalid JSON'},input))}},encode:(output)=>Effect.succeed(output)})),Schema.decodeTo(Schema.Struct({name:Schema.optionalKey(NameSchema),count:Schema.optionalKey(CountSchema)})))`,
+export const FilterSchema = ((s)=>Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transformEffect<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return Effect.succeed(input);try{return Effect.succeed(globalThis.JSON.parse(input))}catch{return Effect.fail(new SchemaIssue.InvalidValue({message:'Invalid JSON'},input))}},encode:(output)=>Effect.succeed(output)})),Schema.decodeTo(s)) as Schema.Codec<typeof s.Type,typeof s.Encoded,typeof s.DecodingServices,typeof s.EncodingServices>)(Schema.Struct({name:Schema.optionalKey(NameSchema),count:Schema.optionalKey(CountSchema)}))`,
     ],
     [
       'the definition a root that is a reference names',
@@ -1453,7 +1453,7 @@ export const FilterSchema = Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,S
 
 const NameSchema = Schema.String
 
-export const WordSchema = Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transformEffect<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return Effect.succeed(input);try{return Effect.succeed(globalThis.JSON.parse(input))}catch{return Effect.fail(new SchemaIssue.InvalidValue({message:'Invalid JSON'},input))}},encode:(output)=>Effect.succeed(output)})),Schema.decodeTo(NameSchema))`,
+export const WordSchema = ((s)=>Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transformEffect<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return Effect.succeed(input);try{return Effect.succeed(globalThis.JSON.parse(input))}catch{return Effect.fail(new SchemaIssue.InvalidValue({message:'Invalid JSON'},input))}},encode:(output)=>Effect.succeed(output)})),Schema.decodeTo(s)) as Schema.Codec<typeof s.Type,typeof s.Encoded,typeof s.DecodingServices,typeof s.EncodingServices>)(NameSchema)`,
     ],
   ])('%s', (_, schema, expected) => {
     expect(schemaToEffect(schema, options)).toBe(expected)

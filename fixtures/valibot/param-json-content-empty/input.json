@@ -1,0 +1,5 @@
+{
+  "title": "Ids",
+  "type": "array",
+  "items": { "type": "integer" }
+}

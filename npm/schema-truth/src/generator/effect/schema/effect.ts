@@ -41,6 +41,7 @@ import {
   soleKeyword,
   splitMemberNots,
   valueListLiteral,
+  isJsonParameter,
   jsonTextBody,
   parameterReaders,
   refTarget,
@@ -1135,7 +1136,13 @@ export function effect(
   if (hasParameterSerialization(options)) {
     const inner = effect(schema, rootName, isEffect, withoutParameterSerialization(options))
     const jsonReader = `Schema.decodeTo(Schema.Unknown,SchemaTransformation.transformEffect<unknown,unknown>({decode:(input)=>${jsonTextBody('input', "return Effect.fail(new SchemaIssue.InvalidValue({message:'Invalid JSON'},input))", (value) => `Effect.succeed(${value})`)},encode:(output)=>Effect.succeed(output)}))`
-    return effectPreprocess(parameterReaders(schema, options, 'input', jsonReader), inner)
+    const readers = parameterReaders(schema, options, 'input', jsonReader)
+    if (isJsonParameter(options)) {
+      // A parameter read as JSON takes the value of its schema: the readers are cast to a codec
+      // whose encoded side is the one of `inner`, which an arrow called on it names (#873).
+      return `((s)=>${effectPreprocess(readers, 's')} as Schema.Codec<typeof s.Type,typeof s.Encoded,typeof s.DecodingServices,typeof s.EncodingServices>)(${inner})`
+    }
+    return effectPreprocess(readers, inner)
   }
   return node(schema)
 }

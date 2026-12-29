@@ -30,6 +30,20 @@ const PARAM_FIXTURES: { readonly [name: string]: GenerateOptions } = {
   'param-json-content': { paramIn: 'query', contentType: 'application/json' },
   'param-json-content-defs': { paramIn: 'query', contentType: 'application/json' },
   'param-json-content-text': { paramIn: 'query', contentType: 'application/json' },
+  'param-json-content-self': { paramIn: 'query', contentType: 'application/json' },
+  'param-json-content-cycle': {
+    paramIn: 'query',
+    properties: { filter: { contentType: 'application/json' } },
+  },
+  'param-json-content-empty': {
+    paramIn: 'query',
+    contentType: 'application/json',
+    allowEmptyValue: true,
+  },
+  'param-json-content-property': {
+    paramIn: 'query',
+    properties: { filter: { contentType: 'application/json' } },
+  },
   'param-header-array': { paramIn: 'header' },
   'wire-scope-array': { paramIn: 'query', explode: false },
   'wire-scope-union': { paramIn: 'query' },

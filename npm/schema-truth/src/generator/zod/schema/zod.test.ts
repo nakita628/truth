@@ -2201,7 +2201,7 @@ describe('zod parameter serialization', () => {
     [
       { type: 'object', properties: { a: { type: 'integer' } } },
       { paramIn: 'query', contentType: 'application/json' },
-      `z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},z.object({a:z.int().exactOptional()}))`,
+      `((s)=>z.preprocess((val:z.input<typeof s>,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s))(z.object({a:z.int().exactOptional()}))`,
     ],
     // A property given by JSON content is read as the document it holds, the others from text.
     [
@@ -2214,12 +2214,12 @@ describe('zod parameter serialization', () => {
         },
       },
       { paramIn: 'query', properties: { filter: { contentType: 'application/json' } } },
-      `z.object({filter:z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},z.object({id:z.int().exactOptional()})),page:z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()).exactOptional()})`,
+      `z.object({filter:((s)=>z.preprocess((val:z.input<typeof s>,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s))(z.object({id:z.int().exactOptional()})),page:z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()).exactOptional()})`,
     ],
     [
       { type: 'integer' },
       { paramIn: 'query', contentType: 'application/problem+json; charset=utf-8' },
-      `z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},z.int())`,
+      `((s)=>z.preprocess((val:z.input<typeof s>,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s))(z.int())`,
     ],
     [
       { type: 'integer' },
