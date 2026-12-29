@@ -48,6 +48,7 @@ export function withoutParameterSerialization(options: EmitOptions | undefined) 
     ...(options?.properties !== undefined && { properties: options.properties }),
     ...(options?.constNames !== undefined && { constNames: options.constNames }),
     ...(options?.cyclicRefs !== undefined && { cyclicRefs: options.cyclicRefs }),
+    ...(options?.cyclicConsts !== undefined && { cyclicConsts: options.cyclicConsts }),
     ...(options?.deferred !== undefined && { deferred: options.deferred }),
   }
 }
@@ -97,6 +98,7 @@ export function propertyEmitOptions(
     ...(options.definitions !== undefined && { definitions: options.definitions }),
     ...(options.constNames !== undefined && { constNames: options.constNames }),
     ...(options.cyclicRefs !== undefined && { cyclicRefs: options.cyclicRefs }),
+    ...(options.cyclicConsts !== undefined && { cyclicConsts: options.cyclicConsts }),
     ...(options.deferred !== undefined && { deferred: options.deferred }),
     paramIn: options.paramIn,
     ...(style !== undefined && { style }),

@@ -39,8 +39,7 @@ export type GenerateOptions = {
    * the text as it is, split by no `style`. Honoured where `style` is. Text that is not JSON
    * is an issue, and a JSON one types the schema's input as the value of its schema, which a
    * contract client passes and its transport sends as JSON text (a string as `"abc"`). A Zod
-   * schema that refers to the one being declared, and an ArkType schema in a `scope`, keep
-   * `unknown`.
+   * schema on a `$ref` cycle and an ArkType schema in a `scope` keep `unknown`.
    */
   readonly contentType?: string
   /**
@@ -82,6 +81,12 @@ export type GenerateOptions = {
 export type EmitOptions = Omit<GenerateOptions, 'exportType'> & {
   readonly constNames?: ReadonlyMap<string, string>
   readonly cyclicRefs?: ReadonlySet<string>
+  /**
+   * The `const` names of the definitions on a `$ref` cycle of the document `schemaToZod` is
+   * writing. A parameter read as JSON whose schema reads one keeps an untyped input: its
+   * type would reach the type TypeScript is still inferring (#873).
+   */
+  readonly cyclicConsts?: ReadonlySet<string>
   readonly deferred?: boolean
 }
 

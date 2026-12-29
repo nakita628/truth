@@ -1,0 +1,14 @@
+{
+  "title": "Search",
+  "type": "object",
+  "properties": {
+    "filter": { "$ref": "#/$defs/Filter" },
+    "q": { "type": "string" }
+  },
+  "$defs": {
+    "Filter": {
+      "type": "object",
+      "properties": { "x": { "type": "string" }, "back": { "$ref": "#" } }
+    }
+  }
+}

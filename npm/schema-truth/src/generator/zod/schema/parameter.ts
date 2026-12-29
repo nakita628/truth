@@ -21,12 +21,13 @@ export function parameter(schema: JSONSchema, inner: string, options: EmitOption
   // A parameter read as JSON takes the value of its schema: the argument of the outermost
   // reader is typed as the input of `inner`, which an arrow called on it names. A
   // `z.preprocess` takes `unknown` otherwise, and a contract client could not type the
-  // parameter (#873). One that reads a `const` of the cycle being declared, a getter of the
-  // root or the root itself, keeps the untyped readers: its input type would name the type of
-  // the `const` TypeScript is still inferring, which it reads as circular (TS7022).
-  const cyclic = options?.cyclicRefs
-  const readsCycle =
-    cyclic !== undefined && (inner.match(/[\w$]+/gu) ?? []).some((token) => cyclic.has(token))
+  // parameter (#873). One that reads a `const` on a cycle, the root it is declared in or a
+  // definition on a `$ref` cycle, keeps the untyped readers: its input type would reach the
+  // type of the `const` TypeScript is still inferring, which it reads as circular (TS7022).
+  const readsCycle = (inner.match(/[\w$]+/gu) ?? []).some(
+    (token) =>
+      options?.cyclicRefs?.has(token) === true || options?.cyclicConsts?.has(token) === true,
+  )
   if (!isJsonParameter(options) || readsCycle) {
     return parameterReaders(schema, options, 'val', `(val,ctx)=>${read}`).reduceRight(
       (acc, step) => `z.preprocess(${step},${acc})`,

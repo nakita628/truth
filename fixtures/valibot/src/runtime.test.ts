@@ -119,6 +119,7 @@ import { QuerySchema as ParamJsonContentText } from '../param-json-content-text/
 import { IdsSchema as ParamJsonContentEmpty } from '../param-json-content-empty/output.ts'
 import { SearchSchema as ParamJsonContentProperty } from '../param-json-content-property/output.ts'
 import { NodeSchema as ParamJsonContentSelf } from '../param-json-content-self/output.ts'
+import { SearchSchema as ParamJsonContentCycle } from '../param-json-content-cycle/output.ts'
 import { ShadowedSchema as UnevaluatedShadowed } from '../unevaluated-shadowed/output.ts'
 import { OwnKeysSchema as DependentOwnKeys } from '../dependent-own-keys/output.ts'
 import { KeyChecksSchema as KeyChecks } from '../object-key-keywords/output.ts'
@@ -3264,5 +3265,15 @@ describe('param-json-content-self: a schema read as JSON that refers to itself (
 
   it.each(['abc', '{"next":{"label":1}}'])('rejects %j', (value) => {
     expect(v.safeParse(ParamJsonContentSelf, value).success).toBe(false)
+  })
+})
+
+describe('param-json-content-cycle: a property read as JSON whose definition refers back to the root (#873 review)', () => {
+  it('reads the JSON text', () => {
+    expect(v.parse(ParamJsonContentCycle, { filter: '{"x":"a","back":{"q":"b"}}' })).toStrictEqual({ filter: { x: 'a', back: { q: 'b' } } })
+  })
+
+  it.each([{ filter: 'abc' }, { filter: '{"x":1}' }])('rejects %j', (value) => {
+    expect(v.safeParse(ParamJsonContentCycle, value).success).toBe(false)
   })
 })

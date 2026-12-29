@@ -183,8 +183,8 @@ in `properties`: `toExpression(query, 'query', { properties: { filter: { content
 properties from text. Text that is not JSON is a validation issue. A parameter read as JSON
 takes the value of its schema as its input type: a contract client passes `{ q: 'a' }`, and its
 transport sends the value as JSON text, a string as `"abc"`, since every string is read as JSON
-text. A Zod schema that refers to the one being declared, and an ArkType schema written in a
-`scope`, keep `unknown`.
+text. A Zod schema on a `$ref` cycle and an ArkType schema written in a `scope` keep
+`unknown`.
 
 A header or parameter given by `content` is declared from the `schema` of its media type. One
 whose media type gives OpenAPI 3.2's `itemSchema` instead is left undeclared: `itemSchema`
