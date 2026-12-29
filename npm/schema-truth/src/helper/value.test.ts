@@ -2,7 +2,7 @@ import { runInNewContext } from 'node:vm'
 
 import { describe, expect, it } from 'vite-plus/test'
 
-import { deepEqualExpression, jsonLiteral } from './value.js'
+import { deepEqualExpression, isJsonEqual, jsonLiteral } from './value.js'
 
 /** The expression as a predicate, to run it. */
 function predicate(value: unknown): (input: unknown) => boolean {
@@ -54,5 +54,25 @@ describe('jsonLiteral (#161)', () => {
     expect(jsonLiteral(new Date('2024-01-01T00:00:00.000Z'))).toBe('"2024-01-01T00:00:00.000Z"')
     expect(jsonLiteral([1, undefined])).toBe('[1,null]')
     expect(jsonLiteral({ a: undefined, b: 1, c: () => 1 })).toBe('{"b":1}')
+  })
+})
+
+describe('isJsonEqual (#865)', () => {
+  it.each<[unknown, unknown, boolean]>([
+    [1, 1, true],
+    [1, 2, false],
+    [null, null, true],
+    [null, {}, false],
+    ['1', 1, false],
+    [{ a: 1, b: 2 }, { b: 2, a: 1 }, true],
+    [{ a: 1 }, { a: 1, b: 2 }, false],
+    [{ a: 1, b: 2 }, { a: 1 }, false],
+    [{ a: undefined }, { b: undefined }, false],
+    [[1, 2], [1, 2], true],
+    [[1, 2], [2, 1], false],
+    [[1], { 0: 1 }, false],
+    [[{ a: [1] }], [{ a: [1] }], true],
+  ])('%j and %j → %j', (left, right, expected) => {
+    expect(isJsonEqual(left, right)).toBe(expected)
   })
 })

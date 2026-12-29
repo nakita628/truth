@@ -81,6 +81,20 @@ describe('an enum or a const beside keywords (#733)', () => {
     expect(sanitizeSchema({ type: 'integer', const: 3, multipleOf: 2 })).toStrictEqual({ not: {} })
   })
 
+  it('keeps a const the enum beside it lists (#865)', () => {
+    expect(sanitizeSchema({ const: 2, enum: [2, 3] })).toStrictEqual({ const: 2, enum: [2, 3] })
+    expect(sanitizeSchema({ const: { a: 1, b: 2 }, enum: [{ b: 2, a: 1 }] })).toStrictEqual({
+      const: { a: 1, b: 2 },
+      enum: [{ b: 2, a: 1 }],
+    })
+  })
+
+  it('takes no value where the enum beside a const does not list it (#865)', () => {
+    expect(sanitizeSchema({ const: 1, enum: [2, 3] })).toStrictEqual({ not: {} })
+    expect(sanitizeSchema({ const: { a: 1 }, enum: [{ a: 1, b: 2 }] })).toStrictEqual({ not: {} })
+    expect(sanitizeSchema({ const: [1], enum: [[1, 2]] })).toStrictEqual({ not: {} })
+  })
+
   it('keeps the values of another type than the one named', () => {
     const schema = { type: 'string', enum: [1, 2] } as const
     expect(sanitizeSchema(schema)).toStrictEqual(schema)

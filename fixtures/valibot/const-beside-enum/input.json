@@ -1,0 +1,9 @@
+{
+  "title": "Picks",
+  "type": "object",
+  "properties": {
+    "listed": { "const": 2, "enum": [2, 3] },
+    "unlisted": { "const": 1, "enum": [2, 3] },
+    "reordered": { "const": { "a": 1, "b": 2 }, "enum": [{ "b": 2, "a": 1 }] }
+  }
+}

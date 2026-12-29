@@ -130,6 +130,7 @@ import { SettingsSchema as AllOfMemberDefault } from '../allof-member-default/ou
 import { TransformedSchema as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { ObjectSchema as ShadowedObject } from '../shadowed-globals/output.ts'
 import { StepsSchema as EnumMultipleOf } from '../enum-multiple-of/output.ts'
+import { PicksSchema as ConstBesideEnum } from '../const-beside-enum/output.ts'
 
 describe('root-ref-in-definition: `#` in a definition names the document, not the definition (#560)', () => {
   it.each<[unknown, boolean]>([
@@ -2596,5 +2597,15 @@ describe('enum-multiple-of: an enum or a const keeps only the values multipleOf 
 
   it.each([{ even: 1 }, { even: 3 }, { tenths: 0.35 }, { none: 3 }])('rejects %j', (value) => {
     expect(EnumMultipleOf.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('const-beside-enum: a const holds only where the enum beside it lists it (#865)', () => {
+  it.each([{}, { listed: 2 }, { reordered: { a: 1, b: 2 } }])('accepts %j', (value) => {
+    expect(ConstBesideEnum.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ listed: 3 }, { unlisted: 1 }, { unlisted: 2 }, { reordered: { a: 1 } }])('rejects %j', (value) => {
+    expect(ConstBesideEnum.safeParse(value).success).toBe(false)
   })
 })

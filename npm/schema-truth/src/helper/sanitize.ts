@@ -4,6 +4,7 @@ import { normalizeTypes, ownValue } from '../utils/index.js'
 import { definitionOf } from './default.js'
 import { isRefusedValue } from './refused-value.js'
 import { TYPED_KEYWORDS } from './untyped.js'
+import { isJsonEqual } from './value.js'
 
 /**
  * What a keyword's value has to be. A document read from the wild carries values of the
@@ -274,15 +275,18 @@ function sanitizeObject(schema: { readonly [k: string]: unknown }, hasUnions: bo
 /**
  * A node with a `const` or an `enum`, without the values that the keywords beside it refuse:
  * every generator read the list alone, so `{ required: ['id'], enum: [{}, { id: 1 }] }` took
- * `{}` (#733). A node left with no value takes none.
+ * `{}` (#733). A `const` beside an `enum` holds only where the list has it, as the generators
+ * read the `const` alone (#865). A node left with no value takes none.
  */
 function withTakenValues(schema: { [k: string]: unknown }): { [k: string]: unknown } {
   const { const: value, enum: list, ...rest } = schema
-  const isTaken = (item: unknown) => !isRefusedValue(rest, item, false)
   const written: readonly unknown[] = Array.isArray(list) ? list : []
+  const isTaken = (item: unknown) => !isRefusedValue(rest, item, false)
   const taken = written.filter(isTaken)
   const hasNone = written.length > 0 && taken.length === 0
-  if (hasNone || (value !== undefined && !isTaken(value))) {
+  // A `const` that the `enum` beside it does not list takes no value (#865).
+  const isUnlisted = Array.isArray(list) && !written.some((member) => isJsonEqual(member, value))
+  if (hasNone || (value !== undefined && (!isTaken(value) || isUnlisted))) {
     const kept = ['title', 'description', 'x-error-message'].filter((key) => key in schema)
     return { ...Object.fromEntries(kept.map((key) => [key, schema[key]])), not: {} }
   }
