@@ -26,4 +26,4 @@ export const RequestSchema = Type.Object({
   ),
 })
 
-export type Request = Static<typeof RequestSchema>
+export type RequestType = Static<typeof RequestSchema>

@@ -24,4 +24,4 @@ export const HeadersSchema = z.object({
     .exactOptional(),
 })
 
-export type Headers = z.infer<typeof HeadersSchema>
+export type HeadersType = z.infer<typeof HeadersSchema>

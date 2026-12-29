@@ -240,4 +240,4 @@ const types = $.export()
 
 export const RequestSchema = types.RequestSchema
 
-export type Request = typeof RequestSchema.infer
+export type RequestType = typeof RequestSchema.infer

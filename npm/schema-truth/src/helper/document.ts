@@ -2,6 +2,7 @@ import {
   DEFAULT_ROOT_NAME,
   GLOBAL_TYPE_NAMES,
   MISSING_DEFINITION_PREFIX,
+  WEB_GLOBAL_TYPE_NAMES,
 } from '../constants/index.js'
 import { isValidIdentifier } from '../guard/index.js'
 import type { EmitOptions, GenerateOptions } from '../options/index.js'
@@ -76,13 +77,14 @@ export function schemaConstName(name: string) {
   return name.endsWith('Schema') ? name : `${name}Schema`
 }
 
-/** The names of {@link GLOBAL_TYPE_NAMES}, looked up by name. */
-const GLOBAL_TYPES: ReadonlySet<string> = new Set(GLOBAL_TYPE_NAMES)
+/** The names of {@link GLOBAL_TYPE_NAMES} and {@link WEB_GLOBAL_TYPE_NAMES}, looked up by name. */
+const GLOBAL_TYPES: ReadonlySet<string> = new Set([...GLOBAL_TYPE_NAMES, ...WEB_GLOBAL_TYPE_NAMES])
 
 /**
  * The type of the schema `schemaConstName` declares: the name without `Schema` after it. A name
  * that is a global type of TypeScript's library has `Type` after it (`RecordType`): the type
- * would hide the global one in the module, and the generated code reads `Record` (#846).
+ * would hide the global one in the module, and the generated code reads `Record` (#846). So does
+ * a global type of the web platform, which code beside the schemas reads (`ResponseType`, #849).
  */
 export function schemaTypeName(constName: string) {
   const name = constName.endsWith('Schema') ? constName.slice(0, -'Schema'.length) : constName

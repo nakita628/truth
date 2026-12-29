@@ -224,4 +224,4 @@ export const RequestSchema = v.object({
   ),
 })
 
-export type Request = v.InferOutput<typeof RequestSchema>
+export type RequestType = v.InferOutput<typeof RequestSchema>

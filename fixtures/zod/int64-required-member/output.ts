@@ -267,4 +267,4 @@ export const RequestSchema = z.object({
     .exactOptional(),
 })
 
-export type Request = z.infer<typeof RequestSchema>
+export type RequestType = z.infer<typeof RequestSchema>

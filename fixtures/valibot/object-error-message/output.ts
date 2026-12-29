@@ -50,4 +50,4 @@ export const RequestSchema = v.object({
   nullable: v.exactOptional(v.nullable(v.string('bad'))),
 })
 
-export type Request = v.InferOutput<typeof RequestSchema>
+export type RequestType = v.InferOutput<typeof RequestSchema>
