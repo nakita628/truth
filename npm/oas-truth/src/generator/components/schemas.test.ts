@@ -2285,6 +2285,19 @@ describe('a type named like the constant of another kind (#851)', () => {
     ).toStrictEqual(['ErrorResponseType', 'PetRequestBodyType'])
   })
 
+  it('keeps the name of an entry that its kind leaves out', () => {
+    const left = {
+      schemas: { RefCallback: { type: 'string' }, MissingResponse: { type: 'string' } },
+      callbacks: { Ref: { $ref: '#/components/callbacks/Shared' }, Shared: {} },
+      responses: { Missing: { $ref: '#/components/responses/Nowhere' } },
+    } as unknown as Components
+    expect(
+      makeSchemaDeclarations(left.schemas ?? {}, zod, { exportTypes: true, components: left }).map(
+        ({ typeName }) => typeName,
+      ),
+    ).toStrictEqual(['RefCallback', 'MissingResponse'])
+  })
+
   it('keeps the name when it is given no other kind', () => {
     expect(
       makeSchemaDeclarations(schemas, zod, { exportTypes: true }).map(({ typeName }) => typeName),

@@ -17,7 +17,9 @@ import {
 } from '../../helper/discriminator.js'
 import { analyzeSchemas, collectSchemaRefs, makeCyclicType } from '../../helper/graph.js'
 import { wrapReferences } from '../../helper/identifiers.js'
-import { makeSchemaIdentifiers } from '../../helper/naming.js'
+import { entriesWithIdentifiers, makeSchemaIdentifiers } from '../../helper/naming.js'
+import { resolveReference } from '../../helper/reference.js'
+import { isResponse, RESPONSE_KIND } from '../../helper/response.js'
 import type { Components, Schema } from '../../openapi/index.js'
 import { claimName, declarationFileName } from '../../utils/index.js'
 import { declarationParts } from './declaration.js'
@@ -248,25 +250,46 @@ function makeTypeNames(identifiers: ReadonlyMap<string, string>, reserved: reado
 }
 
 /**
+ * The constants one kind declares for `entries`, named from the identifier of each and `suffix`
+ * as its builder names them, leaving out an entry `isDeclared` says the builder leaves out.
+ */
+function declaredNames<T>(
+  entries: { readonly [k: string]: T } | undefined,
+  suffix: string,
+  isDeclared: (entry: T) => boolean = () => true,
+) {
+  return entriesWithIdentifiers(entries ?? {}).flatMap(([, entry, ident]) =>
+    isDeclared(entry) ? [`${ident}${suffix}`] : [],
+  )
+}
+
+/**
  * The constants the other kinds of `components` that are values are declared as, each named as
- * its builder names it (`ErrorResponse` of the response `Error`). A parameter, a header and a media
- * type are schemas, whose constant ends in `Schema` as a schema's does: one of those that a
- * schema's name spells has that schema's constant too, which a type of another name leaves as it is.
+ * its builder names it (`ErrorResponse` of the response `Error`). An entry its builder leaves out
+ * declares nothing: a callback that is a reference, and a response that names none. A parameter,
+ * a header and a media type are schemas, whose constant ends in `Schema` as a schema's does: one
+ * of those that a schema's name spells has that schema's constant too, which a type of another
+ * name leaves as it is.
  */
 function otherKindNames(components: Components | undefined) {
   if (components === undefined) return []
-  const kinds = [
-    [components.securitySchemes, 'SecurityScheme'],
-    [components.requestBodies, 'RequestBody'],
-    [components.responses, 'Response'],
-    [components.examples, 'Example'],
-    [components.links, 'Link'],
-    [components.callbacks, 'Callback'],
-    [components.pathItems, 'PathItem'],
-  ] as const
-  return kinds.flatMap(([entries, suffix]) =>
-    [...makeSchemaIdentifiers(entries ?? {}).values()].map((ident) => `${ident}${suffix}`),
-  )
+  return [
+    ...declaredNames(components.securitySchemes, 'SecurityScheme'),
+    ...declaredNames(components.requestBodies, 'RequestBody'),
+    ...declaredNames(
+      components.responses,
+      'Response',
+      (entry) => resolveReference(entry, { components }, isResponse, RESPONSE_KIND).ok,
+    ),
+    ...declaredNames(components.examples, 'Example'),
+    ...declaredNames(components.links, 'Link'),
+    ...declaredNames(
+      components.callbacks,
+      'Callback',
+      (entry) => !('$ref' in entry && typeof entry.$ref === 'string'),
+    ),
+    ...declaredNames(components.pathItems, 'PathItem'),
+  ]
 }
 
 /**
