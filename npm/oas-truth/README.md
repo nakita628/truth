@@ -137,10 +137,14 @@ TypeBox), and so does a key that names a global type of TypeScript's ECMAScript 
 type would hide in the module (`RecordType`, `ErrorType`), and a schema key that another schema's
 constant is named (`FooSchemaType` beside `Foo`'s `FooSchema`), with a number when that name is
 taken too. Given the document's `components` in its options, as `makeSchemasCode` passes them, a
-schema key that the constant of a response, a request body, an example, a link, a callback, a path
-item or a security scheme spells gets `Type` too (`ErrorResponseType` beside the response `Error`'s
-`ErrorResponse`), so a host that writes each kind to a module of its own can re-export them
-together.
+schema key that the constant of another kind spells gets `Type` too (`ErrorResponseType` beside
+the response `Error`'s `ErrorResponse`, `UserParamsSchemaType` beside the parameter `User`'s
+`UserParamsSchema`), so a host that writes each kind to a module of its own can re-export them
+together. A schema key that spells a parameter's, a header's or a media type's constant without its
+`Schema` (`UserParams` beside the parameter `User`) gives the schema that same constant, and the
+two clash: name one of them otherwise in the document. Neither is renamed, as a reference to
+either one is named from its key (`resolveOpenAPIRef` gives `UserParamsSchema` for both
+`#/components/schemas/UserParams` and `#/components/parameters/User`).
 
 Recursive `$ref` cycles write the type out so the const can be annotated (`z.ZodType<Node>`,
 `v.GenericSchema<Node>`, `Schema.Codec<Node, unknown>`), under the key's name: with
@@ -165,9 +169,7 @@ Every other component kind has the same split: `make<Kind>Declarations` returns 
 varName, fileName, code }` with no import line, and `make<Kind>Code` joins those bodies.
 `makeMediaTypesCode` covers `components.mediaTypes`. `makeSchemaIdentifiers` is the collision
 map (`user` / `User` → `User` / `User2`); `$ref`s resolve through it, so a later collider is
-`User2Schema`. A parameter, a header or a media type whose constant a schema has already is
-numbered the same way: beside the schema `UserParams` (`UserParamsSchema`), the parameter `User`
-is `User2ParamsSchema`, with the type `User2Params`.
+`User2Schema`.
 
 `makeParametersCode` reads every parameter as text: `query`, `path`, `header` and `cookie`
 values are coerced, and the parameter's `style`, `explode` and `allowEmptyValue` decide how the

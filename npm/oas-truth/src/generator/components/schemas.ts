@@ -18,10 +18,11 @@ import {
 import { analyzeSchemas, collectSchemaRefs, makeCyclicType } from '../../helper/graph.js'
 import { wrapReferences } from '../../helper/identifiers.js'
 import { entriesWithIdentifiers, makeSchemaIdentifiers } from '../../helper/naming.js'
+import { isParameter, PARAMETER_KIND } from '../../helper/parameter.js'
 import { resolveReference } from '../../helper/reference.js'
 import { isResponse, RESPONSE_KIND } from '../../helper/response.js'
 import type { Components, Schema } from '../../openapi/index.js'
-import { claimName, declarationFileName } from '../../utils/index.js'
+import { claimName, declarationFileName, isRecord } from '../../utils/index.js'
 import { declarationParts } from './declaration.js'
 
 export type SchemasOptions = {
@@ -264,12 +265,13 @@ function declaredNames<T>(
 }
 
 /**
- * The constants the other kinds of `components` that are values are declared as, each named as
- * its builder names it (`ErrorResponse` of the response `Error`). An entry its builder leaves out
- * declares nothing: a callback that is a reference, and a response that names none. A parameter,
- * a header and a media type are schemas, whose constant ends in `Schema` as a schema's does: one
- * of those that a schema's name spells has that schema's constant too, which a type of another
- * name leaves as it is.
+ * The constants the other kinds of `components` are declared as, each named as its builder names
+ * it (`ErrorResponse` of the response `Error`, `UserParamsSchema` of the parameter `User`). An
+ * entry its builder leaves out declares nothing: a callback or a media type that is a reference,
+ * a response or a parameter that names none, and a header or a media type with no schema. A
+ * parameter, a header and a media type are schemas, whose constant ends in `Schema` as a schema's
+ * does: one that a schema's name spells (`UserParams`) has that schema's constant too, which a
+ * type of another name leaves as it is, so the document has to name one of them otherwise (#856).
  */
 function otherKindNames(components: Components | undefined) {
   if (components === undefined) return []
@@ -289,6 +291,20 @@ function otherKindNames(components: Components | undefined) {
       (entry) => !('$ref' in entry && typeof entry.$ref === 'string'),
     ),
     ...declaredNames(components.pathItems, 'PathItem'),
+    ...declaredNames(components.parameters, 'ParamsSchema', (entry) => {
+      const resolved = resolveReference(entry, { components }, isParameter, PARAMETER_KIND)
+      return resolved.ok && (resolved.value.schema !== undefined || 'content' in resolved.value)
+    }),
+    ...declaredNames(
+      components.headers,
+      'HeaderSchema',
+      (entry) => ('schema' in entry && isRecord(entry.schema)) || 'content' in entry,
+    ),
+    ...declaredNames(
+      components.mediaTypes,
+      'MediaTypeSchema',
+      (entry) => !('$ref' in entry && entry.$ref) && 'schema' in entry && isRecord(entry.schema),
+    ),
   ]
 }
 

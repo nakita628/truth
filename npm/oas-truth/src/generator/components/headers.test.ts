@@ -415,20 +415,3 @@ export const FlagHeaderSchema=z.string()
 `)
   })
 })
-
-// The header `Foo` and the schema `FooHeader` both declared `FooHeaderSchema` (#856).
-describe('a header whose constant a schema has (#856)', () => {
-  it('numbers the header', () => {
-    const components = {
-      schemas: { FooHeader: { type: 'integer' } },
-      headers: { Foo: { schema: { type: 'string' } } },
-    } as unknown as Components
-    expect(
-      makeHeadersDeclarations(components, makeAdapter('zod'), { exportTypes: true }).map(
-        ({ varName, code }) => [varName, code.slice(code.indexOf('export type'))],
-      ),
-    ).toStrictEqual([
-      ['Foo2HeaderSchema', 'export type Foo2Header=z.infer<typeof Foo2HeaderSchema>'],
-    ])
-  })
-})
