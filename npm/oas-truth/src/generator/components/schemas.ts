@@ -214,6 +214,23 @@ export function schemaImportLine(
 }
 
 /**
+ * The name of the type exported beside each component, by its key. It is the component's
+ * identifier (`User`), unless the library's import takes that name or another component's
+ * constant has it (`FooSchema` beside the `FooSchema` of `Foo`, #842): then `Type` goes after
+ * it, with a number when that is taken too, so every declaration has a name of its own.
+ */
+function makeTypeNames(identifiers: ReadonlyMap<string, string>, reserved: readonly string[]) {
+  const constants = new Set([...identifiers.values()].map((ident) => `${ident}Schema`))
+  const taken = new Set([...identifiers.values(), ...constants, ...reserved])
+  return [...identifiers].reduce((acc, [key, ident]) => {
+    if (!reserved.includes(ident) && !constants.has(ident)) return acc.set(key, ident)
+    const typeName = claimName(`${ident}Type`, taken)
+    taken.add(typeName)
+    return acc.set(key, typeName)
+  }, new Map<string, string>())
+}
+
+/**
  * One `export const <X>Schema=...` declaration per `components.schemas` entry,
  * in dependency-first order. Only references inside a `$ref` cycle are lazy
  * (and their declarations get the annotation TypeScript needs); every other
@@ -246,9 +263,11 @@ export function makeSchemaDeclarations(
     ]),
   )
   const { order, cycles } = analyzeSchemas(pinned)
+  const typeNames = makeTypeNames(identifiers, adapter.reservedTypeNames ?? [])
   const taken = new Set([
     ...identifiers.values(),
     ...[...identifiers.values()].map((ident) => `${ident}Schema`),
+    ...typeNames.values(),
     ...(adapter.reservedTypeNames ?? []),
   ])
   const style = options?.cyclicTypeStyle === 'literal' ? {} : (adapter.cyclicTypeStyle ?? {})
@@ -262,8 +281,7 @@ export function makeSchemaDeclarations(
     const schema = mapSchema(original, (node) => rewriteCollisionRef(node, identifiers))
     const ident = identifiers.get(name) ?? toIdentifierPascalCase(name)
     const varName = `${ident}Schema`
-    // The type is named after the key (`User`), unless the library's import takes that name.
-    const exportedName = (adapter.reservedTypeNames ?? []).includes(ident) ? `${ident}Type` : ident
+    const exportedName = typeNames.get(name) ?? ident
     const group = cycles.get(name)
     const arktypeReadonly = adapter.renderCyclic !== undefined && options?.readonly === true
     const hostRef = declarationRef ? name : undefined
