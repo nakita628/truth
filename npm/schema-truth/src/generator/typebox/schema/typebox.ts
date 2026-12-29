@@ -34,6 +34,7 @@ import {
   enumWithoutWrappedNull,
   foldAllOfMembers,
   isKeywordOnlyMember,
+  isTypelessMember,
   itemsSchemaOf,
   schemaConstNamer,
   regexSource,
@@ -748,10 +749,13 @@ export function typebox(
       ...ownProperties,
     ]
     // A member that says nothing of the value's type is typed `unknown`, so the intersection
-    // keeps the type of the others (#847).
+    // keeps the type of the others; with no other, it keeps its own (#847).
+    const isTyped =
+      ownProperties.length > 0 ||
+      folded.some((member) => isWireKeyword(member) || !isTypelessMember(member))
     const intersected = schemas.map((code, index) => {
       const member = folded[index]
-      return member === undefined || isWireKeyword(member)
+      return member === undefined || isWireKeyword(member) || !isTyped
         ? code
         : typeboxIntersectionMember(code, member)
     })

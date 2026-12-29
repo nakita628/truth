@@ -5,6 +5,7 @@ import {
   hasStringKeyword,
   isDefaultOnlyMember,
   isNullTypeMember,
+  isPlainObject,
   isPrimitive,
   isShapelessMember,
   isObjectPrototypeProperty,
@@ -25,9 +26,6 @@ import { TYPED_KEYWORDS } from './untyped.js'
 const TYPED_MEMBER_KEYS: ReadonlySet<string> = new Set([
   'type',
   '$ref',
-  'anyOf',
-  'oneOf',
-  'allOf',
   'properties',
   'additionalProperties',
   'const',
@@ -37,14 +35,22 @@ const TYPED_MEMBER_KEYS: ReadonlySet<string> = new Set([
 /**
  * Whether an `allOf` member says nothing of the value's type: it checks the value (keywords, a
  * check of an object or a list, a `not`, a condition) or describes it, and a target writes it on
- * any value. An extension other than a message, such as code a host writes or a brand, may give
- * it a type, and keeps it out. In an intersection such a member is typed `unknown`: TypeScript
- * reads `T & any` as `any` (#847).
+ * any value. A combinator does so when each of its members does. An extension other than a
+ * message, such as code a host writes or a brand, may give it a type, and keeps it out. In an
+ * intersection with a member that gives a type, such a member is typed `unknown`: TypeScript reads
+ * `T & any` as `any` (#847).
  */
-export function isTypelessMember(member: JSONSchema) {
-  return Object.keys(member).every(
-    (key) => !TYPED_MEMBER_KEYS.has(key) && (!key.startsWith('x-') || key.endsWith('-message')),
-  )
+export function isTypelessMember(member: JSONSchema): boolean {
+  return Object.entries(member).every(([key, value]) => {
+    if (key === 'anyOf' || key === 'oneOf' || key === 'allOf') {
+      const members: unknown = value
+      return (
+        Array.isArray(members) &&
+        members.every((item: unknown) => isPlainObject(item) && isTypelessMember(item))
+      )
+    }
+    return !TYPED_MEMBER_KEYS.has(key) && (!key.startsWith('x-') || key.endsWith('-message'))
+  })
 }
 
 /**

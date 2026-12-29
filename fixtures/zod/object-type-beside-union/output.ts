@@ -31,7 +31,7 @@ export const LookupSchema = z.object({
             }
           }
         }),
-      ]),
+      ]) as z.ZodType<unknown>,
     )
     .exactOptional(),
   maybe: z
@@ -64,7 +64,7 @@ export const LookupSchema = z.object({
             }
           }
         }),
-      ]),
+      ]) as z.ZodType<unknown>,
     )
     .nullable()
     .exactOptional(),
@@ -84,7 +84,7 @@ export const LookupSchema = z.object({
               ctx.issues.push({ ...issue, input: ctx.value, continue: true })
             }
           }
-        }) as z.ZodType<unknown>,
+        }),
         z.any().check((ctx) => {
           const val = ctx.value
           if (typeof val !== 'object' || val === null || globalThis.Array.isArray(val)) return
@@ -97,8 +97,8 @@ export const LookupSchema = z.object({
               ctx.issues.push({ ...issue, input: ctx.value, continue: true })
             }
           }
-        }) as z.ZodType<unknown>,
-      ),
+        }),
+      ) as z.ZodType<unknown>,
     )
     .exactOptional(),
 })

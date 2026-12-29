@@ -28,12 +28,12 @@ describe('a type beside a union (#622)', () => {
     [
       'zod',
       zod,
-      'z.intersection(z.array(z.object({sku:z.string()})).min(1),z.union([z.any().check((ctx)=>{const val=ctx.value;if(!globalThis.Array.isArray(val))return;const result=z.array(z.any()).max(1).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}}),z.any().check((ctx)=>{const val=ctx.value;if(!globalThis.Array.isArray(val))return;const result=z.array(z.any()).min(3).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}})]))',
+      'z.intersection(z.array(z.object({sku:z.string()})).min(1),z.union([z.any().check((ctx)=>{const val=ctx.value;if(!globalThis.Array.isArray(val))return;const result=z.array(z.any()).max(1).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}}),z.any().check((ctx)=>{const val=ctx.value;if(!globalThis.Array.isArray(val))return;const result=z.array(z.any()).min(3).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}})]) as z.ZodType<unknown>)',
     ],
     [
       'valibot',
       valibot,
-      'v.intersect([v.pipe(v.array(v.object({sku:v.string()})),v.minLength(1)),v.union([v.pipe(v.any(),v.check((input)=>(!globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.array(v.any()),v.maxLength(1)),input).success))),v.pipe(v.any(),v.check((input)=>(!globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.array(v.any()),v.minLength(3)),input).success)))])])',
+      'v.intersect([v.pipe(v.array(v.object({sku:v.string()})),v.minLength(1)),v.union([v.pipe(v.any(),v.check((input)=>(!globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.array(v.any()),v.maxLength(1)),input).success))),v.pipe(v.any(),v.check((input)=>(!globalThis.Array.isArray(input)||v.safeParse(v.pipe(v.array(v.any()),v.minLength(3)),input).success)))]) as v.GenericSchema<unknown>])',
     ],
     [
       'effect',
@@ -43,7 +43,7 @@ describe('a type beside a union (#622)', () => {
     [
       'typebox',
       typebox,
-      'Type.Intersect([Type.Array(Type.Object({sku:Type.String()}),{minItems:1}),Type.Union([Type.Unsafe<any>(Type.Union([Type.Array(Type.Any(),{maxItems:1}),Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Object({})])),Type.Unsafe<any>(Type.Union([Type.Array(Type.Any(),{minItems:3}),Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Object({})]))])])',
+      'Type.Intersect([Type.Array(Type.Object({sku:Type.String()}),{minItems:1}),Type.Unsafe<unknown>(Type.Union([Type.Unsafe<any>(Type.Union([Type.Array(Type.Any(),{maxItems:1}),Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Object({})])),Type.Unsafe<any>(Type.Union([Type.Array(Type.Any(),{minItems:3}),Type.String(),Type.Number(),Type.Boolean(),Type.Null(),Type.Object({})]))]))])',
     ],
     [
       'arktype',
@@ -64,12 +64,12 @@ describe('a type beside a union (#622)', () => {
     [
       'zod',
       zod,
-      'z.intersection(z.string({error:"a code"}),z.xor([z.any().check((ctx)=>{const val=ctx.value;if(typeof val!==\'string\')return;const result=z.string().max(1).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}}),z.any().check((ctx)=>{const val=ctx.value;if(typeof val!==\'string\')return;const result=z.string().min(3).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}})],{error:"a code"}))',
+      'z.intersection(z.string({error:"a code"}),z.xor([z.any().check((ctx)=>{const val=ctx.value;if(typeof val!==\'string\')return;const result=z.string().max(1).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}}),z.any().check((ctx)=>{const val=ctx.value;if(typeof val!==\'string\')return;const result=z.string().min(3).safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}})],{error:"a code"}) as z.ZodType<unknown>)',
     ],
     [
       'valibot',
       valibot,
-      'v.intersect([v.string("a code"),v.union([v.pipe(v.any(),v.check((input)=>(typeof input!==\'string\'||v.safeParse(v.pipe(v.string(),v.maxCodePoints(1)),input).success))),v.pipe(v.any(),v.check((input)=>(typeof input!==\'string\'||v.safeParse(v.pipe(v.string(),v.minCodePoints(3)),input).success)))],"a code")])',
+      'v.intersect([v.string("a code"),v.union([v.pipe(v.any(),v.check((input)=>(typeof input!==\'string\'||v.safeParse(v.pipe(v.string(),v.maxCodePoints(1)),input).success))),v.pipe(v.any(),v.check((input)=>(typeof input!==\'string\'||v.safeParse(v.pipe(v.string(),v.minCodePoints(3)),input).success)))],"a code") as v.GenericSchema<unknown>])',
     ],
     [
       'effect',
@@ -79,7 +79,7 @@ describe('a type beside a union (#622)', () => {
     [
       'typebox',
       typebox,
-      'Type.Intersect([Type.String({errorMessage:"a code"}),Type.Union([Type.Unsafe<any>(Type.Union([Type.Array(Type.Unknown()),Type.String({maxLength:1}),Type.Number(),Type.Boolean(),Type.Null(),Type.Object({})])),Type.Unsafe<any>(Type.Union([Type.Array(Type.Unknown()),Type.String({minLength:3}),Type.Number(),Type.Boolean(),Type.Null(),Type.Object({})]))],{errorMessage:"a code"})])',
+      'Type.Intersect([Type.String({errorMessage:"a code"}),Type.Unsafe<unknown>(Type.Union([Type.Unsafe<any>(Type.Union([Type.Array(Type.Unknown()),Type.String({maxLength:1}),Type.Number(),Type.Boolean(),Type.Null(),Type.Object({})])),Type.Unsafe<any>(Type.Union([Type.Array(Type.Unknown()),Type.String({minLength:3}),Type.Number(),Type.Boolean(),Type.Null(),Type.Object({})]))],{errorMessage:"a code"}))])',
     ],
     [
       'arktype',

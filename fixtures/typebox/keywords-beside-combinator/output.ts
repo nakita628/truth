@@ -69,28 +69,30 @@ export const ProfileSchema = Type.Object({
     Type.Intersect([
       Type.String(),
       Type.Union([Type.Literal('a'), Type.Literal('b')]),
-      Type.Union([
-        Type.Unsafe<any>(
-          Type.Union([
-            Type.Array(Type.Unknown()),
-            Type.String({ minLength: 1 }),
-            Type.Number(),
-            Type.Boolean(),
-            Type.Null(),
-            Type.Object({}),
-          ]),
-        ),
-        Type.Unsafe<any>(
-          Type.Union([
-            Type.Array(Type.Unknown()),
-            Type.String({ maxLength: 0 }),
-            Type.Number(),
-            Type.Boolean(),
-            Type.Null(),
-            Type.Object({}),
-          ]),
-        ),
-      ]),
+      Type.Unsafe<unknown>(
+        Type.Union([
+          Type.Unsafe<any>(
+            Type.Union([
+              Type.Array(Type.Unknown()),
+              Type.String({ minLength: 1 }),
+              Type.Number(),
+              Type.Boolean(),
+              Type.Null(),
+              Type.Object({}),
+            ]),
+          ),
+          Type.Unsafe<any>(
+            Type.Union([
+              Type.Array(Type.Unknown()),
+              Type.String({ maxLength: 0 }),
+              Type.Number(),
+              Type.Boolean(),
+              Type.Null(),
+              Type.Object({}),
+            ]),
+          ),
+        ]),
+      ),
     ]),
   ),
   kind: Type.Optional(Type.Intersect([Type.Literal('a'), Type.String()])),

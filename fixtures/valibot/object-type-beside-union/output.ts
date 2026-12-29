@@ -37,7 +37,7 @@ export const LookupSchema = v.object({
               ).success,
           ),
         ),
-      ]),
+      ]) as v.GenericSchema<unknown>,
     ]),
   ),
   maybe: v.exactOptional(
@@ -79,7 +79,7 @@ export const LookupSchema = v.object({
                 ).success,
             ),
           ),
-        ]),
+        ]) as v.GenericSchema<unknown>,
       ]),
     ),
   ),
@@ -88,7 +88,7 @@ export const LookupSchema = v.object({
       v.looseObject({}),
       v.intersect([
         v.pipe(
-          v.unknown(),
+          v.any(),
           v.check(
             (input) =>
               typeof input !== 'object' ||
@@ -104,7 +104,7 @@ export const LookupSchema = v.object({
           ),
         ),
         v.pipe(
-          v.unknown(),
+          v.any(),
           v.check(
             (input) =>
               typeof input !== 'object' ||
@@ -119,7 +119,7 @@ export const LookupSchema = v.object({
               ).success,
           ),
         ),
-      ]),
+      ]) as v.GenericSchema<unknown>,
     ]),
   ),
 })

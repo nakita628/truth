@@ -135,7 +135,7 @@ export const ExtrasSchema = v.object({
             ),
           ],
           'not this shape',
-        ),
+        ) as v.GenericSchema<unknown>,
       ]),
       v.pipe(
         v.unknown(),

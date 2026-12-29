@@ -101,7 +101,7 @@ export const ProfileSchema = z.object({
             }
           }
         }),
-      ]),
+      ]) as z.ZodType<unknown>,
     )
     .exactOptional(),
   kind: z.intersection(z.literal('a'), z.string()).exactOptional(),

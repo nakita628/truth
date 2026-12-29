@@ -25,7 +25,7 @@ export const BesideSchema = z.object({
             }
           }
         }),
-      ]),
+      ]) as z.ZodType<unknown>,
     )
     .exactOptional(),
   code: z
@@ -55,7 +55,7 @@ export const BesideSchema = z.object({
           }),
         ],
         { error: 'a code' },
-      ),
+      ) as z.ZodType<unknown>,
     )
     .exactOptional(),
   level: z
@@ -82,7 +82,7 @@ export const BesideSchema = z.object({
             }
           }
         }),
-      ]),
+      ]) as z.ZodType<unknown>,
     )
     .exactOptional(),
   label: z.intersection(z.xor([z.literal('cover'), z.boolean()]), z.string()).exactOptional(),

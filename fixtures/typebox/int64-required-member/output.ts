@@ -77,28 +77,30 @@ export const RequestSchema = Type.Object({
   either: Type.Optional(
     Type.Intersect([
       PetSchema,
-      Type.Union([
-        Type.Unsafe<any>(
-          Type.Union([
-            Type.Object({ id: Type.Any() }),
-            Type.String(),
-            Type.Number(),
-            Type.Boolean(),
-            Type.Null(),
-            Type.Array(Type.Unknown()),
-          ]),
-        ),
-        Type.Unsafe<any>(
-          Type.Union([
-            Type.Object({ name: Type.Any() }),
-            Type.String(),
-            Type.Number(),
-            Type.Boolean(),
-            Type.Null(),
-            Type.Array(Type.Unknown()),
-          ]),
-        ),
-      ]),
+      Type.Unsafe<unknown>(
+        Type.Union([
+          Type.Unsafe<any>(
+            Type.Union([
+              Type.Object({ id: Type.Any() }),
+              Type.String(),
+              Type.Number(),
+              Type.Boolean(),
+              Type.Null(),
+              Type.Array(Type.Unknown()),
+            ]),
+          ),
+          Type.Unsafe<any>(
+            Type.Union([
+              Type.Object({ name: Type.Any() }),
+              Type.String(),
+              Type.Number(),
+              Type.Boolean(),
+              Type.Null(),
+              Type.Array(Type.Unknown()),
+            ]),
+          ),
+        ]),
+      ),
     ]),
   ),
   nested: Type.Optional(

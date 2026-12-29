@@ -2223,6 +2223,8 @@ describe('a keyword beside a combinator or a $ref keeps the type (#847)', () => 
     Excluded: { allOf: [{ $ref: '#/components/schemas/Count' }, { not: { const: 3 } }] },
     Described: { allOf: [{ $ref: '#/components/schemas/Pet' }, { description: 'a pet' }] },
     Capped: { allOf: [{ $ref: '#/components/schemas/Count' }, { maximum: 5, nullable: true }] },
+    // A union of members that say nothing of the type, beside a type (#622), says nothing either.
+    Coded: { type: 'string', oneOf: [{ maxLength: 1 }, { minLength: 3 }] },
     // A member with a combinator that gives another value than it was sent (a default) reads
     // the value into the combinator's type behind a check, and keeps that type.
     Joined: {
@@ -2239,8 +2241,28 @@ describe('a keyword beside a combinator or a $ref keeps the type (#847)', () => 
 
   it.each(libs)('%s: infers the type the keyword stands beside', { timeout: 30_000 }, (lib) => {
     const code = makeSchemasCode({ schemas }, makeAdapter(lib), { exportTypes: true })
-    const check = `${code}\ntype IsAny<T> = 0 extends 1 & T ? true : false\nconst typed: [IsAny<Limited>, IsAny<Listed>, IsAny<Named>, IsAny<Either>, IsAny<Excluded>, IsAny<Described>, IsAny<Capped>, 'n' extends keyof Joined ? true : false] = [false, false, false, false, false, false, false, true]\nexport { typed }\n`
+    const check = `${code}\ntype IsAny<T> = 0 extends 1 & T ? true : false\nconst typed: [IsAny<Limited>, IsAny<Listed>, IsAny<Named>, IsAny<Either>, IsAny<Excluded>, IsAny<Described>, IsAny<Capped>, IsAny<Coded>, 'n' extends keyof Joined ? true : false] = [false, false, false, false, false, false, false, false, true]\nexport { typed }\n`
     expect(typecheck(`${lib}-847.ts`, check)).toBe('')
+  })
+
+  // With no member that gives the value a type, the intersection keeps the type it had: `any` in
+  // Zod, Valibot and TypeBox, as the same keywords without an `allOf` are.
+  it.each([
+    ['zod', true],
+    ['valibot', true],
+    ['typebox', true],
+    ['arktype', false],
+    ['effect', false],
+  ] as const)('%s: an allOf of checks alone keeps its type', { timeout: 30_000 }, (lib, isAny) => {
+    const code = makeSchemasCode(
+      {
+        schemas: { Checks: { allOf: [{ not: { const: 3 } }, { required: ['a'] }] } },
+      },
+      makeAdapter(lib),
+      { exportTypes: true },
+    )
+    const check = `${code}\nconst typed: 0 extends 1 & Checks ? true : false = ${String(isAny)}\nexport { typed }\n`
+    expect(typecheck(`${lib}-847-checks.ts`, check)).toBe('')
   })
 
   // Code a host writes on a member reads the value as the library hands it over: it is left as

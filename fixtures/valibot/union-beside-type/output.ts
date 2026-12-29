@@ -21,7 +21,7 @@ export const BesideSchema = v.object({
               v.safeParse(v.pipe(v.array(v.any()), v.minLength(3)), input).success,
           ),
         ),
-      ]),
+      ]) as v.GenericSchema<unknown>,
     ]),
   ),
   code: v.exactOptional(
@@ -47,7 +47,7 @@ export const BesideSchema = v.object({
           ),
         ],
         'a code',
-      ),
+      ) as v.GenericSchema<unknown>,
     ]),
   ),
   level: v.exactOptional(
@@ -70,7 +70,7 @@ export const BesideSchema = v.object({
               v.safeParse(v.pipe(v.number(), v.maxValue(0)), input).success,
           ),
         ),
-      ]),
+      ]) as v.GenericSchema<unknown>,
     ]),
   ),
   label: v.exactOptional(v.intersect([v.union([v.literal('cover'), v.boolean()]), v.string()])),

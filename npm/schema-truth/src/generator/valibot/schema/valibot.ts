@@ -33,6 +33,7 @@ import {
   hasParameterSerialization,
   impliedWireType,
   isKeywordOnlyMember,
+  isTypelessMember,
   keywordsBesideUnion,
   isNullTextRead,
   isPrimitiveUnion,
@@ -630,12 +631,13 @@ export function valibot(
       if (schemas.length === 0) {
         return valibotWrap(notCheck('v.any()', members), merged, { readers })
       }
-      // A member that only checks the value is built on `v.unknown()`, so the intersection keeps
-      // the type of the others (#847).
+      // A member that says nothing of the value's type is typed `unknown`, so the intersection
+      // keeps the type of the others; with no other, it keeps its own (#847).
+      const isTyped = members.some((member) => !isTypelessMember(member))
       const intersected =
         schemas.length === 1 && schemas[0] !== undefined
           ? schemas[0]
-          : `v.intersect([${schemas.map((code, index) => valibotIntersectionMember(code, members[index])).join(',')}])`
+          : `v.intersect([${schemas.map((code, index) => (isTyped ? valibotIntersectionMember(code, members[index]) : code)).join(',')}])`
       const allOfMessage = current['x-allOf-message']
       const baseResult = allOfMessage
         ? (() => {

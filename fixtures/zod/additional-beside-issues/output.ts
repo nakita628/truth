@@ -107,7 +107,7 @@ export const ExtrasSchema = z.object({
             }),
           ],
           { error: 'not this shape' },
-        ),
+        ) as z.ZodType<unknown>,
       ),
       (() => {
         const Schema = z.union([
