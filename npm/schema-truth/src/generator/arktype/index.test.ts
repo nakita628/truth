@@ -1190,7 +1190,7 @@ export const OrderSchema = types.OrderSchema`,
       },
       `import { scope } from "arktype"
 
-const types = scope({OrderSchemaSchema:"string",OrderSchema:{order:[["unknown","=>",(data)=>{if(typeof data!=='string')return data;try{return globalThis.JSON.parse(data)}catch{return data}}],"|>","OrderSchemaSchema"]}}).export()
+const types = scope({OrderSchemaSchema:"string",OrderSchema:{order:[["unknown","=>",(data,ctx)=>{if(typeof data!=='string')return data;try{return globalThis.JSON.parse(data)}catch{return ctx.error("JSON text")}}],"|>","OrderSchemaSchema"]}}).export()
 
 export const OrderSchema = types.OrderSchema`,
     ],

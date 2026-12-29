@@ -186,15 +186,30 @@ function styleReader(param: string, schema: JSONSchema, style: ParamStyle, explo
 }
 
 /**
+ * The body of the reader of a JSON `content` parameter over `param`: a string is parsed as
+ * the JSON document it holds, and anything else is left as it is. Text that is not JSON runs
+ * `invalid`, the target's statement that reports an issue, so it is never the value checked
+ * (#872). `wrap` makes the value the reader returns, `Effect.succeed` in Effect.
+ */
+export function jsonTextBody(
+  param: string,
+  invalid: string,
+  wrap: (value: string) => string = (value) => value,
+) {
+  return `{if(typeof ${param}!=='string')return ${wrap(param)};try{return ${wrap(`globalThis.JSON.parse(${param})`)}}catch{${invalid}}}`
+}
+
+/**
  * The readers of a parameter's serialization, outermost first: the `allowEmptyValue`
- * reader, then the one for a JSON `content` or the parameter's `style` / `explode`. Each
- * is the source of an arrow over `param`, the name the target library gives a predicate's
- * input.
+ * reader, then the one for a JSON `content` (`jsonReader`, which each target writes in its
+ * own form, see `jsonTextBody`) or the parameter's `style` / `explode`. Each other reader is
+ * the source of an arrow over `param`, the name the target library gives a predicate's input.
  */
 export function parameterReaders(
   schema: JSONSchema,
   options: EmitOptions | undefined,
   param: string,
+  jsonReader: string,
 ) {
   // A parameter given by `content` is serialized as its media type, not by a style: JSON
   // is parsed, and any other media type is read as the text it is.
@@ -202,9 +217,10 @@ export function parameterReaders(
     options?.contentType === undefined
       ? (options?.style ?? defaultStyle(options?.paramIn))
       : undefined
-  // The text of a `content: application/json` parameter is read as the JSON document it holds.
+  // The text of a `content: application/json` parameter is read as the JSON document it holds,
+  // in the target's own reader: text that is not JSON is an issue there (#872).
   const reader = isJsonMediaType(options?.contentType)
-    ? `(${param})=>{if(typeof ${param}!=='string')return ${param};try{return globalThis.JSON.parse(${param})}catch{return ${param}}}`
+    ? jsonReader
     : style === undefined
       ? undefined
       : styleReader(param, schema, style, options?.explode ?? style === 'form')

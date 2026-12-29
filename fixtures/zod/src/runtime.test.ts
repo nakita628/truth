@@ -52,6 +52,7 @@ import { RequestSchema as KeywordOwnIssues } from '../keyword-own-issues/output.
 import { RequestSchema as TupleItemsMessage } from '../tuple-items-message/output.ts'
 import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/output.ts'
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
+import { QuerySchema as ParamJsonContentText } from '../param-json-content-text/output.ts'
 import { FormatsSchema as StringFormats } from '../string-formats/output.ts'
 import { QuerySchema as WireQuery } from '../wire-query/output.ts'
 import { QuerySchema as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
@@ -2607,5 +2608,15 @@ describe('const-beside-enum: a const holds only where the enum beside it lists i
 
   it.each([{ listed: 3 }, { unlisted: 1 }, { unlisted: 2 }, { reordered: { a: 1 } }])('rejects %j', (value) => {
     expect(ConstBesideEnum.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('param-json-content-text: text that is not JSON is an issue, never the value checked (#872)', () => {
+  it('reads the JSON text of a string', () => {
+    expect(ParamJsonContentText.parse('"abc"')).toBe('abc')
+  })
+
+  it.each(['abc', '', '{', '123'])('rejects %j', (value) => {
+    expect(ParamJsonContentText.safeParse(value).success).toBe(false)
   })
 })

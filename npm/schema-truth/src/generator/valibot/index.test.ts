@@ -1239,7 +1239,7 @@ export const OrderSchema = v.object({list:v.pipe(v.unknown(),v.transform((input)
 
 const OrderSchemaSchema = v.string()
 
-export const OrderSchema = v.object({order:v.pipe(v.unknown(),v.transform((input)=>{if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{return input}}),OrderSchemaSchema)})`,
+export const OrderSchema = v.object({order:v.pipe(v.unknown(),v.rawTransform(({dataset,addIssue,NEVER})=>{const input=dataset.value;if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{addIssue({message:'Invalid JSON'});return NEVER}}),OrderSchemaSchema)})`,
     ],
     [
       'on a cycle, in its type as well,',

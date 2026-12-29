@@ -148,7 +148,7 @@ describe('headers and parameters given by content in a path item (#246)', () => 
     const code = makePathItemsCode(components, zod, false)
     expect(code.match(/JSON\.parse/gu)).toStrictEqual(['JSON.parse', 'JSON.parse'])
     expect(code).toBe(
-      'export const ItemPathItem={parameters:[{name:"filter",in:"query",content:{"application/json":{schema:z.preprocess((val)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({a:z.int().exactOptional()}))}}}],get:{responses:{"200":{description:"OK",headers:{"X-Meta":{content:{"application/json":{schema:z.preprocess((val)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({a:z.int().exactOptional()}))}}}}}}}}',
+      'export const ItemPathItem={parameters:[{name:"filter",in:"query",content:{"application/json":{schema:z.preprocess((val,ctx)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:\'custom\',message:\'Invalid JSON\',input:val});return z.NEVER}},z.object({a:z.int().exactOptional()}))}}}],get:{responses:{"200":{description:"OK",headers:{"X-Meta":{content:{"application/json":{schema:z.preprocess((val,ctx)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:\'custom\',message:\'Invalid JSON\',input:val});return z.NEVER}},z.object({a:z.int().exactOptional()}))}}}}}}}}',
     )
   })
 
@@ -190,7 +190,7 @@ describe('headers and parameters given by content in a path item (#300 review)',
     } as unknown as Components
     const code = makePathItemsCode(components, zod, false)
     expect(code).toBe(
-      'export const ItemPathItem={get:{responses:{"200":{description:"OK",headers:{"X-Meta":{content:{"application/json":{example:{a:1},schema:z.preprocess((val)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({a:z.int().exactOptional()}))}}}}}}}}',
+      'export const ItemPathItem={get:{responses:{"200":{description:"OK",headers:{"X-Meta":{content:{"application/json":{example:{a:1},schema:z.preprocess((val,ctx)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:\'custom\',message:\'Invalid JSON\',input:val});return z.NEVER}},z.object({a:z.int().exactOptional()}))}}}}}}}}',
     )
   })
 
@@ -210,7 +210,7 @@ describe('headers and parameters given by content in a path item (#300 review)',
       },
     } as unknown as Components
     expect(makePathItemsCode(components, zod, false)).toBe(
-      'export const ItemPathItem={parameters:[{name:"filter",in:"query",allowEmptyValue:true,content:{"application/json":{schema:z.preprocess((val)=>(val===\'\'?undefined:val),z.preprocess((val)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({})))}}}]}',
+      "export const ItemPathItem={parameters:[{name:\"filter\",in:\"query\",allowEmptyValue:true,content:{\"application/json\":{schema:z.preprocess((val)=>(val===''?undefined:val),z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},z.object({})))}}}]}",
     )
   })
 
@@ -289,7 +289,7 @@ describe('headers and parameters given by content in a path item (#300 second re
     } as unknown as Components
     const code = makePathItemsCode(components, zod, false)
     expect(code).toBe(
-      'export const ItemPathItem={get:{responses:{"200":{description:"OK",headers:{"X-Parts":{content:{"application/json":{encoding:{a:{headers:{H:{schema:z.int()}}}},schema:z.preprocess((val)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({}))}}}}}}}}',
+      'export const ItemPathItem={get:{responses:{"200":{description:"OK",headers:{"X-Parts":{content:{"application/json":{encoding:{a:{headers:{H:{schema:z.int()}}}},schema:z.preprocess((val,ctx)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:\'custom\',message:\'Invalid JSON\',input:val});return z.NEVER}},z.object({}))}}}}}}}}',
     )
   })
 
@@ -312,7 +312,7 @@ describe('headers and parameters given by content in a path item (#300 second re
     } as unknown as Components
     const code = makePathItemsCode(components, zod, false)
     expect(code).toBe(
-      'export const ItemPathItem={parameters:[{name:"m",in:"query",content:{"application/json":{description:"own",schema:z.preprocess((val)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({}))}}}]}',
+      'export const ItemPathItem={parameters:[{name:"m",in:"query",content:{"application/json":{description:"own",schema:z.preprocess((val,ctx)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:\'custom\',message:\'Invalid JSON\',input:val});return z.NEVER}},z.object({}))}}}]}',
     )
   })
 
@@ -386,7 +386,7 @@ describe('inline parameters in a path item (#301)', () => {
       "z.preprocess((val)=>{if(typeof val!=='string')return val;const text=val;return (text===''?[]:text.split(\",\"))},z.preprocess((val)=>(val===undefined||globalThis.Array.isArray(val)?val:[val]),z.array(z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()))))",
     )
     expect(makePathItemsCode(components, zod, false)).toBe(
-      'export const PPathItem={get:{parameters:[{name:"ids",in:"query",style:"form",explode:false,schema:z.preprocess((val)=>{if(typeof val!==\'string\')return val;const text=val;return (text===\'\'?[]:text.split(","))},z.preprocess((val)=>(val===undefined||globalThis.Array.isArray(val)?val:[val]),z.array(z.preprocess((val)=>typeof val===\'string\'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()))))},{name:"filter",in:"query",content:{"application/json":{schema:z.preprocess((val)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({count:CountSchema.exactOptional()}))}}}]}}',
+      'export const PPathItem={get:{parameters:[{name:"ids",in:"query",style:"form",explode:false,schema:z.preprocess((val)=>{if(typeof val!==\'string\')return val;const text=val;return (text===\'\'?[]:text.split(","))},z.preprocess((val)=>(val===undefined||globalThis.Array.isArray(val)?val:[val]),z.array(z.preprocess((val)=>typeof val===\'string\'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()))))},{name:"filter",in:"query",content:{"application/json":{schema:z.preprocess((val,ctx)=>{if(typeof val!==\'string\')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:\'custom\',message:\'Invalid JSON\',input:val});return z.NEVER}},z.object({count:CountSchema.exactOptional()}))}}}]}}',
     )
   })
 
@@ -430,7 +430,7 @@ describe('a parameter whose schema is a boolean in a path item (#824)', () => {
 const content = (schema: string) => `content:{"application/json":{schema:${schema}}}`
 const textContent = (schema: string) =>
   content(
-    `z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},${schema})`,
+    `z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},${schema})`,
   )
 
 // A request does without a required `readOnly` property, and a response without a `writeOnly`

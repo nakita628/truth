@@ -55,6 +55,7 @@ import {
   notPredicate,
   soleKeyword,
   valueListLiteral,
+  jsonTextBody,
   parameterReaders,
   schemaConstNamer,
   regexSource,
@@ -1435,7 +1436,12 @@ export function arktype(
       isNullTextRead(schema)
     const readers = [
       ...(isNullTextFirst ? [wireNullText('data')] : []),
-      ...parameterReaders(schema, options, 'data'),
+      ...parameterReaders(
+        schema,
+        options,
+        'data',
+        `(data,ctx)=>${jsonTextBody('data', 'return ctx.error("JSON text")')}`,
+      ),
     ]
     return arktypePreprocess(readers, inner, 'unknown', isArktype)
   }

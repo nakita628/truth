@@ -1,4 +1,4 @@
-import { parameterReaders } from '../../../helper/parameter.js'
+import { jsonTextBody, parameterReaders } from '../../../helper/parameter.js'
 import type { EmitOptions } from '../../../options/index.js'
 import type { JSONSchema } from '../../../parser/index.js'
 
@@ -14,7 +14,8 @@ export {
  * @see https://spec.openapis.org/oas/v3.2.0.html#style-examples
  */
 export function parameter(schema: JSONSchema, inner: string, options: EmitOptions | undefined) {
-  return parameterReaders(schema, options, 'val').reduceRight(
+  const jsonReader = `(val,ctx)=>${jsonTextBody('val', "ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER")}`
+  return parameterReaders(schema, options, 'val', jsonReader).reduceRight(
     (acc, step) => `z.preprocess(${step},${acc})`,
     inner,
   )

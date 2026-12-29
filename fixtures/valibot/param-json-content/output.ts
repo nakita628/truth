@@ -8,12 +8,14 @@ export const PayloadSchema = v.pipe(
     properties: { id: { type: 'integer' }, tags: { type: 'array', items: { type: 'string' } } },
     required: ['id'],
   }),
-  v.transform((input) => {
+  v.rawTransform(({ dataset, addIssue, NEVER }) => {
+    const input = dataset.value
     if (typeof input !== 'string') return input
     try {
       return globalThis.JSON.parse(input)
     } catch {
-      return input
+      addIssue({ message: 'Invalid JSON' })
+      return NEVER
     }
   }),
   v.object({ id: v.pipe(v.number(), v.integer()), tags: v.exactOptional(v.array(v.string())) }),

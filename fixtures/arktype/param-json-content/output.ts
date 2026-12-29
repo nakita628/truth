@@ -1,12 +1,12 @@
 import { type } from 'arktype'
 
 export const PayloadSchema = type('unknown').pipe(
-  (data) => {
+  (data, ctx) => {
     if (typeof data !== 'string') return data
     try {
       return globalThis.JSON.parse(data)
     } catch {
-      return data
+      return ctx.error('JSON text')
     }
   },
   type({ id: 'number.integer', 'tags?': 'string[]' }),
