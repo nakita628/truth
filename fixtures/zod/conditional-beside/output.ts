@@ -52,7 +52,7 @@ export const ConditionalSchema = z.object({
             ctx.issues.push({ ...issue, input: ctx.value, continue: true })
           }
         }
-      }),
+      }) as z.ZodType<unknown>,
     )
     .exactOptional(),
   all: z
@@ -147,7 +147,7 @@ export const ConditionalSchema = z.object({
             ctx.issues.push({ ...issue, input: ctx.value, continue: true })
           }
         }
-      }),
+      }) as z.ZodType<unknown>,
     )
     .exactOptional(),
   bare: z

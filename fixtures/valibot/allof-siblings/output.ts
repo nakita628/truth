@@ -5,7 +5,7 @@ export const BesideSchema = v.object({
     v.intersect([
       v.union([v.pipe(v.number(), v.integer()), v.string()]),
       v.pipe(
-        v.any(),
+        v.unknown(),
         v.check((input) => (typeof input !== 'number' && typeof input !== 'bigint') || input >= 5),
       ),
     ]),
@@ -16,7 +16,7 @@ export const BesideSchema = v.object({
     v.intersect([
       v.array(v.pipe(v.number(), v.integer())),
       v.pipe(
-        v.any(),
+        v.unknown(),
         v.check(
           (input) =>
             !globalThis.Array.isArray(input) ||

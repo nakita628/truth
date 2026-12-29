@@ -5,7 +5,7 @@ export const LimitsSchema = v.object({
     v.intersect([
       v.union([v.string(), v.number()]),
       v.pipe(
-        v.any(),
+        v.unknown(),
         v.check(
           (input) =>
             !v.safeParse(v.string(), input).success ||
@@ -85,7 +85,7 @@ export const LimitsSchema = v.object({
     v.intersect([
       v.union([v.string(), v.object({ phone: v.exactOptional(v.string()) })]),
       v.pipe(
-        v.any(),
+        v.unknown(),
         v.check(
           (input) =>
             typeof input !== 'object' ||

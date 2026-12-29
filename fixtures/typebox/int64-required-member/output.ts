@@ -47,7 +47,7 @@ export const RequestSchema = Type.Object({
   named: Type.Optional(
     Type.Intersect([
       PetSchema,
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Object({ id: Type.Any() }),
           Type.String(),
@@ -62,7 +62,7 @@ export const RequestSchema = Type.Object({
   count: Type.Optional(
     Type.Intersect([
       PetSchema,
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Object({}, { minProperties: 2 }),
           Type.String(),
@@ -105,7 +105,7 @@ export const RequestSchema = Type.Object({
     Type.Intersect([
       Type.Intersect([
         PetSchema,
-        Type.Unsafe<any>(
+        Type.Unsafe<unknown>(
           Type.Union([
             Type.Object({ id: Type.Any() }),
             Type.String(),
@@ -116,7 +116,7 @@ export const RequestSchema = Type.Object({
           ]),
         ),
       ]),
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Object({ name: Type.Any() }),
           Type.String(),

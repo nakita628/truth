@@ -12,7 +12,7 @@ export const RefSiblingsSchema = v.object({
     v.intersect([
       CodeSchema,
       v.pipe(
-        v.any(),
+        v.unknown(),
         v.check(
           (input) => typeof input !== 'string' || globalThis.Array.from(input).length <= 3,
           'At most 3 characters',

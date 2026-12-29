@@ -130,7 +130,7 @@ export const FilterSchema = v.object({
                   ).success,
               ),
               v.pipe(
-                v.any(),
+                v.unknown(),
                 v.check(
                   (input) =>
                     (typeof input !== 'number' && typeof input !== 'bigint') || input >= 10,

@@ -5,7 +5,7 @@ export const ConditionalSchema = v.object({
     v.intersect([
       v.union([v.object({})]),
       v.pipe(
-        v.any(),
+        v.unknown(),
         v.check(
           (input) =>
             typeof input !== 'object' ||
@@ -74,7 +74,7 @@ export const ConditionalSchema = v.object({
         c: v.exactOptional(v.pipe(v.number(), v.integer())),
       }),
       v.pipe(
-        v.any(),
+        v.unknown(),
         v.check(
           (input) =>
             typeof input !== 'object' ||

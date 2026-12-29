@@ -148,3 +148,14 @@ export function valibotWireNumberMetadata(
   ]
   return `v.metadata({${entries.join(',')}})`
 }
+
+/**
+ * A member of an intersection, with a member that only checks the value built on `v.unknown()`
+ * in place of `v.any()`. TypeScript reads `T & any` as `any`, so the intersection gave its type
+ * up for any keyword checked beside a combinator or a `$ref`; `T & unknown` is `T` (#847).
+ */
+export function valibotIntersectionMember(member: string) {
+  if (member === 'v.any()') return 'v.unknown()'
+  const checked = 'v.pipe(v.any(),'
+  return member.startsWith(checked) ? `v.pipe(v.unknown(),${member.slice(checked.length)}` : member
+}

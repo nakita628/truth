@@ -31,7 +31,7 @@ export const RequestSchema = z.object({
             continue: true,
           })
         }
-      }),
+      }) as z.ZodType<unknown>,
     )
     .exactOptional(),
   pattern: z
@@ -75,7 +75,7 @@ export const RequestSchema = z.object({
             continue: true,
           })
         }
-      }),
+      }) as z.ZodType<unknown>,
     )
     .exactOptional(),
   step: z

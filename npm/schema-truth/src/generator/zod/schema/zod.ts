@@ -68,6 +68,7 @@ import {
   zodError,
   zodErrorPart,
   zodForwardCheck,
+  zodIntersectionMember,
   zodIssueCheck,
   zodKeywordCheck,
   keywordChecks,
@@ -456,10 +457,12 @@ export function zod(
       if (schemas.length === 0) {
         return zodWrap(notCheck('z.any()', members), { ...current, nullable })
       }
+      // A member that only checks the value is built on `z.unknown()`, so the intersection keeps
+      // the type of the others (#847).
       const intersected =
         schemas.length === 1 && schemas[0] !== undefined
           ? schemas[0]
-          : schemas.reduce((acc, s) => `z.intersection(${acc},${s})`)
+          : schemas.map(zodIntersectionMember).reduce((acc, s) => `z.intersection(${acc},${s})`)
       const allOfMessage = current['x-allOf-message']
       const baseResult = allOfMessage
         ? (() => {

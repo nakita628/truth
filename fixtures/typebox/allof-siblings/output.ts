@@ -4,7 +4,7 @@ export const BesideSchema = Type.Object({
   union: Type.Optional(
     Type.Intersect([
       Type.Union([Type.Integer(), Type.String()]),
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Array(Type.Unknown()),
           Type.String(),
@@ -23,7 +23,7 @@ export const BesideSchema = Type.Object({
   list: Type.Optional(
     Type.Intersect([
       Type.Array(Type.Integer()),
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Array(Type.Any(), { minItems: 1 }),
           Type.String(),

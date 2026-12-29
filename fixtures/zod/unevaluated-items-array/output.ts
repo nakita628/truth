@@ -24,7 +24,7 @@ export const OrderSchema = z.object({
             ctx.issues.push({ ...issue, input: ctx.value, continue: true })
           }
         }
-      }),
+      }) as z.ZodType<unknown>,
     )
     .exactOptional(),
 })

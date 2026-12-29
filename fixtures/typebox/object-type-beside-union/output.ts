@@ -62,7 +62,7 @@ export const LookupSchema = Type.Object({
     Type.Intersect([
       Type.Record(Type.String(), Type.Any()),
       Type.Intersect([
-        Type.Unsafe<any>(
+        Type.Unsafe<unknown>(
           Type.Union([
             Type.Object({ id: Type.Any() }),
             Type.String(),
@@ -72,7 +72,7 @@ export const LookupSchema = Type.Object({
             Type.Array(Type.Unknown()),
           ]),
         ),
-        Type.Unsafe<any>(
+        Type.Unsafe<unknown>(
           Type.Union([
             Type.Object({ slug: Type.Any() }),
             Type.String(),

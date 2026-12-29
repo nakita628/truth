@@ -110,3 +110,14 @@ export function zodKeywordCheck({ predicate, keyword, value }: KeywordCheck) {
 export function zodForwardCheck(guard: string, inner: string) {
   return `.check((ctx)=>{const val=ctx.value;if(${guard})return;const result=${inner}.safeParse(val);if(!result.success){for(const issue of result.error.issues){ctx.issues.push({...issue,input:ctx.value,continue:true})}}})`
 }
+
+/**
+ * A member of an intersection, with a member that only checks the value typed as
+ * `z.ZodType<unknown>`. TypeScript reads `T & any` as `any`, so the intersection gave its type up
+ * for any keyword checked beside a combinator or a `$ref`; `T & unknown` is `T` (#847). The check
+ * stays on `z.any()`, where the issues it forwards from an inner schema type-check: each issue
+ * declares the type of its `input`, which `unknown` is not.
+ */
+export function zodIntersectionMember(member: string) {
+  return member.startsWith('z.any()') ? `${member} as z.ZodType<unknown>` : member
+}

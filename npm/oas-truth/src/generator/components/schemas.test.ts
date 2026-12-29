@@ -2195,6 +2195,36 @@ export const results = [${calls.join(',')}]
   )
 })
 
+// A keyword checked beside a combinator or a `$ref` is a member of an intersection that only
+// checks the value. Zod, Valibot and TypeBox built it on `any`, and TypeScript reads `T & any` as
+// `any`, so the type inferred from the schema was `any` (#847).
+describe('a keyword beside a combinator or a $ref keeps the type (#847)', () => {
+  beforeEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+    fs.mkdirSync(tmpDir, { recursive: true })
+  })
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+
+  const schemas = {
+    Count: { type: 'integer', minimum: 1 },
+    Tags: { type: 'array', items: { type: 'string' } },
+    Pet: { type: 'object', properties: { name: { type: 'string' } } },
+    Limited: { allOf: [{ $ref: '#/components/schemas/Count' }], maximum: 5 },
+    Listed: { allOf: [{ $ref: '#/components/schemas/Tags' }], minItems: 1 },
+    Named: { $ref: '#/components/schemas/Pet', required: ['name'] },
+    Either: { anyOf: [{ type: 'integer' }, { type: 'string' }], maximum: 5 },
+  } as const
+
+  it.each(libs)('%s: infers the type the keyword stands beside', { timeout: 30_000 }, (lib) => {
+    const code = makeSchemasCode({ schemas }, makeAdapter(lib), { exportTypes: true })
+    const check = `${code}\ntype IsAny<T> = 0 extends 1 & T ? true : false\nconst typed: [IsAny<Limited>, IsAny<Listed>, IsAny<Named>, IsAny<Either>] = [false, false, false, false]\nexport { typed }\n`
+    expect(typecheck(`${lib}-847.ts`, check)).toBe('')
+  })
+})
+
 describe('a type named like another component constant (#842)', () => {
   beforeEach(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true })

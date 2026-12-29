@@ -5,7 +5,7 @@ export const LimitsSchema = Type.Object({
     Type.Intersect([
       Type.Union([Type.String(), Type.Number()]),
       Type.Intersect([
-        Type.Any(),
+        Type.Unknown(),
         Type.Unsafe<unknown>({
           if: Type.String(),
           then: Type.Unsafe<any>(
@@ -72,7 +72,7 @@ export const LimitsSchema = Type.Object({
   contact: Type.Optional(
     Type.Intersect([
       Type.Union([Type.String(), Type.Object({ phone: Type.Optional(Type.String()) })]),
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Object(
             {},

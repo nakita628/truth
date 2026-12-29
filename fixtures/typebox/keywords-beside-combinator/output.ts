@@ -8,7 +8,7 @@ export const ProfileSchema = Type.Object({
   nickname: Type.Optional(
     Type.Intersect([
       NameSchema,
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Array(Type.Unknown()),
           Type.String({ maxLength: 3 }),
@@ -23,7 +23,7 @@ export const ProfileSchema = Type.Object({
   code: Type.Optional(
     Type.Intersect([
       Type.Union([Type.String(), Type.Null()]),
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Array(Type.Unknown()),
           Type.String({ minLength: 3 }),
@@ -38,7 +38,7 @@ export const ProfileSchema = Type.Object({
   count: Type.Optional(
     Type.Intersect([
       Type.Union([Type.Number(), Type.Null()]),
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Array(Type.Unknown()),
           Type.String(),
@@ -53,7 +53,7 @@ export const ProfileSchema = Type.Object({
   list: Type.Optional(
     Type.Intersect([
       Type.Union([Type.Array(Type.Any()), Type.Null()]),
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Array(Type.String(), { minItems: 2 }),
           Type.String(),
@@ -97,7 +97,7 @@ export const ProfileSchema = Type.Object({
   owner: Type.Optional(
     Type.Intersect([
       Type.Union([IdSchema, Type.Array(Type.Any())]),
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Array(Type.Any(), { minItems: 2 }),
           Type.String(),

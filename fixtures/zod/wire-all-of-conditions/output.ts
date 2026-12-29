@@ -66,7 +66,7 @@ export const FilterSchema = z.object({
                     }
                   })
                   .safeParse(val).success,
-            ),
+            ) as z.ZodType<unknown>,
             z.any().check((ctx) => {
               const val = ctx.value
               if (!((typeof val !== 'number' && typeof val !== 'bigint') || val >= 10)) {
@@ -79,7 +79,7 @@ export const FilterSchema = z.object({
                   continue: true,
                 })
               }
-            }),
+            }) as z.ZodType<unknown>,
           )
           .safeParse(val).success,
     )

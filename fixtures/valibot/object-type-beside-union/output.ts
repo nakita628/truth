@@ -88,7 +88,7 @@ export const LookupSchema = v.object({
       v.looseObject({}),
       v.intersect([
         v.pipe(
-          v.any(),
+          v.unknown(),
           v.check(
             (input) =>
               typeof input !== 'object' ||
@@ -104,7 +104,7 @@ export const LookupSchema = v.object({
           ),
         ),
         v.pipe(
-          v.any(),
+          v.unknown(),
           v.check(
             (input) =>
               typeof input !== 'object' ||

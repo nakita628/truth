@@ -44,7 +44,7 @@ export const LimitsSchema = z.object({
               })
               .safeParse(val).success,
           { error: 'not below zero' },
-        ),
+        ) as z.ZodType<unknown>,
     )
     .exactOptional(),
   size: z
@@ -119,7 +119,7 @@ export const LimitsSchema = z.object({
             ctx.issues.push({ ...issue, input: ctx.value, continue: true })
           }
         }
-      }),
+      }) as z.ZodType<unknown>,
     )
     .exactOptional(),
 })

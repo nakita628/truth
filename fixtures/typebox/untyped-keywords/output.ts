@@ -69,7 +69,7 @@ export const UntypedSchema = Type.Object({
   refSized: Type.Optional(
     Type.Intersect([
       TagsSchema,
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Array(Type.Any(), { minItems: 1 }),
           Type.String(),
@@ -84,7 +84,7 @@ export const UntypedSchema = Type.Object({
   bounded: Type.Optional(
     Type.Intersect([
       Type.Array(Type.String()),
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Array(Type.Any(), { maxItems: 1 }),
           Type.String(),

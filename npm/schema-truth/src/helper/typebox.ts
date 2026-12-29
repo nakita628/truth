@@ -150,3 +150,19 @@ export function typeboxNumericOptions(
     ],
   }
 }
+
+/**
+ * A member of an intersection, with a member that only checks the value typed `unknown` in place
+ * of `any`. TypeScript reads `T & any` as `any`, so the intersection gave its type up for any
+ * keyword checked beside a combinator or a `$ref`; `T & unknown` is `T` (#847).
+ */
+export function typeboxIntersectionMember(member: string) {
+  if (member === 'Type.Any()') return 'Type.Unknown()'
+  const checked = 'Type.Unsafe<any>('
+  if (member.startsWith(checked)) return `Type.Unsafe<unknown>(${member.slice(checked.length)}`
+  // A condition on a node with no type intersects any value with it.
+  const conditioned = 'Type.Intersect([Type.Any(),'
+  return member.startsWith(conditioned)
+    ? `Type.Intersect([Type.Unknown(),${member.slice(conditioned.length)}`
+    : member
+}

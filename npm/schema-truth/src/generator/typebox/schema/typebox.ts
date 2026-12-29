@@ -60,6 +60,7 @@ import {
   resolveOpenAPIRef,
   nestedTypeboxOptions,
   fixedWidthBounds,
+  typeboxIntersectionMember,
   typeboxDefaultOpt,
   typeboxMetaOpts,
   typeboxRefOpt,
@@ -796,7 +797,9 @@ export function typebox(
         ? schemas[0]
         : tbComp(
             'Type.Intersect',
-            `[${schemas.join(',')}]`,
+            // A member that only checks the value is typed `unknown`, so the intersection keeps
+            // the type of the others (#847).
+            `[${(schemas.length > 1 ? schemas.map(typeboxIntersectionMember) : schemas).join(',')}]`,
             withoutDefault,
             intersectionOpts,
             hostRef,

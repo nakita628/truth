@@ -24,7 +24,7 @@ export const LengthsSchema = z.object({
             continue: true,
           })
         }
-      }),
+      }) as z.ZodType<unknown>,
     )
     .exactOptional(),
 })

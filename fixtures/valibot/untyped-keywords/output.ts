@@ -95,7 +95,7 @@ export const UntypedSchema = v.object({
     v.intersect([
       TagsSchema,
       v.pipe(
-        v.any(),
+        v.unknown(),
         v.check(
           (input) =>
             !globalThis.Array.isArray(input) ||
@@ -108,7 +108,7 @@ export const UntypedSchema = v.object({
     v.intersect([
       v.array(v.string()),
       v.pipe(
-        v.any(),
+        v.unknown(),
         v.check(
           (input) =>
             !globalThis.Array.isArray(input) ||
