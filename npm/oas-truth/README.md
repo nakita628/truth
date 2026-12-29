@@ -133,8 +133,9 @@ A component is declared as `export const <Key>Schema`, and with `exportTypes` it
 exported under the key: `export type User=z.infer<typeof UserSchema>`, and `UserParams`,
 `UserHeader`, `UserMediaType` beside `UserParamsSchema`, `UserHeaderSchema`,
 `UserMediaTypeSchema`. A key the library's import takes gets `Type` after it (`CompileType` in
-TypeBox), and so does a key that names a global type of TypeScript's ECMAScript library, which the
-type would hide in the module (`RecordType`, `ErrorType`), and a schema key that another schema's
+TypeBox), and so does a key that names a global type of TypeScript's ECMAScript library, or one of
+the web platform's that a browser and Node.js both declare, which the type would hide in the module
+(`RecordType`, `ErrorType`, `ResponseType`, `EventType`), and a schema key that another schema's
 constant is named (`FooSchemaType` beside `Foo`'s `FooSchema`), with a number when that name is
 taken too. Given the document's `components` in its options, as `makeSchemasCode` passes them, a
 schema key that the constant of a response, a request body, an example, a link, a callback, a path

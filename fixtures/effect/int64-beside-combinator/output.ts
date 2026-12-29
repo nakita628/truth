@@ -187,4 +187,4 @@ export const RequestSchema = Schema.Struct({
   }).pipe(Schema.withDecodingDefault(Effect.succeed({ id: 1n, limit: 2 }))),
 })
 
-export type Request = typeof RequestSchema.Type
+export type RequestType = typeof RequestSchema.Type

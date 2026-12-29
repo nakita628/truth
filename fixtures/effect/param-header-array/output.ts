@@ -45,4 +45,4 @@ export const HeadersSchema = Schema.Struct({
   ),
 })
 
-export type Headers = typeof HeadersSchema.Type
+export type HeadersType = typeof HeadersSchema.Type

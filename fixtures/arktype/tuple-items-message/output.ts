@@ -22,4 +22,4 @@ export const RequestSchema = type({
   ),
 )
 
-export type Request = typeof RequestSchema.infer
+export type RequestType = typeof RequestSchema.infer

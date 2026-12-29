@@ -8,4 +8,4 @@ export const EventSchema = Type.Object({
   either: Type.Optional(Type.Union([Type.Record(Type.String(), Type.Any()), Type.Null()])),
 })
 
-export type Event = Static<typeof EventSchema>
+export type EventType = Static<typeof EventSchema>

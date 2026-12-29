@@ -28,4 +28,4 @@ export const HeadersSchema = v.object({
   ),
 })
 
-export type Headers = v.InferOutput<typeof HeadersSchema>
+export type HeadersType = v.InferOutput<typeof HeadersSchema>

@@ -276,6 +276,9 @@ describe('schemaConstName and schemaTypeName', () => {
     ['Record', 'RecordSchema', 'RecordType'],
     ['ErrorSchema', 'ErrorSchema', 'ErrorType'],
     ['RecordType', 'RecordTypeSchema', 'RecordType'],
+    // So would one named after a global type of the web platform (#849).
+    ['Response', 'ResponseSchema', 'ResponseType'],
+    ['EventSchema', 'EventSchema', 'EventType'],
   ])('declares %s as the const %s of the type %s', (name, constName, typeName) => {
     expect(schemaConstName(name)).toBe(constName)
     expect(schemaTypeName(constName)).toBe(typeName)

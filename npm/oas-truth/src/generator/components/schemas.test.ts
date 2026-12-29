@@ -2292,6 +2292,40 @@ describe('a keyword beside a combinator or a $ref keeps the type (#847)', () => 
 
 // A type named after a global type of TypeScript's library hides it in the module: Valibot's key
 // check reads `Record<string,unknown>`, which failed with TS2315 beside `type Record` (#846).
+// A type named after a global type of the web platform hid it from code a host keeps beside the
+// schemas: a request handler in the module read the component `Response` for the global (#849).
+describe('a type named after a global type of the web platform (#849)', () => {
+  beforeEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+    fs.mkdirSync(tmpDir, { recursive: true })
+  })
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+
+  const schemas = {
+    Response: { type: 'object', properties: { ok: { type: 'boolean' } } },
+    Event: { type: 'object', properties: { name: { type: 'string' } } },
+  } as const
+
+  it('puts Type after the type a web global names', () => {
+    expect(
+      makeSchemaDeclarations(schemas, zod, { exportTypes: true }).map(({ typeName }) => typeName),
+    ).toStrictEqual(['ResponseType', 'EventType'])
+  })
+
+  it.each(libs)(
+    '%s: code beside the schemas reads the web globals as they are',
+    { timeout: 30_000 },
+    (lib) => {
+      const code = makeSchemasCode({ schemas }, makeAdapter(lib), { exportTypes: true })
+      const check = `${code}\nconst reply: Response = new globalThis.Response(null)\nconst sent: Event = new globalThis.Event('sent')\nexport { reply, sent }\n`
+      expect(typecheck(`${lib}-849.ts`, check)).toBe('')
+    },
+  )
+})
+
 describe('a type named after a global type (#846)', () => {
   beforeEach(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true })

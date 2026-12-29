@@ -24,14 +24,14 @@ const SeqSchema = z.object({
     .exactOptional(),
 })
 
-export type Request = {
+export type RequestType = {
   first?: { seq?: bigint }
   last?: { seq?: bigint }
   named?: z.infer<typeof SeqSchema> & Code
   either?: { seq?: bigint } & (unknown | unknown)
 }
 
-export const RequestSchema: z.ZodType<Request> = z.object({
+export const RequestSchema: z.ZodType<RequestType> = z.object({
   first: z
     .unknown()
     .refine(

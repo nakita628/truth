@@ -9,4 +9,4 @@ export const EventSchema = Schema.Union([
   Schema.Struct({ type: Schema.Literal('keypress'), key: Schema.String }),
 ])
 
-export type Event = typeof EventSchema.Type
+export type EventType = typeof EventSchema.Type
