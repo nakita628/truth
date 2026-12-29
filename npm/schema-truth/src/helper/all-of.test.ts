@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { JSONSchema } from '../parser/index.js'
-import { constraintChecks, keywordChecks, foldAllOfMembers, isKeywordOnlyMember } from './all-of.js'
+import {
+  constraintChecks,
+  keywordChecks,
+  foldAllOfMembers,
+  isKeywordOnlyMember,
+  keywordsBesideUnion,
+} from './all-of.js'
 
 describe('foldAllOfMembers', () => {
   it.concurrent.each<[readonly JSONSchema[], boolean, readonly JSONSchema[]]>([
@@ -624,5 +630,35 @@ describe('a check of keys a target drops is read on the value that was sent', ()
 
   it('leaves a required key the object declares as it is', () => {
     expect(fold({ required: ['name'] }, true)).toStrictEqual([pet, { required: ['name'] }])
+  })
+})
+
+describe('keywordsBesideUnion (#845)', () => {
+  const members: readonly JSONSchema[] = [{ type: 'integer' }, { type: 'string' }]
+
+  it.each<[JSONSchema, JSONSchema | undefined]>([
+    [{ anyOf: members, maximum: 5 }, { maximum: 5 }],
+    [
+      {
+        oneOf: members,
+        type: 'integer',
+        minimum: 1,
+        maxLength: 3,
+        'x-minimum-message': 'one or more',
+        'x-error-message': 'a count',
+        description: 'how many',
+      },
+      {
+        minimum: 1,
+        maxLength: 3,
+        'x-minimum-message': 'one or more',
+        'x-error-message': 'a count',
+      },
+    ],
+    [{ anyOf: members, minItems: 1, 'x-error-message': 'a count' }, undefined],
+    [{ allOf: members, maximum: 5 }, undefined],
+    [{ type: 'integer', maximum: 5 }, undefined],
+  ])('keywordsBesideUnion(%j) → %j', (schema, expected) => {
+    expect(keywordsBesideUnion(schema)).toStrictEqual(expected)
   })
 })

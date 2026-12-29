@@ -31,6 +31,7 @@ import {
   foldAllOfMembers,
   impliedWireType,
   isKeywordOnlyMember,
+  keywordsBesideUnion,
   isNullMatchedFirst,
   isNullTextRead,
   isPrimitiveUnion,
@@ -349,6 +350,11 @@ export function zod(
       const check = `.refine(${predicate}${zodErrorPart(current['x-not-message'])})`
       return isJoined ? `${combinator}${check}` : `z.unknown()${check}.pipe(${combinator})`
     }
+    // On the string wire the keywords of a number and a string beside a union are checked on the
+    // value it reads from the text, as the members of an `allOf` check it there (#845).
+    const wireKeywords = isStringWireParam ? keywordsBesideUnion(current) : undefined
+    const keywordCheck = (combinator: string) =>
+      wireKeywords === undefined ? combinator : `${combinator}${keywordRefines(wireKeywords)}`
 
     if (current.$ref) {
       const items = itemsSchemaOf(current.items)
@@ -407,7 +413,7 @@ export function zod(
           : isWireCoerced
             ? `z.union([${schemas.join(',')}]${errorPart})`
             : `z.xor([${schemas.join(',')}]${errorPart})`
-      return zodWrap(notCheck(objectKeysCheck(z, current), current.oneOf), current)
+      return zodWrap(notCheck(keywordCheck(objectKeysCheck(z, current)), current.oneOf), current)
     }
 
     if (current.anyOf) {
@@ -418,7 +424,7 @@ export function zod(
       const errorPart = zodErrorPart(anyOfMessage)
       return zodWrap(
         notCheck(
-          objectKeysCheck(`z.union([${schemas.join(',')}]${errorPart})`, current),
+          keywordCheck(objectKeysCheck(`z.union([${schemas.join(',')}]${errorPart})`, current)),
           current.anyOf,
         ),
         current,

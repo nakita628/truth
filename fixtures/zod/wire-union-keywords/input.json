@@ -1,0 +1,50 @@
+{
+  "title": "Query",
+  "type": "object",
+  "properties": {
+    "count": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        }
+      ],
+      "maximum": 5
+    },
+    "rank": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "boolean"
+        }
+      ],
+      "maximum": 5,
+      "x-maximum-message": "five at most"
+    },
+    "code": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "maxLength": 3
+    },
+    "level": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "maximum": 5
+    }
+  }
+}

@@ -203,3 +203,49 @@ describe('a oneOf beside an anyOf (#643)', () => {
     )
   })
 })
+
+// Every keyword of a node applies to the value. On the string wire a node is read as it is
+// written, so the keywords of a number and a string beside a `oneOf` or an `anyOf` were left out,
+// and `"9"` passed `maximum: 5` (#845). They are checked on the value the union reads from the
+// text, as the members of an `allOf` check it there.
+describe('the keywords beside a union on the string wire (#845)', () => {
+  const capped: JSONSchema = { anyOf: [{ type: 'integer', minimum: 1 }], maximum: 5 }
+  const short: JSONSchema = {
+    oneOf: [{ type: 'integer' }, { type: 'string' }],
+    maxLength: 3,
+    'x-maxLength-message': 'three characters at most',
+  }
+
+  it.each<[string, Generate, string, string]>([
+    [
+      'zod',
+      zod,
+      "z.union([z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int().min(1))]).check((ctx)=>{const val=ctx.value;if(!((typeof val !== 'number' && typeof val !== 'bigint' || val <= 5))){ctx.issues.push({code:'too_big',origin:typeof val,maximum:5,inclusive:true,input:val,continue:true})}})",
+      "z.union([z.preprocess((val)=>typeof val==='string'&&/^-?(?:0|[1-9]\\d*)$/.test(val)?globalThis.Number(val):val,z.number().int()),z.string()]).refine((val) => (typeof val !== 'string' || globalThis.Array.from(val).length <= 3),{error:\"three characters at most\"})",
+    ],
+    [
+      'valibot',
+      valibot,
+      "v.pipe(v.union([v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer',minimum:1}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger(),v.minValue(1))]),v.check((input) => (typeof input !== 'number' && typeof input !== 'bigint' || input <= 5)))",
+      "v.pipe(v.union([v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger()),v.string()]),v.check((input) => (typeof input !== 'string' || globalThis.Array.from(input).length <= 3),\"three characters at most\"))",
+    ],
+    [
+      'effect',
+      effect,
+      "Schema.Union([Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt(),Schema.isGreaterThanOrEqualTo(1))]).check(Schema.makeFilter((input) => (typeof input !== 'number' && typeof input !== 'bigint' || input <= 5)))",
+      'Schema.Union([Schema.String.check(Schema.isPattern(/^-?(?:0|[1-9]\\d*)$/)).pipe(Schema.decodeTo(Schema.Finite,SchemaTransformation.transform({decode:(input)=>globalThis.Number(input),encode:(output)=>globalThis.String(output)}))).check(Schema.isInt()),Schema.String]).check(Schema.makeFilter((input) => (typeof input !== \'string\' || globalThis.Array.from(input).length <= 3),{message:"three characters at most"}))',
+    ],
+    [
+      'arktype',
+      arktype,
+      'type("unknown").pipe((data, ctx) => { for (const branch of [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }).to("number.integer >= 1")]) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }).narrow((data: unknown) => (typeof data !== \'number\' && typeof data !== \'bigint\' || data <= 5))',
+      'type("unknown").pipe((data, ctx) => { for (const branch of [type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") }),type("string")]) { const out = branch(data); if (!(out instanceof type.errors)) return out } return ctx.error("one of the members") }).narrow((data: unknown, ctx) => (typeof data !== \'string\' || globalThis.Array.from(data).length <= 3) || ctx.mustBe("three characters at most"))',
+    ],
+  ])('%s checks them on the value the union reads', (_, generate, ...expected) => {
+    const options = { paramIn: 'query' } as const
+    expect([
+      generate(capped, 'Schema', false, options),
+      generate(short, 'Schema', false, options),
+    ]).toStrictEqual(expected)
+  })
+})

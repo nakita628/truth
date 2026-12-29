@@ -33,6 +33,7 @@ import {
   hasParameterSerialization,
   impliedWireType,
   isKeywordOnlyMember,
+  keywordsBesideUnion,
   isNullTextRead,
   isPrimitiveUnion,
   itemsSchemaOf,
@@ -516,6 +517,11 @@ export function valibot(
         ? appendPipe(combinator, [check])
         : prependPipe(['v.unknown()', check], combinator)
     }
+    // On the string wire the keywords of a number and a string beside a union are checked on the
+    // value it reads from the text, as the members of an `allOf` check it there (#845).
+    const wireKeywords = isStringWireParam ? keywordsBesideUnion(current) : undefined
+    const keywordCheck = (combinator: string) =>
+      wireKeywords === undefined ? combinator : appendPipe(combinator, keywordChecks(wireKeywords))
 
     if (current.oneOf) {
       if (current.oneOf.length === 0) return valibotWrap('v.any()', current, { readers: [] })
@@ -548,12 +554,16 @@ export function valibot(
         discriminator && isDiscriminable && discriminator !== '__proto__'
           ? `v.variant(${JSON.stringify(discriminator)},[${schemas.join(',')}]${errorPart})`
           : `v.union([${schemas.join(',')}]${errorPart})`
-      return valibotWrap(notCheck(objectKeysCheck(expr, current), current.oneOf), current, {
-        typedDefault: isTypedDefault,
-        readers: [
-          { oneOf: current.oneOf, ...(current['x-coerce'] === false && { 'x-coerce': false }) },
-        ],
-      })
+      return valibotWrap(
+        notCheck(keywordCheck(objectKeysCheck(expr, current)), current.oneOf),
+        current,
+        {
+          typedDefault: isTypedDefault,
+          readers: [
+            { oneOf: current.oneOf, ...(current['x-coerce'] === false && { 'x-coerce': false }) },
+          ],
+        },
+      )
     }
 
     if (current.anyOf) {
@@ -565,7 +575,7 @@ export function valibot(
       const errorPart = valibotErrorPart(anyOfMessage)
       return valibotWrap(
         notCheck(
-          objectKeysCheck(`v.union([${schemas.join(',')}]${errorPart})`, current),
+          keywordCheck(objectKeysCheck(`v.union([${schemas.join(',')}]${errorPart})`, current)),
           current.anyOf,
         ),
         current,
