@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.31.1
+
+### Patch Changes
+
+- [#866](https://github.com/nakita628/truth/pull/866) [`a031740`](https://github.com/nakita628/truth/commit/a0317403d61d9c81e702f70c25f97ce87bef9aa3) Thanks [@nakita628](https://github.com/nakita628)! - Emit `v.strictTuple` for each member of a Valibot array enum, so `[1, 2]` is no longer parsed as an earlier `[1]` member and an array with extra elements is rejected.
+
 ## 0.31.0
 
 ### Minor Changes
