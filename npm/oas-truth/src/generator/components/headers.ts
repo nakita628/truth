@@ -1,18 +1,27 @@
 import type { ComponentAdapter } from '../../adapter/index.js'
 import { contentSchema } from '../../helper/content.js'
 import { prepareInlineSchema, definitionsOption } from '../../helper/discriminator.js'
-import { entriesWithIdentifiers } from '../../helper/naming.js'
+import { entriesApartFromSchemas } from '../../helper/naming.js'
 import type { Components } from '../../openapi/index.js'
 import { isRecord } from '../../utils/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
-import { declarationParts, joinDeclarations, makeSchemaDeclaration } from './declaration.js'
+import {
+  declarationParts,
+  joinDeclarations,
+  makeSchemaDeclaration,
+  schemaIdentifierNames,
+} from './declaration.js'
 
 export function makeHeadersDeclarations(
   components: Components,
   adapter: ComponentAdapter,
   options?: ComponentCodeOptions,
 ) {
-  return entriesWithIdentifiers(components.headers ?? {}).flatMap(([name, header, ident]) => {
+  return entriesApartFromSchemas(
+    components.headers ?? {},
+    'Header',
+    schemaIdentifierNames(components, options),
+  ).flatMap(([name, header, ident]) => {
     // A header given by `content` holds the schema of its one media type, and its text is
     // serialized as that media type (JSON parsed before the check).
     const content =

@@ -7,12 +7,17 @@ import {
   definitionsOption,
   inlineWireReferences,
 } from '../../helper/discriminator.js'
-import { entriesWithIdentifiers } from '../../helper/naming.js'
+import { entriesApartFromSchemas } from '../../helper/naming.js'
 import { isParameter, PARAMETER_KIND } from '../../helper/parameter.js'
 import { resolveReference } from '../../helper/reference.js'
 import type { Components } from '../../openapi/index.js'
 import type { ComponentCodeOptions } from './declaration.js'
-import { declarationParts, joinDeclarations, makeSchemaDeclaration } from './declaration.js'
+import {
+  declarationParts,
+  joinDeclarations,
+  makeSchemaDeclaration,
+  schemaIdentifierNames,
+} from './declaration.js'
 
 export function makeParametersDeclarations(
   components: Components,
@@ -20,7 +25,11 @@ export function makeParametersDeclarations(
   options?: ComponentCodeOptions,
 ) {
   const schemas = components.schemas && directionSchemas(components.schemas)
-  return entriesWithIdentifiers(components.parameters ?? {}).flatMap(([name, entry, ident]) => {
+  return entriesApartFromSchemas(
+    components.parameters ?? {},
+    'Params',
+    schemaIdentifierNames(components, options),
+  ).flatMap(([name, entry, ident]) => {
     // An entry may be a Reference Object to another one, with a description of its own: it
     // is declared as the parameter it names, under its own name (#642). One that names no
     // parameter here is left out, as an entry with no schema is.

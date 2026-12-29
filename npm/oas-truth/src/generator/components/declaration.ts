@@ -4,6 +4,8 @@ import type {
   SchemaSlot,
   ToExpressionOptions,
 } from '../../adapter/index.js'
+import { directionSchemas } from '../../helper/direction.js'
+import { makeSchemaIdentifiers } from '../../helper/naming.js'
 import { valueToCode } from '../../helper/ref-resolver.js'
 import type { SchemaReplacementsOptions } from '../../helper/schema-replacements.js'
 import { makeSchemaReplacements } from '../../helper/schema-replacements.js'
@@ -21,6 +23,20 @@ export type ComponentCodeOptions = {
   readonly exportTypes?: boolean
   readonly readonly?: boolean
   readonly identifiers?: ReadonlyMap<string, string>
+}
+
+/**
+ * The identifiers `components.schemas` are declared by: the caller's collision map, or the one
+ * `makeSchemaDeclarations` names the schemas by (#856).
+ */
+export function schemaIdentifierNames(
+  components: Components,
+  options: ComponentCodeOptions | undefined,
+) {
+  const identifiers =
+    options?.identifiers ??
+    makeSchemaIdentifiers(components.schemas ? directionSchemas(components.schemas) : {})
+  return [...identifiers.values()]
 }
 
 /**

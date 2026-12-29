@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { makeAdapter } from '../../adapter/index.js'
 import type { Components } from '../../openapi/index.js'
 import { makeParametersCode, makeParametersDeclarations } from './parameters.js'
+import { makeSchemaDeclarations } from './schemas.js'
 
 const zod = makeAdapter('zod')
 const valibot = makeAdapter('valibot')
@@ -696,5 +697,52 @@ describe('a parameter whose schema carries definitions', () => {
 
 export const InlineParamsSchema=z.stringbool();export const NamedParamsSchema=z.stringbool();export const BesideParamsSchema=z.stringbool()
 `)
+  })
+})
+
+// A parameter, a header and a media type are declared as schemas, with a constant that ends in
+// `Schema` as a schema's does: the parameter `User` and the schema `UserParams` both declared
+// `UserParamsSchema` (#856). The parameter's identifier is numbered, as two keys of one kind are.
+describe('a parameter whose constant a schema has (#856)', () => {
+  const components = {
+    schemas: { UserParams: { type: 'string' }, User2Params: { type: 'number' } },
+    parameters: {
+      User: { name: 'user', in: 'query', schema: { type: 'string' } },
+      Page: { name: 'page', in: 'query', schema: { type: 'integer' } },
+    },
+  } as unknown as Components
+
+  it('numbers the parameter past the names the schemas have', () => {
+    expect(
+      makeParametersDeclarations(components, zod, { exportTypes: true }).map(
+        ({ varName, fileName, code }) => [
+          varName,
+          fileName,
+          code.slice(code.indexOf('export type')),
+        ],
+      ),
+    ).toStrictEqual([
+      ['User3ParamsSchema', 'user3', 'export type User3Params=z.infer<typeof User3ParamsSchema>'],
+      ['PageParamsSchema', 'page', 'export type PageParams=z.infer<typeof PageParamsSchema>'],
+    ])
+  })
+
+  it('reads the schemas by the collision map it is given', () => {
+    expect(
+      makeParametersDeclarations(components, zod, {
+        identifiers: new Map([['Other', 'UserParams']]),
+      }).map(({ varName }) => varName),
+    ).toStrictEqual(['User2ParamsSchema', 'PageParamsSchema'])
+  })
+
+  it('exports each name once beside the schemas', () => {
+    const codes = [
+      ...makeSchemaDeclarations(components.schemas ?? {}, zod, { exportTypes: true }),
+      ...makeParametersDeclarations(components, zod, { exportTypes: true }),
+    ].map(({ code }) => code)
+    const exported = codes.flatMap((code) =>
+      [...code.matchAll(/export (?:const|type) (\w+)/gu)].map((m) => m[1]),
+    )
+    expect(new Set(exported).size).toBe(exported.length)
   })
 })

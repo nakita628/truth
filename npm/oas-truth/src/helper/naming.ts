@@ -41,6 +41,44 @@ export function entriesWithIdentifiers<T>(record: { readonly [k: string]: T }) {
 }
 
 /**
+ * The entries of a kind that is declared as a schema (a parameter, a header, a media type), each
+ * with the identifier its declaration is named from: the one `entriesWithIdentifiers` gives,
+ * numbered where a schema's constant is the one it would be declared as. The schema `UserParams`
+ * is declared as `UserParamsSchema`, so the parameter `User` is `User2ParamsSchema`, with the type
+ * `User2Params` (#856). `stem` is what the kind writes between the identifier and `Schema`, and
+ * `schemaIdentifiers` the identifiers the schemas are declared by.
+ */
+export function entriesApartFromSchemas<T>(
+  record: { readonly [k: string]: T },
+  stem: string,
+  schemaIdentifiers: Iterable<string>,
+) {
+  const schemas = new Set(schemaIdentifiers)
+  const entries = entriesWithIdentifiers(record)
+  const taken = new Set(entries.map((entry) => entry[2]))
+  return entries.map(([key, value, ident]) => {
+    if (!schemas.has(`${ident}${stem}`)) return [key, value, ident] as const
+    const numbered = numberedApart(ident, stem, schemas, taken)
+    taken.add(numbered)
+    return [key, value, numbered] as const
+  })
+}
+
+/** `ident` with the first number after it that no other entry (`taken`) and no schema has. */
+function numberedApart(
+  ident: string,
+  stem: string,
+  schemas: ReadonlySet<string>,
+  taken: ReadonlySet<string>,
+  i = 2,
+): string {
+  const name = `${ident}${i}`
+  return taken.has(name) || schemas.has(`${name}${stem}`)
+    ? numberedApart(ident, stem, schemas, taken, i + 1)
+    : name
+}
+
+/**
  * Resolve a `#/components/schemas/...` `$ref` to its generated schema variable
  * identifier (`UserSchema`), or `undefined` when the ref does not point at a
  * component schema. Shared by ref-resolver and schema-replacements. Pass the

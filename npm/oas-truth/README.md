@@ -165,7 +165,9 @@ Every other component kind has the same split: `make<Kind>Declarations` returns 
 varName, fileName, code }` with no import line, and `make<Kind>Code` joins those bodies.
 `makeMediaTypesCode` covers `components.mediaTypes`. `makeSchemaIdentifiers` is the collision
 map (`user` / `User` → `User` / `User2`); `$ref`s resolve through it, so a later collider is
-`User2Schema`.
+`User2Schema`. A parameter, a header or a media type whose constant a schema has already is
+numbered the same way: beside the schema `UserParams` (`UserParamsSchema`), the parameter `User`
+is `User2ParamsSchema`, with the type `User2Params`.
 
 `makeParametersCode` reads every parameter as text: `query`, `path`, `header` and `cookie`
 values are coerced, and the parameter's `style`, `explode` and `allowEmptyValue` decide how the

@@ -140,3 +140,18 @@ export const FlagMediaTypeSchema=z.string()
 `)
   })
 })
+
+// The media type `Json` and the schema `JsonMediaType` both declared `JsonMediaTypeSchema` (#856).
+describe('a media type whose constant a schema has (#856)', () => {
+  it('numbers the media type', () => {
+    const components = {
+      schemas: { JsonMediaType: { type: 'boolean' } },
+      mediaTypes: { Json: { schema: { type: 'object' } } },
+    } as unknown as Components
+    expect(
+      makeMediaTypesDeclarations(components, makeAdapter('zod'), { exportTypes: true }).map(
+        ({ varName }) => varName,
+      ),
+    ).toStrictEqual(['Json2MediaTypeSchema'])
+  })
+})
