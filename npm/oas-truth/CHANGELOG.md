@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.28.0
+
+### Minor Changes
+
+- [#843](https://github.com/nakita628/truth/pull/843) [`65c3391`](https://github.com/nakita628/truth/commit/65c3391b05dcc8d23f9e4650ca62b416fbf3f180) Thanks [@nakita628](https://github.com/nakita628)! - **Breaking:** with `exportTypes`, a component schema whose key is another component's constant name (`FooSchema` beside `Foo`) exports its type as `FooSchemaType`, so it no longer shares the name `FooSchema` with the other component's constant. A type name already taken by another component gets a number after it (`FooSchemaType2`, `CompileType2`).
+
 ## 0.27.2
 
 ### Patch Changes
