@@ -106,6 +106,7 @@ describe('makeSchemaDeclarations', () => {
       {
         name: 'Tag',
         varName: 'TagSchema',
+        typeName: 'Tag',
         fileName: 'tag',
         importLine: "import * as z from 'zod'",
         code: 'export const TagSchema=z.string()\n\nexport type Tag=z.infer<typeof TagSchema>',
@@ -113,6 +114,7 @@ describe('makeSchemaDeclarations', () => {
       {
         name: 'Pet',
         varName: 'PetSchema',
+        typeName: 'Pet',
         fileName: 'pet',
         importLine: "import * as z from 'zod'",
         code: 'export const PetSchema=z.object({name:z.string(),tag:TagSchema.exactOptional()}).meta({description:"A pet"})\n\nexport type Pet=z.infer<typeof PetSchema>',
@@ -120,6 +122,7 @@ describe('makeSchemaDeclarations', () => {
       {
         name: 'Node',
         varName: 'NodeSchema',
+        typeName: 'Node',
         fileName: 'node',
         importLine: "import * as z from 'zod'",
         code: 'export type Node={"children"?:(Node)[]}\n\nexport const NodeSchema:z.ZodType<Node>=z.object({children:z.array(z.lazy(() => NodeSchema)).exactOptional()})',
@@ -998,6 +1001,7 @@ describe('declarations that carry more than the default import', () => {
       {
         name: 'Target',
         varName: 'TargetSchema',
+        typeName: 'Target',
         fileName: 'target',
         importLine: "import { Type } from 'typebox'",
         code: 'export const TargetSchema=Type.Object({target:Type.Optional(Type.Union([Type.Intersect([Type.String(),Type.Unsafe<unknown>({not:Type.String({pattern:"[^A-Za-z0-9]"})})]),Type.Null()]))})',
@@ -2223,6 +2227,59 @@ describe('a keyword beside a combinator or a $ref keeps the type (#847)', () => 
     const check = `${code}\ntype IsAny<T> = 0 extends 1 & T ? true : false\nconst typed: [IsAny<Limited>, IsAny<Listed>, IsAny<Named>, IsAny<Either>] = [false, false, false, false]\nexport { typed }\n`
     expect(typecheck(`${lib}-847.ts`, check)).toBe('')
   })
+})
+
+// A type named after a global type of TypeScript's library hides it in the module: Valibot's key
+// check reads `Record<string,unknown>`, which failed with TS2315 beside `type Record` (#846).
+describe('a type named after a global type (#846)', () => {
+  beforeEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+    fs.mkdirSync(tmpDir, { recursive: true })
+  })
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+
+  const schemas = {
+    Record: {
+      allOf: [{ type: 'object', properties: { a: { type: 'string' } } }],
+      unevaluatedProperties: false,
+    },
+    Error: { type: 'object', properties: { message: { type: 'string' } } },
+  } as const
+
+  it('puts Type after the type a global type names, and says so in typeName', () => {
+    const declarations = makeSchemaDeclarations(schemas, zod, { exportTypes: true }).map(
+      ({ typeName, code }) => [typeName, code.slice(code.indexOf('export type'))],
+    )
+    expect(declarations).toStrictEqual([
+      ['RecordType', 'export type RecordType=z.infer<typeof RecordSchema>'],
+      ['ErrorType', 'export type ErrorType=z.infer<typeof ErrorSchema>'],
+    ])
+  })
+
+  it('numbers the name when a component has it already', () => {
+    const codes = makeSchemaDeclarations(
+      { Record: { type: 'string' }, RecordType: { type: 'integer' } },
+      zod,
+      { exportTypes: true },
+    ).map(({ code }) => code.slice(code.indexOf('export type')))
+    expect(codes).toStrictEqual([
+      'export type RecordType2=z.infer<typeof RecordSchema>',
+      'export type RecordType=z.infer<typeof RecordTypeSchema>',
+    ])
+  })
+
+  it.each(libs)(
+    '%s: the module compiles, and the global types read as they are',
+    { timeout: 30_000 },
+    (lib) => {
+      const code = makeSchemasCode({ schemas }, makeAdapter(lib), { exportTypes: true })
+      const check = `${code}\nconst counts: Record<string, number> = { a: 1 }\nconst failure: Error = new globalThis.Error('a')\nexport { counts, failure }\n`
+      expect(typecheck(`${lib}-846.ts`, check)).toBe('')
+    },
+  )
 })
 
 describe('a type named like another component constant (#842)', () => {

@@ -163,7 +163,7 @@ export type Const = typeof ConstSchema.infer`
 
 export const RequiredSchema = type({name:"string",age:"number"})
 
-export type Required = typeof RequiredSchema.infer`
+export type RequiredType = typeof RequiredSchema.infer`
     expect(result).toBe(expected)
   })
 
@@ -200,7 +200,7 @@ export type Int = typeof IntSchema.infer`
 
 export const ArraySchema = type({"items?":"string[]"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))
 
-export type Array = typeof ArraySchema.infer`
+export type ArrayType = typeof ArraySchema.infer`
     expect(result).toBe(expected)
   })
 

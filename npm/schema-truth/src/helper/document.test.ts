@@ -272,6 +272,10 @@ describe('schemaConstName and schemaTypeName', () => {
     ['UserSchema', 'UserSchema', 'User'],
     ['Schema', 'Schema', 'Schema'],
     ['Schema_', 'Schema_Schema', 'Schema_'],
+    // A type named after a global one would hide it in the module (#846).
+    ['Record', 'RecordSchema', 'RecordType'],
+    ['ErrorSchema', 'ErrorSchema', 'ErrorType'],
+    ['RecordType', 'RecordTypeSchema', 'RecordType'],
   ])('declares %s as the const %s of the type %s', (name, constName, typeName) => {
     expect(schemaConstName(name)).toBe(constName)
     expect(schemaTypeName(constName)).toBe(typeName)

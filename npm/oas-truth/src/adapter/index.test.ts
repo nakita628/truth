@@ -448,6 +448,7 @@ describe('makeAdapter reads the code extensions of schema-truth', () => {
       {
         name: 'Todo',
         varName: 'TodoSchema',
+        typeName: 'Todo',
         fileName: 'todo',
         importLine: "import * as z from 'zod'",
         code: 'export const TodoSchema=z.object({createdAt:z.date().transform((date) => date.toISOString())})',
@@ -506,6 +507,7 @@ describe('makeAdapter leaves the code extensions out with unsafeCodeExtensions: 
       {
         name: 'Todo',
         varName: 'TodoSchema',
+        typeName: 'Todo',
         fileName: 'todo',
         importLine: "import * as z from 'zod'",
         code: 'export const TodoSchema=z.object({createdAt:z.string()})',
