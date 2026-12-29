@@ -9,4 +9,4 @@ export const ObjectSchema = v.pipe(
   v.check((input) => !globalThis.Object.hasOwn(input, 'a') || globalThis.Object.hasOwn(input, 'b')),
 )
 
-export type Object = v.InferOutput<typeof ObjectSchema>
+export type ObjectType = v.InferOutput<typeof ObjectSchema>

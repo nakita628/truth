@@ -94,6 +94,7 @@ tomllib
 tsdown
 typebox
 typeless
+Uncapitalize
 unsandboxed
 uuidv
 valibot

@@ -324,7 +324,7 @@ export type Length = typeof LengthSchema.Type`
 
 export const RequiredSchema = Schema.Struct({name:Schema.String,age:Schema.Number})
 
-export type Required = typeof RequiredSchema.Type`
+export type RequiredType = typeof RequiredSchema.Type`
     expect(result).toBe(expected)
   })
 

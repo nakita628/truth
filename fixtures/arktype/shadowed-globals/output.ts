@@ -10,4 +10,4 @@ export const ObjectSchema = type({ 'a?': 'string', 'b?': 'number.integer' })
     ),
   )
 
-export type Object = typeof ObjectSchema.infer
+export type ObjectType = typeof ObjectSchema.infer

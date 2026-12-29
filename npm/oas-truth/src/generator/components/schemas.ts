@@ -1,4 +1,4 @@
-import { toIdentifierPascalCase } from 'schema-truth'
+import { GLOBAL_TYPE_NAMES, toIdentifierPascalCase } from 'schema-truth'
 
 import type { ComponentAdapter } from '../../adapter/index.js'
 import { directionSchemas } from '../../helper/direction.js'
@@ -48,6 +48,14 @@ export type SchemasOptions = {
 export type SchemaDeclaration = {
   readonly name: string
   readonly varName: string
+  /**
+   * The type declared beside `varName`, which `exportTypes` exports: the key (`User`), or the
+   * key with `Type` after it where the library's import, a global type of TypeScript's library
+   * or another component's constant has that name (`CompileType`, `RecordType`, `FooSchemaType`),
+   * with a number when that is taken too. A host that writes one file per schema imports the type
+   * under this name (#846).
+   */
+  readonly typeName: string
   readonly fileName: string
   /**
    * The library import this declaration needs when written to its own file.
@@ -215,9 +223,10 @@ export function schemaImportLine(
 
 /**
  * The name of the type exported beside each component, by its key. It is the component's
- * identifier (`User`), unless the library's import takes that name or another component's
- * constant has it (`FooSchema` beside the `FooSchema` of `Foo`, #842): then `Type` goes after
- * it, with a number when that is taken too, so every declaration has a name of its own.
+ * identifier (`User`), unless the library's import takes that name, it is a global type of
+ * TypeScript's library, which the type would hide in the module (`Record`, #846), or another
+ * component's constant has it (`FooSchema` beside the `FooSchema` of `Foo`, #842): then `Type`
+ * goes after it, with a number when that is taken too, so every declaration has a name of its own.
  */
 function makeTypeNames(identifiers: ReadonlyMap<string, string>, reserved: readonly string[]) {
   const constants = new Set([...identifiers.values()].map((ident) => `${ident}Schema`))
@@ -263,12 +272,13 @@ export function makeSchemaDeclarations(
     ]),
   )
   const { order, cycles } = analyzeSchemas(pinned)
-  const typeNames = makeTypeNames(identifiers, adapter.reservedTypeNames ?? [])
+  const reserved = [...(adapter.reservedTypeNames ?? []), ...GLOBAL_TYPE_NAMES]
+  const typeNames = makeTypeNames(identifiers, reserved)
   const taken = new Set([
     ...identifiers.values(),
     ...[...identifiers.values()].map((ident) => `${ident}Schema`),
     ...typeNames.values(),
-    ...(adapter.reservedTypeNames ?? []),
+    ...reserved,
   ])
   const style = options?.cyclicTypeStyle === 'literal' ? {} : (adapter.cyclicTypeStyle ?? {})
   const declarationRef = options?.ref === true
@@ -402,14 +412,14 @@ export function makeSchemaDeclarations(
     const fileName = declarationFileName(ident)
     const importLine = schemaImportLine(adapter, options, containerCycle, code)
     if (sharedContainer === undefined || sharedMember === undefined) {
-      return { name, varName, fileName, importLine, code }
+      return { name, varName, typeName: exportedName, fileName, importLine, code }
     }
     const shared = {
       name: sharedContainer.name,
       container: `const ${sharedContainer.name}=${sharedContainer.expression}`,
       code: codeOf(valueOf(sharedMember)),
     }
-    return { name, varName, fileName, importLine, code, shared }
+    return { name, varName, typeName: exportedName, fileName, importLine, code, shared }
   })
 }
 

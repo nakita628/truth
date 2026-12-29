@@ -5,4 +5,4 @@ export const ObjectSchema = Type.Object(
   { minProperties: 1, dependentRequired: { a: ['b'] } },
 )
 
-export type Object = Static<typeof ObjectSchema>
+export type ObjectType = Static<typeof ObjectSchema>

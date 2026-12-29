@@ -13,4 +13,4 @@ export const RecordSchema = Schema.Struct({
   ),
 })
 
-export type Record = typeof RecordSchema.Type
+export type RecordType = typeof RecordSchema.Type

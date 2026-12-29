@@ -1,4 +1,8 @@
-import { DEFAULT_ROOT_NAME, MISSING_DEFINITION_PREFIX } from '../constants/index.js'
+import {
+  DEFAULT_ROOT_NAME,
+  GLOBAL_TYPE_NAMES,
+  MISSING_DEFINITION_PREFIX,
+} from '../constants/index.js'
 import { isValidIdentifier } from '../guard/index.js'
 import type { EmitOptions, GenerateOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
@@ -72,10 +76,18 @@ export function schemaConstName(name: string) {
   return name.endsWith('Schema') ? name : `${name}Schema`
 }
 
-/** The type of the schema `schemaConstName` declares: the name without `Schema` after it. */
+/** The names of {@link GLOBAL_TYPE_NAMES}, looked up by name. */
+const GLOBAL_TYPES: ReadonlySet<string> = new Set(GLOBAL_TYPE_NAMES)
+
+/**
+ * The type of the schema `schemaConstName` declares: the name without `Schema` after it. A name
+ * that is a global type of TypeScript's library has `Type` after it (`RecordType`): the type
+ * would hide the global one in the module, and the generated code reads `Record` (#846).
+ */
 export function schemaTypeName(constName: string) {
   const name = constName.endsWith('Schema') ? constName.slice(0, -'Schema'.length) : constName
-  return name === '' ? constName : name
+  if (name === '') return constName
+  return GLOBAL_TYPES.has(name) ? `${name}Type` : name
 }
 
 /**
