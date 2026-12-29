@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { fractionalMultipleOfTest, isBinaryExactStep, isFractionalStep } from './multiple-of.js'
+import {
+  fractionalMultipleOfTest,
+  isBinaryExactStep,
+  isFractionalStep,
+  isMultipleOf,
+} from './multiple-of.js'
 
 describe('isFractionalStep (#294)', () => {
   it.each([
@@ -35,5 +40,22 @@ describe('isBinaryExactStep (#325 review)', () => {
     [0.3, false],
   ])('%j → %j', (value, expected) => {
     expect(isBinaryExactStep(value)).toBe(expected)
+  })
+})
+
+describe('isMultipleOf (#864)', () => {
+  it.each<[number, unknown, boolean]>([
+    [4, 2, true],
+    [3, 2, false],
+    [-4, 2, true],
+    [3, -2, false],
+    [0.3, 0.1, true],
+    [0.35, 0.1, false],
+    [1.5, 0.5, true],
+    [3, 0, true],
+    [3, '2', true],
+    [3, Number.POSITIVE_INFINITY, true],
+  ])('%j against %j → %j', (value, multipleOf, expected) => {
+    expect(isMultipleOf(value, multipleOf)).toBe(expected)
   })
 })

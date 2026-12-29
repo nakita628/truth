@@ -22,6 +22,9 @@ describe('isRefusedValue (#733)', () => {
     [{ maximum: 2 }, 3],
     [{ exclusiveMinimum: 1 }, 1],
     [{ exclusiveMaximum: 1 }, 1],
+    [{ multipleOf: 2 }, 3],
+    [{ multipleOf: 2 }, 2.5],
+    [{ multipleOf: 0.1 }, 0.35],
   ])('%j refuses %j', (schema, value) => {
     expect(isRefusedValue(schema, value)).toBe(true)
   })
@@ -36,6 +39,9 @@ describe('isRefusedValue (#733)', () => {
     [{ maxLength: 1 }, '😀'],
     [{ pattern: '(' }, 'a'],
     [{ minLength: 9 }, 1],
+    [{ multipleOf: 2 }, 4],
+    [{ multipleOf: 0.1 }, 0.3],
+    [{ multipleOf: 0 }, 3],
   ])('%j does not refuse %j', (schema, value) => {
     expect(isRefusedValue(schema, value)).toBe(false)
   })
@@ -59,6 +65,20 @@ describe('an enum or a const beside keywords (#733)', () => {
     expect(propertyNamesKeyCheck(sanitizeSchema({ enum: ['a'], minLength: 2 }), 'input')).toBe(
       'globalThis.Object.keys(input).length===0',
     )
+  })
+
+  it('keeps the values that multipleOf takes (#864)', () => {
+    expect(sanitizeSchema({ type: 'integer', enum: [1, 2, 3, 4], multipleOf: 2 })).toStrictEqual({
+      type: 'integer',
+      enum: [2, 4],
+      multipleOf: 2,
+    })
+    expect(sanitizeSchema({ type: 'number', enum: [0.3, 0.35], multipleOf: 0.1 })).toStrictEqual({
+      type: 'number',
+      enum: [0.3],
+      multipleOf: 0.1,
+    })
+    expect(sanitizeSchema({ type: 'integer', const: 3, multipleOf: 2 })).toStrictEqual({ not: {} })
   })
 
   it('keeps the values of another type than the one named', () => {

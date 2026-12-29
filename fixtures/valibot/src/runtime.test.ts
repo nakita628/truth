@@ -132,6 +132,7 @@ import { StepsSchema as MultipleOfFraction } from '../multiple-of-fraction/outpu
 import { ObjectSchema as ShadowedObject } from '../shadowed-globals/output.ts'
 import { SurveySchema as RequiredMessage } from '../required-message/output.ts'
 import { PairSchema as EnumArrayMembers } from '../enum-array-members/output.ts'
+import { StepsSchema as EnumMultipleOf } from '../enum-multiple-of/output.ts'
 
 // valibot 1.3.x internals exposed in issue objects.
 const NAME_REGEX = /^[a-zA-Z]+$/
@@ -3180,5 +3181,15 @@ describe('enum-array-members: an array enum member matches the whole array (#863
 
   it.each([[[1, 3]], [[1, 2, 3]], [[2]], [[]]])('rejects %j', (value) => {
     expect(v.safeParse(EnumArrayMembers, value).success).toBe(false)
+  })
+})
+
+describe('enum-multiple-of: an enum or a const keeps only the values multipleOf takes (#864)', () => {
+  it.each([{}, { even: 2 }, { even: 4 }, { tenths: 0.3 }])('accepts %j', (value) => {
+    expect(v.safeParse(EnumMultipleOf, value).success).toBe(true)
+  })
+
+  it.each([{ even: 1 }, { even: 3 }, { tenths: 0.35 }, { none: 3 }])('rejects %j', (value) => {
+    expect(v.safeParse(EnumMultipleOf, value).success).toBe(false)
   })
 })

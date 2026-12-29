@@ -129,6 +129,7 @@ import { InnerDefaultSchema as InnerDefault } from '../allof-inner-default/outpu
 import { SettingsSchema as AllOfMemberDefault } from '../allof-member-default/output.ts'
 import { TransformedSchema as SiblingTransformed } from '../sibling-object-transform/output.ts'
 import { ObjectSchema as ShadowedObject } from '../shadowed-globals/output.ts'
+import { StepsSchema as EnumMultipleOf } from '../enum-multiple-of/output.ts'
 
 describe('root-ref-in-definition: `#` in a definition names the document, not the definition (#560)', () => {
   it.each<[unknown, boolean]>([
@@ -2585,5 +2586,15 @@ describe('wire-union-keywords: a keyword beside a union checks the value the uni
 
   it.each([{ count: '9' }, { count: '0' }, { rank: '6' }, { code: 'abcd' }, { level: '9' }])('rejects %j', (value) => {
     expect(WireUnionKeywords.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('enum-multiple-of: an enum or a const keeps only the values multipleOf takes (#864)', () => {
+  it.each([{}, { even: 2 }, { even: 4 }, { tenths: 0.3 }])('accepts %j', (value) => {
+    expect(EnumMultipleOf.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ even: 1 }, { even: 3 }, { tenths: 0.35 }, { none: 3 }])('rejects %j', (value) => {
+    expect(EnumMultipleOf.safeParse(value).success).toBe(false)
   })
 })

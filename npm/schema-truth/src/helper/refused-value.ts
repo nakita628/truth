@@ -1,5 +1,6 @@
 import { isPlainObject, isPrimitive } from '../guard/index.js'
 import { normalizeTypes } from '../utils/index.js'
+import { isMultipleOf } from './multiple-of.js'
 import { isPatternRefused } from './regex.js'
 
 /** A schema as the parsed document holds it: any keyword may have any value. */
@@ -69,7 +70,8 @@ export function isRefusedValue(schema: Written, value: unknown, isTyped = true):
       isPast(schema.minimum, (limit) => value < limit) ||
       isPast(schema.maximum, (limit) => value > limit) ||
       isPast(schema.exclusiveMinimum, (limit) => value <= limit) ||
-      isPast(schema.exclusiveMaximum, (limit) => value >= limit)
+      isPast(schema.exclusiveMaximum, (limit) => value >= limit) ||
+      !isMultipleOf(value, schema.multipleOf)
     )
   }
   if (Array.isArray(value)) {
