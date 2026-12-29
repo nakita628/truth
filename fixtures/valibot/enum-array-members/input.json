@@ -1,0 +1,5 @@
+{
+  "title": "Pair",
+  "type": "array",
+  "enum": [[1], [1, 2]]
+}

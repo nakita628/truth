@@ -10,6 +10,15 @@ describe('valibot enum', () => {
     [{ enum: [1, 2], type: 'number' }, 'v.union([v.literal(1),v.literal(2)])'],
     [{ enum: [true, false], type: 'boolean' }, 'v.union([v.literal(true),v.literal(false)])'],
     [{ enum: [null] }, 'v.null()'],
+    [{ type: 'array', enum: [[1]] }, 'v.strictTuple([v.literal(1)])'],
+    [
+      { type: 'array', enum: [[1], [1, 2]] },
+      'v.union([v.strictTuple([v.literal(1)]),v.strictTuple([v.literal(1),v.literal(2)])])',
+    ],
+    [
+      { type: 'array', enum: [[1, 2], [1]] },
+      'v.union([v.strictTuple([v.literal(1),v.literal(2)]),v.strictTuple([v.literal(1)])])',
+    ],
   ])('_enum(%o) → %s', (input, expected) => {
     expect(_enum(input)).toBe(expected)
   })
