@@ -72,6 +72,11 @@ describe('isJsonEqual (#865)', () => {
     [[1, 2], [2, 1], false],
     [[1], { 0: 1 }, false],
     [[{ a: [1] }], [{ a: [1] }], true],
+    [new Date('2024-01-01'), new Date('2024-01-01'), true],
+    [new Date('2024-01-01'), new Date('2025-06-01'), false],
+    [new Date('2024-01-01'), {}, false],
+    [new Date('2024-01-01'), '2024-01-01T00:00:00.000Z', true],
+    ['2024-01-01T00:00:00.000Z', new Date('2024-01-01'), true],
   ])('%j and %j → %j', (left, right, expected) => {
     expect(isJsonEqual(left, right)).toBe(expected)
   })

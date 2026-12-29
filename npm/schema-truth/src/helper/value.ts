@@ -94,9 +94,13 @@ export function deepEqualExpression(value: unknown, subject: string): string {
 
 /**
  * Whether two JSON values are equal as JSON Schema's `const` and `enum` compare them: an
- * object regardless of its key order, an array item by item (#865).
+ * object regardless of its key order, an array item by item (#865). A value with `toJSON`
+ * (a YAML timestamp read as a `Date`) is compared as the JSON it writes, as `jsonLiteral`
+ * emits it.
  */
 export function isJsonEqual(left: unknown, right: unknown): boolean {
+  if (hasToJSON(left)) return isJsonEqual(left.toJSON(), right)
+  if (hasToJSON(right)) return isJsonEqual(left, right.toJSON())
   if (Array.isArray(left) || Array.isArray(right)) {
     return (
       Array.isArray(left) &&
