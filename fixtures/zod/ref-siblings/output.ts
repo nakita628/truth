@@ -15,7 +15,7 @@ export const RefSiblingsSchema = z.object({
         .any()
         .refine((val) => typeof val !== 'string' || globalThis.Array.from(val).length <= 3, {
           error: 'At most 3 characters',
-        }),
+        }) as z.ZodType<unknown>,
     )
     .exactOptional(),
   owner: z.intersection(PersonSchema, z.object({ email: z.string() })).exactOptional(),

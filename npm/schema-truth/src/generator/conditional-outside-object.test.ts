@@ -145,12 +145,12 @@ describe('a conditional with no type beside it (#723)', () => {
     [
       'zod',
       zod,
-      'z.intersection(z.union([z.string(),z.number()],{error:"no such value"}),z.any().refine((val)=>!z.string().safeParse(val).success||z.string().min(2).safeParse(val).success,{error:"two letters"}).refine((val)=>z.string().safeParse(val).success||z.number().min(2).safeParse(val).success,{error:"no such value"}))',
+      'z.intersection(z.union([z.string(),z.number()],{error:"no such value"}),z.any().refine((val)=>!z.string().safeParse(val).success||z.string().min(2).safeParse(val).success,{error:"two letters"}).refine((val)=>z.string().safeParse(val).success||z.number().min(2).safeParse(val).success,{error:"no such value"}) as z.ZodType<unknown>)',
     ],
     [
       'valibot',
       valibot,
-      'v.intersect([v.union([v.string(),v.number()],"no such value"),v.pipe(v.any(),v.check((input)=>!v.safeParse(v.string(),input).success||v.safeParse(v.pipe(v.string(),v.minCodePoints(2)),input).success,"two letters"),v.check((input)=>v.safeParse(v.string(),input).success||v.safeParse(v.pipe(v.number(),v.minValue(2)),input).success,"no such value"))])',
+      'v.intersect([v.union([v.string(),v.number()],"no such value"),v.pipe(v.unknown(),v.check((input)=>!v.safeParse(v.string(),input).success||v.safeParse(v.pipe(v.string(),v.minCodePoints(2)),input).success,"two letters"),v.check((input)=>v.safeParse(v.string(),input).success||v.safeParse(v.pipe(v.number(),v.minValue(2)),input).success,"no such value"))])',
     ],
     [
       'effect',
@@ -165,7 +165,7 @@ describe('a conditional with no type beside it (#723)', () => {
     [
       'typebox',
       typebox,
-      'Type.Intersect([Type.Union([Type.String(),Type.Number()],{errorMessage:"no such value"}),Type.Intersect([Type.Any(),Type.Unsafe<unknown>({if:Type.String(),then:Type.String({minLength:2}),else:Type.Number({minimum:2}),errorMessage:{then:"two letters",else:"no such value"}})])])',
+      'Type.Intersect([Type.Union([Type.String(),Type.Number()],{errorMessage:"no such value"}),Type.Intersect([Type.Unknown(),Type.Unsafe<unknown>({if:Type.String(),then:Type.String({minLength:2}),else:Type.Number({minimum:2}),errorMessage:{then:"two letters",else:"no such value"}})])])',
     ],
   ])('%s reports the message of the branch beside a union', (_, generate, expected) => {
     expect(generate(sanitizeSchema(union))).toBe(expected)

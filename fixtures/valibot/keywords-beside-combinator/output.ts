@@ -14,7 +14,7 @@ export const ProfileSchema = v.object({
     v.intersect([
       NameSchema,
       v.pipe(
-        v.any(),
+        v.unknown(),
         v.check((input) => typeof input !== 'string' || globalThis.Array.from(input).length <= 3),
       ),
     ]),
@@ -23,7 +23,7 @@ export const ProfileSchema = v.object({
     v.intersect([
       v.union([v.string(), v.null()]),
       v.pipe(
-        v.any(),
+        v.unknown(),
         v.check((input) => typeof input !== 'string' || globalThis.Array.from(input).length >= 3),
       ),
     ]),
@@ -32,7 +32,7 @@ export const ProfileSchema = v.object({
     v.intersect([
       v.union([v.number(), v.null()]),
       v.pipe(
-        v.any(),
+        v.unknown(),
         v.check((input) => (typeof input !== 'number' && typeof input !== 'bigint') || input <= 3),
       ),
     ]),
@@ -41,7 +41,7 @@ export const ProfileSchema = v.object({
     v.intersect([
       v.union([v.array(v.any()), v.null()]),
       v.pipe(
-        v.any(),
+        v.unknown(),
         v.check(
           (input) =>
             !globalThis.Array.isArray(input) ||
@@ -71,7 +71,7 @@ export const ProfileSchema = v.object({
               v.safeParse(v.pipe(v.string(), v.maxCodePoints(0)), input).success,
           ),
         ),
-      ]),
+      ]) as v.GenericSchema<unknown>,
     ]),
   ),
   kind: v.exactOptional(v.intersect([v.literal('a'), v.string()])),

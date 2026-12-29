@@ -23,7 +23,7 @@ export const ProfileSchema = z.object({
             continue: true,
           })
         }
-      }),
+      }) as z.ZodType<unknown>,
     )
     .exactOptional(),
   code: z
@@ -41,7 +41,7 @@ export const ProfileSchema = z.object({
             continue: true,
           })
         }
-      }),
+      }) as z.ZodType<unknown>,
     )
     .exactOptional(),
   count: z
@@ -59,7 +59,7 @@ export const ProfileSchema = z.object({
             continue: true,
           })
         }
-      }),
+      }) as z.ZodType<unknown>,
     )
     .exactOptional(),
   list: z
@@ -74,7 +74,7 @@ export const ProfileSchema = z.object({
             ctx.issues.push({ ...issue, input: ctx.value, continue: true })
           }
         }
-      }),
+      }) as z.ZodType<unknown>,
     )
     .exactOptional(),
   unit: z
@@ -101,7 +101,7 @@ export const ProfileSchema = z.object({
             }
           }
         }),
-      ]),
+      ]) as z.ZodType<unknown>,
     )
     .exactOptional(),
   kind: z.intersection(z.literal('a'), z.string()).exactOptional(),

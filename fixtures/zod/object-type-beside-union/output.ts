@@ -31,7 +31,7 @@ export const LookupSchema = z.object({
             }
           }
         }),
-      ]),
+      ]) as z.ZodType<unknown>,
     )
     .exactOptional(),
   maybe: z
@@ -64,7 +64,7 @@ export const LookupSchema = z.object({
             }
           }
         }),
-      ]),
+      ]) as z.ZodType<unknown>,
     )
     .nullable()
     .exactOptional(),
@@ -98,7 +98,7 @@ export const LookupSchema = z.object({
             }
           }
         }),
-      ),
+      ) as z.ZodType<unknown>,
     )
     .exactOptional(),
 })

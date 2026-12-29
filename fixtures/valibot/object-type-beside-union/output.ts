@@ -37,7 +37,7 @@ export const LookupSchema = v.object({
               ).success,
           ),
         ),
-      ]),
+      ]) as v.GenericSchema<unknown>,
     ]),
   ),
   maybe: v.exactOptional(
@@ -79,7 +79,7 @@ export const LookupSchema = v.object({
                 ).success,
             ),
           ),
-        ]),
+        ]) as v.GenericSchema<unknown>,
       ]),
     ),
   ),
@@ -119,7 +119,7 @@ export const LookupSchema = v.object({
               ).success,
           ),
         ),
-      ]),
+      ]) as v.GenericSchema<unknown>,
     ]),
   ),
 })

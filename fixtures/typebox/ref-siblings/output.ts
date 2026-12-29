@@ -11,7 +11,7 @@ export const RefSiblingsSchema = Type.Object({
   code: Type.Optional(
     Type.Intersect([
       CodeSchema,
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Array(Type.Unknown()),
           Type.String({ maxLength: 3, errorMessage: { maxLength: 'At most 3 characters' } }),

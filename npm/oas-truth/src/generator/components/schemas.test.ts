@@ -2199,6 +2199,97 @@ export const results = [${calls.join(',')}]
   )
 })
 
+// A keyword checked beside a combinator or a `$ref` is a member of an intersection that only
+// checks the value. Zod, Valibot and TypeBox built it on `any`, and TypeScript reads `T & any` as
+// `any`, so the type inferred from the schema was `any` (#847).
+describe('a keyword beside a combinator or a $ref keeps the type (#847)', () => {
+  beforeEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+    fs.mkdirSync(tmpDir, { recursive: true })
+  })
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+
+  const schemas = {
+    Count: { type: 'integer', minimum: 1 },
+    Tags: { type: 'array', items: { type: 'string' } },
+    Pet: { type: 'object', properties: { name: { type: 'string' } } },
+    Limited: { allOf: [{ $ref: '#/components/schemas/Count' }], maximum: 5 },
+    Listed: { allOf: [{ $ref: '#/components/schemas/Tags' }], minItems: 1 },
+    Named: { $ref: '#/components/schemas/Pet', required: ['name'] },
+    Either: { anyOf: [{ type: 'integer' }, { type: 'string' }], maximum: 5 },
+    Excluded: { allOf: [{ $ref: '#/components/schemas/Count' }, { not: { const: 3 } }] },
+    Described: { allOf: [{ $ref: '#/components/schemas/Pet' }, { description: 'a pet' }] },
+    Capped: { allOf: [{ $ref: '#/components/schemas/Count' }, { maximum: 5, nullable: true }] },
+    // A union of members that say nothing of the type, beside a type (#622), says nothing either.
+    Coded: { type: 'string', oneOf: [{ maxLength: 1 }, { minLength: 3 }] },
+    // A member with a combinator that gives another value than it was sent (a default) reads
+    // the value into the combinator's type behind a check, and keeps that type.
+    Joined: {
+      allOf: [
+        {
+          type: 'object',
+          required: ['a'],
+          anyOf: [{ type: 'object', properties: { n: { type: 'string', default: 'x' } } }],
+        },
+        { type: 'object', properties: { b: { type: 'number' } } },
+      ],
+    },
+  } as const
+
+  it.each(libs)('%s: infers the type the keyword stands beside', { timeout: 30_000 }, (lib) => {
+    const code = makeSchemasCode({ schemas }, makeAdapter(lib), { exportTypes: true })
+    const check = `${code}\ntype IsAny<T> = 0 extends 1 & T ? true : false\nconst typed: [IsAny<Limited>, IsAny<Listed>, IsAny<Named>, IsAny<Either>, IsAny<Excluded>, IsAny<Described>, IsAny<Capped>, IsAny<Coded>, 'n' extends keyof Joined ? true : false] = [false, false, false, false, false, false, false, false, true]\nexport { typed }\n`
+    expect(typecheck(`${lib}-847.ts`, check)).toBe('')
+  })
+
+  // With no member that gives the value a type, the intersection keeps the type it had: `any` in
+  // Zod, Valibot and TypeBox, as the same keywords without an `allOf` are.
+  it.each([
+    ['zod', true],
+    ['valibot', true],
+    ['typebox', true],
+    ['arktype', false],
+    ['effect', false],
+  ] as const)('%s: an allOf of checks alone keeps its type', { timeout: 30_000 }, (lib, isAny) => {
+    const code = makeSchemasCode(
+      {
+        schemas: { Checks: { allOf: [{ not: { const: 3 } }, { required: ['a'] }] } },
+      },
+      makeAdapter(lib),
+      { exportTypes: true },
+    )
+    const check = `${code}\nconst typed: 0 extends 1 & Checks ? true : false = ${String(isAny)}\nexport { typed }\n`
+    expect(typecheck(`${lib}-847-checks.ts`, check)).toBe('')
+  })
+
+  // Code a host writes on a member reads the value as the library hands it over: it is left as
+  // it is, and the member with it.
+  it('valibot: leaves a member with code of its own as it is', { timeout: 30_000 }, () => {
+    const code = makeSchemasCode(
+      {
+        schemas: {
+          Range: {
+            type: 'object',
+            properties: { min: { type: 'number' }, max: { type: 'number' } },
+          },
+          Ordered: {
+            allOf: [
+              { $ref: '#/components/schemas/Range' },
+              { 'x-check': 'v.check((input)=>input.min<=input.max,"min>max")' },
+            ],
+          },
+        },
+      } as unknown as Components,
+      makeAdapter('valibot', { unsafeCodeExtensions: true }),
+      { exportTypes: true },
+    )
+    expect(typecheck('valibot-847-code.ts', code)).toBe('')
+  })
+})
+
 // A type named after a global type of TypeScript's library hides it in the module: Valibot's key
 // check reads `Record<string,unknown>`, which failed with TS2315 beside `type Record` (#846).
 describe('a type named after a global type (#846)', () => {

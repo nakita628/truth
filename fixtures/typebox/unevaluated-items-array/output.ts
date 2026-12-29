@@ -11,7 +11,7 @@ export const OrderSchema = Type.Object({
   evaluated: Type.Optional(
     Type.Intersect([
       Type.Array(Type.Any()),
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Array(Type.String()),
           Type.String(),

@@ -4,7 +4,7 @@ export const ConditionalSchema = Type.Object({
   one: Type.Optional(
     Type.Intersect([
       Type.Union([Type.Object({})]),
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Object(
             {},
@@ -47,7 +47,7 @@ export const ConditionalSchema = Type.Object({
         b: Type.Optional(Type.Integer()),
         c: Type.Optional(Type.Integer()),
       }),
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Object(
             {},

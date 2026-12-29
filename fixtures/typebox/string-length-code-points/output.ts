@@ -18,7 +18,7 @@ export const LengthsSchema = Type.Object({
   member: Type.Optional(
     Type.Intersect([
       TextSchema,
-      Type.Unsafe<any>(
+      Type.Unsafe<unknown>(
         Type.Union([
           Type.Array(Type.Unknown()),
           Type.String({ maxLength: 1 }),

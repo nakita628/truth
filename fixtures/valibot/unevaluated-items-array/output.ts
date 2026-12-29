@@ -15,7 +15,7 @@ export const OrderSchema = v.object({
     v.intersect([
       v.array(v.any()),
       v.pipe(
-        v.any(),
+        v.unknown(),
         v.check(
           (input) =>
             !globalThis.Array.isArray(input) || v.safeParse(v.array(v.string()), input).success,

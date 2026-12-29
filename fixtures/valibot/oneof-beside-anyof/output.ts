@@ -76,7 +76,7 @@ export const ContactSchema = v.intersect([
         ),
       ),
     ]),
-  ]),
+  ]) as v.GenericSchema<unknown>,
 ])
 
 export type Contact = v.InferOutput<typeof ContactSchema>

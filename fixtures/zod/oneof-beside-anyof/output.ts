@@ -64,7 +64,7 @@ export const ContactSchema = z.intersection(
         }
       }),
     ]),
-  ),
+  ) as z.ZodType<unknown>,
 )
 
 export type Contact = z.infer<typeof ContactSchema>

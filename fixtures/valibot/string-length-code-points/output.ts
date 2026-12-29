@@ -15,7 +15,7 @@ export const LengthsSchema = v.object({
     v.intersect([
       TextSchema,
       v.pipe(
-        v.any(),
+        v.unknown(),
         v.check((input) => typeof input !== 'string' || globalThis.Array.from(input).length <= 1),
       ),
     ]),

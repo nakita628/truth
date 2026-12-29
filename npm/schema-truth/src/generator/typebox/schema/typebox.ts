@@ -34,6 +34,7 @@ import {
   enumWithoutWrappedNull,
   foldAllOfMembers,
   isKeywordOnlyMember,
+  isTypelessMember,
   itemsSchemaOf,
   schemaConstNamer,
   regexSource,
@@ -60,6 +61,7 @@ import {
   resolveOpenAPIRef,
   nestedTypeboxOptions,
   fixedWidthBounds,
+  typeboxIntersectionMember,
   typeboxDefaultOpt,
   typeboxMetaOpts,
   typeboxRefOpt,
@@ -732,20 +734,31 @@ export function typebox(
               .join(',')}})`,
           ]
         : []
+    const folded = foldAllOfMembers(
+      schema.allOf.filter((s) => !isShapelessMember(s)),
+      isStringWireParam,
+    )
+    // Off the wire a keyword-only member is read as any untyped node is: its keywords hold a
+    // value of their type and let any other through, so a union beside it keeps its other
+    // members. On the wire the value is text, and the keyword says its type.
+    const isWireKeyword = (s: JSONSchema) => isKeywordOnlyMember(s) && isStringWireParam
     const schemas = [
-      ...foldAllOfMembers(
-        schema.allOf.filter((s) => !isShapelessMember(s)),
-        isStringWireParam,
-      ).map((s) =>
-        // Off the wire a keyword-only member is read as any untyped node is: its keywords
-        // hold a value of their type and let any other through, so a union beside it keeps
-        // its other members. On the wire the value is text, and the keyword says its type.
-        isKeywordOnlyMember(s) && isStringWireParam
-          ? keywordSchema(s)
-          : typebox(s, rootName, isTypebox, childOptions),
+      ...folded.map((s) =>
+        isWireKeyword(s) ? keywordSchema(s) : typebox(s, rootName, isTypebox, childOptions),
       ),
       ...ownProperties,
     ]
+    // A member that says nothing of the value's type is typed `unknown`, so the intersection
+    // keeps the type of the others; with no other, it keeps its own (#847).
+    const isTyped =
+      ownProperties.length > 0 ||
+      folded.some((member) => isWireKeyword(member) || !isTypelessMember(member))
+    const intersected = schemas.map((code, index) => {
+      const member = folded[index]
+      return member === undefined || isWireKeyword(member) || !isTyped
+        ? code
+        : typeboxIntersectionMember(code, member)
+    })
     if (schemas.length === 0) {
       return typeboxWrap(tbPrim('Type.Any', schema, [], hostRef), { ...schema, nullable })
     }
@@ -798,7 +811,7 @@ export function typebox(
         ? schemas[0]
         : tbComp(
             'Type.Intersect',
-            `[${schemas.join(',')}]`,
+            `[${(schemas.length > 1 ? intersected : schemas).join(',')}]`,
             withoutDefault,
             intersectionOpts,
             hostRef,

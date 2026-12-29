@@ -7,52 +7,54 @@ export const ContactSchema = Type.Intersect([
     first: Type.Optional(Type.String()),
     last: Type.Optional(Type.String()),
   }),
-  Type.Intersect([
-    Type.Union([
-      Type.Unsafe<any>(
-        Type.Union([
-          Type.Object({ email: Type.Any() }),
-          Type.String(),
-          Type.Number(),
-          Type.Boolean(),
-          Type.Null(),
-          Type.Array(Type.Unknown()),
-        ]),
-      ),
-      Type.Unsafe<any>(
-        Type.Union([
-          Type.Object({ phone: Type.Any() }),
-          Type.String(),
-          Type.Number(),
-          Type.Boolean(),
-          Type.Null(),
-          Type.Array(Type.Unknown()),
-        ]),
-      ),
+  Type.Unsafe<unknown>(
+    Type.Intersect([
+      Type.Union([
+        Type.Unsafe<any>(
+          Type.Union([
+            Type.Object({ email: Type.Any() }),
+            Type.String(),
+            Type.Number(),
+            Type.Boolean(),
+            Type.Null(),
+            Type.Array(Type.Unknown()),
+          ]),
+        ),
+        Type.Unsafe<any>(
+          Type.Union([
+            Type.Object({ phone: Type.Any() }),
+            Type.String(),
+            Type.Number(),
+            Type.Boolean(),
+            Type.Null(),
+            Type.Array(Type.Unknown()),
+          ]),
+        ),
+      ]),
+      Type.Union([
+        Type.Unsafe<any>(
+          Type.Union([
+            Type.Object({ first: Type.Any() }),
+            Type.String(),
+            Type.Number(),
+            Type.Boolean(),
+            Type.Null(),
+            Type.Array(Type.Unknown()),
+          ]),
+        ),
+        Type.Unsafe<any>(
+          Type.Union([
+            Type.Object({ last: Type.Any() }),
+            Type.String(),
+            Type.Number(),
+            Type.Boolean(),
+            Type.Null(),
+            Type.Array(Type.Unknown()),
+          ]),
+        ),
+      ]),
     ]),
-    Type.Union([
-      Type.Unsafe<any>(
-        Type.Union([
-          Type.Object({ first: Type.Any() }),
-          Type.String(),
-          Type.Number(),
-          Type.Boolean(),
-          Type.Null(),
-          Type.Array(Type.Unknown()),
-        ]),
-      ),
-      Type.Unsafe<any>(
-        Type.Union([
-          Type.Object({ last: Type.Any() }),
-          Type.String(),
-          Type.Number(),
-          Type.Boolean(),
-          Type.Null(),
-          Type.Array(Type.Unknown()),
-        ]),
-      ),
-    ]),
-  ]),
+  ),
 ])
 
 export type Contact = Static<typeof ContactSchema>

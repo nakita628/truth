@@ -16,7 +16,7 @@ export const BesideSchema = z.object({
             continue: true,
           })
         }
-      }),
+      }) as z.ZodType<unknown>,
     )
     .exactOptional(),
   filled: z.xor([z.int(), z.string()]).default(1).exactOptional(),
@@ -33,7 +33,7 @@ export const BesideSchema = z.object({
             ctx.issues.push({ ...issue, input: ctx.value, continue: true })
           }
         }
-      }),
+      }) as z.ZodType<unknown>,
     )
     .exactOptional(),
 })
