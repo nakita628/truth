@@ -63,6 +63,7 @@ import { QuerySchema as WireConstUnionMixed } from '../wire-const-union-mixed/ou
 import { BatchSchema as NotAnyValue } from '../not-any-value/output.ts'
 import { QuerySchema as WireDefaultReader } from '../wire-default-reader/output.ts'
 import { QuerySchema as WireChecks } from '../wire-checks/output.ts'
+import { QuerySchema as WireUnionKeywords } from '../wire-union-keywords/output.ts'
 import { QuerySchema as WireConstUnionRefEnum } from '../wire-const-union-ref-enum/output.ts'
 import { OrderSchema as Int64InnerChecks } from '../int64-inner-checks/output.ts'
 import { FilterSchema as WireAllOfConditions } from '../wire-all-of-conditions/output.ts'
@@ -2574,5 +2575,15 @@ describe('unevaluated-items-array: unevaluatedItems holds every element without 
     { evaluated: [1] },
   ])('rejects %j', (value) => {
     expect(UnevaluatedOrder.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('wire-union-keywords: a keyword beside a union checks the value read from the text (#845)', () => {
+  it.each([{}, { count: '3' }, { count: '5' }, { rank: '2' }, { rank: 'true' }, { code: '123456' }, { code: 'abc' }])('accepts %j', (value) => {
+    expect(WireUnionKeywords.safeParse(value).success).toBe(true)
+  })
+
+  it.each([{ count: '9' }, { count: '0' }, { rank: '6' }, { code: 'abcd' }])('rejects %j', (value) => {
+    expect(WireUnionKeywords.safeParse(value).success).toBe(false)
   })
 })

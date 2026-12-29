@@ -635,7 +635,9 @@ export function typebox(
   }
 
   // A type beside a union applies with it: the two are the members of an `allOf` (#622).
-  // On the string wire the node is read as it is written (see `typeBesideUnion`).
+  // On the string wire the node is read as it is written (see `typeBesideUnion`). Each member
+  // checks the text through its codec, and no step sees the value the union reads from it, so
+  // the keywords beside the union are not checked there (#845), as a `not` beside it is not.
   const typed = isStringWireLocation(options?.paramIn)
     ? undefined
     : typeBesideUnion(schema, options?.definitions)
