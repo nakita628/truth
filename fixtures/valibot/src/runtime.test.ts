@@ -131,6 +131,7 @@ import { TransformedSchema as SiblingTransformed } from '../sibling-object-trans
 import { StepsSchema as MultipleOfFraction } from '../multiple-of-fraction/output.ts'
 import { ObjectSchema as ShadowedObject } from '../shadowed-globals/output.ts'
 import { SurveySchema as RequiredMessage } from '../required-message/output.ts'
+import { PairSchema as EnumArrayMembers } from '../enum-array-members/output.ts'
 
 // valibot 1.3.x internals exposed in issue objects.
 const NAME_REGEX = /^[a-zA-Z]+$/
@@ -3169,5 +3170,15 @@ describe('wire-union-keywords: a keyword beside a union checks the value the uni
 
   it.each([{ count: '9' }, { count: '0' }, { rank: '6' }, { code: 'abcd' }, { level: '9' }])('rejects %j', (value) => {
     expect(v.safeParse(WireUnionKeywords, value).success).toBe(false)
+  })
+})
+
+describe('enum-array-members: an array enum member matches the whole array (#863)', () => {
+  it.each([[[1]], [[1, 2]]])('keeps %j', (value) => {
+    expect(v.parse(EnumArrayMembers, value)).toStrictEqual(value)
+  })
+
+  it.each([[[1, 3]], [[1, 2, 3]], [[2]], [[]]])('rejects %j', (value) => {
+    expect(v.safeParse(EnumArrayMembers, value).success).toBe(false)
   })
 })

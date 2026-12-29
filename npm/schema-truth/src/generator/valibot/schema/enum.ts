@@ -5,7 +5,7 @@ import type { JSONSchema } from '../../../parser/index.js'
 /**
  * Generates a Valibot enum schema. String enums map to `v.picklist`,
  * number/integer/boolean enums to `v.union([v.literal(...), ...])`,
- * array enums to `v.tuple` or `v.union`, single values to `v.literal`. The members of
+ * array enums to `v.strictTuple` or `v.union`, single values to `v.literal`. The members of
  * an int64 / uint64 enum are bigint literals, as the value they match is.
  *
  * `x-error-message` (whole-enum) is applied **only to the outermost
@@ -27,7 +27,8 @@ export function _enum(schema: JSONSchema) {
   const errorArg = valibotErrorPart(errorMessage)
   // `v.literal` only accepts string/number/boolean. `null` → `v.null()`, and
   // object members → a deep-equality `v.custom` (arrays are handled as tuples by
-  // the callers below); primitives stay on `v.literal`.
+  // the callers below); primitives stay on `v.literal`. An array member is a
+  // `v.strictTuple`: `v.tuple` drops extra elements, so `[1, 2]` would parse as `[1]`.
   const litSchema = (v: unknown, errPart: string) => {
     if (v === null) return `v.null(${errPart.replace(/^,/, '')})`
     if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
@@ -44,10 +45,10 @@ export function _enum(schema: JSONSchema) {
   }
   if (hasType(schema, 'array')) {
     if (schema.enum.length === 1 && Array.isArray(schema.enum[0])) {
-      return `v.tuple([${schema.enum[0].map(innerLit).join(',')}]${errorArg})`
+      return `v.strictTuple([${schema.enum[0].map(innerLit).join(',')}]${errorArg})`
     }
     const parts = schema.enum.map((v: unknown) =>
-      Array.isArray(v) ? `v.tuple([${v.map(innerLit).join(',')}])` : innerLit(v),
+      Array.isArray(v) ? `v.strictTuple([${v.map(innerLit).join(',')}])` : innerLit(v),
     )
     return `v.union([${parts.join(',')}]${errorArg})`
   }

@@ -375,14 +375,14 @@ describe('valibot', () => {
       [{ enum: ['abc'] }, 'v.literal("abc")'],
       [{ enum: ['abc'], type: ['string'], nullable: true }, 'v.nullable(v.literal("abc"))'],
       [{ enum: ['abc'], type: ['string', 'null'] }, 'v.nullable(v.literal("abc"))'],
-      [{ type: 'array', enum: [[1, 2]] }, 'v.tuple([v.literal(1),v.literal(2)])'],
+      [{ type: 'array', enum: [[1, 2]] }, 'v.strictTuple([v.literal(1),v.literal(2)])'],
       [
         { type: 'array', nullable: true, enum: [[1, 2]] },
-        'v.nullable(v.tuple([v.literal(1),v.literal(2)]))',
+        'v.nullable(v.strictTuple([v.literal(1),v.literal(2)]))',
       ],
       [
         { type: ['array', 'null'], enum: [[1, 2]] },
-        'v.nullable(v.tuple([v.literal(1),v.literal(2)]))',
+        'v.nullable(v.strictTuple([v.literal(1),v.literal(2)]))',
       ],
       [
         {
@@ -392,7 +392,7 @@ describe('valibot', () => {
             [3, 4],
           ],
         },
-        'v.union([v.tuple([v.literal(1),v.literal(2)]),v.tuple([v.literal(3),v.literal(4)])])',
+        'v.union([v.strictTuple([v.literal(1),v.literal(2)]),v.strictTuple([v.literal(3),v.literal(4)])])',
       ],
       [
         {
@@ -403,7 +403,7 @@ describe('valibot', () => {
             [3, 4],
           ],
         },
-        'v.nullable(v.union([v.tuple([v.literal(1),v.literal(2)]),v.tuple([v.literal(3),v.literal(4)])]))',
+        'v.nullable(v.union([v.strictTuple([v.literal(1),v.literal(2)]),v.strictTuple([v.literal(3),v.literal(4)])]))',
       ],
       [
         {
@@ -413,7 +413,7 @@ describe('valibot', () => {
             [3, 4],
           ],
         },
-        'v.nullable(v.union([v.tuple([v.literal(1),v.literal(2)]),v.tuple([v.literal(3),v.literal(4)])]))',
+        'v.nullable(v.union([v.strictTuple([v.literal(1),v.literal(2)]),v.strictTuple([v.literal(3),v.literal(4)])]))',
       ],
     ])('valibot(%o) → %s', (input, expected) => {
       expect(valibot(input)).toBe(expected)
