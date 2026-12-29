@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.31.3
+
+### Patch Changes
+
+- [#870](https://github.com/nakita628/truth/pull/870) [`6a3d0c1`](https://github.com/nakita628/truth/commit/6a3d0c1f38af853f4f15055efe25e48817bfa792) Thanks [@nakita628](https://github.com/nakita628)! - Check a `const` against the `enum` beside it: a `const` the list does not hold (compared as JSON values, so an object's key order does not matter) now takes no value instead of being accepted.
+
 ## 0.31.2
 
 ### Patch Changes
