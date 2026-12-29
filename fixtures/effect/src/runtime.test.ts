@@ -120,6 +120,7 @@ import { FilterSchema as ParamJsonContentDefs } from '../param-json-content-defs
 import { QuerySchema as ParamJsonContentText } from '../param-json-content-text/output.ts'
 import { IdsSchema as ParamJsonContentEmpty } from '../param-json-content-empty/output.ts'
 import { SearchSchema as ParamJsonContentProperty } from '../param-json-content-property/output.ts'
+import { NodeSchema as ParamJsonContentSelf } from '../param-json-content-self/output.ts'
 import { ShadowedSchema as UnevaluatedShadowed } from '../unevaluated-shadowed/output.ts'
 import { OwnKeysSchema as DependentOwnKeys } from '../dependent-own-keys/output.ts'
 import { KeyChecksSchema as KeyChecks } from '../object-key-keywords/output.ts'
@@ -2446,5 +2447,15 @@ describe('param-json-content-property: a property read as JSON takes its value o
 
   it.each([{ filter: 'abc' }, { filter: '{"q":1}' }])('rejects %j', (value) => {
     expect(Result.isSuccess(decode(ParamJsonContentProperty, value))).toBe(false)
+  })
+})
+
+describe('param-json-content-self: a schema read as JSON that refers to itself (#873 review)', () => {
+  it('reads the JSON text', () => {
+    expect(Schema.decodeUnknownSync(ParamJsonContentSelf)('{"label":"a","next":{"label":"b"}}')).toStrictEqual({ label: 'a', next: { label: 'b' } })
+  })
+
+  it.each(['abc', '{"next":{"label":1}}'])('rejects %j', (value) => {
+    expect(Result.isSuccess(decode(ParamJsonContentSelf, value))).toBe(false)
   })
 })

@@ -16,9 +16,10 @@ export const query: z.input<typeof QuerySchema> = 'abc'
 // @ts-expect-error a string schema takes a string
 export const queryNumber: z.input<typeof QuerySchema> = 1
 
-// With `allowEmptyValue`, an empty value stands for an absent one.
+// With `allowEmptyValue`, the input is still the value: a client leaves an absent value out.
 export const ids: z.input<typeof IdsSchema> = [1]
-export const noIds: z.input<typeof IdsSchema> = ''
+// @ts-expect-error the empty value reads as an absent one, which a required list refuses
+export const emptyIds: z.input<typeof IdsSchema> = ''
 // @ts-expect-error an element is an integer
 export const idsText: z.input<typeof IdsSchema> = ['1']
 

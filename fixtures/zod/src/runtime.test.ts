@@ -56,6 +56,7 @@ import { FilterSchema as ParamJsonContentDefs } from '../param-json-content-defs
 import { QuerySchema as ParamJsonContentText } from '../param-json-content-text/output.ts'
 import { IdsSchema as ParamJsonContentEmpty } from '../param-json-content-empty/output.ts'
 import { SearchSchema as ParamJsonContentProperty } from '../param-json-content-property/output.ts'
+import { NodeSchema as ParamJsonContentSelf } from '../param-json-content-self/output.ts'
 import { FormatsSchema as StringFormats } from '../string-formats/output.ts'
 import { QuerySchema as WireQuery } from '../wire-query/output.ts'
 import { QuerySchema as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
@@ -2658,5 +2659,15 @@ describe('param-json-content-property: a property read as JSON takes its value o
 
   it.each([{ filter: 'abc' }, { filter: '{"q":1}' }])('rejects %j', (value) => {
     expect(ParamJsonContentProperty.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('param-json-content-self: a schema read as JSON that refers to itself (#873 review)', () => {
+  it('reads the JSON text', () => {
+    expect(ParamJsonContentSelf.parse('{"label":"a","next":{"label":"b"}}')).toStrictEqual({ label: 'a', next: { label: 'b' } })
+  })
+
+  it.each(['abc', '{"next":{"label":1}}'])('rejects %j', (value) => {
+    expect(ParamJsonContentSelf.safeParse(value).success).toBe(false)
   })
 })

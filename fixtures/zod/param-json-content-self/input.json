@@ -1,0 +1,8 @@
+{
+  "title": "Node",
+  "type": "object",
+  "properties": {
+    "label": { "type": "string" },
+    "next": { "$ref": "#" }
+  }
+}

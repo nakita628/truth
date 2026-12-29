@@ -2,7 +2,7 @@ import * as z from 'zod'
 
 export const IdsSchema = ((s) =>
   z.preprocess(
-    (val: z.input<typeof s> | '') => (val === '' ? undefined : val),
+    (val: z.input<typeof s>) => ((val as unknown) === '' ? undefined : val),
     z.preprocess((val, ctx) => {
       if (typeof val !== 'string') return val
       try {

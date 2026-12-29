@@ -26,7 +26,7 @@ export const IdsSchema = ((s) =>
     Schema.decodeTo(s),
   ) as Schema.Codec<
     typeof s.Type,
-    typeof s.Encoded | '',
+    typeof s.Encoded,
     typeof s.DecodingServices,
     typeof s.EncodingServices
   >)(Schema.Array(Schema.Number.check(Schema.isInt())))

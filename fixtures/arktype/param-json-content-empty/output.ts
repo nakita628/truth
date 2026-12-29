@@ -2,9 +2,9 @@ import { type } from 'arktype'
 
 export const IdsSchema = ((s) =>
   type('unknown')
-    .as<typeof s.inferIn | ''>()
+    .as<typeof s.inferIn>()
     .pipe(
-      (data) => (data === '' ? undefined : data),
+      (data) => ((data as unknown) === '' ? undefined : data),
       (data, ctx) => {
         if (typeof data !== 'string') return data
         try {

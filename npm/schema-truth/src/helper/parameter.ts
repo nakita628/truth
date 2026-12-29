@@ -224,14 +224,16 @@ export function jsonTextBody(
  * reader, then the one for a JSON `content` (`jsonReader`, which each target writes in its
  * own form, see `jsonTextBody`) or the parameter's `style` / `explode`. Each other reader is
  * the source of an arrow over `param`, the name the target library gives a predicate's input.
- * `emptyValueInput` types the argument of the `allowEmptyValue` reader, the outermost one.
+ * `typed` says the input of the readers is typed (#873): the `allowEmptyValue` reader, the
+ * outermost one, then compares its argument through `unknown`, as the type may hold no string,
+ * and `typed.input` types that argument.
  */
 export function parameterReaders(
   schema: JSONSchema,
   options: EmitOptions | undefined,
   param: string,
   jsonReader: string,
-  emptyValueInput?: string,
+  typed?: { readonly input?: string },
 ) {
   // A parameter given by `content` is serialized as its media type, not by a style: JSON
   // is parsed, and any other media type is read as the text it is.
@@ -247,10 +249,11 @@ export function parameterReaders(
       ? undefined
       : styleReader(param, schema, style, options?.explode ?? style === 'form')
   // An empty value stands for an absent parameter, so its default applies.
-  const emptyValueParam = emptyValueInput === undefined ? param : `${param}:${emptyValueInput}`
   const emptyValueReader =
-    options?.allowEmptyValue === true
-      ? `(${emptyValueParam})=>(${param}===''?undefined:${param})`
-      : undefined
+    options?.allowEmptyValue !== true
+      ? undefined
+      : typed === undefined
+        ? `(${param})=>(${param}===''?undefined:${param})`
+        : `(${typed.input === undefined ? param : `${param}:${typed.input}`})=>((${param} as unknown)===''?undefined:${param})`
   return [emptyValueReader, reader].filter((step) => step !== undefined)
 }

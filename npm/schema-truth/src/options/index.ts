@@ -38,7 +38,9 @@ export type GenerateOptions = {
    * reads the text as a JSON document and validates it without coercion; any other reads
    * the text as it is, split by no `style`. Honoured where `style` is. Text that is not JSON
    * is an issue, and a JSON one types the schema's input as the value of its schema, which a
-   * contract client passes (an ArkType schema in a `scope` keeps `unknown`).
+   * contract client passes and its transport sends as JSON text (a string as `"abc"`). A Zod
+   * schema that refers to the one being declared, and an ArkType schema in a `scope`, keep
+   * `unknown`.
    */
   readonly contentType?: string
   /**

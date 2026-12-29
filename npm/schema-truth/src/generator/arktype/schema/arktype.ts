@@ -1431,6 +1431,8 @@ export function arktype(
     const innerOptions = withoutParameterSerialization(options)
     const inner = arktype(schema, rootName, isArktype, innerOptions)
     // The text `null` is read before the serialization splits it (`'null'` → `['null']`).
+    // A parameter read as JSON is typed as the value of its schema, outside a scope (#873).
+    const isTyped = isJsonParameter(options) && !isArktype
     const isNullTextFirst =
       isStringWireLocation(innerOptions.paramIn) &&
       schema['x-coerce'] !== false &&
@@ -1442,15 +1444,15 @@ export function arktype(
         options,
         'data',
         `(data,ctx)=>${jsonTextBody('data', 'return ctx.error("JSON text")')}`,
+        isTyped ? {} : undefined,
       ),
     ]
-    if (isJsonParameter(options) && !isArktype) {
+    if (isTyped) {
       // A parameter read as JSON takes the value of its schema: the lead is cast to the input
       // of `inner`, which an arrow called on it names. An entry of a scope can't name the type
       // of another, so one keeps `unknown` (#873).
-      const input = `typeof s.inferIn${options?.allowEmptyValue === true ? "|''" : ''}`
       const typed = isArktypeDefinition(inner) ? `type(${inner})` : inner
-      return `((s)=>type("unknown").as<${input}>().pipe(${readers.join(',')}).to(s))(${typed})`
+      return `((s)=>type("unknown").as<typeof s.inferIn>().pipe(${readers.join(',')}).to(s))(${typed})`
     }
     return arktypePreprocess(readers, inner, 'unknown', isArktype)
   }

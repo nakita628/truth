@@ -33,6 +33,7 @@ const PARAM_FIXTURES: { readonly [name: string]: GenerateOptions } = {
   'param-json-content': { paramIn: 'query', contentType: 'application/json' },
   'param-json-content-defs': { paramIn: 'query', contentType: 'application/json' },
   'param-json-content-text': { paramIn: 'query', contentType: 'application/json' },
+  'param-json-content-self': { paramIn: 'query', contentType: 'application/json' },
   'param-json-content-empty': {
     paramIn: 'query',
     contentType: 'application/json',

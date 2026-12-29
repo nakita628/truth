@@ -14,9 +14,10 @@ export const query: typeof QuerySchema.Encoded = 'abc'
 // @ts-expect-error a string schema takes a string
 export const queryNumber: typeof QuerySchema.Encoded = 1
 
-// With `allowEmptyValue`, an empty value stands for an absent one.
+// With `allowEmptyValue`, the input is still the value: a client leaves an absent value out.
 export const ids: typeof IdsSchema.Encoded = [1]
-export const noIds: typeof IdsSchema.Encoded = ''
+// @ts-expect-error the empty value reads as an absent one, which a required list refuses
+export const emptyIds: typeof IdsSchema.Encoded = ''
 // @ts-expect-error an element is an integer
 export const idsText: typeof IdsSchema.Encoded = ['1']
 

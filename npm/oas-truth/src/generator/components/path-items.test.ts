@@ -210,7 +210,7 @@ describe('headers and parameters given by content in a path item (#300 review)',
       },
     } as unknown as Components
     expect(makePathItemsCode(components, zod, false)).toBe(
-      "export const ItemPathItem={parameters:[{name:\"filter\",in:\"query\",allowEmptyValue:true,content:{\"application/json\":{schema:((s)=>z.preprocess((val:z.input<typeof s>|'')=>(val===''?undefined:val),z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s)))(z.object({}))}}}]}",
+      "export const ItemPathItem={parameters:[{name:\"filter\",in:\"query\",allowEmptyValue:true,content:{\"application/json\":{schema:((s)=>z.preprocess((val:z.input<typeof s>)=>((val as unknown)===''?undefined:val),z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s)))(z.object({}))}}}]}",
     )
   })
 

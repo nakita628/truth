@@ -959,6 +959,7 @@ export function valibot(
       options,
       'input',
       `v.rawTransform(({dataset,addIssue,NEVER})=>{const input=dataset.value;${jsonTextBody('input', "addIssue({message:'Invalid JSON'});return NEVER").slice(1)})`,
+      isJsonParameter(options) ? {} : undefined,
     )
     // The readers are transforms, where an input-side JSON Schema converter stops, so the
     // spec's own schema goes ahead of them.
@@ -979,9 +980,8 @@ export function valibot(
       // A parameter read as JSON takes the value of its schema: the lead is typed as the input
       // of `body`, which an arrow called on it names, and is still `v.unknown()` when it runs,
       // so an input-side JSON Schema converter reads the document after it (#873).
-      const input = `v.InferInput<typeof s>${options?.allowEmptyValue === true ? "|''" : ''}`
       const items = [
-        `v.unknown() as v.GenericSchema<${input}>`,
+        'v.unknown() as v.GenericSchema<v.InferInput<typeof s>>',
         ...metadata,
         ...readers.map(transformItem),
       ]

@@ -1140,8 +1140,7 @@ export function effect(
     if (isJsonParameter(options)) {
       // A parameter read as JSON takes the value of its schema: the readers are cast to a codec
       // whose encoded side is the one of `inner`, which an arrow called on it names (#873).
-      const encoded = `typeof s.Encoded${options?.allowEmptyValue === true ? "|''" : ''}`
-      return `((s)=>${effectPreprocess(readers, 's')} as Schema.Codec<typeof s.Type,${encoded},typeof s.DecodingServices,typeof s.EncodingServices>)(${inner})`
+      return `((s)=>${effectPreprocess(readers, 's')} as Schema.Codec<typeof s.Type,typeof s.Encoded,typeof s.DecodingServices,typeof s.EncodingServices>)(${inner})`
     }
     return effectPreprocess(readers, inner)
   }
