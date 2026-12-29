@@ -1,5 +1,16 @@
 # oas-truth
 
+## 0.33.0
+
+### Minor Changes
+
+- [#879](https://github.com/nakita628/truth/pull/879) [`a7c83a5`](https://github.com/nakita628/truth/commit/a7c83a5ee24e17b99bdd27120561c21f2605f062) Thanks [@nakita628](https://github.com/nakita628)! - Type the input of a parameter read with a JSON `contentType` as the value of its schema instead of `unknown`, in Zod, Valibot, ArkType and Effect, so a contract client types the parameter (`{ q?: string }`) and its transport sends the value as JSON text. What the schema accepts does not change. A Zod schema on a `$ref` cycle and an ArkType schema written in a `scope` keep `unknown`.
+
+### Patch Changes
+
+- Updated dependencies [[`a7c83a5`](https://github.com/nakita628/truth/commit/a7c83a5ee24e17b99bdd27120561c21f2605f062)]:
+  - schema-truth@0.32.0
+
 ## 0.32.1
 
 ### Patch Changes
