@@ -17,7 +17,9 @@ import {
 } from '../../helper/discriminator.js'
 import { analyzeSchemas, collectSchemaRefs, makeCyclicType } from '../../helper/graph.js'
 import { wrapReferences } from '../../helper/identifiers.js'
-import { makeSchemaIdentifiers } from '../../helper/naming.js'
+import { entriesWithIdentifiers, makeSchemaIdentifiers } from '../../helper/naming.js'
+import { resolveReference } from '../../helper/reference.js'
+import { isResponse, RESPONSE_KIND } from '../../helper/response.js'
 import type { Components, Schema } from '../../openapi/index.js'
 import { claimName, declarationFileName } from '../../utils/index.js'
 import { declarationParts } from './declaration.js'
@@ -43,6 +45,13 @@ export type SchemasOptions = {
    * `adapter.withRef` (an outer wrap). A bare identifier is left unchanged.
    */
   readonly ref?: boolean
+  /**
+   * The document's components, whose other kinds' constants the type of a schema keeps apart from:
+   * a response, a request body, an example, a link, a callback, a path item or a security scheme
+   * (`ErrorResponse` of the response `Error`), so a host that writes each kind to a module of its
+   * own can re-export them together (#851). `makeSchemasCode` passes the components it is given.
+   */
+  readonly components?: Components
 }
 
 export type SchemaDeclaration = {
@@ -50,10 +59,10 @@ export type SchemaDeclaration = {
   readonly varName: string
   /**
    * The type declared beside `varName`, which `exportTypes` exports: the key (`User`), or the
-   * key with `Type` after it where the library's import, a global type of TypeScript's library
-   * or another component's constant has that name (`CompileType`, `RecordType`, `FooSchemaType`),
-   * with a number when that is taken too. A host that writes one file per schema imports the type
-   * under this name (#846).
+   * key with `Type` after it where the library's import, a global type of TypeScript's library,
+   * another schema's constant or the constant of another kind (`components`) has that name
+   * (`CompileType`, `RecordType`, `FooSchemaType`, `ErrorResponseType`), with a number when that
+   * is taken too. A host that writes one file per schema imports the type under this name (#846).
    */
   readonly typeName: string
   readonly fileName: string
@@ -224,9 +233,10 @@ export function schemaImportLine(
 /**
  * The name of the type exported beside each component, by its key. It is the component's
  * identifier (`User`), unless the library's import takes that name, it is a global type of
- * TypeScript's library, which the type would hide in the module (`Record`, #846), or another
- * component's constant has it (`FooSchema` beside the `FooSchema` of `Foo`, #842): then `Type`
- * goes after it, with a number when that is taken too, so every declaration has a name of its own.
+ * TypeScript's library, which the type would hide in the module (`Record`, #846), the constant
+ * of another kind has it (`ErrorResponse` of the response `Error`, #851), or another component's
+ * constant has it (`FooSchema` beside the `FooSchema` of `Foo`, #842): then `Type` goes after
+ * it, with a number when that is taken too, so every declaration has a name of its own.
  */
 function makeTypeNames(identifiers: ReadonlyMap<string, string>, reserved: readonly string[]) {
   const constants = new Set([...identifiers.values()].map((ident) => `${ident}Schema`))
@@ -237,6 +247,49 @@ function makeTypeNames(identifiers: ReadonlyMap<string, string>, reserved: reado
     taken.add(typeName)
     return acc.set(key, typeName)
   }, new Map<string, string>())
+}
+
+/**
+ * The constants one kind declares for `entries`, named from the identifier of each and `suffix`
+ * as its builder names them, leaving out an entry `isDeclared` says the builder leaves out.
+ */
+function declaredNames<T>(
+  entries: { readonly [k: string]: T } | undefined,
+  suffix: string,
+  isDeclared: (entry: T) => boolean = () => true,
+) {
+  return entriesWithIdentifiers(entries ?? {}).flatMap(([, entry, ident]) =>
+    isDeclared(entry) ? [`${ident}${suffix}`] : [],
+  )
+}
+
+/**
+ * The constants the other kinds of `components` that are values are declared as, each named as
+ * its builder names it (`ErrorResponse` of the response `Error`). An entry its builder leaves out
+ * declares nothing: a callback that is a reference, and a response that names none. A parameter,
+ * a header and a media type are schemas, whose constant ends in `Schema` as a schema's does: one
+ * of those that a schema's name spells has that schema's constant too, which a type of another
+ * name leaves as it is.
+ */
+function otherKindNames(components: Components | undefined) {
+  if (components === undefined) return []
+  return [
+    ...declaredNames(components.securitySchemes, 'SecurityScheme'),
+    ...declaredNames(components.requestBodies, 'RequestBody'),
+    ...declaredNames(
+      components.responses,
+      'Response',
+      (entry) => resolveReference(entry, { components }, isResponse, RESPONSE_KIND).ok,
+    ),
+    ...declaredNames(components.examples, 'Example'),
+    ...declaredNames(components.links, 'Link'),
+    ...declaredNames(
+      components.callbacks,
+      'Callback',
+      (entry) => !('$ref' in entry && typeof entry.$ref === 'string'),
+    ),
+    ...declaredNames(components.pathItems, 'PathItem'),
+  ]
 }
 
 /**
@@ -272,7 +325,11 @@ export function makeSchemaDeclarations(
     ]),
   )
   const { order, cycles } = analyzeSchemas(pinned)
-  const reserved = [...(adapter.reservedTypeNames ?? []), ...GLOBAL_TYPE_NAMES]
+  const reserved = [
+    ...(adapter.reservedTypeNames ?? []),
+    ...GLOBAL_TYPE_NAMES,
+    ...otherKindNames(options?.components),
+  ]
   const typeNames = makeTypeNames(identifiers, reserved)
   const taken = new Set([
     ...identifiers.values(),
@@ -434,7 +491,7 @@ export function makeSchemasCode(
 ) {
   const { schemas } = components
   if (!schemas) return ''
-  const declarations = makeSchemaDeclarations(schemas, adapter, options)
+  const declarations = makeSchemaDeclarations(schemas, adapter, { ...options, components })
   if (declarations.length === 0) return ''
   const cyclic = declarations.some(
     (declaration) =>
