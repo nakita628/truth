@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.31.5
+
+### Patch Changes
+
+- [#877](https://github.com/nakita628/truth/pull/877) [`7a59ce4`](https://github.com/nakita628/truth/commit/7a59ce458fa0208d6cacb9c2b772527559e4b786) Thanks [@nakita628](https://github.com/nakita628)! - Read the definitions of a schema whose root has a JSON `contentType` as values inside the JSON document, not as JSON text: `{"name":"abc"}` no longer fails a `$ref` to a string definition, and an integer definition no longer takes the JSON string `"5"`.
+
 ## 0.31.4
 
 ### Patch Changes
