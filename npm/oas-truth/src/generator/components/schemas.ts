@@ -48,6 +48,14 @@ export type SchemasOptions = {
 export type SchemaDeclaration = {
   readonly name: string
   readonly varName: string
+  /**
+   * The type declared beside `varName`, which `exportTypes` exports: the key (`User`), or the
+   * key with `Type` after it where the library's import, a global type of TypeScript's library
+   * or another component's constant has that name (`CompileType`, `RecordType`, `FooSchemaType`),
+   * with a number when that is taken too. A host that writes one file per schema imports the type
+   * under this name (#846).
+   */
+  readonly typeName: string
   readonly fileName: string
   /**
    * The library import this declaration needs when written to its own file.
@@ -404,14 +412,14 @@ export function makeSchemaDeclarations(
     const fileName = declarationFileName(ident)
     const importLine = schemaImportLine(adapter, options, containerCycle, code)
     if (sharedContainer === undefined || sharedMember === undefined) {
-      return { name, varName, fileName, importLine, code }
+      return { name, varName, typeName: exportedName, fileName, importLine, code }
     }
     const shared = {
       name: sharedContainer.name,
       container: `const ${sharedContainer.name}=${sharedContainer.expression}`,
       code: codeOf(valueOf(sharedMember)),
     }
-    return { name, varName, fileName, importLine, code, shared }
+    return { name, varName, typeName: exportedName, fileName, importLine, code, shared }
   })
 }
 

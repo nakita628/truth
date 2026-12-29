@@ -126,7 +126,8 @@ A host that gathers the parameters of one location into one object does this to 
 
 `makeSchemasCode` emits one file: the library import and every `components.schemas` declaration, in
 dependency order. `makeSchemaDeclarations` returns the same declarations one by one (`name`,
-`varName`, `fileName`, `importLine`, `code`) so a host can split a file per schema.
+`varName`, `typeName`, `fileName`, `importLine`, `code`) so a host can split a file per schema, and
+import the type of each under its `typeName`.
 
 A component is declared as `export const <Key>Schema`, and with `exportTypes` its type is
 exported under the key: `export type User=z.infer<typeof UserSchema>`, and `UserParams`,

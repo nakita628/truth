@@ -106,6 +106,7 @@ describe('makeSchemaDeclarations', () => {
       {
         name: 'Tag',
         varName: 'TagSchema',
+        typeName: 'Tag',
         fileName: 'tag',
         importLine: "import * as z from 'zod'",
         code: 'export const TagSchema=z.string()\n\nexport type Tag=z.infer<typeof TagSchema>',
@@ -113,6 +114,7 @@ describe('makeSchemaDeclarations', () => {
       {
         name: 'Pet',
         varName: 'PetSchema',
+        typeName: 'Pet',
         fileName: 'pet',
         importLine: "import * as z from 'zod'",
         code: 'export const PetSchema=z.object({name:z.string(),tag:TagSchema.exactOptional()}).meta({description:"A pet"})\n\nexport type Pet=z.infer<typeof PetSchema>',
@@ -120,6 +122,7 @@ describe('makeSchemaDeclarations', () => {
       {
         name: 'Node',
         varName: 'NodeSchema',
+        typeName: 'Node',
         fileName: 'node',
         importLine: "import * as z from 'zod'",
         code: 'export type Node={"children"?:(Node)[]}\n\nexport const NodeSchema:z.ZodType<Node>=z.object({children:z.array(z.lazy(() => NodeSchema)).exactOptional()})',
@@ -998,6 +1001,7 @@ describe('declarations that carry more than the default import', () => {
       {
         name: 'Target',
         varName: 'TargetSchema',
+        typeName: 'Target',
         fileName: 'target',
         importLine: "import { Type } from 'typebox'",
         code: 'export const TargetSchema=Type.Object({target:Type.Optional(Type.Union([Type.Intersect([Type.String(),Type.Unsafe<unknown>({not:Type.String({pattern:"[^A-Za-z0-9]"})})]),Type.Null()]))})',
@@ -2215,13 +2219,13 @@ describe('a type named after a global type (#846)', () => {
     Error: { type: 'object', properties: { message: { type: 'string' } } },
   } as const
 
-  it('puts Type after the type a global type names', () => {
-    const codes = makeSchemaDeclarations(schemas, zod, { exportTypes: true }).map(({ code }) =>
-      code.slice(code.indexOf('export type')),
+  it('puts Type after the type a global type names, and says so in typeName', () => {
+    const declarations = makeSchemaDeclarations(schemas, zod, { exportTypes: true }).map(
+      ({ typeName, code }) => [typeName, code.slice(code.indexOf('export type'))],
     )
-    expect(codes).toStrictEqual([
-      'export type RecordType=z.infer<typeof RecordSchema>',
-      'export type ErrorType=z.infer<typeof ErrorSchema>',
+    expect(declarations).toStrictEqual([
+      ['RecordType', 'export type RecordType=z.infer<typeof RecordSchema>'],
+      ['ErrorType', 'export type ErrorType=z.infer<typeof ErrorSchema>'],
     ])
   })
 
