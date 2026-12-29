@@ -2194,3 +2194,75 @@ export const results = [${calls.join(',')}]
     },
   )
 })
+
+describe('a type named like another component constant (#842)', () => {
+  beforeEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+    fs.mkdirSync(tmpDir, { recursive: true })
+  })
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  })
+
+  const schemas = {
+    Foo: { type: 'object', properties: { name: { type: 'string' } } },
+    FooSchema: { type: 'object', properties: { foo: { $ref: '#/components/schemas/Foo' } } },
+  } as const
+
+  it('puts Type after the type the constant of another component names', () => {
+    expect(
+      makeSchemaDeclarations(schemas, zod, { exportTypes: true }).map(
+        ({ name, varName, fileName, code }) => [name, varName, fileName, code],
+      ),
+    ).toStrictEqual([
+      [
+        'Foo',
+        'FooSchema',
+        'foo',
+        'export const FooSchema=z.object({name:z.string().exactOptional()})\n\nexport type Foo=z.infer<typeof FooSchema>',
+      ],
+      [
+        'FooSchema',
+        'FooSchemaSchema',
+        'fooSchema',
+        'export const FooSchemaSchema=z.object({foo:FooSchema.exactOptional()})\n\nexport type FooSchemaType=z.infer<typeof FooSchemaSchema>',
+      ],
+    ])
+  })
+
+  it('numbers the name when a component has it already', () => {
+    const codes = makeSchemaDeclarations({ ...schemas, FooSchemaType: { type: 'string' } }, zod, {
+      exportTypes: true,
+    }).map(({ code }) => code.slice(code.indexOf('export type')))
+    expect(codes).toStrictEqual([
+      'export type Foo=z.infer<typeof FooSchema>',
+      'export type FooSchemaType2=z.infer<typeof FooSchemaSchema>',
+      'export type FooSchemaType=z.infer<typeof FooSchemaTypeSchema>',
+    ])
+  })
+
+  it('numbers a name the library takes when a component has it already', () => {
+    const codes = makeSchemaDeclarations(
+      { Compile: { type: 'string' }, CompileType: { type: 'integer' } },
+      typebox,
+      { exportTypes: true },
+    ).map(({ code }) => code.slice(code.indexOf('export type')))
+    expect(codes).toStrictEqual([
+      'export type CompileType2=Static<typeof CompileSchema>',
+      'export type CompileType=Static<typeof CompileTypeSchema>',
+    ])
+  })
+
+  it.each(libs)(
+    '%s: each export of the module names one declaration',
+    { timeout: 30_000 },
+    (lib) => {
+      const code = makeSchemasCode({ schemas }, makeAdapter(lib), { exportTypes: true })
+      const exported = [...code.matchAll(/export (?:const|type) (\w+)/gu)].map((m) => m[1])
+      expect(new Set(exported).size).toBe(exported.length)
+      const check = `${code}\nconst foo: Foo = {}\nconst wrapped: FooSchemaType = { foo }\nexport { wrapped }\n`
+      expect(typecheck(`${lib}-842.ts`, check)).toBe('')
+    },
+  )
+})
