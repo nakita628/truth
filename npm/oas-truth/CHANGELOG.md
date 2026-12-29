@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.32.0
+
+### Minor Changes
+
+- [#860](https://github.com/nakita628/truth/pull/860) [`d9825fd`](https://github.com/nakita628/truth/commit/d9825fd1bdb6a64f9c609c0a481483c3dc3e461d) Thanks [@nakita628](https://github.com/nakita628)! - **Breaking:** given the document's `components`, a schema's type no longer takes the name of the constant a parameter, a header or a media type is declared as. The schema `UserParamsSchema` exported its type as `UserParamsSchema`, the constant of the parameter `User`, so a host that re-exported the two modules together got TS2308. The type is now `UserParamsSchemaType`, and likewise `FooHeaderSchemaType` beside the header `Foo` and `JsonMediaTypeSchemaType` beside the media type `Json`. A schema key that spells one of those constants without its `Schema` (`UserParams`) still declares the same constant as that parameter, header or media type: the README says to name one of the two otherwise, since a reference to either is named from its key.
+
 ## 0.31.0
 
 ### Minor Changes
