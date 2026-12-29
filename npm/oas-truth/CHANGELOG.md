@@ -1,5 +1,13 @@
 # oas-truth
 
+## 0.32.1
+
+### Patch Changes
+
+- [#874](https://github.com/nakita628/truth/pull/874) [`c22106f`](https://github.com/nakita628/truth/commit/c22106f633cd1c5b5ac03f53d5b99378ef16ac00) Thanks [@nakita628](https://github.com/nakita628)! - A parameter read with a JSON `contentType` now reports text that is not JSON as an issue (Zod, Valibot, ArkType and Effect) instead of checking the raw text, so a schema that takes strings no longer lets malformed text through.
+- Updated dependencies [[`c22106f`](https://github.com/nakita628/truth/commit/c22106f633cd1c5b5ac03f53d5b99378ef16ac00)]:
+  - schema-truth@0.31.4
+
 ## 0.32.0
 
 ### Minor Changes
