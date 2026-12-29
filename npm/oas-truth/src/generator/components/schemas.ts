@@ -1,4 +1,4 @@
-import { GLOBAL_TYPE_NAMES, toIdentifierPascalCase } from 'schema-truth'
+import { GLOBAL_TYPE_NAMES, WEB_GLOBAL_TYPE_NAMES, toIdentifierPascalCase } from 'schema-truth'
 
 import type { ComponentAdapter } from '../../adapter/index.js'
 import { directionSchemas } from '../../helper/direction.js'
@@ -234,10 +234,11 @@ export function schemaImportLine(
 /**
  * The name of the type exported beside each component, by its key. It is the component's
  * identifier (`User`), unless the library's import takes that name, it is a global type of
- * TypeScript's library, which the type would hide in the module (`Record`, #846), the constant
- * of another kind has it (`ErrorResponse` of the response `Error`, #851), or another component's
- * constant has it (`FooSchema` beside the `FooSchema` of `Foo`, #842): then `Type` goes after
- * it, with a number when that is taken too, so every declaration has a name of its own.
+ * TypeScript's library or of the web platform, which the type would hide in the module
+ * (`Record`, #846; `Response`, #849), the constant of another kind has it (`ErrorResponse` of
+ * the response `Error`, #851), or another component's constant has it (`FooSchema` beside the
+ * `FooSchema` of `Foo`, #842): then `Type` goes after it, with a number when that is taken too,
+ * so every declaration has a name of its own.
  */
 function makeTypeNames(identifiers: ReadonlyMap<string, string>, reserved: readonly string[]) {
   const constants = new Set([...identifiers.values()].map((ident) => `${ident}Schema`))
@@ -344,6 +345,7 @@ export function makeSchemaDeclarations(
   const reserved = [
     ...(adapter.reservedTypeNames ?? []),
     ...GLOBAL_TYPE_NAMES,
+    ...WEB_GLOBAL_TYPE_NAMES,
     ...otherKindNames(options?.components),
   ]
   const typeNames = makeTypeNames(identifiers, reserved)

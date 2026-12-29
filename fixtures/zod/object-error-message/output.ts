@@ -42,4 +42,4 @@ export const RequestSchema = z.object({
   nullable: z.string({ error: 'bad' }).nullable().exactOptional(),
 })
 
-export type Request = z.infer<typeof RequestSchema>
+export type RequestType = z.infer<typeof RequestSchema>

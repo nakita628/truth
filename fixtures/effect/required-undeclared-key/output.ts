@@ -310,4 +310,4 @@ export const RequestSchema = Schema.Struct({
   ),
 })
 
-export type Request = typeof RequestSchema.Type
+export type RequestType = typeof RequestSchema.Type

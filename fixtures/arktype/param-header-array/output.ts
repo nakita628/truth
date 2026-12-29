@@ -21,4 +21,4 @@ export const HeadersSchema = type({
   ),
 })
 
-export type Headers = typeof HeadersSchema.infer
+export type HeadersType = typeof HeadersSchema.infer
