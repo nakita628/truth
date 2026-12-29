@@ -53,6 +53,17 @@ export function withoutParameterSerialization(options: EmitOptions | undefined) 
 }
 
 /**
+ * The options a document's definitions are emitted with, the root's own definition aside.
+ * Under a root whose text is a JSON document, a definition is reached only from inside the
+ * JSON value, so it is emitted as the nodes under the root are: with no reader and no string
+ * wire. It was emitted with the root's options, and read each value as JSON text again
+ * (#876).
+ */
+export function definitionEmitOptions<T extends EmitOptions>(options: T) {
+  return isJsonMediaType(options.contentType) ? withoutParameterSerialization(options) : options
+}
+
+/**
  * The emit options of one property, when that property carries its own serialization
  * (`x-style` / `x-explode` / `x-allowEmptyValue`, or `options.properties`, which also gives
  * a property its `contentType`). `undefined` when it does not, so the caller keeps the

@@ -52,6 +52,7 @@ import { RequestSchema as KeywordOwnIssues } from '../keyword-own-issues/output.
 import { RequestSchema as TupleItemsMessage } from '../tuple-items-message/output.ts'
 import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/output.ts'
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
+import { FilterSchema as ParamJsonContentDefs } from '../param-json-content-defs/output.ts'
 import { QuerySchema as ParamJsonContentText } from '../param-json-content-text/output.ts'
 import { FormatsSchema as StringFormats } from '../string-formats/output.ts'
 import { QuerySchema as WireQuery } from '../wire-query/output.ts'
@@ -2618,5 +2619,19 @@ describe('param-json-content-text: text that is not JSON is an issue, never the 
 
   it.each(['abc', '', '{', '123'])('rejects %j', (value) => {
     expect(ParamJsonContentText.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('param-json-content-defs: a definition reads the JSON value, not text (#876)', () => {
+  it.each<[string, unknown]>([
+    ['{"name":"abc"}', { name: 'abc' }],
+    ['{"name":"123"}', { name: '123' }],
+    ['{"count":5}', { count: 5 }],
+  ])('reads %s', (text, expected) => {
+    expect(ParamJsonContentDefs.parse(text)).toStrictEqual(expected)
+  })
+
+  it.each(['{"count":"5"}', '{"name":1}', 'abc'])('rejects %j', (value) => {
+    expect(ParamJsonContentDefs.safeParse(value).success).toBe(false)
   })
 })

@@ -1267,3 +1267,43 @@ export const NodeSchema: v.GenericSchema<unknown, Node> = v.object({first:NodeSc
     expect(schemaToValibot(schema, options)).toBe(expected)
   })
 })
+
+// Under a root read as JSON, a definition is reached from inside the JSON value only, and read
+// each value as JSON text again: `"abc"` was refused, and `"5"` read as `5` (#876).
+describe('#876: a definition under a root read as JSON reads no text', () => {
+  const options: GenerateOptions = {
+    exportType: false,
+    paramIn: 'query',
+    contentType: 'application/json',
+  }
+
+  it.concurrent.each<[string, JSONSchema, string]>([
+    [
+      'a definition a property refers to',
+      {
+        title: 'Filter',
+        type: 'object',
+        properties: { name: { $ref: '#/$defs/Name' }, count: { $ref: '#/$defs/Count' } },
+        $defs: { Name: { type: 'string' }, Count: { type: 'integer' } },
+      },
+      `import * as v from 'valibot'
+
+const CountSchema = v.pipe(v.number(),v.integer())
+
+const NameSchema = v.string()
+
+export const FilterSchema = v.pipe(v.unknown(),v.rawTransform(({dataset,addIssue,NEVER})=>{const input=dataset.value;if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{addIssue({message:'Invalid JSON'});return NEVER}}),v.object({name:v.exactOptional(NameSchema),count:v.exactOptional(CountSchema)}))`,
+    ],
+    [
+      'the definition a root that is a reference names',
+      { title: 'Word', $ref: '#/$defs/Name', $defs: { Name: { type: 'string' } } },
+      `import * as v from 'valibot'
+
+const NameSchema = v.string()
+
+export const WordSchema = v.pipe(v.unknown(),v.rawTransform(({dataset,addIssue,NEVER})=>{const input=dataset.value;if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{addIssue({message:'Invalid JSON'});return NEVER}}),NameSchema)`,
+    ],
+  ])('%s', (_, schema, expected) => {
+    expect(schemaToValibot(schema, options)).toBe(expected)
+  })
+})

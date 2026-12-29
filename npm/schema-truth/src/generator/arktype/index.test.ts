@@ -1265,3 +1265,41 @@ const types = scope({TreeSchema:"TreeSchema[]"}).export()
 export const TreeSchema = types.TreeSchema`)
   })
 })
+
+// Under a root read as JSON, a definition is reached from inside the JSON value only, and read
+// each value as JSON text again: `"abc"` was refused, and `"5"` read as `5` (#876).
+describe('#876: a definition under a root read as JSON reads no text', () => {
+  const options: GenerateOptions = {
+    exportType: false,
+    paramIn: 'query',
+    contentType: 'application/json',
+  }
+
+  it.concurrent.each<[string, JSONSchema, string]>([
+    [
+      'a definition a property refers to',
+      {
+        title: 'Filter',
+        type: 'object',
+        properties: { name: { $ref: '#/$defs/Name' }, count: { $ref: '#/$defs/Count' } },
+        $defs: { Name: { type: 'string' }, Count: { type: 'integer' } },
+      },
+      `import { scope } from "arktype"
+
+const types = scope({CountSchema:"number.integer",NameSchema:"string",FilterSchema:[["unknown","=>",(data,ctx)=>{if(typeof data!=='string')return data;try{return globalThis.JSON.parse(data)}catch{return ctx.error("JSON text")}}],"|>",[{"name?":"NameSchema","count?":"CountSchema"},"&",["object",":",(data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")]]]}).export()
+
+export const FilterSchema = types.FilterSchema`,
+    ],
+    [
+      'the definition a root that is a reference names',
+      { title: 'Word', $ref: '#/$defs/Name', $defs: { Name: { type: 'string' } } },
+      `import { scope } from "arktype"
+
+const types = scope({NameSchema:"string",WordSchema:[["unknown","=>",(data,ctx)=>{if(typeof data!=='string')return data;try{return globalThis.JSON.parse(data)}catch{return ctx.error("JSON text")}}],"|>","NameSchema"]}).export()
+
+export const WordSchema = types.WordSchema`,
+    ],
+  ])('%s', (_, schema, expected) => {
+    expect(schemaToArktype(schema, options)).toBe(expected)
+  })
+})
