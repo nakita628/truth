@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import { makeAdapter } from '../../adapter/index.js'
 import type { Components } from '../../openapi/index.js'
+import { makeHeadersDeclarations } from './headers.js'
+import { makeMediaTypesDeclarations } from './media-types.js'
 import { makeParametersCode, makeParametersDeclarations } from './parameters.js'
+import { makeSchemaDeclarations } from './schemas.js'
 
 const zod = makeAdapter('zod')
 const valibot = makeAdapter('valibot')
@@ -696,5 +699,102 @@ describe('a parameter whose schema carries definitions', () => {
 
 export const InlineParamsSchema=z.stringbool();export const NamedParamsSchema=z.stringbool();export const BesideParamsSchema=z.stringbool()
 `)
+  })
+})
+
+// The type of a schema `UserParamsSchema` shared its name with the constant the parameter `User`
+// is declared as: a host that writes each kind to a module of its own and re-exports them
+// together got TS2308 for the name both modules export (#856).
+describe("a schema's type named like the constant of a parameter, header or media type (#856)", () => {
+  const components = {
+    schemas: {
+      UserParamsSchema: { type: 'object', properties: { id: { type: 'string' } } },
+      FooHeaderSchema: { type: 'string' },
+      JsonMediaTypeSchema: { type: 'integer' },
+    },
+    parameters: { User: { name: 'user', in: 'query', schema: { type: 'string' } } },
+    headers: { Foo: { schema: { type: 'string' } } },
+    mediaTypes: { Json: { schema: { type: 'object' } } },
+  } as unknown as Components
+  const schemas = components.schemas ?? {}
+
+  it('puts Type after the type the constant of one of those kinds names', () => {
+    expect(
+      makeSchemaDeclarations(schemas, zod, { exportTypes: true, components }).map(
+        ({ typeName }) => typeName,
+      ),
+    ).toStrictEqual(['UserParamsSchemaType', 'FooHeaderSchemaType', 'JsonMediaTypeSchemaType'])
+  })
+
+  it('keeps the name of an entry that its kind leaves out', () => {
+    const left = {
+      schemas: {
+        MissingParamsSchema: { type: 'string' },
+        RefHeaderSchema: { type: 'string' },
+        RefMediaTypeSchema: { type: 'string' },
+        BareMediaTypeSchema: { type: 'string' },
+      },
+      parameters: { Missing: { $ref: '#/components/parameters/Nowhere' } },
+      headers: { Ref: { $ref: '#/components/headers/Shared' }, Shared: { schema: {} } },
+      mediaTypes: { Ref: { $ref: '#/components/mediaTypes/Bare' }, Bare: {} },
+    } as unknown as Components
+    expect(
+      makeSchemaDeclarations(left.schemas ?? {}, zod, { exportTypes: true, components: left }).map(
+        ({ typeName }) => typeName,
+      ),
+    ).toStrictEqual([
+      'MissingParamsSchema',
+      'RefHeaderSchema',
+      'RefMediaTypeSchema',
+      'BareMediaTypeSchema',
+    ])
+  })
+
+  it('reads an entry that is not an object, as YAML gives for an empty one', () => {
+    const empty = {
+      schemas: { NilHeaderSchema: { type: 'string' }, NilMediaTypeSchema: { type: 'string' } },
+      headers: { Nil: null },
+      mediaTypes: { Nil: null },
+      callbacks: { Nil: null },
+    } as unknown as Components
+    expect(
+      makeSchemaDeclarations(empty.schemas ?? {}, zod, {
+        exportTypes: true,
+        components: empty,
+      }).map(({ typeName }) => typeName),
+    ).toStrictEqual(['NilHeaderSchema', 'NilMediaTypeSchema'])
+  })
+
+  it.each([
+    ['zod', zod],
+    ['valibot', valibot],
+    ['arktype', arktype],
+    ['effect', effect],
+  ] as const)('%s: each name the kinds export is exported once', (_, adapter) => {
+    const options = { exportTypes: true, components }
+    const codes = [
+      ...makeSchemaDeclarations(schemas, adapter, options),
+      ...makeParametersDeclarations(components, adapter, options),
+      ...makeHeadersDeclarations(components, adapter, options),
+      ...makeMediaTypesDeclarations(components, adapter, options),
+    ].map(({ code }) => code)
+    const exported = codes.flatMap((code) =>
+      [...code.matchAll(/export (?:const|type) (\w+)/gu)].map((m) => m[1]),
+    )
+    expect(exported).toStrictEqual([
+      'UserParamsSchemaSchema',
+      'UserParamsSchemaType',
+      'FooHeaderSchemaSchema',
+      'FooHeaderSchemaType',
+      'JsonMediaTypeSchemaSchema',
+      'JsonMediaTypeSchemaType',
+      'UserParamsSchema',
+      'UserParams',
+      'FooHeaderSchema',
+      'FooHeader',
+      'JsonMediaTypeSchema',
+      'JsonMediaType',
+    ])
+    expect(new Set(exported).size).toBe(exported.length)
   })
 })

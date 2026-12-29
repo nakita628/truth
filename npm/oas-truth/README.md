@@ -138,10 +138,14 @@ the web platform's that a browser and Node.js both declare, which the type would
 (`RecordType`, `ErrorType`, `ResponseType`, `EventType`), and a schema key that another schema's
 constant is named (`FooSchemaType` beside `Foo`'s `FooSchema`), with a number when that name is
 taken too. Given the document's `components` in its options, as `makeSchemasCode` passes them, a
-schema key that the constant of a response, a request body, an example, a link, a callback, a path
-item or a security scheme spells gets `Type` too (`ErrorResponseType` beside the response `Error`'s
-`ErrorResponse`), so a host that writes each kind to a module of its own can re-export them
-together.
+schema key that the constant of another kind spells gets `Type` too (`ErrorResponseType` beside
+the response `Error`'s `ErrorResponse`, `UserParamsSchemaType` beside the parameter `User`'s
+`UserParamsSchema`), so a host that writes each kind to a module of its own can re-export them
+together. A schema key that spells a parameter's, a header's or a media type's constant without its
+`Schema` (`UserParams` beside the parameter `User`) gives the schema that same constant, and the
+two clash: name one of them otherwise in the document. Neither is renamed, as a reference to
+either one is named from its key (`resolveOpenAPIRef` gives `UserParamsSchema` for both
+`#/components/schemas/UserParams` and `#/components/parameters/User`).
 
 Recursive `$ref` cycles write the type out so the const can be annotated (`z.ZodType<Node>`,
 `v.GenericSchema<Node>`, `Schema.Codec<Node, unknown>`), under the key's name: with
