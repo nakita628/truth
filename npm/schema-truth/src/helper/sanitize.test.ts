@@ -32,7 +32,7 @@ describe('sanitizeSchema', () => {
       minimum: 0,
       exclusiveMaximum: true,
       multipleOf: 2,
-      enum: [0, 2, null],
+      enum: [0, 2, null, { a: [1] }],
       default: 'any value',
       const: { a: [1] },
     }

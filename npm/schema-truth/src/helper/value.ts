@@ -1,3 +1,4 @@
+import { isPlainObject } from '../guard/index.js'
 import { quotedOwnKey } from '../utils/index.js'
 import { bigintValueLiteral } from './bigint.js'
 
@@ -89,4 +90,31 @@ export function deepEqualExpression(value: unknown, subject: string): string {
     ].join('&&')
   }
   return `${subject}===${value === null ? 'null' : jsLiteral(value)}`
+}
+
+/**
+ * Whether two JSON values are equal as JSON Schema's `const` and `enum` compare them: an
+ * object regardless of its key order, an array item by item (#865). A value with `toJSON`
+ * (a YAML timestamp read as a `Date`) is compared as the JSON it writes, as `jsonLiteral`
+ * emits it.
+ */
+export function isJsonEqual(left: unknown, right: unknown): boolean {
+  if (hasToJSON(left)) return isJsonEqual(left.toJSON(), right)
+  if (hasToJSON(right)) return isJsonEqual(left, right.toJSON())
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return (
+      Array.isArray(left) &&
+      Array.isArray(right) &&
+      left.length === right.length &&
+      left.every((item, i) => isJsonEqual(item, right[i]))
+    )
+  }
+  if (isPlainObject(left) && isPlainObject(right)) {
+    const keys = Object.keys(left)
+    return (
+      keys.length === Object.keys(right).length &&
+      keys.every((key) => Object.hasOwn(right, key) && isJsonEqual(left[key], right[key]))
+    )
+  }
+  return left === right
 }
