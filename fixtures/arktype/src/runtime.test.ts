@@ -128,6 +128,7 @@ import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/out
 import { FilterSchema as ParamDeepObjectFilter } from '../param-deep-object/output.ts'
 import { RequestSchema as ObjectDefaultKeys } from '../object-default-keys/output.ts'
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
+import { QuerySchema as ParamJsonContentText } from '../param-json-content-text/output.ts'
 import { OrderSchema as SplitNestedOrder } from '../split-nested/output.ts'
 import { PostSchema as WrappedDefinitions } from '../scope-wrapped-definitions/output.ts'
 import { UserSchema as SplitRefsUser } from '../split-refs/output.ts'
@@ -2989,5 +2990,15 @@ describe('wire-union-keywords: a keyword beside a union checks the value the uni
 
   it.each([{ count: '9' }, { count: '0' }, { rank: '6' }, { code: 'abcd' }, { level: '9' }])('rejects %j', (value) => {
     expect(!(WireUnionKeywords(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('param-json-content-text: text that is not JSON is an issue, never the value checked (#872)', () => {
+  it('reads the JSON text of a string', () => {
+    expect(ParamJsonContentText('"abc"')).toBe('abc')
+  })
+
+  it.each(['abc', '', '{', '123'])('rejects %j', (value) => {
+    expect(!(ParamJsonContentText(value) instanceof type.errors)).toBe(false)
   })
 })

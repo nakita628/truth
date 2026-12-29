@@ -1518,7 +1518,7 @@ describe('valibot contains / minContains / maxContains', () => {
       [
         { type: 'object', properties: { id: { type: 'integer' } } },
         { paramIn: 'query', contentType: 'application/json' },
-        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{id:{type:"integer"}}}),v.transform((input)=>{if(typeof input!==\'string\')return input;try{return globalThis.JSON.parse(input)}catch{return input}}),v.object({id:v.exactOptional(v.pipe(v.number(),v.integer()))}))',
+        'v.pipe(v.unknown(),v.metadata({type:"object",properties:{id:{type:"integer"}}}),v.rawTransform(({dataset,addIssue,NEVER})=>{const input=dataset.value;if(typeof input!==\'string\')return input;try{return globalThis.JSON.parse(input)}catch{addIssue({message:\'Invalid JSON\'});return NEVER}}),v.object({id:v.exactOptional(v.pipe(v.number(),v.integer()))}))',
       ],
       // A property given by JSON content is read as the document it holds, the others from text.
       [
@@ -1531,7 +1531,7 @@ describe('valibot contains / minContains / maxContains', () => {
           },
         },
         { paramIn: 'query', properties: { filter: { contentType: 'application/json' } } },
-        `v.object({filter:v.pipe(v.unknown(),v.metadata({type:"object",properties:{id:{type:"integer"}}}),v.transform((input)=>{if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{return input}}),v.object({id:v.exactOptional(v.pipe(v.number(),v.integer()))})),page:v.exactOptional(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger()))})`,
+        `v.object({filter:v.pipe(v.unknown(),v.metadata({type:"object",properties:{id:{type:"integer"}}}),v.rawTransform(({dataset,addIssue,NEVER})=>{const input=dataset.value;if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{addIssue({message:'Invalid JSON'});return NEVER}}),v.object({id:v.exactOptional(v.pipe(v.number(),v.integer()))})),page:v.exactOptional(v.pipe(v.string(),v.regex(/^-?(?:0|[1-9]\\d*)$/),v.metadata({type:'integer'}),v.transform((input)=>globalThis.Number(input)),v.number(),v.safeInteger()))})`,
       ],
       [
         { type: 'string' },

@@ -41,6 +41,7 @@ import {
   soleKeyword,
   splitMemberNots,
   valueListLiteral,
+  jsonTextBody,
   parameterReaders,
   refTarget,
   regexSource,
@@ -1133,7 +1134,8 @@ export function effect(
   // The parameter's serialization reads the root's text; the nodes under it see none.
   if (hasParameterSerialization(options)) {
     const inner = effect(schema, rootName, isEffect, withoutParameterSerialization(options))
-    return effectPreprocess(parameterReaders(schema, options, 'input'), inner)
+    const jsonReader = `Schema.decodeTo(Schema.Unknown,SchemaTransformation.transformEffect<unknown,unknown>({decode:(input)=>${jsonTextBody('input', "return Effect.fail(new SchemaIssue.InvalidValue({message:'Invalid JSON'},input))", (value) => `Effect.succeed(${value})`)},encode:(output)=>Effect.succeed(output)}))`
+    return effectPreprocess(parameterReaders(schema, options, 'input', jsonReader), inner)
   }
   return node(schema)
 }

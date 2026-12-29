@@ -1374,7 +1374,7 @@ export const OrderSchema = z.object({list:z.preprocess((val)=>(val===undefined||
 
 const OrderSchemaSchema = z.string()
 
-export const OrderSchema = z.object({order:z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},OrderSchemaSchema)})`,
+export const OrderSchema = z.object({order:z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},OrderSchemaSchema)})`,
     ],
     [
       'inside a not',

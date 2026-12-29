@@ -1366,11 +1366,11 @@ export const OrderSchema = Schema.Struct({list:Schema.Unknown.pipe(Schema.decode
         paramIn: 'query',
         properties: { order: { contentType: 'application/json' } },
       },
-      `import { Schema, SchemaTransformation } from "effect"
+      `import { Effect, Schema, SchemaIssue, SchemaTransformation } from "effect"
 
 const OrderSchemaSchema = Schema.String
 
-export const OrderSchema = Schema.Struct({order:Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return input;try{return globalThis.JSON.parse(input)}catch{return input}},encode:(output)=>output})),Schema.decodeTo(OrderSchemaSchema))})`,
+export const OrderSchema = Schema.Struct({order:Schema.Unknown.pipe(Schema.decodeTo(Schema.Unknown,SchemaTransformation.transformEffect<unknown,unknown>({decode:(input)=>{if(typeof input!=='string')return Effect.succeed(input);try{return Effect.succeed(globalThis.JSON.parse(input))}catch{return Effect.fail(new SchemaIssue.InvalidValue({message:'Invalid JSON'},input))}},encode:(output)=>Effect.succeed(output)})),Schema.decodeTo(OrderSchemaSchema))})`,
     ],
     [
       'on a cycle, in its type as well,',

@@ -44,6 +44,7 @@ import {
   notPredicate,
   soleKeyword,
   valueListLiteral,
+  jsonTextBody,
   parameterReaders,
   refTarget,
   regexSource,
@@ -141,13 +142,18 @@ export function valibot(
     return `v.pipe(${inner},${actions.join(',')})`
   }
 
+  /** A reader as a pipe item: an arrow is a `v.transform`, and a pipe item (the JSON reader, which can fail) is kept. */
+  function transformItem(reader: string) {
+    return reader.startsWith('v.') ? reader : `v.transform(${reader})`
+  }
+
   /**
    * `inner` read after `readers`, each a `(input) => ...` arrow over the raw value, in one
    * pipe: a schema may follow a transform, so an inner pipe is opened rather than nested.
    */
   function preprocess(readers: readonly string[], inner: string) {
     if (readers.length === 0) return inner
-    return prependPipe(['v.unknown()', ...readers.map((reader) => `v.transform(${reader})`)], inner)
+    return prependPipe(['v.unknown()', ...readers.map(transformItem)], inner)
   }
 
   /** The pipe items reading the boolean spellings of the wire into a boolean, as `z.stringbool()` reads them. */
@@ -947,7 +953,12 @@ export function valibot(
   // The parameter's serialization reads the root's text; the nodes under it see none.
   if (hasParameterSerialization(options)) {
     const inner = valibot(schema, rootName, isValibot, withoutParameterSerialization(options))
-    const readers = parameterReaders(schema, options, 'input')
+    const readers = parameterReaders(
+      schema,
+      options,
+      'input',
+      `v.rawTransform(({dataset,addIssue,NEVER})=>{const input=dataset.value;${jsonTextBody('input', "addIssue({message:'Invalid JSON'});return NEVER").slice(1)})`,
+    )
     // The readers are transforms, where an input-side JSON Schema converter stops, so the
     // spec's own schema goes ahead of them.
     const document =
@@ -962,10 +973,7 @@ export function valibot(
     const body = inner.startsWith(ownDocument)
       ? `v.pipe(${lead},${inner.slice(ownDocument.length)}`
       : inner
-    return prependPipe(
-      ['v.unknown()', metadata, ...readers.map((reader) => `v.transform(${reader})`)],
-      body,
-    )
+    return prependPipe(['v.unknown()', metadata, ...readers.map(transformItem)], body)
   }
   return node(schema)
 }

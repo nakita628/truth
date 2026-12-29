@@ -1,18 +1,18 @@
-import { Schema, SchemaTransformation } from 'effect'
+import { Effect, Schema, SchemaIssue, SchemaTransformation } from 'effect'
 
 export const PayloadSchema = Schema.Unknown.pipe(
   Schema.decodeTo(
     Schema.Unknown,
-    SchemaTransformation.transform<unknown, unknown>({
+    SchemaTransformation.transformEffect<unknown, unknown>({
       decode: (input) => {
-        if (typeof input !== 'string') return input
+        if (typeof input !== 'string') return Effect.succeed(input)
         try {
-          return globalThis.JSON.parse(input)
+          return Effect.succeed(globalThis.JSON.parse(input))
         } catch {
-          return input
+          return Effect.fail(new SchemaIssue.InvalidValue({ message: 'Invalid JSON' }, input))
         }
       },
-      encode: (output) => output,
+      encode: (output) => Effect.succeed(output),
     }),
   ),
   Schema.decodeTo(

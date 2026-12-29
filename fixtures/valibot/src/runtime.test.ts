@@ -114,6 +114,7 @@ import { FormatsSchema as StringFormats } from '../string-formats/output.ts'
 import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/output.ts'
 import { FilterSchema as ParamDeepObjectFilter } from '../param-deep-object/output.ts'
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
+import { QuerySchema as ParamJsonContentText } from '../param-json-content-text/output.ts'
 import { ShadowedSchema as UnevaluatedShadowed } from '../unevaluated-shadowed/output.ts'
 import { OwnKeysSchema as DependentOwnKeys } from '../dependent-own-keys/output.ts'
 import { KeyChecksSchema as KeyChecks } from '../object-key-keywords/output.ts'
@@ -3202,5 +3203,15 @@ describe('const-beside-enum: a const holds only where the enum beside it lists i
 
   it.each([{ listed: 3 }, { unlisted: 1 }, { unlisted: 2 }, { reordered: { a: 1 } }])('rejects %j', (value) => {
     expect(v.safeParse(ConstBesideEnum, value).success).toBe(false)
+  })
+})
+
+describe('param-json-content-text: text that is not JSON is an issue, never the value checked (#872)', () => {
+  it('reads the JSON text of a string', () => {
+    expect(v.parse(ParamJsonContentText, '"abc"')).toBe('abc')
+  })
+
+  it.each(['abc', '', '{', '123'])('rejects %j', (value) => {
+    expect(v.safeParse(ParamJsonContentText, value).success).toBe(false)
   })
 })

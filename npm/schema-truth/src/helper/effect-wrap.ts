@@ -43,9 +43,11 @@ export type EffectWrapOptions = CodeExtensionOptions & {
 /** `inner` read after `reader`, a `(input) => ...` arrow over the raw value. */
 export function effectPreprocess(readers: readonly string[], inner: string) {
   if (readers.length === 0) return inner
-  const steps = readers.map(
-    (reader) =>
-      `Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:${reader},encode:(output)=>output}))`,
+  // A reader written as its own step (the JSON one, which can fail) is kept as it is.
+  const steps = readers.map((reader) =>
+    reader.startsWith('Schema.decodeTo(')
+      ? reader
+      : `Schema.decodeTo(Schema.Unknown,SchemaTransformation.transform<unknown,unknown>({decode:${reader},encode:(output)=>output}))`,
   )
   return `Schema.Unknown.pipe(${steps.join(',')},Schema.decodeTo(${inner}))`
 }

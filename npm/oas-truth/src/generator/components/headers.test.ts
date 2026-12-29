@@ -217,7 +217,7 @@ describe('inline schemas left over from the #157 review (#158)', () => {
     expect(code.startsWith('export const MetaHeaderSchema=')).toBe(true)
     // The header's text is JSON, parsed before the object check.
     expect(code).toBe(
-      "export const MetaHeaderSchema=z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({a:z.string().exactOptional()}))",
+      "export const MetaHeaderSchema=z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},z.object({a:z.string().exactOptional()}))",
     )
   })
 })
@@ -344,7 +344,7 @@ describe('a header given by content named from components.mediaTypes (#246)', ()
     const code = makeHeadersDeclarations(components, zod)[0]?.code ?? ''
     expect(code.startsWith('export const MetaHeaderSchema=')).toBe(true)
     expect(code).toBe(
-      "export const MetaHeaderSchema=z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({a:z.string().exactOptional()}))",
+      "export const MetaHeaderSchema=z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},z.object({a:z.string().exactOptional()}))",
     )
   })
 
@@ -370,7 +370,7 @@ describe('a content $ref with percent-encoding (#300 review)', () => {
       },
     } as unknown as Components
     expect(makeHeadersDeclarations(components, zod)[0]?.code).toBe(
-      "export const MetaHeaderSchema=z.preprocess((val)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{return val}},z.object({}))",
+      "export const MetaHeaderSchema=z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},z.object({}))",
     )
   })
 })

@@ -116,6 +116,7 @@ import { FormatsSchema as StringFormats } from '../string-formats/output.ts'
 import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/output.ts'
 import { FilterSchema as ParamDeepObjectFilter } from '../param-deep-object/output.ts'
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
+import { QuerySchema as ParamJsonContentText } from '../param-json-content-text/output.ts'
 import { ShadowedSchema as UnevaluatedShadowed } from '../unevaluated-shadowed/output.ts'
 import { OwnKeysSchema as DependentOwnKeys } from '../dependent-own-keys/output.ts'
 import { KeyChecksSchema as KeyChecks } from '../object-key-keywords/output.ts'
@@ -2395,5 +2396,15 @@ describe('wire-union-keywords: a keyword beside a union checks the value the uni
 
   it.each([{ count: '9' }, { count: '0' }, { rank: '6' }, { code: 'abcd' }, { level: '9' }])('rejects %j', (value) => {
     expect(Schema.decodeUnknownResult(WireUnionKeywords)(value)._tag === 'Success').toBe(false)
+  })
+})
+
+describe('param-json-content-text: text that is not JSON is an issue, never the value checked (#872)', () => {
+  it('reads the JSON text of a string', () => {
+    expect(Schema.decodeUnknownSync(ParamJsonContentText)('"abc"')).toBe('abc')
+  })
+
+  it.each(['abc', '', '{', '123'])('rejects %j', (value) => {
+    expect(Result.isSuccess(decode(ParamJsonContentText, value))).toBe(false)
   })
 })
