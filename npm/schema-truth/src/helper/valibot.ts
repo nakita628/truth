@@ -1,6 +1,7 @@
 import { INTEGER_TEXT_PATTERN, NUMBER_RANGES } from '../constants/index.js'
 import type { JSONSchema } from '../parser/index.js'
 import { ownValue } from '../utils/index.js'
+import { isTypelessMember } from './all-of.js'
 import type { BigintSchema } from './bigint.js'
 import { regexSource } from './format.js'
 import { valibotErrorPart } from './message.js'
@@ -150,12 +151,18 @@ export function valibotWireNumberMetadata(
 }
 
 /**
- * A member of an intersection, with a member that only checks the value built on `v.unknown()`
- * in place of `v.any()`. TypeScript reads `T & any` as `any`, so the intersection gave its type
- * up for any keyword checked beside a combinator or a `$ref`; `T & unknown` is `T` (#847).
+ * `code`, the member `member` of an intersection, built on `v.unknown()` in place of `v.any()`
+ * where the member says nothing of the value's type (`isTypelessMember`), and typed as
+ * `v.GenericSchema<unknown>` where a wrapper stands around it (`v.nullable`). TypeScript reads
+ * `T & any` as `any`, so the intersection gave its type up for any keyword checked beside a
+ * combinator or a `$ref`; `T & unknown` is `T` (#847).
  */
-export function valibotIntersectionMember(member: string) {
-  if (member === 'v.any()') return 'v.unknown()'
+export function valibotIntersectionMember(code: string, member: JSONSchema | undefined) {
+  if (member === undefined || !isTypelessMember(member)) return code
+  if (code === 'v.any()') return 'v.unknown()'
   const checked = 'v.pipe(v.any(),'
-  return member.startsWith(checked) ? `v.pipe(v.unknown(),${member.slice(checked.length)}` : member
+  if (code.startsWith(checked)) return `v.pipe(v.unknown(),${code.slice(checked.length)}`
+  // A `not` is a custom schema of `unknown` already.
+  if (code.startsWith('v.custom<unknown>(')) return code
+  return `${code} as v.GenericSchema<unknown>`
 }

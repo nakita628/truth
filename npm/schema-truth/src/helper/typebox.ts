@@ -1,6 +1,7 @@
 import { NUMBER_RANGES } from '../constants/index.js'
 import type { TypeboxOptions } from '../options/index.js'
 import type { JSONSchema } from '../parser/index.js'
+import { isTypelessMember } from './all-of.js'
 
 /**
  * Options for a nested TypeBox node: the same as `options` but without a
@@ -152,17 +153,23 @@ export function typeboxNumericOptions(
 }
 
 /**
- * A member of an intersection, with a member that only checks the value typed `unknown` in place
- * of `any`. TypeScript reads `T & any` as `any`, so the intersection gave its type up for any
- * keyword checked beside a combinator or a `$ref`; `T & unknown` is `T` (#847).
+ * `code`, the member `member` of an intersection, typed `unknown` in place of `any` where the
+ * member says nothing of the value's type (`isTypelessMember`): `Type.Unknown` for `Type.Any`,
+ * `Type.Unsafe<unknown>` for `Type.Unsafe<any>`, and around any other code, such as a wrapper
+ * (`Type.Readonly`, a nullable union). TypeScript reads `T & any` as `any`, so the intersection
+ * gave its type up for any keyword checked beside a combinator or a `$ref`; `T & unknown` is
+ * `T` (#847).
  */
-export function typeboxIntersectionMember(member: string) {
-  if (member === 'Type.Any()') return 'Type.Unknown()'
+export function typeboxIntersectionMember(code: string, member: JSONSchema | undefined) {
+  if (member === undefined || !isTypelessMember(member)) return code
+  const any = 'Type.Any('
+  if (code.startsWith(any)) return `Type.Unknown(${code.slice(any.length)}`
   const checked = 'Type.Unsafe<any>('
-  if (member.startsWith(checked)) return `Type.Unsafe<unknown>(${member.slice(checked.length)}`
+  if (code.startsWith(checked)) return `Type.Unsafe<unknown>(${code.slice(checked.length)}`
   // A condition on a node with no type intersects any value with it.
   const conditioned = 'Type.Intersect([Type.Any(),'
-  return member.startsWith(conditioned)
-    ? `Type.Intersect([Type.Unknown(),${member.slice(conditioned.length)}`
-    : member
+  if (code.startsWith(conditioned)) {
+    return `Type.Intersect([Type.Unknown(),${code.slice(conditioned.length)}`
+  }
+  return `Type.Unsafe<unknown>(${code})`
 }

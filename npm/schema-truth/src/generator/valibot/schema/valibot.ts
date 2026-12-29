@@ -635,7 +635,7 @@ export function valibot(
       const intersected =
         schemas.length === 1 && schemas[0] !== undefined
           ? schemas[0]
-          : `v.intersect([${schemas.map(valibotIntersectionMember).join(',')}])`
+          : `v.intersect([${schemas.map((code, index) => valibotIntersectionMember(code, members[index])).join(',')}])`
       const allOfMessage = current['x-allOf-message']
       const baseResult = allOfMessage
         ? (() => {

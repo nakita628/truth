@@ -21,6 +21,32 @@ import { isWithinTypes } from './sanitize.js'
 import type { SchemaDefinitions } from './schema.js'
 import { TYPED_KEYWORDS } from './untyped.js'
 
+/** The keywords of an `allOf` member that give the value a type, or read it into one. */
+const TYPED_MEMBER_KEYS: ReadonlySet<string> = new Set([
+  'type',
+  '$ref',
+  'anyOf',
+  'oneOf',
+  'allOf',
+  'properties',
+  'additionalProperties',
+  'const',
+  'enum',
+])
+
+/**
+ * Whether an `allOf` member says nothing of the value's type: it checks the value (keywords, a
+ * check of an object or a list, a `not`, a condition) or describes it, and a target writes it on
+ * any value. An extension other than a message, such as code a host writes or a brand, may give
+ * it a type, and keeps it out. In an intersection such a member is typed `unknown`: TypeScript
+ * reads `T & any` as `any` (#847).
+ */
+export function isTypelessMember(member: JSONSchema) {
+  return Object.keys(member).every(
+    (key) => !TYPED_MEMBER_KEYS.has(key) && (!key.startsWith('x-') || key.endsWith('-message')),
+  )
+}
+
 /**
  * An `allOf` member that only carries keywords (`{ minimum: 5 }`, `{ maxLength: 10 }`).
  *

@@ -2220,12 +2220,51 @@ describe('a keyword beside a combinator or a $ref keeps the type (#847)', () => 
     Listed: { allOf: [{ $ref: '#/components/schemas/Tags' }], minItems: 1 },
     Named: { $ref: '#/components/schemas/Pet', required: ['name'] },
     Either: { anyOf: [{ type: 'integer' }, { type: 'string' }], maximum: 5 },
+    Excluded: { allOf: [{ $ref: '#/components/schemas/Count' }, { not: { const: 3 } }] },
+    Described: { allOf: [{ $ref: '#/components/schemas/Pet' }, { description: 'a pet' }] },
+    Capped: { allOf: [{ $ref: '#/components/schemas/Count' }, { maximum: 5, nullable: true }] },
+    // A member with a combinator that gives another value than it was sent (a default) reads
+    // the value into the combinator's type behind a check, and keeps that type.
+    Joined: {
+      allOf: [
+        {
+          type: 'object',
+          required: ['a'],
+          anyOf: [{ type: 'object', properties: { n: { type: 'string', default: 'x' } } }],
+        },
+        { type: 'object', properties: { b: { type: 'number' } } },
+      ],
+    },
   } as const
 
   it.each(libs)('%s: infers the type the keyword stands beside', { timeout: 30_000 }, (lib) => {
     const code = makeSchemasCode({ schemas }, makeAdapter(lib), { exportTypes: true })
-    const check = `${code}\ntype IsAny<T> = 0 extends 1 & T ? true : false\nconst typed: [IsAny<Limited>, IsAny<Listed>, IsAny<Named>, IsAny<Either>] = [false, false, false, false]\nexport { typed }\n`
+    const check = `${code}\ntype IsAny<T> = 0 extends 1 & T ? true : false\nconst typed: [IsAny<Limited>, IsAny<Listed>, IsAny<Named>, IsAny<Either>, IsAny<Excluded>, IsAny<Described>, IsAny<Capped>, 'n' extends keyof Joined ? true : false] = [false, false, false, false, false, false, false, true]\nexport { typed }\n`
     expect(typecheck(`${lib}-847.ts`, check)).toBe('')
+  })
+
+  // Code a host writes on a member reads the value as the library hands it over: it is left as
+  // it is, and the member with it.
+  it('valibot: leaves a member with code of its own as it is', { timeout: 30_000 }, () => {
+    const code = makeSchemasCode(
+      {
+        schemas: {
+          Range: {
+            type: 'object',
+            properties: { min: { type: 'number' }, max: { type: 'number' } },
+          },
+          Ordered: {
+            allOf: [
+              { $ref: '#/components/schemas/Range' },
+              { 'x-check': 'v.check((input)=>input.min<=input.max,"min>max")' },
+            ],
+          },
+        },
+      } as unknown as Components,
+      makeAdapter('valibot', { unsafeCodeExtensions: true }),
+      { exportTypes: true },
+    )
+    expect(typecheck('valibot-847-code.ts', code)).toBe('')
   })
 })
 

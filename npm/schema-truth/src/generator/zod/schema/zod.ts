@@ -468,7 +468,9 @@ export function zod(
       const intersected =
         schemas.length === 1 && schemas[0] !== undefined
           ? schemas[0]
-          : schemas.map(zodIntersectionMember).reduce((acc, s) => `z.intersection(${acc},${s})`)
+          : schemas
+              .map((code, index) => zodIntersectionMember(code, members[index]))
+              .reduce((acc, s) => `z.intersection(${acc},${s})`)
       const allOfMessage = current['x-allOf-message']
       const baseResult = allOfMessage
         ? (() => {

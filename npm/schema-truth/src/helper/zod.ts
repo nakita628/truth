@@ -1,4 +1,6 @@
 import { INTEGER_WIRE_PATTERN, NUMBER_WIRE_PATTERN } from '../constants/index.js'
+import type { JSONSchema } from '../parser/index.js'
+import { isTypelessMember } from './all-of.js'
 import type { KeywordCheck } from './all-of.js'
 import { regexSource } from './format.js'
 import { issueMessageExpression } from './message.js'
@@ -112,12 +114,12 @@ export function zodForwardCheck(guard: string, inner: string) {
 }
 
 /**
- * A member of an intersection, with a member that only checks the value typed as
- * `z.ZodType<unknown>`. TypeScript reads `T & any` as `any`, so the intersection gave its type up
- * for any keyword checked beside a combinator or a `$ref`; `T & unknown` is `T` (#847). The check
- * stays on `z.any()`, where the issues it forwards from an inner schema type-check: each issue
- * declares the type of its `input`, which `unknown` is not.
+ * `code`, the member `member` of an intersection, typed as `z.ZodType<unknown>` where the member
+ * says nothing of the value's type (`isTypelessMember`). TypeScript reads `T & any` as `any`, so
+ * the intersection gave its type up for any keyword checked beside a combinator or a `$ref`;
+ * `T & unknown` is `T` (#847). The check stays on `z.any()`, where the issues it forwards from an
+ * inner schema type-check: each issue declares the type of its `input`, which `unknown` is not.
  */
-export function zodIntersectionMember(member: string) {
-  return member.startsWith('z.any()') ? `${member} as z.ZodType<unknown>` : member
+export function zodIntersectionMember(code: string, member: JSONSchema | undefined) {
+  return member !== undefined && isTypelessMember(member) ? `${code} as z.ZodType<unknown>` : code
 }
