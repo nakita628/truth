@@ -1,5 +1,11 @@
 # oas-truth
 
+## 0.30.0
+
+### Minor Changes
+
+- [#855](https://github.com/nakita628/truth/pull/855) [`8c7d8e7`](https://github.com/nakita628/truth/commit/8c7d8e7861135e108761ff3fdf8d11b31a2fb34e) Thanks [@nakita628](https://github.com/nakita628)! - **Breaking:** the type exported beside a component schema keeps apart from the constants of the other kinds that are values: a response, a request body, an example, a link, a callback, a path item and a security scheme. A schema `ErrorResponse` beside the response `Error`, which is declared as `ErrorResponse`, exports `ErrorResponseType`. A host that writes each kind to a module of its own and re-exports them together no longer gets TS2308 for that name. `makeSchemasCode` reads the components it is given, and `makeSchemaDeclarations` reads them from its new `components` option.
+
 ## 0.29.0
 
 ### Minor Changes
