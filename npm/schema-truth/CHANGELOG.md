@@ -1,5 +1,11 @@
 # schema-truth
 
+## 0.31.2
+
+### Patch Changes
+
+- [#868](https://github.com/nakita628/truth/pull/868) [`a6787f7`](https://github.com/nakita628/truth/commit/a6787f7c2e15fda3d3c9f78a9afbae619e18a01c) Thanks [@nakita628](https://github.com/nakita628)! - Drop the `enum` and `const` values that `multipleOf` rejects, so `{ "type": "integer", "enum": [1, 2, 3, 4], "multipleOf": 2 }` takes only `2` and `4`, and a `const` that is not a multiple takes no value.
+
 ## 0.31.1
 
 ### Patch Changes
