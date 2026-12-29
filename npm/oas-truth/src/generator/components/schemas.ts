@@ -43,6 +43,14 @@ export type SchemasOptions = {
    * `adapter.withRef` (an outer wrap). A bare identifier is left unchanged.
    */
   readonly ref?: boolean
+  /**
+   * The document's components, whose other kinds' declarations the type of a schema keeps apart
+   * from: the constant of each (`ErrorResponse` of the response `Error`) and the type beside a
+   * parameter, a header or a media type (`UserParams`). A host that writes each kind to a module
+   * of its own and re-exports them together then exports each name once (#851).
+   * `makeSchemasCode` passes the components it is given.
+   */
+  readonly components?: Components
 }
 
 export type SchemaDeclaration = {
@@ -50,10 +58,10 @@ export type SchemaDeclaration = {
   readonly varName: string
   /**
    * The type declared beside `varName`, which `exportTypes` exports: the key (`User`), or the
-   * key with `Type` after it where the library's import, a global type of TypeScript's library
-   * or another component's constant has that name (`CompileType`, `RecordType`, `FooSchemaType`),
-   * with a number when that is taken too. A host that writes one file per schema imports the type
-   * under this name (#846).
+   * key with `Type` after it where the library's import, a global type of TypeScript's library,
+   * another schema's constant or a declaration of another kind (`components`) has that name
+   * (`CompileType`, `RecordType`, `FooSchemaType`, `ErrorResponseType`), with a number when that
+   * is taken too. A host that writes one file per schema imports the type under this name (#846).
    */
   readonly typeName: string
   readonly fileName: string
@@ -224,9 +232,10 @@ export function schemaImportLine(
 /**
  * The name of the type exported beside each component, by its key. It is the component's
  * identifier (`User`), unless the library's import takes that name, it is a global type of
- * TypeScript's library, which the type would hide in the module (`Record`, #846), or another
- * component's constant has it (`FooSchema` beside the `FooSchema` of `Foo`, #842): then `Type`
- * goes after it, with a number when that is taken too, so every declaration has a name of its own.
+ * TypeScript's library, which the type would hide in the module (`Record`, #846), a declaration
+ * of another kind has it (`ErrorResponse` of the response `Error`, #851), or another component's
+ * constant has it (`FooSchema` beside the `FooSchema` of `Foo`, #842): then `Type` goes after
+ * it, with a number when that is taken too, so every declaration has a name of its own.
  */
 function makeTypeNames(identifiers: ReadonlyMap<string, string>, reserved: readonly string[]) {
   const constants = new Set([...identifiers.values()].map((ident) => `${ident}Schema`))
@@ -237,6 +246,34 @@ function makeTypeNames(identifiers: ReadonlyMap<string, string>, reserved: reado
     taken.add(typeName)
     return acc.set(key, typeName)
   }, new Map<string, string>())
+}
+
+/**
+ * The names the declarations of the other kinds of `components` export: the constant of each
+ * (`ErrorResponse` of the response `Error`), and the type beside a parameter, a header or a media
+ * type, named as its constant without `Schema` (`UserParams` beside `UserParamsSchema`).
+ */
+function otherKindNames(components: Components | undefined) {
+  if (components === undefined) return []
+  const kinds = [
+    [components.parameters, 'ParamsSchema'],
+    [components.headers, 'HeaderSchema'],
+    [components.mediaTypes, 'MediaTypeSchema'],
+    [components.securitySchemes, 'SecurityScheme'],
+    [components.requestBodies, 'RequestBody'],
+    [components.responses, 'Response'],
+    [components.examples, 'Example'],
+    [components.links, 'Link'],
+    [components.callbacks, 'Callback'],
+    [components.pathItems, 'PathItem'],
+  ] as const
+  return kinds.flatMap(([entries, suffix]) =>
+    [...makeSchemaIdentifiers(entries ?? {}).values()].flatMap((ident) => {
+      const constant = `${ident}${suffix}`
+      const typeName = constant.replace(/Schema$/u, '')
+      return typeName === constant ? [constant] : [constant, typeName]
+    }),
+  )
 }
 
 /**
@@ -272,7 +309,11 @@ export function makeSchemaDeclarations(
     ]),
   )
   const { order, cycles } = analyzeSchemas(pinned)
-  const reserved = [...(adapter.reservedTypeNames ?? []), ...GLOBAL_TYPE_NAMES]
+  const reserved = [
+    ...(adapter.reservedTypeNames ?? []),
+    ...GLOBAL_TYPE_NAMES,
+    ...otherKindNames(options?.components),
+  ]
   const typeNames = makeTypeNames(identifiers, reserved)
   const taken = new Set([
     ...identifiers.values(),
@@ -434,7 +475,7 @@ export function makeSchemasCode(
 ) {
   const { schemas } = components
   if (!schemas) return ''
-  const declarations = makeSchemaDeclarations(schemas, adapter, options)
+  const declarations = makeSchemaDeclarations(schemas, adapter, { ...options, components })
   if (declarations.length === 0) return ''
   const cyclic = declarations.some(
     (declaration) =>

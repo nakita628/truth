@@ -11,7 +11,7 @@ import { analyzeSchemas } from '../../helper/graph.js'
 import type { Components, Schema } from '../../openapi/index.js'
 import { makePathItemsCode } from './path-items.js'
 import { makeRequestBodiesCode } from './request-bodies.js'
-import { makeResponsesCode } from './responses.js'
+import { makeResponsesCode, makeResponsesDeclarations } from './responses.js'
 import { makeSchemaDeclarations, makeSchemasCode, schemaImportLine } from './schemas.js'
 
 // The generated files are type-checked and imported from the system temporary directory (the
@@ -2250,6 +2250,61 @@ describe('a type named after a global type (#846)', () => {
       expect(typecheck(`${lib}-846.ts`, check)).toBe('')
     },
   )
+})
+
+// The type of a schema `ErrorResponse` shared its name with the constant the response `Error` is
+// declared as: a host that writes each kind to a module of its own and re-exports them together
+// got TS2308 for the name both modules export (#851).
+describe('a type named like a declaration of another kind (#851)', () => {
+  const components = {
+    schemas: {
+      ErrorResponse: { type: 'object', properties: { message: { type: 'string' } } },
+      UserParams: { type: 'string' },
+    },
+    responses: {
+      Error: {
+        description: 'error',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } },
+      },
+    },
+    parameters: { User: { name: 'user', in: 'query', schema: { type: 'string' } } },
+  } as unknown as Components
+  const schemas = components.schemas ?? {}
+
+  it('puts Type after the type the declaration of another kind names', () => {
+    expect(
+      makeSchemaDeclarations(schemas, zod, { exportTypes: true, components }).map(
+        ({ typeName }) => typeName,
+      ),
+    ).toStrictEqual(['ErrorResponseType', 'UserParamsType'])
+  })
+
+  it('keeps the name when it is given no other kind', () => {
+    expect(
+      makeSchemaDeclarations(schemas, zod, { exportTypes: true }).map(({ typeName }) => typeName),
+    ).toStrictEqual(['ErrorResponse', 'UserParams'])
+  })
+
+  it('makeSchemasCode reads the components it is given', () => {
+    const code = makeSchemasCode(components, zod, { exportTypes: true })
+    expect([...code.matchAll(/export type (\w+)/gu)].map((m) => m[1])).toStrictEqual([
+      'ErrorResponseType',
+      'UserParamsType',
+    ])
+  })
+
+  it.each(libs)('%s: each name the kinds export is exported once', (lib) => {
+    const adapter = makeAdapter(lib)
+    const options = { exportTypes: true, components }
+    const codes = [
+      ...makeSchemaDeclarations(schemas, adapter, options),
+      ...makeResponsesDeclarations(components, adapter, options),
+    ].map(({ code }) => code)
+    const exported = codes.flatMap((code) =>
+      [...code.matchAll(/export (?:const|type) (\w+)/gu)].map((m) => m[1]),
+    )
+    expect(new Set(exported).size).toBe(exported.length)
+  })
 })
 
 describe('a type named like another component constant (#842)', () => {
