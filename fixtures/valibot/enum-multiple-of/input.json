@@ -1,0 +1,9 @@
+{
+  "title": "Steps",
+  "type": "object",
+  "properties": {
+    "even": { "type": "integer", "enum": [1, 2, 3, 4], "multipleOf": 2 },
+    "tenths": { "type": "number", "enum": [0.3, 0.35], "multipleOf": 0.1 },
+    "none": { "type": "integer", "const": 3, "multipleOf": 2 }
+  }
+}

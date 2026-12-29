@@ -27,3 +27,21 @@ export function isBinaryExactStep(multipleOf: number) {
   const reciprocal = 1 / multipleOf
   return Number.isInteger(reciprocal) && Number.isInteger(Math.log2(Math.abs(reciprocal)))
 }
+
+/**
+ * Whether the number `value` is a multiple of `multipleOf`, as the emitted check reads it:
+ * an exact remainder for an integer step, and the relative tolerance of
+ * `fractionalMultipleOfTest` for a fractional one. A `multipleOf` that is not a positive
+ * finite number (`0`, a string) holds every value (#864).
+ */
+export function isMultipleOf(value: number, multipleOf: unknown) {
+  if (typeof multipleOf !== 'number' || !Number.isFinite(multipleOf) || multipleOf === 0) {
+    return true
+  }
+  const step = Math.abs(multipleOf)
+  if (Number.isInteger(step)) return value % step === 0
+  const quotient = value / step
+  return (
+    Math.abs(quotient - Math.round(quotient)) < 4 * Number.EPSILON * Math.max(Math.abs(quotient), 1)
+  )
+}
