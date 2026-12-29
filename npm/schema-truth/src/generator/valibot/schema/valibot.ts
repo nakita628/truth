@@ -44,6 +44,7 @@ import {
   notPredicate,
   soleKeyword,
   valueListLiteral,
+  isJsonParameter,
   jsonTextBody,
   parameterReaders,
   refTarget,
@@ -965,15 +966,28 @@ export function valibot(
       readers.length > 0 && isStringWireLocation(options?.paramIn) && schema['x-coerce'] !== false
         ? wireDocument(schema, { keepRootDefault: true })
         : undefined
-    if (document === undefined) return preprocess(readers, inner)
-    const metadata = `v.metadata(${serializeJSValue(document)})`
+    if (document === undefined && !isJsonParameter(options)) return preprocess(readers, inner)
+    const metadata = document === undefined ? [] : [`v.metadata(${serializeJSValue(document)})`]
     // The node documented itself the same way; once ahead of the readers is enough.
     const lead = leadingStringSchema(inner) ?? 'v.unknown()'
-    const ownDocument = `v.pipe(${lead},${metadata},`
-    const body = inner.startsWith(ownDocument)
-      ? `v.pipe(${lead},${inner.slice(ownDocument.length)}`
-      : inner
-    return prependPipe(['v.unknown()', metadata, ...readers.map(transformItem)], body)
+    const ownDocument = `v.pipe(${lead},${metadata.join('')},`
+    const body =
+      metadata.length > 0 && inner.startsWith(ownDocument)
+        ? `v.pipe(${lead},${inner.slice(ownDocument.length)}`
+        : inner
+    if (isJsonParameter(options)) {
+      // A parameter read as JSON takes the value of its schema: the lead is typed as the input
+      // of `body`, which an arrow called on it names, and is still `v.unknown()` when it runs,
+      // so an input-side JSON Schema converter reads the document after it (#873).
+      const input = `v.InferInput<typeof s>${options?.allowEmptyValue === true ? "|''" : ''}`
+      const items = [
+        `v.unknown() as v.GenericSchema<${input}>`,
+        ...metadata,
+        ...readers.map(transformItem),
+      ]
+      return `((s)=>v.pipe(${items.join(',')},s))(${body})`
+    }
+    return prependPipe(['v.unknown()', ...metadata, ...readers.map(transformItem)], body)
   }
   return node(schema)
 }

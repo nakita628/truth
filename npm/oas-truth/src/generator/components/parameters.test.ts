@@ -283,7 +283,7 @@ describe('a parameter given by content (#158)', () => {
     const code = makeParametersDeclarations(components, zod)[0]?.code ?? ''
     expect(code.startsWith('export const FilterParamsSchema=')).toBe(true)
     expect(code).toBe(
-      "export const FilterParamsSchema=z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},z.object({a:z.int().exactOptional()}))",
+      "export const FilterParamsSchema=((s)=>z.preprocess((val:z.input<typeof s>,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s))(z.object({a:z.int().exactOptional()}))",
     )
   })
 
@@ -358,7 +358,7 @@ describe('a parameter given by content named from components.mediaTypes (#246)',
     const code = makeParametersDeclarations(components, zod)[0]?.code ?? ''
     expect(code.startsWith('export const FilterParamsSchema=')).toBe(true)
     expect(code).toBe(
-      "export const FilterParamsSchema=z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},z.object({a:z.int().exactOptional()}))",
+      "export const FilterParamsSchema=((s)=>z.preprocess((val:z.input<typeof s>,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s))(z.object({a:z.int().exactOptional()}))",
     )
   })
 })
@@ -523,7 +523,7 @@ describe('a parameter that refers to a component schema', () => {
   it('leaves a schema that holds a discriminator, and one given by content', () => {
     expect(expressions('zod').pet).toBe('PetSchema')
     expect(expressions('zod').body).toBe(
-      "z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},CountSchema)",
+      "((s)=>z.preprocess((val:z.input<typeof s>,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s))(CountSchema)",
     )
   })
 
@@ -673,7 +673,7 @@ describe('a parameter that requires a readOnly property (#823)', () => {
     expect(codes).toStrictEqual([
       `export const InlineParamsSchema=${object}`,
       `export const ComponentParamsSchema=${object}`,
-      "export const JsonParamsSchema=z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},PetRequestSchema)",
+      "export const JsonParamsSchema=((s)=>z.preprocess((val:z.input<typeof s>,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s))(PetRequestSchema)",
     ])
   })
 })

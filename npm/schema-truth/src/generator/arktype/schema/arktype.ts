@@ -55,6 +55,7 @@ import {
   notPredicate,
   soleKeyword,
   valueListLiteral,
+  isJsonParameter,
   jsonTextBody,
   parameterReaders,
   schemaConstNamer,
@@ -1443,6 +1444,14 @@ export function arktype(
         `(data,ctx)=>${jsonTextBody('data', 'return ctx.error("JSON text")')}`,
       ),
     ]
+    if (isJsonParameter(options) && !isArktype) {
+      // A parameter read as JSON takes the value of its schema: the lead is cast to the input
+      // of `inner`, which an arrow called on it names. An entry of a scope can't name the type
+      // of another, so one keeps `unknown` (#873).
+      const input = `typeof s.inferIn${options?.allowEmptyValue === true ? "|''" : ''}`
+      const typed = isArktypeDefinition(inner) ? `type(${inner})` : inner
+      return `((s)=>type("unknown").as<${input}>().pipe(${readers.join(',')}).to(s))(${typed})`
+    }
     return arktypePreprocess(readers, inner, 'unknown', isArktype)
   }
   const expression = node(schema)

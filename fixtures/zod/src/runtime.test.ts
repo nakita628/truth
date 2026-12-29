@@ -54,6 +54,8 @@ import { IdsSchema as ParamFormNoExplodeIds } from '../param-form-no-explode/out
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
 import { FilterSchema as ParamJsonContentDefs } from '../param-json-content-defs/output.ts'
 import { QuerySchema as ParamJsonContentText } from '../param-json-content-text/output.ts'
+import { IdsSchema as ParamJsonContentEmpty } from '../param-json-content-empty/output.ts'
+import { SearchSchema as ParamJsonContentProperty } from '../param-json-content-property/output.ts'
 import { FormatsSchema as StringFormats } from '../string-formats/output.ts'
 import { QuerySchema as WireQuery } from '../wire-query/output.ts'
 import { QuerySchema as WireEnumShadowed } from '../wire-enum-shadowed/output.ts'
@@ -2633,5 +2635,28 @@ describe('param-json-content-defs: a definition reads the JSON value, not text (
 
   it.each(['{"count":"5"}', '{"name":1}', 'abc'])('rejects %j', (value) => {
     expect(ParamJsonContentDefs.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('param-json-content-empty: an empty value stands for an absent one (#873)', () => {
+  it('reads the JSON text', () => {
+    expect(ParamJsonContentEmpty.parse('[1,2]')).toStrictEqual([1, 2])
+  })
+
+  it.each(['', 'abc', '["1"]'])('rejects %j', (value) => {
+    expect(ParamJsonContentEmpty.safeParse(value).success).toBe(false)
+  })
+})
+
+describe('param-json-content-property: a property read as JSON takes its value or its text (#873)', () => {
+  it.each<[unknown, unknown]>([
+    [{ filter: '{"q":"a"}' }, { filter: { q: 'a' } }],
+    [{ filter: { q: 'a' } }, { filter: { q: 'a' } }],
+  ])('reads %j', (value, expected) => {
+    expect(ParamJsonContentProperty.parse(value)).toStrictEqual(expected)
+  })
+
+  it.each([{ filter: 'abc' }, { filter: '{"q":1}' }])('rejects %j', (value) => {
+    expect(ParamJsonContentProperty.safeParse(value).success).toBe(false)
   })
 })

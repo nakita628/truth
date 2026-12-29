@@ -36,7 +36,9 @@ export type GenerateOptions = {
   /**
    * The media type of the parameter's `content`. A JSON one (`application/json`, `*+json`)
    * reads the text as a JSON document and validates it without coercion; any other reads
-   * the text as it is, split by no `style`. Honoured where `style` is.
+   * the text as it is, split by no `style`. Honoured where `style` is. Text that is not JSON
+   * is an issue, and a JSON one types the schema's input as the value of its schema, which a
+   * contract client passes (an ArkType schema in a `scope` keeps `unknown`).
    */
   readonly contentType?: string
   /**

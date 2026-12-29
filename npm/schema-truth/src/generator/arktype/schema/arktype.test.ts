@@ -960,7 +960,7 @@ describe('arktype', () => {
       [
         { type: 'object', properties: { id: { type: 'integer' } } },
         { paramIn: 'query', contentType: 'application/json' },
-        'type("unknown").pipe((data,ctx)=>{if(typeof data!==\'string\')return data;try{return globalThis.JSON.parse(data)}catch{return ctx.error("JSON text")}},type({"id?":"number.integer"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))))',
+        '((s)=>type("unknown").as<typeof s.inferIn>().pipe((data,ctx)=>{if(typeof data!==\'string\')return data;try{return globalThis.JSON.parse(data)}catch{return ctx.error("JSON text")}}).to(s))(type({"id?":"number.integer"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object"))))',
       ],
       // A property given by JSON content is read as the document it holds, the others from text.
       [
@@ -973,7 +973,7 @@ describe('arktype', () => {
           },
         },
         { paramIn: 'query', properties: { filter: { contentType: 'application/json' } } },
-        `type({filter:type("unknown").pipe((data,ctx)=>{if(typeof data!=='string')return data;try{return globalThis.JSON.parse(data)}catch{return ctx.error("JSON text")}},type({"id?":"number.integer"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))),"page?":type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })})`,
+        `type({filter:((s)=>type("unknown").as<typeof s.inferIn>().pipe((data,ctx)=>{if(typeof data!=='string')return data;try{return globalThis.JSON.parse(data)}catch{return ctx.error("JSON text")}}).to(s))(type({"id?":"number.integer"}).and(type("object").narrow((data, ctx) => !globalThis.Array.isArray(data) && typeof data !== "function" || ctx.mustBe("an object")))),"page?":type("string").pipe((data, ctx) => { const value = /^-?(?:0|[1-9]\\d*)$/.test(data) ? globalThis.Number(data) : globalThis.Number.NaN; return globalThis.Number.isSafeInteger(value) ? value : ctx.error("an integer") })})`,
       ],
     ])('arktype(%o, %o) → %s', (schema, options, expected) => {
       expect(arktype(schema, 'Schema', false, options)).toBe(expected)

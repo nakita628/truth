@@ -180,7 +180,9 @@ text is split (`form` with `explode: false` reads `1,2,3`, `deepObject` gathers 
 A host that gathers the parameters of one location into one object gives each property its own
 in `properties`: `toExpression(query, 'query', { properties: { filter: { contentType:
 'application/json' } } })` parses `filter` as JSON before checking it, and reads the other
-properties from text.
+properties from text. Text that is not JSON is a validation issue. A parameter read as JSON
+takes the value of its schema as its input type, so a contract client passes `{ q: 'a' }`
+rather than its JSON text. An ArkType schema written in a `scope` keeps `unknown`.
 
 A header or parameter given by `content` is declared from the `schema` of its media type. One
 whose media type gives OpenAPI 3.2's `itemSchema` instead is left undeclared: `itemSchema`

@@ -336,7 +336,7 @@ describe('toExpression forwards the wire options', () => {
         { properties: { filter: { contentType: 'application/json' } } },
       ),
     ).toBe(
-      "z.object({filter:z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},z.object({id:z.int().exactOptional()}))})",
+      "z.object({filter:((s)=>z.preprocess((val:z.input<typeof s>,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s))(z.object({id:z.int().exactOptional()}))})",
     )
   })
 

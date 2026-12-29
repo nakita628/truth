@@ -130,6 +130,8 @@ import { RequestSchema as ObjectDefaultKeys } from '../object-default-keys/outpu
 import { PayloadSchema as ParamJsonContentPayload } from '../param-json-content/output.ts'
 import { FilterSchema as ParamJsonContentDefs } from '../param-json-content-defs/output.ts'
 import { QuerySchema as ParamJsonContentText } from '../param-json-content-text/output.ts'
+import { IdsSchema as ParamJsonContentEmpty } from '../param-json-content-empty/output.ts'
+import { SearchSchema as ParamJsonContentProperty } from '../param-json-content-property/output.ts'
 import { OrderSchema as SplitNestedOrder } from '../split-nested/output.ts'
 import { PostSchema as WrappedDefinitions } from '../scope-wrapped-definitions/output.ts'
 import { UserSchema as SplitRefsUser } from '../split-refs/output.ts'
@@ -3015,5 +3017,28 @@ describe('param-json-content-defs: a definition reads the JSON value, not text (
 
   it.each(['{"count":"5"}', '{"name":1}', 'abc'])('rejects %j', (value) => {
     expect(!(ParamJsonContentDefs(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('param-json-content-empty: an empty value stands for an absent one (#873)', () => {
+  it('reads the JSON text', () => {
+    expect(ParamJsonContentEmpty('[1,2]')).toStrictEqual([1, 2])
+  })
+
+  it.each(['', 'abc', '["1"]'])('rejects %j', (value) => {
+    expect(!(ParamJsonContentEmpty(value) instanceof type.errors)).toBe(false)
+  })
+})
+
+describe('param-json-content-property: a property read as JSON takes its value or its text (#873)', () => {
+  it.each<[unknown, unknown]>([
+    [{ filter: '{"q":"a"}' }, { filter: { q: 'a' } }],
+    [{ filter: { q: 'a' } }, { filter: { q: 'a' } }],
+  ])('reads %j', (value, expected) => {
+    expect(ParamJsonContentProperty(value)).toStrictEqual(expected)
+  })
+
+  it.each([{ filter: 'abc' }, { filter: '{"q":1}' }])('rejects %j', (value) => {
+    expect(!(ParamJsonContentProperty(value) instanceof type.errors)).toBe(false)
   })
 })

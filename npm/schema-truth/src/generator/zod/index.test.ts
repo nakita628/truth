@@ -1374,7 +1374,7 @@ export const OrderSchema = z.object({list:z.preprocess((val)=>(val===undefined||
 
 const OrderSchemaSchema = z.string()
 
-export const OrderSchema = z.object({order:z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},OrderSchemaSchema)})`,
+export const OrderSchema = z.object({order:((s)=>z.preprocess((val:z.input<typeof s>,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s))(OrderSchemaSchema)})`,
     ],
     [
       'inside a not',
@@ -1451,7 +1451,7 @@ const CountSchema = z.int()
 
 const NameSchema = z.string()
 
-export const FilterSchema = z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},z.object({name:NameSchema.exactOptional(),count:CountSchema.exactOptional()}))`,
+export const FilterSchema = ((s)=>z.preprocess((val:z.input<typeof s>,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s))(z.object({name:NameSchema.exactOptional(),count:CountSchema.exactOptional()}))`,
     ],
     [
       'the definition a root that is a reference names',
@@ -1460,7 +1460,7 @@ export const FilterSchema = z.preprocess((val,ctx)=>{if(typeof val!=='string')re
 
 const NameSchema = z.string()
 
-export const WordSchema = z.preprocess((val,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},NameSchema)`,
+export const WordSchema = ((s)=>z.preprocess((val:z.input<typeof s>,ctx)=>{if(typeof val!=='string')return val;try{return globalThis.JSON.parse(val)}catch{ctx.addIssue({code:'custom',message:'Invalid JSON',input:val});return z.NEVER}},s))(NameSchema)`,
     ],
   ])('%s', (_, schema, expected) => {
     expect(schemaToZod(schema, options)).toBe(expected)
