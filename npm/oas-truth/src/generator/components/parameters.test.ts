@@ -750,6 +750,21 @@ describe("a schema's type named like the constant of a parameter, header or medi
     ])
   })
 
+  it('reads an entry that is not an object, as YAML gives for an empty one', () => {
+    const empty = {
+      schemas: { NilHeaderSchema: { type: 'string' }, NilMediaTypeSchema: { type: 'string' } },
+      headers: { Nil: null },
+      mediaTypes: { Nil: null },
+      callbacks: { Nil: null },
+    } as unknown as Components
+    expect(
+      makeSchemaDeclarations(empty.schemas ?? {}, zod, {
+        exportTypes: true,
+        components: empty,
+      }).map(({ typeName }) => typeName),
+    ).toStrictEqual(['NilHeaderSchema', 'NilMediaTypeSchema'])
+  })
+
   it.each([
     ['zod', zod],
     ['valibot', valibot],

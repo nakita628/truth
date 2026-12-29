@@ -289,7 +289,7 @@ function otherKindNames(components: Components | undefined) {
     ...declaredNames(
       components.callbacks,
       'Callback',
-      (entry) => !('$ref' in entry && typeof entry.$ref === 'string'),
+      (entry: unknown) => !(isRecord(entry) && typeof entry.$ref === 'string'),
     ),
     ...declaredNames(components.pathItems, 'PathItem'),
     ...declaredNames(components.parameters, 'ParamsSchema', (entry) => {
@@ -299,12 +299,13 @@ function otherKindNames(components: Components | undefined) {
     ...declaredNames(
       components.headers,
       'HeaderSchema',
-      (entry) => ('schema' in entry && isRecord(entry.schema)) || 'content' in entry,
+      (entry: unknown) => isRecord(entry) && (isRecord(entry.schema) || 'content' in entry),
     ),
     ...declaredNames(
       components.mediaTypes,
       'MediaTypeSchema',
-      (entry) => !('$ref' in entry && entry.$ref) && 'schema' in entry && isRecord(entry.schema),
+      (entry: unknown) =>
+        isRecord(entry) && typeof entry.$ref !== 'string' && isRecord(entry.schema),
     ),
   ]
 }
