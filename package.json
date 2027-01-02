@@ -38,5 +38,5 @@
     "textlint-rule-terminology": "5.2.16",
     "vite-plus": "1.12.0"
   },
-  "packageManager": "pnpm@12.27.0"
+  "packageManager": "pnpm@12.31.0"
 }
